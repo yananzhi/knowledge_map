@@ -26,6 +26,7 @@ import { FormatTools } from "./FormatTools.js";
 import { LinkTool } from "./LinkTool.js";
 import { NoteSearch } from "./NoteSearch.js";
 import { OutlineTool } from "./OutlineTool.js";
+import { SourceTool } from "./SourceTool.js";
 import { ImageTool } from "./ImageTool.js";
 import { MathTool } from "./MathTool.js";
 import { MathReadOnly } from "./note-editor-schema.js";
@@ -277,6 +278,7 @@ export function NoteEditorView({
             {t("noteEditor.find")}
           </button>
           <OutlineTool editor={editor} />
+          <SourceTool adapter={adapter} />
         </div>
         {uploadError && !readOnly && <span role="alert">{t("noteEditor.imageError")}</span>}
         {searchOpen && <NoteSearch editor={editor} readOnly={readOnly} onClose={() => {

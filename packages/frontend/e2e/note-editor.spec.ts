@@ -51,6 +51,30 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("note10 shows and copies the live Markdown without discarding undo history", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.locator("h2").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("-draft");
+    const show = page.getByRole("button", { name: "Markdown 原文" });
+    await show.click({ timeout: 3000 });
+    const dialog = page.getByRole("dialog");
+    const text = await dialog.getByRole("textbox").inputValue();
+    expect(text).toContain("公式-draft");
+    expect(text).toContain(":::note-callout");
+    await dialog.getByRole("button", { name: "复制全文" }).click();
+    await expect.poll(() => page.evaluate(async () =>
+      (await navigator.clipboard.readText()).replaceAll("\r\n", "\n"),
+    )).toBe(text);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "撤销", exact: true }).click();
+    await expect(page.locator("h2")).not.toContainText("-draft");
+    await page.getByText("Read only", { exact: true }).click();
+    await show.click();
+    await expect(dialog.getByRole("textbox")).toHaveAttribute("readonly", "");
+  });
+
   test("note09 copies only the requested code block in read-only mode", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.route("**/note-roundtrip.md", (route) => route.fulfill({
