@@ -51,6 +51,21 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("note09 copies only the requested code block in read-only mode", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.route("**/note-roundtrip.md", (route) => route.fulfill({
+      body: "~~~js\nfirst()\n~~~\n\n~~~text\nsecond\n  indented\n~~~",
+    }));
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.getByText("Read only", { exact: true }).click();
+    const copy = page.getByRole("button", { name: "复制代码" });
+    await copy.nth(1).click({ timeout: 3000 });
+    await expect.poll(() => page.evaluate(async () =>
+      (await navigator.clipboard.readText()).replaceAll("\r\n", "\n"),
+    )).toBe("second\n  indented");
+    await expect(page.getByTestId("markdown-export")).not.toContainText("复制代码");
+  });
+
   test("note08 creates inline and display math, persists both and locks read-only formulas", async ({ page }) => {
     await openNote(page, "/e2e/fixtures/notes/math/");
     const paragraph = page.getByText("原文甲：底乘高", { exact: true });
