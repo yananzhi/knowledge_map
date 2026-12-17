@@ -51,6 +51,24 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("note06 navigates duplicate headings and refreshes the outline", async ({ page }) => {
+    await page.route("**/note-roundtrip.md", (route) => route.fulfill({
+      body: "# 同名\n\n" + "正文\n\n".repeat(50) + "## 同名\n\n尾段",
+    }));
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    const outline = page.getByRole("button", { name: "大纲", exact: true });
+    await outline.click({ timeout: 3000 });
+    await page.getByRole("dialog").getByRole("button", { name: "同名" }).last().click();
+    await expect(page.locator("h2")).toBeInViewport();
+    await page.keyboard.press("End");
+    await page.keyboard.type("-two");
+    await page.getByText("Read only", { exact: true }).click();
+    await outline.click();
+    await expect(page.getByRole("dialog")).toContainText("同名-two");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
   test("note05 finds text in the note and replaces all in a single undo step", async ({ page }) => {
     await openNote(page, "/e2e/fixtures/notes/math/");
     await page.locator("h2").click();
@@ -147,7 +165,7 @@ test.describe("D0 Markdown editor proof", () => {
     await page.locator("h2").first().click();
     await page.keyboard.press("End");
     await page.keyboard.type("/table");
-    await page.getByRole("option").first().click();
+    await page.getByRole("listbox").getByRole("option").first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("spinbutton").first().fill("0", { timeout: 3000 });
     await dialog.getByRole("button", { name: "插入", exact: true }).click();

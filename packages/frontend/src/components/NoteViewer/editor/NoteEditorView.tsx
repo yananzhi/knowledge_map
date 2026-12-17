@@ -25,6 +25,7 @@ import { TableTools } from "./TableTools.js";
 import { FormatTools } from "./FormatTools.js";
 import { LinkTool } from "./LinkTool.js";
 import { NoteSearch } from "./NoteSearch.js";
+import { OutlineTool } from "./OutlineTool.js";
 import { searchExtension } from "./note-search.js";
 import "./note-tools.css";
 
@@ -260,6 +261,7 @@ export function NoteEditorView({
           <button type="button" aria-pressed={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
             {t("noteEditor.find")}
           </button>
+          <OutlineTool editor={editor} />
         </div>
         {searchOpen && <NoteSearch editor={editor} readOnly={readOnly} onClose={() => {
           setSearchOpen(false);

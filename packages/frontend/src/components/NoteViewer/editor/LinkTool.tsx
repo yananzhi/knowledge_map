@@ -20,7 +20,11 @@ export function LinkTool({ editor }: { readonly editor: NoteEditor }) {
   const { from, to, empty } = editor.prosemirrorState.selection;
   const current = open ? editor.getLinkMarkAtPos(from) : undefined;
   const link = current && to <= current.to ? current : undefined;
-  const close = () => { setError(false); setOpen(false); editor.focus(); };
+  const close = () => {
+    setError(false);
+    setOpen(false);
+    requestAnimationFrame(() => editor.focus());
+  };
   return <>
     <button type="button" disabled={!enabled} onMouseDown={(event) => event.preventDefault()}
       onClick={() => setOpen(true)}>{t("noteEditor.link")}</button>

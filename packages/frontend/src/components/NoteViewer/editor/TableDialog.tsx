@@ -19,6 +19,7 @@ export function TableDialog({ editor, onClose }: { readonly editor: NoteEditor; 
           ? editor.updateBlock(anchor, table)
           : editor.insertBlocks([table], anchor, "after")[0];
         editor.setTextCursorPosition(inserted, "start");
+        event.currentTarget.closest("dialog")?.close();
         onClose();
       }}>
         <label>{t("noteEditor.rows")}<input name="rows" type="number" min={1} max={100} defaultValue={2} required /></label>
