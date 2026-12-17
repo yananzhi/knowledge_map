@@ -55,8 +55,10 @@ export function TableTools({ editor }: { readonly editor: NoteEditor }) {
         title={t("noteEditor.addColumn")} onClick={() => insert(editor, "column", true)}>+</button>
       <button type="button" onClick={() => insert(editor, "row", false)}>{t("noteEditor.rowAfter")}</button>
       <button type="button" onClick={() => insert(editor, "column", false)}>{t("noteEditor.columnAfter")}</button>
-      <button type="button" onClick={() => remove(deleteRow)}>{t("noteEditor.deleteRow")}</button>
-      <button type="button" onClick={() => remove(deleteColumn)}>{t("noteEditor.deleteColumn")}</button>
+      <button type="button" aria-label={t("noteEditor.deleteRow")}
+        onClick={() => remove(deleteRow)}>{t("noteEditor.shortDeleteRow")}</button>
+      <button type="button" aria-label={t("noteEditor.deleteColumn")}
+        onClick={() => remove(deleteColumn)}>{t("noteEditor.shortDeleteColumn")}</button>
     </div>, target,
   );
 }

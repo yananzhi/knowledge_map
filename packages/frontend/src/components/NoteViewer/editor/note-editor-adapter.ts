@@ -309,7 +309,11 @@ export class BlockNoteMarkdownAdapter implements NoteEditorAdapter {
     } else {
       const existingIds = this.editor.document.map((block) => block.id);
       if (existingIds.length > 0) {
-        this.editor.replaceBlocks(existingIds, blocks);
+        // Opening a document is not an edit. Undo must stop at the loaded state.
+        this.editor.transact((tr) => {
+          tr.setMeta("addToHistory", false);
+          this.editor.replaceBlocks(existingIds, blocks);
+        });
       } else if (blocks.length > 0) {
         throw new Error("BlockNote editor has no insertion point for the Markdown source");
       }

@@ -131,6 +131,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
   const draftQuietTimerRef = useRef<number | null>(null);
   const draftMaxTimerRef = useRef<number | null>(null);
   const unmountedRef = useRef(false);
+  const loadGeneration = useRef(0);
   const refreshFromServerRef = useRef<(() => Promise<boolean>) | null>(null);
   const sendRef = useRef<() => Promise<boolean>>(async () => false);
 
@@ -208,6 +209,8 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
   }, [writeDraftNow]);
 
   const load = useCallback(async () => {
+    const generation = ++loadGeneration.current;
+    const isStale = () => unmountedRef.current || generation !== loadGeneration.current;
     setPhase("loading");
     setLoadError("");
     setSaveError("");
@@ -215,11 +218,11 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
     setLocalDraft(null);
     try {
       const next = await apiReadNote(scopeRef.current, nodeId, noteUidRef.current);
-      if (unmountedRef.current) return;
+      if (isStale()) return;
       const identity = draftIdentityRef.current;
       const key = noteDraftKey(identity);
       const draft = await readNoteDraft(identity);
-      if (unmountedRef.current) return;
+      if (isStale()) return;
       const forced = !next.canWrite;
       const nextReadOnly = forced || initialReadOnlyRef.current;
       let source = next.markdown;
@@ -249,7 +252,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
           mapId: identity.mapId,
           noteUid: identity.noteUid,
         });
-        if (unmountedRef.current) return;
+        if (isStale()) return;
         const activeInstances = getActiveDraftInstanceIds();
         pendingDraft = orphanDrafts.find((record) => (
           record.editorInstanceId !== identity.editorInstanceId
@@ -281,7 +284,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
       setDraftWriteFailed(false);
       setPhase("ready");
     } catch (error) {
-      if (unmountedRef.current) return;
+      if (isStale()) return;
       const message = error instanceof Error ? error.message : String(error);
       setLoadError(message);
       setPhase("error");

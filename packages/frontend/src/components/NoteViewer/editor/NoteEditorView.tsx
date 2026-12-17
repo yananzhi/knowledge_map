@@ -177,7 +177,7 @@ export function NoteEditorView({
       editor.pasteHTML(sanitizePastedHtml(clipboard.getData(htmlType)));
       return true;
     },
-  });
+  }, [documentToken]);
   const [adapter, setAdapter] = useState<NoteEditorAdapter | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -263,22 +263,25 @@ export function NoteEditorView({
       {adapter && <div className="note-tools" key={documentToken}>
         <div className="note-tool-strip">
           {!readOnly && <>
-          <FormatTools editor={editor} />
-          <LinkTool editor={editor} />
-          <MathTool editor={editor} />
-          {onPasteImages && <ImageTool onFiles={(files) => void insertImages(editor, files)} />}
-          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setTableOpen(true)}
-            aria-label={t("noteEditor.insertTable")}>{t("noteEditor.slash.table")}</button>
-          {tableOpen && <TableDialog editor={editor} onClose={() => {
-            setTableOpen(false);
-            editor.focus();
-          }} />}
+            <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setTableOpen(true)}
+              aria-label={t("noteEditor.insertTable")}>{t("noteEditor.slash.table")}</button>
+            {tableOpen && <TableDialog editor={editor} onClose={() => {
+              setTableOpen(false);
+              editor.focus();
+            }} />}
+            <FormatTools editor={editor} />
+            <LinkTool editor={editor} />
+            <MathTool editor={editor} />
+            {onPasteImages && <ImageTool onFiles={(files) => void insertImages(editor, files)} />}
           </>}
           <button type="button" aria-pressed={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
             {t("noteEditor.find")}
           </button>
           <OutlineTool editor={editor} />
           <SourceTool adapter={adapter} />
+          <button type="button" data-testid="note-editor-help-button"
+            aria-label={t("noteEditor.helpButton")} title={t("noteEditor.helpButton")}
+            onClick={() => setHelpOpen(true)}>?</button>
         </div>
         {uploadError && !readOnly && <span role="alert">{t("noteEditor.imageError")}</span>}
         {searchOpen && <NoteSearch editor={editor} readOnly={readOnly} onClose={() => {
@@ -305,16 +308,6 @@ export function NoteEditorView({
         </BlockNoteViewRaw>
         </MathReadOnly.Provider>
       </div>
-      <button
-        type="button"
-        className="note-editor-help-button"
-        data-testid="note-editor-help-button"
-        aria-label={t("noteEditor.helpButton")}
-        title={t("noteEditor.helpButton")}
-        onClick={() => setHelpOpen(true)}
-      >
-        ?
-      </button>
       {helpOpen ? (
         <div
           className="note-editor-help-backdrop"

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import React from "react";
 import type { NoteScope, NoteSnapshot } from "@knowledge-world/shared";
@@ -67,6 +67,21 @@ afterEach(() => {
 });
 
 describe("NoteViewer chat provider refresh", () => {
+  it("ignores a late initial read after the newer note is visible", async () => {
+    let finish: (value: NoteSnapshot) => void = () => {};
+    const slow = new Promise<NoteSnapshot>((resolve) => { finish = resolve; });
+    apiReadNote.mockReturnValueOnce(slow).mockResolvedValue(snapshot("R2", "## 新稿"));
+    render(
+      <React.StrictMode>
+        <NoteViewer scope={scope} nodeId="area-notes" noteUid={noteUid} tabId="note-race" />
+      </React.StrictMode>,
+    );
+    await screen.findByText("## 新稿");
+    await act(async () => { finish(snapshot("R1", "## 旧稿")); await slow; });
+    expect(screen.getByTestId("note-editor")).toHaveTextContent("## 新稿");
+    expect(getActiveNoteChatProvider("note-race")?.getTarget()?.revision).toBe("R2");
+  });
+
   it("reloads the editor from the server when the local note is clean", async () => {
     const initial = snapshot("R1", "## 旧稿");
     const updated = snapshot("R2", "## AI 新稿");

@@ -51,6 +51,21 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("undo never clears the loaded note and narrow tools leave table actions visible", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    const original = await page.getByTestId("markdown-export").textContent();
+    await page.getByRole("button", { name: "撤销", exact: true }).click();
+    await expect(page.locator("table")).toHaveCount(1, { timeout: 2000 });
+    await expect(page.getByTestId("markdown-export")).toHaveText(original!);
+    await expect(page.getByRole("button", { name: "插入表格" })).toBeInViewport({ timeout: 2000 });
+    await page.locator("td").first().click();
+    const plus = page.getByRole("button", { name: "追加一行" });
+    const row = await page.locator("tr").first().boundingBox();
+    const button = await plus.boundingBox();
+    expect(Math.abs(button!.x - row!.x - row!.width)).toBeLessThan(12);
+  });
+
   test("note10 shows and copies the live Markdown without discarding undo history", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await openNote(page, "/e2e/fixtures/notes/math/");
