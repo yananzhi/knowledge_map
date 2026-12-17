@@ -22,6 +22,7 @@ import { noteEditorSuggestionMiddleware } from "./note-editor-suggestion-middlew
 import "./note-editor-view.css";
 import { TableDialog } from "./TableDialog.js";
 import { TableTools } from "./TableTools.js";
+import { FormatTools } from "./FormatTools.js";
 import "./note-tools.css";
 
 type NoteEditorSlashItem = DefaultReactSuggestionItem & { readonly key: string };
@@ -235,6 +236,7 @@ export function NoteEditorView({
       {loadError ? <p role="alert">笔记无法安全打开：{loadError}</p> : null}
       {adapter && !readOnly && (
         <div className="note-tool-strip">
+          <FormatTools editor={editor} />
           <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setTableOpen(true)}
             aria-label={t("noteEditor.insertTable")}>{t("noteEditor.slash.table")}</button>
           {tableOpen && <TableDialog editor={editor} onClose={() => {

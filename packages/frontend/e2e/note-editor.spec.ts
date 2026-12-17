@@ -51,6 +51,23 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("note03 formats selections and switches paragraph type with undo", async ({ page }) => {
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.getByText("原文甲：底乘高", { exact: true }).click();
+    await selectText(page, "原文甲");
+    await page.getByRole("button", { name: "加粗", exact: true }).click({ timeout: 3000 });
+    const output = page.getByTestId("markdown-export");
+    await expect(output).toContainText("**原文甲**");
+    await page.getByRole("button", { name: "撤销", exact: true }).click();
+    await expect(output).not.toContainText("**原文甲**");
+    await page.getByRole("button", { name: "重做", exact: true }).click();
+    await page.getByLabel("段落格式").selectOption("h3");
+    await expect(output).toContainText("### **原文甲**");
+    await page.getByText("Save and reopen").click();
+    await expect(page.getByTestId("reopen-source")).toBeVisible();
+    await expect(page.locator("h3 strong")).toContainText("原文甲");
+  });
+
   test("note02 extends an existing table, edits the selected row and column and undoes", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 720 });
     await openNote(page, "/e2e/fixtures/notes/math/");
