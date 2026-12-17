@@ -51,6 +51,33 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("note01 sizes a table before insertion and keeps the dimensions on reopen", async ({ page }) => {
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.locator("h2").first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("/table");
+    await page.getByRole("option").first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("spinbutton").first().fill("0", { timeout: 3000 });
+    await dialog.getByRole("button", { name: "插入", exact: true }).click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("table")).toHaveCount(1);
+    await page.getByRole("button", { name: "插入表格" }).click();
+    await dialog.getByLabel("行数").fill("3");
+    await dialog.getByLabel("列数").fill("4");
+    await dialog.getByRole("button", { name: "插入", exact: true }).click();
+    const table = page.locator("table").first();
+    await expect(table.locator("tr")).toHaveCount(3);
+    await table.locator("tr").last().locator("td").last().click();
+    await page.keyboard.type("final-cell");
+    await page.getByText("Save and reopen").click();
+    await expect(page.getByTestId("reopen-source")).toBeVisible();
+    await expect(table.locator("tr")).toHaveCount(3);
+    await expect(table.locator("tr").last().locator("td")).toHaveCount(4);
+    await expect(table.locator("td").last()).toHaveText("final-cell");
+  });
+
   test("loads F1, applies and undoes one fixed change, preserves Markdown on reopen, then formats one phrase", async ({ page }) => {
     const outsideRequests = await blockExternalRequests(page);
     const requests: string[] = [];

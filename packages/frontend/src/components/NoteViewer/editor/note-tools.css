@@ -1,0 +1,61 @@
+.note-tool-strip {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.note-tool-strip button, .note-tool-dialog button, .note-tool-strip select {
+  flex: none;
+  font: inherit;
+  font-size: 14px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #334155;
+  cursor: pointer;
+  background: #f1f5f9;
+}
+.note-tool-strip button:hover, .note-tool-strip button[aria-pressed=true], .note-tool-dialog button:hover {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+.note-tool-dialog {
+  box-sizing: border-box;
+  width: min(23rem, 94vw);
+  max-height: 85dvh;
+  border: none;
+  border-radius: 14px;
+  color: #1e293b;
+  padding: 20px;
+  box-shadow: 0 12px 54px #0f172a33;
+}
+.note-tool-dialog::backdrop { background: #0f172a55; }
+.note-tool-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.note-tool-dialog form { display: grid; gap: 14px; }
+.note-tool-dialog label { display: grid; gap: 6px; font-size: 14px; }
+.note-tool-dialog input {
+  box-sizing: border-box;
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid #94a3b8;
+  padding: 8px;
+  font-size: 16px;
+}
+.note-tool-dialog button[type=submit] { background: #1d4ed8; color: white; }
+@media (max-width: 767px) {
+  .note-tool-strip button, .note-tool-strip select { min-height: 40px; min-width: 40px; }
+}

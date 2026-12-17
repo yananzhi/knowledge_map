@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { NoteEditorAdapter, NoteMarkdownReadResult } from "../src/components/NoteViewer/editor/note-editor-adapter.js";
 import "./note-editor-fixture.css";
+import "../src/i18n/index.js";
 
 const LazyNoteEditor = lazy(() => import("../src/components/NoteViewer/editor/NoteEditorView.js").then(({ NoteEditorView }) => ({ default: NoteEditorView })));
 

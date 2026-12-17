@@ -20,6 +20,8 @@ import {
 } from "./note-editor-help.js";
 import { noteEditorSuggestionMiddleware } from "./note-editor-suggestion-middleware.js";
 import "./note-editor-view.css";
+import { TableDialog } from "./TableDialog.js";
+import "./note-tools.css";
 
 type NoteEditorSlashItem = DefaultReactSuggestionItem & { readonly key: string };
 
@@ -158,7 +160,10 @@ export function NoteEditorView({
   const [adapter, setAdapter] = useState<NoteEditorAdapter | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
-  const defaultSlashItems = useMemo(() => getDefaultReactSlashMenuItems(editor), [editor]);
+  const [tableOpen, setTableOpen] = useState(false);
+  const defaultSlashItems = useMemo(() => getDefaultReactSlashMenuItems(editor).map((item) =>
+    "key" in item && item.key === "table" ? { ...item, onItemClick: () => setTableOpen(true) } : item
+  ), [editor]);
   const translate = useCallback(
     (key: string, fallback: string) => t(key, { defaultValue: fallback }),
     [t],
@@ -208,7 +213,8 @@ export function NoteEditorView({
 
   useEffect(() => {
     editor.isEditable = !readOnly;
-  }, [editor, readOnly]);
+    setTableOpen(false);
+  }, [editor, readOnly, documentToken]);
 
   useEffect(() => {
     if (!helpOpen) return undefined;
@@ -226,6 +232,16 @@ export function NoteEditorView({
     <section className="note-editor-view" data-testid="note-editor-view">
       {adapter && renderToolbar ? <div className="note-editor-toolbar">{renderToolbar(adapter)}</div> : null}
       {loadError ? <p role="alert">笔记无法安全打开：{loadError}</p> : null}
+      {adapter && !readOnly && (
+        <div className="note-tool-strip">
+          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setTableOpen(true)}
+            aria-label={t("noteEditor.insertTable")}>{t("noteEditor.slash.table")}</button>
+          {tableOpen && <TableDialog editor={editor} onClose={() => {
+            setTableOpen(false);
+            editor.focus();
+          }} />}
+        </div>
+      )}
       <div className="note-editor-content" data-testid="note-editor">
         <BlockNoteViewRaw editor={editor} editable={!readOnly && !loadError}>
           <SuggestionMenuController
