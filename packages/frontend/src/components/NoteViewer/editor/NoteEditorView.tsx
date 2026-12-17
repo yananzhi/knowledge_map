@@ -27,6 +27,8 @@ import { LinkTool } from "./LinkTool.js";
 import { NoteSearch } from "./NoteSearch.js";
 import { OutlineTool } from "./OutlineTool.js";
 import { ImageTool } from "./ImageTool.js";
+import { MathTool } from "./MathTool.js";
+import { MathReadOnly } from "./note-editor-schema.js";
 import type { NoteEditor } from "./note-editor-schema.js";
 import { searchExtension } from "./note-search.js";
 import "./note-tools.css";
@@ -261,6 +263,7 @@ export function NoteEditorView({
           {!readOnly && <>
           <FormatTools editor={editor} />
           <LinkTool editor={editor} />
+          <MathTool editor={editor} />
           {onPasteImages && <ImageTool onFiles={(files) => void insertImages(editor, files)} />}
           <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setTableOpen(true)}
             aria-label={t("noteEditor.insertTable")}>{t("noteEditor.slash.table")}</button>
@@ -282,6 +285,7 @@ export function NoteEditorView({
       </div>}
       <div className="note-editor-content" data-testid="note-editor">
         {adapter && !readOnly && <TableTools editor={editor} />}
+        <MathReadOnly.Provider value={readOnly || !!loadError}>
         <BlockNoteViewRaw editor={editor} editable={!readOnly && !loadError}>
           <SuggestionMenuController
             triggerCharacter="/"
@@ -296,6 +300,7 @@ export function NoteEditorView({
             floatingUIOptions={suggestionFloatingOptions}
           />
         </BlockNoteViewRaw>
+        </MathReadOnly.Provider>
       </div>
       <button
         type="button"

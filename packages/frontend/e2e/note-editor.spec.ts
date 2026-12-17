@@ -51,6 +51,28 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("note08 creates inline and display math, persists both and locks read-only formulas", async ({ page }) => {
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    const paragraph = page.getByText("原文甲：底乘高", { exact: true });
+    await paragraph.click();
+    await page.keyboard.press("End");
+    const insert = page.getByRole("button", { name: "插入公式" });
+    await insert.click({ timeout: 3000 });
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox").fill("x^2");
+    await dialog.getByText("插入", { exact: true }).click();
+    await insert.click();
+    await dialog.getByLabel("独立公式").check();
+    await dialog.getByRole("textbox").fill("a^2+b^2");
+    await dialog.getByText("插入", { exact: true }).click();
+    await page.getByText("Save and reopen").click();
+    await expect(page.getByTestId("reopen-source")).toBeVisible();
+    await expect(page.locator("[data-note-inline-math] .katex")).toHaveCount(2);
+    await expect(page.locator("[data-note-math-block] .katex-display")).toHaveCount(2);
+    await page.getByText("Read only", { exact: true }).click();
+    await expect(page.locator("[data-note-math-block] button:enabled, [data-note-inline-math] button:enabled")).toHaveCount(0);
+  });
+
   test("note07 inserts local images through the attachment queue and reopens them", async ({ page }) => {
     await openNote(page, "/e2e/fixtures/notes/math/");
     await page.locator("h2").click();
@@ -293,6 +315,9 @@ test.describe("D0 Markdown editor proof", () => {
     await expect(page.getByTestId("reopen-source")).toHaveText("Reopened from Markdown only");
     await expect(page.getByTestId("markdown-export")).toContainText("行内公式 $S=bh/3$。");
     await expect(page.getByTestId("markdown-export")).toContainText("S=bh/4");
+    await expect(blockMath.locator(".katex-display")).toBeVisible({ timeout: 2500 });
+    await page.getByText("Read only", { exact: true }).click();
+    await expect(inlineMath.locator("button:enabled")).toHaveCount(0, { timeout: 2500 });
   });
 
   test("keeps keyboard editing responsive with a long Markdown document", async ({ page }) => {

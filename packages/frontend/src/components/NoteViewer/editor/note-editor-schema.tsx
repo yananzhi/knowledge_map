@@ -9,7 +9,7 @@ import {
 } from "@blocknote/core";
 import { createReactBlockSpec, createReactInlineContentSpec } from "@blocknote/react";
 import katex from "katex";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import "katex/dist/katex.min.css";
 
 interface MathPreviewProps {
@@ -17,7 +17,9 @@ interface MathPreviewProps {
   readonly displayMode?: boolean;
 }
 
-function MathPreview({ formula, displayMode = false }: MathPreviewProps) {
+export const MathReadOnly = createContext(false);
+
+export function MathPreview({ formula, displayMode = false }: MathPreviewProps) {
   const html = katex.renderToString(formula, {
     displayMode,
     throwOnError: false,
@@ -38,6 +40,7 @@ const mathBlock = createReactBlockSpec(
   },
   {
     render: function MathBlock({ block, editor }) {
+      const readOnly = useContext(MathReadOnly);
       const [editing, setEditing] = useState(block.props.formula.length === 0);
       const [draftFormula, setDraftFormula] = useState(block.props.formula);
 
@@ -51,7 +54,7 @@ const mathBlock = createReactBlockSpec(
 
       return (
         <div className="note-math-block" contentEditable={false} data-note-math-block>
-          {editing ? (
+          {readOnly ? <MathPreview formula={block.props.formula} displayMode /> : editing ? (
             <div role="group" aria-label="编辑独立公式">
               <label>
                 公式
@@ -70,7 +73,7 @@ const mathBlock = createReactBlockSpec(
       );
     },
     toExternalHTML: function MathBlockExternal({ block }) {
-      return <span>{`$\n${block.props.formula}\n$`}</span>;
+      return <span>{"$$\n" + block.props.formula + "\n$$"}</span>;
     },
   },
 );
@@ -83,6 +86,7 @@ const inlineMath = createReactInlineContentSpec(
   },
   {
     render: function InlineMath({ inlineContent, updateInlineContent }) {
+      const readOnly = useContext(MathReadOnly);
       const [editing, setEditing] = useState(false);
       const [draftFormula, setDraftFormula] = useState(inlineContent.props.formula);
 
@@ -95,7 +99,7 @@ const inlineMath = createReactInlineContentSpec(
 
       return (
         <span className="note-inline-math" contentEditable={false} data-note-inline-math>
-          {editing ? (
+          {readOnly ? <MathPreview formula={inlineContent.props.formula} /> : editing ? (
             <span role="group" aria-label="编辑行内公式">
               <input aria-label="行内公式源码" value={draftFormula} onChange={(event) => setDraftFormula(event.currentTarget.value)} />
               <MathPreview formula={draftFormula} />
