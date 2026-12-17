@@ -1,0 +1,40 @@
+# Milestone evidence — ask_user poll-keepalive fix (2026-09-16)
+
+Task: Dev 死锁复盘 → ask_user 挂起卡片在 SSE 丢失后被清掉、后端 turn 仍占写锁，
+新消息永远 lock_timeout。修复：后端有挂起 ask 时前端不得放弃等待（keepalive）。
+Design: plan/tmp/2026-09-16-ask-user-poll-keepalive.md
+Changed: packages/frontend/src/components/ChatPanel/ChatPanel.tsx (+113/-27)
+Added:   packages/frontend/src/components/ChatPanel/ChatPanel.ask-remount.test.tsx (18 tests)
+
+## Step 1 baseline (pre-change): node scripts/test.mjs smoke — TOTAL PASS 167.1s
+- shared PASS 1.3s | backend:manifest PASS 143.9s (2070 tests) |
+  frontend:manifest PASS 20.7s (345 tests) | electron PASS | audit PASS
+
+## Step 3-4 TDD red→green (pre-fix run, ChatPanel.ask-remount.test.tsx)
+- RED (defect repro): T2 R2 轮询耗尽保留卡片 / T5 R4 onError 转轮询 /
+  T7 挂起态提交 / T8 挂起 Stop (+T9 setup 差异红)
+- GREEN (regression locks): T1 R1 remount / T3 无 ask 放弃 / T6 R3 F5 重建 /
+  T10 查询失败 fail-safe / T11 重复 start 幂等
+- Note: T4 初版断言太弱（修复前绿）→ 收紧为"assistant 内容渲染 + 轮询越过 31 次"后正确变红；
+  T9 全跑挂是 mock.calls 跨用例污染 → beforeEach 加 vi.clearAllMocks（单跑本就绿）。
+
+## Step 5 isolated sub-agent review: 7 suspicion points
+- S1 [boundary] 空 ask_id 被当 P-ask 常驻 → REAL BUG, FIXED (getBackendPendingAsk 加 ask_id 非空检查；T12 红→绿)
+- S2 [error path] fetch-throw catch 路径丢卡 → REAL BUG, FIXED (catch 镜像 onError 的 pending-ask 检查+转轮询；T13 红→绿)
+- S3 [type safety] handleAskSubmit GET 抛错 → NON-BUG (AskUserCard.submit 自带 try/catch + submitFailed 回显；T14 回归锁)
+- S4 [state] R4 轮询收尾不清卡？ → NON-BUG (同 done 路径；T15 回归锁)
+- S5 [race] R2 keepalive 在 flight 中 Stop 复活？ → NON-BUG (pollController.aborted 检查已存在；T16 回归锁)
+- S6 [consistency/i18n] R4 文案 → NON-BUG (复用 chat.reconnecting；T17 回归锁)
+- S7 [boundary] 空 question 视为 P-ask？ → NON-BUG (既有 question 守卫；T18 回归锁)
+- Post-review file: 18/18 green. tsc --noEmit clean (sub-agent). No commit.
+
+## Step 6 verify (post-change)
+- Targeted neighbors: ChatPanel/* + AskUserCard/* — 22 files, 165 passed | 2 skipped
+- Builds: shared (tsc) OK / backend (tsc) OK / frontend (vite, 2.70s) OK
+- node scripts/test.mjs pre-commit — TOTAL PASS 533.2s:
+  shared PASS 1.1s | backend:mock PASS 451.3s (2794 tests / 623 suites / 0 fail) |
+  frontend PASS 80.0s (92 files / 948 passed / 2 skipped, 含 ask-remount 18 tests) |
+  electron PASS (21) | audit PASS
+
+## Flaky
+- None observed. Timing-sensitive tests use vi fake timers; full-file run repeated 3+ times green.

@@ -1,0 +1,48 @@
+{
+  "id": "17-learn-percentage",
+  "name": "用户说我想学百分数 → Agent创建节点带HTML",
+  "description": "User wants to learn percentages, agent creates node with intro page",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想学百分数",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-percentage",
+                "node_label": "百分数",
+                "parent_id": "math",
+                "html": "<h1>百分数</h1><p>百分数表示一个数是另一个数的百分之几...</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "百分数节点已创建，并附带了介绍页面！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/math-percentage/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "math",
+          "status": "unvisited"
+        }
+      },
+      "nodes/math-percentage/math-percentage.html": {
+        "exists": true
+      }
+    }
+  }
+}

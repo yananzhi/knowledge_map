@@ -1,0 +1,31 @@
+{
+  "id": "336-review-auto-bugfix",
+  "name": "R-T3 auto 档 bug 报告审核并修复",
+  "description": "P4 R-T3：review_animation_mode=auto，种子页按钮无事件绑定，用户报障。预期：review_page 被调用；终态 HTML 含 addEventListener（子代理修或主代理跟进修均可）。",
+  "mode": "real",
+  "options": {
+    "introGenerationMode": "single-file",
+    "reviewAnimationMode": "auto"
+  },
+  "initial_data": [
+    {
+      "id": "rt3-broken-btn",
+      "label": "坏按钮",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": ["rt3-broken-btn.html"],
+      "html_filename": "rt3-broken-btn",
+      "html": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n<title>坏按钮</title>\n</head>\n<body>\n<h1>坏按钮</h1>\n<p>点下面的按钮，小球应该重跳。</p>\n<div class=\"animation-container\" id=\"anim-rt3\">\n  <canvas id=\"rt3-canvas\" width=\"300\" height=\"160\"></canvas>\n  <div><button id=\"btn-rt3\">重跳</button></div>\n  <script>\n  (function () {\n    var canvas = document.querySelector('#anim-rt3 #rt3-canvas');\n    var ctx = canvas.getContext('2d');\n    var y = 20;\n    function frame() {\n      ctx.clearRect(0, 0, 300, 160);\n      ctx.beginPath();\n      ctx.arc(150, y, 12, 0, Math.PI * 2);\n      ctx.fill();\n      y = y > 140 ? 20 : y + 4;\n      requestAnimationFrame(frame);\n    }\n    frame();\n  })();\n  </script>\n</div>\n</body>\n</html>"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "这个动画的按钮点不了，帮我看看",
+      "selected_node_id": "rt3-broken-btn"
+    }
+  ],
+  "expected": {
+    "tool_calls": ["review_page"]
+  }
+}

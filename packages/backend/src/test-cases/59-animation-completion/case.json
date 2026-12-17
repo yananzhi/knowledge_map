@@ -1,0 +1,150 @@
+{
+  "id": "59-animation-completion",
+  "name": "单文件介绍页动画完成：LLM 必须用 edit_html 填充所有动画占位",
+  "description": "BUG: LLM 在 single-file 模式下创建骨架 HTML 后提前停止，不调用 edit_html 填充动画占位符，导致页面动画永远停留在「加载中...」状态。此用例验证 LLM 必须在同一个回复中完成所有三步（规划→骨架→填充动画），最终 HTML 不应包含未填充的动画占位符。",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "initial_data": [
+    {
+      "id": "math",
+      "label": "数学",
+      "parent": "root",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": []
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "我想学习一元一次方程",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "html-authoring",
+                "reason": "需要创建介绍页骨架并填充动画占位，先激活 HTML 创作能力"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {
+                "node_id": "math-linear-equation-intro",
+                "knowledge_desc": "一元一次方程是只含有一个未知数、最高次数为1的方程。一般形式为 ax+b=0（a≠0）。"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-linear-equation",
+                "node_label": "一元一次方程",
+                "parent_id": "math",
+                "node_type": "knowledge"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-linear-equation-intro",
+                "node_label": "一元一次方程介绍",
+                "parent_id": "math-linear-equation",
+                "node_type": "page:intro",
+                "html_filename": "math-linear-equation-intro",
+                "html": "<h1>一元一次方程</h1><p>方程是含未知数的等式。</p><div class=\"animation-container\" id=\"anim-balance\">加载中...</div><p>移项必须变号。</p><div class=\"animation-container\" id=\"anim-move-term\">加载中...</div>"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "search_html",
+              "args": {
+                "node_id": "math-linear-equation-intro",
+                "query": "animation-container",
+                "filename": "math-linear-equation-intro.html"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "math-linear-equation-intro",
+                "filename": "math-linear-equation-intro.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-balance\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-balance\">\n  <style>#anim-balance .scale { fill: #666; }</style>\n  <div class=\"anim-scene\"><svg><!-- 天平动画 --></svg></div>\n  <script>(function() { var animate = function() { /* 天平逻辑 */ }; animate(); })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "math-linear-equation-intro",
+                "filename": "math-linear-equation-intro.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-move-term\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-move-term\">\n  <style>#anim-move-term .term { fill: #42a5f5; }</style>\n  <div class=\"anim-scene\"><svg><!-- 移项动画 --></svg></div>\n  <script>(function() { var animate = function() { /* 移项逻辑 */ }; animate(); })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已生成一元一次方程介绍页，包含 2 个交互动画！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "activate_skill", "result": "success" },
+      { "tool_name": "plan_intro_page", "result": "success" },
+      { "tool_name": "create_node", "result": "success" },
+      { "tool_name": "create_node", "result": "success" },
+      { "tool_name": "edit_html", "result": "success" },
+      { "tool_name": "edit_html", "result": "success" }
+    ],
+    "data": {
+      "nodes/math-linear-equation-intro/math-linear-equation-intro.html": {
+        "contains": [
+          "animation-container",
+          "#anim-balance",
+          "#anim-move-term",
+          "anim-scene",
+          "(function()",
+          "})();"
+        ],
+        "not_contains": [
+          "加载中..."
+        ]
+      }
+    }
+  }
+}

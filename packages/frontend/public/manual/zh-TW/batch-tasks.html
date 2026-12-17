@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>長程任務 - KnowledgeWorld 使用說明書</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目錄</a>
+
+    <h1><span class="h1-icon">🏃</span>長程任務與批次建頁</h1>
+    <p class="subtitle">大任務自動轉後台，你繼續聊你的</p>
+
+    <h2>什麼是長程任務？</h2>
+    <p>一次要建很多頁面的工作（比如學習計畫確認後的批次建頁），跑起來要幾分鐘甚至更久。這種任務會自動轉入<strong>後台批次執行</strong>：你不用乾等，可以繼續在對話框裡問別的問題。</p>
+    <p>任務跑完後，聊天裡會收到終態摘要和里程碑通知。</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ 開箱即用，沒有開關</div>
+      <p>長程能力預設開啟，AI 會自主決定什麼時候用，不需要你設定。</p>
+    </div>
+
+    <h2>真實例子：一次生成三頁介紹頁</h2>
+    <p>在對話框裡說：</p>
+
+    <div class="info-box info">
+      <div class="box-title">💬 你說</div>
+      <p>「用批次任務為勾股定理、直角三角形、平方根三個主題各生成一個介紹頁（只要介紹頁，不要練習題）」</p>
+    </div>
+
+    <p>AI 接單後啟用 batch 技能，啟動後台批次任務（拿到 batch_id），規劃出 3 個子任務，然後輸入框立刻恢復——你可以繼續聊別的。下面是任務跑起來之後的樣子，注意那條釘住的後台狀態列：</p>
+
+    <img src="../img/v2-batch-running.png" alt="批次任務執行中：內嵌狀態列與3個子任務" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <p>幾分鐘後，3 頁全部生成成功。聊天裡先收到審核通知（5 項通過，0 項需重做），再收到終態通知，狀態列變成 ✓：</p>
+
+    <img src="../img/v2-batch-done.png" alt="批次任務終態：審核通知與完成通知" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>在哪裡看進度？</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>位置</th><th>內容</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>標題列徽標</td><td>會話標題旁的數字 = 正在跑的子任務數；跑完變成終態徽標（完成/失敗）</td></tr>
+        <tr><td>標題下拉完整面板</td><td>點會話標題列的下拉箭頭，查看完整的長任務進度面板（含各批次狀態），點外部或按 <kbd>Esc</kbd> 關閉</td></tr>
+        <tr><td>訊息流內嵌面板</td><td>進度直接嵌在聊天訊息流裡，即時更新做了幾頁、還剩幾頁</td></tr>
+        <tr><td>單條訊息狀態列</td><td>每條觸發後台任務的訊息下面都有一條內嵌狀態，點「展開」看完整任務樹，跑完會響提示音</td></tr>
+        <tr><td>歷史會話恢復</td><td>切到別的會話再回來，沒跑完的任務可以從會話下拉裡恢復繼續看進度</td></tr>
+      </tbody>
+    </table>
+
+    <h2>前台與後台的區別</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th></th><th>前台（當前對話）</th><th>後台（批次任務）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>在做什麼</td><td>即時一輪對話：打字回覆、工具卡片、提問卡片，你看著它跑</td><td>獨立跑批次：建頁、審核，不占對話</td></tr>
+        <tr><td>可以同時聊天嗎</td><td>一輪一輪來，等這輪回完</td><td>隨時可以聊別的，互不影響</td></tr>
+        <tr><td>進度在哪看</td><td>直接看訊息流</td><td>進度面板（見上表五個位置）</td></tr>
+        <tr><td>怎麼停</td><td>點中止按鈕</td><td>說「停止/取消」，AI 確認後停</td></tr>
+        <tr><td>跑完以後</td><td>結果直接顯示在訊息裡</td><td>推終態通知進聊天 + 響提示音</td></tr>
+      </tbody>
+    </table>
+
+    <h2>取消任務</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>方式</th><th>說明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>中止按鈕</td><td>回覆過程中點輸入框上方的「停止/終止」按鈕，後端必定停下</td></tr>
+        <tr><td>說話取消</td><td>直接說「停止」「取消」，AI 會先跟你確認要取消的是哪個任務，再執行（後台任務也一樣能取消）</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 終態通知</div>
+      <p>只有你親眼看著跑的任務，跑完才會響提示音；切回來看到的歷史終態只展示不響鈴，不會被嚇一跳。提示音總開關在輸入框下方。</p>
+    </div>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ 任務卡住怎麼辦？</div>
+      <p>正常情況下批次不會卡死：單次 AI 失敗會自動容忍重試，任務一定會收斂到終態。如果面板長時間顯示「執行中」不動，可以先看<a data-page="faq" style="cursor:pointer;color:var(--kw-primary)">常見問題 → 長任務自查</a>；確認異常後把任務取消掉重來即可，中間已生成的頁面不會遺失。</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

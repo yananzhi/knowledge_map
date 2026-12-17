@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAQ - KnowledgeWorld User Manual</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← Back to contents</a>
+
+    <h1><span class="h1-icon">❓</span>FAQ</h1>
+    <p class="subtitle">Having trouble? Check here first</p>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: The AI isn't replying and just keeps spinning — what do I do?</div>
+      <div class="faq-answer">
+        <p>Possible causes and fixes:</p>
+        <ul>
+          <li><strong>Invalid API Key</strong>: Check that the API Key in settings is correct, not expired, and contains no Chinese characters/spaces or other special characters</li>
+          <li><strong>Network issue</strong>: Check your network connection and make sure you can reach the AI provider's API address; if direct connection fails, try configuring a proxy address in Advanced settings</li>
+          <li><strong>Insufficient balance</strong>: Check whether your AI provider account has enough balance</li>
+          <li><strong>Model overloaded</strong>: The AI service may be temporarily busy — retry later (some providers retry transparently)</li>
+          <li><strong>Max Tokens too small</strong>: If using a reasoning model, set the output limit to at least 100000</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: The AI replied but the content is empty — what do I do?</div>
+      <div class="faq-answer">
+        <p>This is usually because the output limit is set too low for a reasoning model (such as DeepSeek-R1, GLM-5.1). Reasoning models "think" first and consume tokens; if the budget is too small, the thinking phase exhausts all tokens and the actual reply comes back empty.</p>
+        <p><strong>Fix</strong>: Increase that model's output limit to 100000 or higher in settings.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: Test connection succeeds, but chatting throws an error — what do I do?</div>
+      <div class="faq-answer">
+        <p>Test connection only sends a very short probe message, while real chat messages are longer and more complex. Possible causes:</p>
+        <ul>
+          <li><strong>Model doesn't support Tool Calling</strong>: KnowledgeWorld requires the AI to support tool calling. Some models or proxies may not support it</li>
+          <li><strong>Proxy service issue</strong>: If you access the AI service through a proxy, the proxy may be truncating long replies</li>
+          <li><strong>Wrong Base URL</strong>: Confirm the API endpoint is correct and whether it needs a path suffix (e.g. <code>/v1</code>)</li>
+          <li><strong>Responses relays need stateless mode</strong>: If you go through an OpenAI-Responses-protocol relay endpoint (e.g. opencode.ai/zen), remember to turn on stateless mode in Advanced settings, otherwise tool calls fail from the second round</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: Saving the API Key complains about illegal characters — what do I do?</div>
+      <div class="faq-answer">
+        <p>The API Key has Chinese characters, full-width characters, or leading/trailing spaces mixed in (often from hidden characters picked up copying from a web page). <strong>Fix</strong>: Re-copy the Key from the provider's console, paste it into Notepad to check there are no stray characters at either end, then paste it into settings and save.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: Clicking "Fetch" can't pull the model list — what do I do?</div>
+      <div class="faq-answer">
+        <p>First confirm the API endpoint and protocol are correct and the network can reach them directly (or the proxy is configured). Some providers don't support the standard model-list API — if fetching fails, just type the model name manually in the "Model" box (copy it from the provider's docs); it works the same.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: A long-running task keeps showing "Running" without moving — is it stuck?</div>
+      <div class="faq-answer">
+        <p>Don't panic — self-check in this order:</p>
+        <ul>
+          <li>Batch page creation is inherently slow (dozens of pages take minutes) — if the progress numbers are still climbing, everything is normal</li>
+          <li>Check whether there's a new question card in the chat waiting for your answer — if so, answer it first; the task is waiting for you</li>
+          <li>Check whether the backend is still running (terminal/service window not closed) and the network is fine</li>
+          <li>If the progress numbers haven't moved for a long time and there's no question card either, cancel the task and start over — pages already generated won't be lost</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: Where do I turn off sounds? They're too noisy — what do I do?</div>
+      <div class="faq-answer">
+        <p>The switch is the <strong>"Sound" checkbox under the chat input box</strong> — one click toggles it, and the preference is saved locally. Long chiming (about 10 seconds) stops immediately once you type, click the mouse, or send a new message.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: Images won't send — it says the model doesn't support them. What do I do?</div>
+      <div class="faq-answer">
+        <p>Open that model's "Advanced" settings in the settings panel, check "Image input supported (vision)", and save. Note this declaration must follow the model's docs: if the model itself doesn't support images, checking the box won't help — switch to a model that supports images.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: There are no nodes on the knowledge map — what do I do?</div>
+      <div class="faq-answer">
+        <p>Knowledge map nodes are created by the AI based on your conversations. If you haven't chatted with the AI yet, the map may only show the default subject category nodes.</p>
+        <p><strong>Fix</strong>: Type what you want to learn in the chat box, e.g. "I want to learn math", and the AI will create knowledge nodes automatically.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: A learning page won't open or shows blank — what do I do?</div>
+      <div class="faq-answer">
+        <p>Possible causes:</p>
+        <ul>
+          <li><strong>Page is still being generated</strong>: Generating a page takes time — please wait; for batch jobs check progress in the long-task panel</li>
+          <li><strong>Page generation failed</strong>: The AI may have failed to generate the page — ask the AI to regenerate it in the chat</li>
+          <li><strong>Network issue</strong>: Page content is loaded from the server — check your network connection</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: How do I switch AI models?</div>
+      <div class="faq-answer">
+        <p>In the settings panel you can add multiple LLM configurations, then click "Set as active" to switch. New conversations will use the currently selected model.</p>
+        <p>See <a data-page="settings-guide" style="cursor:pointer;color:var(--kw-primary)">Settings</a>.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: Why is there no API Key in the exported config file?</div>
+      <div class="faq-answer">
+        <p>That's intentional: for security, exported <code>.kw-llm.json</code> files never contain the real Key (always empty). After sharing the file and importing it on the other side, the Key must be re-entered before saving.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: Where is my data stored?</div>
+      <div class="faq-answer">
+        <p>All data is stored locally:</p>
+        <ul>
+          <li><strong>Desktop (Electron)</strong>: Data is stored in the app's data directory; you can choose and change the data directory in settings</li>
+          <li><strong>Server mode</strong>: Data is stored in the server's <code>data/</code> directory</li>
+        </ul>
+        <p>Your data is never uploaded to any cloud server. Sensitive information such as API Keys is only stored in the local config file.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: How do I back up my data?</div>
+      <div class="faq-answer">
+        <p>There are several ways to back up:</p>
+        <ul>
+          <li><strong>Export the knowledge map</strong>: Right-click the root node → Export All, and save the ZIP file</li>
+          <li><strong>Copy the data directory</strong>: Copy the data folder directly as a backup</li>
+          <li><strong>History management</strong>: The system records all actions automatically; you can revert via history management</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: My phone can't connect to the computer — what do I do?</div>
+      <div class="faq-answer">
+        <p>Please check:</p>
+        <ul>
+          <li>Are the phone and computer on the same Wi-Fi network?</li>
+          <li>Is KnowledgeWorld running on the computer?</li>
+          <li>Is the IP address and port correct (e.g. <code>http://YOUR_COMPUTER_IP:3001</code>)?</li>
+          <li>Is the computer's firewall blocking access to port 3001?</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: LaTeX formulas in AI-generated pages show as raw code — what do I do?</div>
+      <div class="faq-answer">
+        <p>LaTeX formulas (e.g. <code>$\frac{1}{2}$</code>) usually render automatically as math when the page loads. If they show as raw code:</p>
+        <ul>
+          <li>Try refreshing the page</li>
+          <li>If the problem persists, ask the AI in the chat to regenerate the page</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: Where is the developer debug page?</div>
+      <div class="faq-answer">
+        <p>The debug page shows runtime status for developers (ongoing tasks, lock queues, process info, etc.). Entry: the "Debug" button in the desktop left sidebar, or triple-click in the settings page's "About" section. Ordinary use never needs to open it.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q: How do I report issues or suggestions?</div>
+      <div class="faq-answer">
+        <p>You can reach us through:</p>
+        <ul>
+          <li><strong>Desktop</strong>: Click the envelope icon in the left sidebar to open GitHub Issues</li>
+          <li><strong>Mobile</strong>: Tap "User feedback" in the "More" menu to open GitHub Issues</li>
+          <li><strong>GitHub Issues</strong>: <a href="https://github.com/yananzhi/knowledge_map/issues">https://github.com/yananzhi/knowledge_map/issues</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

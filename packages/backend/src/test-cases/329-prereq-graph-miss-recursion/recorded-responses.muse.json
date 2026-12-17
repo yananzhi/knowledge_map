@@ -1,0 +1,317 @@
+{
+  "version": 2,
+  "recorded_at": "2026-10-03T19:42:30.907Z",
+  "llm_model": "muse-spark-1.3-contributor",
+  "prompt_hash": "sha256:2cfd11accfde3e4d475b34fe69da4195791e3f9d570584360ae9d67946aa04ad",
+  "header_hash": "sha256:f804150066aaff791695fe18611e5ce007580e686e9dcd58a759bee208f5936d",
+  "prompt_text_hash": "sha256:555e52eb2336336f128d7d02832d892d42245820389a4d990026dd24094f7ae6",
+  "steps": [
+    {
+      "user_message": "我想系统的学习编程里的递归。",
+      "selected_node_id": "general",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户想系统学习编程里的递归，需定目标、摸底诊断、建学习计划、分步讲解，属learning Skill范围",
+                  "skill": "learning"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "list_learning_plans",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_learning_prerequisites",
+              "args": {},
+              "accepted": false,
+              "result": "error"
+            },
+            {
+              "toolName": "decompose_learning_goal",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "我已收到你想系统学习编程中递归的需求，接下来会转交规划流程帮你制定学习路径。"
+          },
+          "toolResults": [
+            {
+              "toolName": "search_knowledge",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "list_learning_plans",
+                "args": {}
+              },
+              {
+                "toolName": "get_learning_prerequisites",
+                "args": {
+                  "concept": "递归",
+                  "depth": 3,
+                  "include_helpful": true
+                }
+              },
+              {
+                "toolName": "decompose_learning_goal",
+                "args": {
+                  "goal": "系统学习编程里的递归"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_learning_plan",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "search_knowledge",
+                "args": {
+                  "query": "递归"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "probe_concept_mastery",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_learning_plan",
+                "args": {
+                  "applications": [
+                    {
+                      "involves": [
+                        "数的比较与减法",
+                        "条件判断",
+                        "终止条件",
+                        "递归调用",
+                        "递归"
+                      ],
+                      "title": "倒计时打印与累加求和"
+                    },
+                    {
+                      "involves": [
+                        "问题分解",
+                        "终止条件",
+                        "递归调用",
+                        "调用栈与返回顺序",
+                        "递归"
+                      ],
+                      "title": "爬楼梯有几种走法"
+                    }
+                  ],
+                  "concepts": [
+                    {
+                      "concept": "数的比较与减法",
+                      "depends_on": []
+                    },
+                    {
+                      "concept": "条件判断",
+                      "depends_on": [
+                        "数的比较与减法"
+                      ]
+                    },
+                    {
+                      "concept": "函数的定义与调用",
+                      "depends_on": []
+                    },
+                    {
+                      "concept": "问题分解",
+                      "depends_on": []
+                    },
+                    {
+                      "concept": "终止条件",
+                      "depends_on": [
+                        "数的比较与减法",
+                        "条件判断"
+                      ]
+                    },
+                    {
+                      "concept": "递归调用",
+                      "depends_on": [
+                        "函数的定义与调用",
+                        "问题分解"
+                      ]
+                    },
+                    {
+                      "concept": "调用栈与返回顺序",
+                      "depends_on": [
+                        "函数的定义与调用",
+                        "递归调用"
+                      ]
+                    },
+                    {
+                      "concept": "递归",
+                      "depends_on": [
+                        "问题分解",
+                        "终止条件",
+                        "递归调用",
+                        "调用栈与返回顺序"
+                      ]
+                    }
+                  ],
+                  "extensions": [
+                    {
+                      "kind": "variant",
+                      "outside": [
+                        "循环",
+                        "迭代"
+                      ],
+                      "relates_to": [
+                        "终止条件",
+                        "递归调用",
+                        "递归"
+                      ],
+                      "title": "用循环实现同样的重复",
+                      "why": "循环和递归都是做重复工作的方法，只是循环用计数继续，递归用自己调自己。"
+                    },
+                    {
+                      "kind": "combine",
+                      "outside": [
+                        "图形",
+                        "自相似"
+                      ],
+                      "relates_to": [
+                        "递归调用",
+                        "递归"
+                      ],
+                      "title": "画自相似的分形图形",
+                      "why": "分形图形的大枝上长着缩小的小枝，正好可以用递归一层层画出来。"
+                    },
+                    {
+                      "kind": "generalize",
+                      "outside": [
+                        "二分查找",
+                        "分治算法"
+                      ],
+                      "relates_to": [
+                        "问题分解",
+                        "递归"
+                      ],
+                      "title": "分治思想与二分查找",
+                      "why": "把大数组不断对半拆成小数组来找东西，就是递归分解思想的推广。"
+                    },
+                    {
+                      "kind": "realworld",
+                      "outside": [
+                        "俄罗斯套娃",
+                        "镜像反射"
+                      ],
+                      "relates_to": [
+                        "递归调用",
+                        "终止条件"
+                      ],
+                      "title": "俄罗斯套娃与镜子对镜子",
+                      "why": "大套娃里装着小套娃直到最小的那个，就像递归一层层调用直到终止条件。"
+                    }
+                  ],
+                  "goal": "系统学习编程里的递归",
+                  "goal_concept": "递归",
+                  "overview": {
+                    "purpose": "递归能让程序把大问题拆成小问题自己解决，比如倒计时、走迷宫和画雪花，用很短的代码完成很多重复工作。"
+                  },
+                  "prerequisites": [
+                    {
+                      "concept": "数的比较与减法"
+                    },
+                    {
+                      "concept": "条件判断"
+                    },
+                    {
+                      "concept": "函数的定义与调用"
+                    },
+                    {
+                      "concept": "问题分解"
+                    },
+                    {
+                      "concept": "终止条件"
+                    },
+                    {
+                      "concept": "递归调用"
+                    },
+                    {
+                      "concept": "调用栈与返回顺序"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "probe_concept_mastery",
+                "args": {
+                  "concepts": [
+                    "数的比较与减法",
+                    "条件判断",
+                    "函数的定义与调用",
+                    "问题分解",
+                    "终止条件",
+                    "递归调用",
+                    "调用栈与返回顺序"
+                  ],
+                  "plan_id": "plan-musssdda-myupw8"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "嗨！想系统学编程里的**递归**，这个目标很棒！\n\n先跟你说一声：我刚查了**内置依赖树，里面暂未收录“递归”**，所以下面说的前置知识不是依赖树的结论，是我的推断，咱们照着它继续学没问题。\n\n递归一句话就是：**函数自己调自己，把大问题拆成小问题**，就像俄罗斯套娃，大娃里装着小娃。\n\n### 我为你搭的学习计划\n目标：**系统学习编程里的递归**\n\n从易到难 8 步：\n1. 数的比较与减法\n2. 条件判断\n3. 函数的定义与调用\n4. 问题分解\n5. 终止条件 → 数到0就停，不然停不下来\n6. 递归调用 → 自己调更小的自己\n7. 调用栈与返回顺序\n8. 递归 → 真正写出倒计时、求和、爬楼梯\n\n学完你能做：\n* 倒计时打印、从1加到100\n* 爬楼梯有几种走法\n\n还能连到更有趣的：\n用循环做同样的事、分形画图、二分查找、套娃和镜子，道理都一样！\n\n暂无进行中的旧计划，这是为你新开的一份。\n\n### 先做个小摸底，6道选择题\n我已经给你生成了摸底卷，帮我看看你现在会在哪一步：\n\n[点击打开摸底测验](/api/pages/case-329-prereq-graph-miss-recursion/general-probe-pmusstbba13/general-probe-pmusstbba13.html)\n\n打开做完点“提交答案”，或者直接在聊天里告诉我每题你选什么，比如：\n第1题选A，第2题选...，不会就选“我不会（还没学过）”。\n\n题目预览一下：\n1. 小红7颗糖、小明5颗，谁多？多几颗？\n2. 下雨了要带伞吗？\n3. 菜谱卡像程序中的什么？\n4. 大扫除分工是在做什么？\n5. 倒数10个数，要停下来需要什么？\n6. 套娃里还有更小的套娃像什么？\n\n做完告诉我，我来帮你定从哪一步开始正式学递归！\n"
+          }
+        },
+        {
+          "response": {
+            "text": "系统学习编程递归"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"照镜子是递归吗\",\"message\":\"两面镜子对着照，会有无数个我，这也是递归吗？生活里还有这样的例子吗？\"},{\"text\":\"递归就是循环吗\",\"message\":\"递归和循环（比如for循环）是不是一回事呀？它们有啥不一样呀？\"},{\"text\":\"自己喊自己不乱吗\",\"message\":\"函数自己叫自己，电脑不会被绕晕吗？它咋知道什么时候停下来呀？\"}]"
+          }
+        }
+      ]
+    }
+  ]
+}

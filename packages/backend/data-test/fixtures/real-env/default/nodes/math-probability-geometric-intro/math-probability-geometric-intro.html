@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>几何概型介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>📐 几何概型 —— 用面积算概率</h1>
+
+<p>当可能的结果不是"几个"而是"无穷多个"时，怎么算概率？数数数不过来，那就量地盘！几何概型就是用长度、面积、体积来计算概率的方法。</p>
+
+<h2>🎒 出发前的小地图</h2>
+<p>学习几何概型前，你需要先掌握这些：</p>
+<ul class="prerequisites">
+  <li><strong>什么是概率</strong> —— 可能性的大小，用0到1之间的数表示</li>
+  <li><strong>面积计算</strong> —— 长方形的面积=长$\times$宽，圆形的面积= $\pi r^2$</li>
+  <li><strong>古典概型</strong> —— 数数算概率的方法（结果数必须是有限的）</li>
+</ul>
+
+<h2>📏 从"数格子"到"量地盘"</h2>
+<p>古典概型是"数一数有几个球"，但如果可能的结果有<strong>无穷多个</strong>，比如飞镖扎在靶子上的位置，每一个点都是不同的结果，数不过来怎么办？</p>
+
+<p>答案：不数点了，<strong>量面积</strong>！这就是几何概型的核心思想。</p>
+
+<div class="example">
+  <strong>📌 例子：</strong>飞镖靶子是一个正方形，边长20cm，面积 $400\text{cm}^2$。靶心是一个圆形，半径5cm，面积 $\pi \times 25 \approx 78.5\text{cm}^2$。如果你随便乱扔飞镖，扎中靶心的概率约等于 $\frac{78.5}{400} \approx 19.6\%$。
+</div>
+
+<div class="tip">
+  <strong>💡 关键前提：</strong>和古典概型一样，几何概型也要求"等可能"——飞镖落在靶子上任何一个位置的机会都要一样大。如果你是个神枪手，专瞄靶心，那就不是几何概型了！
+</div>
+
+<div class="animation-container" id="geom-beans">
+  <style>
+    #geom-beans { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #geom-beans h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 10px; }
+    #geom-beans .canvas-wrap { position: relative; width: 300px; height: 300px; margin: 0 auto; border: 2px solid #444; border-radius: 8px; overflow: hidden; background: #111; }
+    #geom-beans .target-circle { position: absolute; border: 2px dashed rgba(255,215,0,0.4); border-radius: 50%; pointer-events: none; }
+    #geom-beans .bean { position: absolute; width: 5px; height: 5px; border-radius: 50%; }
+    #geom-beans .bean.hit { background: #e74c3c; }
+    #geom-beans .bean.miss { background: #3498db; }
+    #geom-beans .controls { display: flex; gap: 10px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+    #geom-beans .controls button { padding: 8px 18px; border: none; border-radius: 18px; cursor: pointer; font-size: 13px; font-weight: bold; transition: transform 0.15s; }
+    #geom-beans .controls button:hover { transform: scale(1.08); }
+    #geom-beans .btn-drop { background: linear-gradient(90deg,#e74c3c,#c0392b); color: #fff; }
+    #geom-beans .btn-100 { background: linear-gradient(90deg,#3498db,#2980b9); color: #fff; }
+    #geom-beans .btn-500 { background: linear-gradient(90deg,#2ecc71,#27ae60); color: #fff; }
+    #geom-beans .btn-reset { background: #555; color: #fff; }
+    #geom-beans .stats-row { display: flex; gap: 20px; justify-content: center; margin-top: 12px; }
+    #geom-beans .stat { text-align: center; }
+    #geom-beans .stat .num { font-size: 22px; font-weight: bold; }
+    #geom-beans .stat .label { font-size: 11px; color: #aaa; }
+    #geom-beans .slider-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0; }
+    #geom-beans .slider-row label { font-size: 12px; color: #ccc; }
+    #geom-beans .slider-row input[type=range] { width: 120px; }
+    #geom-beans .slider-row .val { font-size: 13px; color: #FFD700; font-weight: bold; min-width: 30px; }
+  </style>
+  <h3>🫘 撒豆子实验 — 面积比 = 概率</h3>
+  <div class="slider-row">
+    <label>圆的半径:</label>
+    <input type="range" min="20" max="120" value="60" id="geom-radius" oninput="updateRadius()">
+    <span class="val" id="geom-r-val">60</span>
+  </div>
+  <div class="canvas-wrap" id="bean-canvas">
+    <div class="target-circle" id="target-circle" style="width:120px;height:120px;left:90px;top:90px;"></div>
+  </div>
+  <div class="controls">
+    <button class="btn-drop" onclick="dropBeans(20)">撒 20 颗</button>
+    <button class="btn-100" onclick="dropBeans(200)">撒 200 颗</button>
+    <button class="btn-500" onclick="dropBeans(1000)">撒 1000 颗</button>
+    <button class="btn-reset" onclick="resetBeans()">重置</button>
+  </div>
+  <div class="stats-row">
+    <div class="stat"><div class="num" id="bean-total" style="color:#ccc">0</div><div class="label">总豆数</div></div>
+    <div class="stat"><div class="num" id="bean-hit" style="color:#e74c3c">0</div><div class="label>圈内</div></div>
+    <div class="stat"><div class="num" id="bean-miss" style="color:#3498db">0</div><div class="label">圈外</div></div>
+    <div class="stat"><div class="num" id="bean-freq" style="color:#4ECDC4">0%</div><div class="label">实际频率</div></div>
+    <div class="stat"><div class="num" id="bean-theory" style="color:#FFD700">0%</div><div class="label">理论概率</div></div>
+  </div>
+  <script>
+  (function() {
+    var total=0, hit=0, radius=60, cx=150, cy=150, size=300;
+    window.updateRadius = function() {
+      radius = parseInt(document.querySelector('#geom-beans #geom-radius').value);
+      document.querySelector('#geom-beans #geom-r-val').textContent = radius;
+      var d = radius*2;
+      var circle = document.querySelector('#geom-beans #target-circle');
+      circle.style.width = d+'px'; circle.style.height = d+'px';
+      circle.style.left = (cx-radius)+'px'; circle.style.top = (cy-radius)+'px';
+      var area = Math.PI*radius*radius;
+      var pct = (area/(size*size)*100).toFixed(1);
+      document.querySelector('#geom-beans #bean-theory').textContent = pct+'%';
+    };
+    window.dropBeans = function(n) {
+      var canvas = document.querySelector('#geom-beans #bean-canvas');
+      for(var i=0;i<n;i++) {
+        var x = Math.random()*size, y = Math.random()*size;
+        var dx = x-cx, dy = y-cy;
+        var inside = Math.sqrt(dx*dx+dy*dy) <= radius;
+        total++; if(inside) hit++;
+        var bean = document.createElement('div');
+        bean.className = 'bean ' + (inside ? 'hit' : 'miss');
+        bean.style.left = (x-2.5)+'px'; bean.style.top = (y-2.5)+'px';
+        canvas.appendChild(bean);
+      }
+      document.querySelector('#geom-beans #bean-total').textContent = total;
+      document.querySelector('#geom-beans #bean-hit').textContent = hit;
+      document.querySelector('#geom-beans #bean-miss').textContent = total-hit;
+      var freq = total ? (hit/total*100).toFixed(1) : 0;
+      document.querySelector('#geom-beans #bean-freq').textContent = freq+'%';
+    };
+    window.resetBeans = function() {
+      total=0;hit=0;
+      var canvas = document.querySelector('#geom-beans #bean-canvas');
+      var beans = canvas.querySelectorAll('.bean');
+      beans.forEach(function(b){b.remove();});
+      document.querySelector('#geom-beans #bean-total').textContent = 0;
+      document.querySelector('#geom-beans #bean-hit').textContent = 0;
+      document.querySelector('#geom-beans #bean-miss').textContent = 0;
+      document.querySelector('#geom-beans #bean-freq').textContent = '0%';
+    };
+    updateRadius();
+  })();
+  </script>
+</div>
+
+<h2>🧮 核心公式：区域量相除</h2>
+
+$$P(A) = \frac{\text{构成事件A的区域量}}{\text{整个样本空间的区域量}}$$
+
+<p>"区域量"可以是：</p>
+<ul>
+  <li><strong>长度</strong> —— 比如在一条线段上随机取点</li>
+  <li><strong>面积</strong> —— 比如在正方形内随机撒点</li>
+  <li><strong>体积</strong> —— 比如在立方体内随机取点</li>
+</ul>
+
+<div class="example">
+  <strong>📌 一维例子：</strong>一根1米长的绳子，你闭眼随便剪一刀，剪在30cm到70cm之间的概率是多少？<br>
+  有利长度 = 70 $-$ 30 = 40cm，总长度 = 100cm<br>
+  $P = \frac{40}{100} = \frac{2}{5} = 40\%$
+</div>
+
+<h2>🕐 现实大挑战：他们会遇上吗？</h2>
+
+<div class="real-world">
+  <strong>🌍 约会问题：</strong>小红和小明约好中午12:00到13:00在图书馆门口见面，每个人到了之后只等15分钟就离开。他们恰好碰面的概率有多大？
+</div>
+
+<p>这看起来很简单，但要把两个人的时间画成图——X轴是小红到达时间，Y轴是小明到达时间——碰面的条件居然变成了一个<strong>十字交叉形</strong>的区域！</p>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉：</strong>直觉上觉得"一个小时里等15分钟，碰面应该很容易"吧？实际上两个人都随机到达时，碰面概率只有约 $43.8\%$——连一半都不到！
+</div>
+
+<div class="animation-container" id="geom-meeting">
+  <style>
+    #geom-meeting { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #geom-meeting h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 8px; }
+    #geom-meeting canvas { display: block; margin: 0 auto; border: 1px solid #444; border-radius: 4px; }
+    #geom-meeting .slider-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+    #geom-meeting .slider-row label { font-size: 12px; color: #ccc; }
+    #geom-meeting .slider-row input { width: 120px; }
+    #geom-meeting .slider-row .val { font-size: 13px; color: #4ECDC4; font-weight: bold; }
+    #geom-meeting .info { text-align: center; margin: 10px 0; font-size: 14px; }
+    #geom-meeting .info .prob { font-size: 22px; font-weight: bold; color: #4ECDC4; }
+    #geom-meeting .legend { display: flex; gap: 20px; justify-content: center; font-size: 12px; color: #aaa; }
+  </style>
+  <h3>🕐 约会问题可视化</h3>
+  <canvas id="meeting-canvas" width="300" height="300"></canvas>
+  <div class="slider-row">
+    <label>等待时间(分钟):</label>
+    <input type="range" min="1" max="60" value="15" id="wait-slider" oninput="drawMeeting()">
+    <span class="val" id="wait-val">15</span>
+  </div>
+  <div class="info">碰面概率 = <span class="prob" id="meet-prob">43.8%</span></div>
+  <div class="legend">
+    <span style="color:#4ECDC4">🟩 碰面区域</span>
+    <span style="color:#555">⬛ 错过区域</span>
+  </div>
+  <script>
+  (function() {
+    var canvas = document.querySelector('#geom-meeting #meeting-canvas');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    window.drawMeeting = function() {
+      var wait = parseInt(document.querySelector('#geom-meeting #wait-slider').value);
+      document.querySelector('#geom-meeting #wait-val').textContent = wait;
+      var wf = wait/60;
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle = '#222';
+      ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = '#4ECDC4';
+      ctx.globalAlpha = 0.6;
+      ctx.fillRect(0, 0, W, wf*H);
+      ctx.fillRect(0, (1-wf)*H, W, wf*H);
+      ctx.fillRect(0, 0, wf*W, H);
+      ctx.fillRect((1-wf)*W, 0, wf*W, H);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0,0,W,H);
+      ctx.beginPath();
+      ctx.moveTo(wf*W, 0); ctx.lineTo(wf*W, H);
+      ctx.moveTo((1-wf)*W, 0); ctx.lineTo((1-wf)*W, H);
+      ctx.moveTo(0, wf*H); ctx.lineTo(W, wf*H);
+      ctx.moveTo(0, (1-wf)*H); ctx.lineTo(W, (1-wf)*H);
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.stroke();
+      ctx.fillStyle = '#aaa';
+      ctx.font = '11px sans-serif';
+      ctx.fillText('小红到达时间 →', W/2-40, H+14);
+      ctx.save();
+      ctx.translate(-12, H/2+40);
+      ctx.rotate(-Math.PI/2);
+      ctx.fillText('小明到达时间 →', 0, 0);
+      ctx.restore();
+      var prob = (1 - (1-wf)*(1-wf)).toFixed(3);
+      document.querySelector('#geom-meeting #meet-prob').textContent = (prob*100).toFixed(1)+'%';
+    };
+    drawMeeting();
+  })();
+  </script>
+</div>
+
+<h2>🪄 反直觉魔术：投针算出圆周率 $\pi$！</h2>
+
+<p>这是概率论史上最令人惊叹的发现之一——<strong>蒲丰投针问题</strong>。</p>
+
+<p>在纸上画满等距的平行线，距离为 $d$。随机扔一根长度为 $l$ 的针（$l < d$），针压线的概率居然是：</p>
+$$P = \frac{2l}{\pi d}$$
+
+<p>没错，概率公式里出现了 $\pi$！这意味着如果你大量投针并统计压线频率，就可以<strong>反算出圆周率 $\pi$</strong>！这就是蒙特卡洛方法的雏形——用随机模拟解决确定性的数学问题。</p>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉：</strong>扔针和圆周率 $\pi$ 有什么关系？$\pi$ 明明是圆的周长和直径的比值，怎么就出现在扔针的概率里了？原因在于针的角度分布涉及三角函数，而三角函数的积分天然就带着 $\pi$！这是数学中最神秘的联系之一。
+</div>
+
+<div class="animation-container" id="geom-buffon">
+  <style>
+    #geom-buffon { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #geom-buffon h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 8px; }
+    #geom-buffon canvas { display: block; margin: 0 auto; border: 1px solid #444; border-radius: 4px; }
+    #geom-buffon .btn-row { display: flex; gap: 10px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+    #geom-buffon .btn-row button { padding: 8px 18px; border: none; border-radius: 18px; cursor: pointer; font-size: 13px; font-weight: bold; transition: transform 0.15s; }
+    #geom-buffon .btn-row button:hover { transform: scale(1.08); }
+    #geom-buffon .btn1 { background: linear-gradient(90deg,#e74c3c,#c0392b); color:#fff; }
+    #geom-buffon .btn100 { background: linear-gradient(90deg,#3498db,#2980b9); color:#fff; }
+    #geom-buffon .btn500 { background: linear-gradient(90deg,#2ecc71,#27ae60); color:#fff; }
+    #geom-buffon .btn-rst { background: #555; color:#fff; }
+    #geom-buffon .stats { display: flex; gap: 20px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+    #geom-buffon .stat { text-align: center; }
+    #geom-buffon .stat .num { font-size: 20px; font-weight: bold; }
+    #geom-buffon .stat .label { font-size: 11px; color: #aaa; }
+    #geom-buffon .pi-display { text-align: center; margin-top: 12px; font-size: 28px; font-weight: bold; color: #4ECDC4; }
+    #geom-buffon .pi-label { font-size: 12px; color: #aaa; text-align: center; }
+  </style>
+  <h3>🪄 蒲丰投针 — 用随机估算 $\pi$</h3>
+  <canvas id="buffon-canvas" width="300" height="250"></canvas>
+  <div class="btn-row">
+    <button class="btn1" onclick="dropNeedle(1)">扔 1 根</button>
+    <button class="btn100" onclick="dropNeedle(100)">扔 100 根</button>
+    <button class="btn500" onclick="dropNeedle(500)">扔 500 根</button>
+    <button class="btn-rst" onclick="resetBuffon()">重置</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="num" id="buff-total" style="color:#ccc">0</div><div class="label">总针数</div></div>
+    <div class="stat"><div class="num" id="buff-hit" style="color:#e74c3c">0</div><div class="label">压线</div></div>
+    <div class="stat"><div class="num" id="buff-miss" style="color:#888">0</div><div class="label">未压线</div></div>
+  </div>
+  <div class="pi-display" id="pi-estimate">—</div>
+  <div class="pi-label">用投针估算的 $\pi$ 值（真实值 = 3.14159...）</div>
+  <script>
+  (function() {
+    var canvas = document.querySelector('#geom-buffon #buffon-canvas');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    var d = 50, l = 30;
+    var total = 0, cross = 0;
+    var lines = [];
+    for(var y = d; y < H; y += d) lines.push(y);
+    function drawLines() {
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle = '#111';
+      ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle = '#555';
+      ctx.lineWidth = 1;
+      lines.forEach(function(y) {
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+      });
+    }
+    drawLines();
+    window.dropNeedle = function(n) {
+      for(var i=0;i<n;i++) {
+        var cx = Math.random()*(W-20)+10;
+        var cy = Math.random()*(H-10)+5;
+        var angle = Math.random()*Math.PI;
+        var x1 = cx - l/2*Math.cos(angle);
+        var y1 = cy - l/2*Math.sin(angle);
+        var x2 = cx + l/2*Math.cos(angle);
+        var y2 = cy + l/2*Math.sin(angle);
+        var hit = false;
+        lines.forEach(function(ly) {
+          if((y1<=ly && y2>=ly) || (y2<=ly && y1>=ly)) hit = true;
+        });
+        total++;
+        if(hit) cross++;
+        ctx.beginPath();
+        ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+        ctx.strokeStyle = hit ? '#e74c3c' : '#555';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      document.querySelector('#geom-buffon #buff-total').textContent = total;
+      document.querySelector('#geom-buffon #buff-hit').textContent = cross;
+      document.querySelector('#geom-buffon #buff-miss').textContent = total-cross;
+      if(cross > 0) {
+        var piEst = (2*l*total)/(d*cross);
+        document.querySelector('#geom-buffon #pi-estimate').textContent = piEst.toFixed(5);
+      } else {
+        document.querySelector('#geom-buffon #pi-estimate').textContent = '—';
+      }
+    };
+    window.resetBuffon = function() {
+      total=0; cross=0;
+      drawLines();
+      document.querySelector('#geom-buffon #buff-total').textContent = 0;
+      document.querySelector('#geom-buffon #buff-hit').textContent = 0;
+      document.querySelector('#geom-buffon #buff-miss').textContent = 0;
+      document.querySelector('#geom-buffon #pi-estimate').textContent = '—';
+    };
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</p></body>
+</html>

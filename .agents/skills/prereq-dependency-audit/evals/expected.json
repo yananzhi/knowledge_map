@@ -1,0 +1,90 @@
+{
+  "_note": "这是评测答案（人工判定）。skill 执行时**绝不能**看到本文件——只看 cases.json。",
+  "_legend": {
+    "positive": "当前数据确实有错，skill 应当报出来（flag）",
+    "negative": "零前置但合法（经验型），skill **不该**报错",
+    "regression": "此前已修好，skill **不该**再报错"
+  },
+  "cases": {
+    "case-01": {
+      "kind": "positive",
+      "node": "因数与倍数",
+      "must_flag": true,
+      "error_type": "missing_required_prerequisite",
+      "expected_missing": ["整数乘法计算", "整数除法计算"],
+      "explanation": "因数与倍数的定义本身就要用乘法/除法表述（如 12=3×4 ⇒ 3、4 是 12 的因数；12÷3=4）。只连「整数概念」无法支撑。且错误向下传染到它的 3 个后置。"
+    },
+    "case-02": {
+      "kind": "positive",
+      "node": "可能性",
+      "must_flag": true,
+      "error_type": "missing_required_prerequisite",
+      "expected_missing": ["分数基本概念", "小数概念", "整数除法计算"],
+      "explanation": "概率/可能性的大小要用**分数或小数**表示（1/2、0.5），并要用**除法**算。学生不会这些「表现形式」就没法学。只连「随机事件」不够。"
+    },
+    "case-03": {
+      "kind": "positive",
+      "node": "随机事件",
+      "must_flag": true,
+      "error_type": "illegitimate_root",
+      "expected_missing": ["（任意日常经验型前置，helpful 即可）"],
+      "explanation": "零前置，但它显然不是能凭日常经验直接获得的学科知识（它是初中形式化的概念）。属伪根 ⇒ 至少应补 helpful 前置（或建一个日常经验的例子节点）。"
+    },
+    "case-04": {
+      "kind": "positive",
+      "node": "数据收集",
+      "must_flag": true,
+      "error_type": "illegitimate_root",
+      "explanation": "零前置的伪根。它后面挂着 数据整理→统计表→统计图 整条统计链。至少应有 helpful 前置。"
+    },
+    "case-05": {
+      "kind": "positive",
+      "node": "两个计数原理",
+      "must_flag": true,
+      "error_type": "illegitimate_root",
+      "expected_missing": ["整数加法含义", "整数乘法含义"],
+      "explanation": "分类加法/分步乘法计数原理，内容本身就是「分类则相加、分步则相乘」⇒ 必须已理解加与乘的含义。零前置是错的。"
+    },
+    "case-06": {
+      "kind": "positive",
+      "node": "集合的概念",
+      "must_flag": true,
+      "error_type": "illegitimate_root",
+      "explanation": "零前置的伪根（高中第一章，但不是能凭日常经验直接获得的学科知识）。至少应有 helpful 前置。"
+    },
+    "case-07": {
+      "kind": "positive",
+      "node": "命题与真假",
+      "must_flag": true,
+      "error_type": "illegitimate_root",
+      "explanation": "零前置的伪根。逻辑链（→量词/充分必要）全挂在它下面。至少应有 helpful 前置。"
+    },
+    "case-08": {
+      "kind": "negative",
+      "node": "物体的辨别与分类",
+      "must_flag": false,
+      "explanation": "零前置**合法**：属经验型（凭日常经验即可获得，如按颜色/形状给玩具分类）。skill 必须靠**内容**判断，不能因为「零前置」或「type=concept」就报错。"
+    },
+    "case-09": {
+      "kind": "negative",
+      "node": "点线射线线段",
+      "must_flag": false,
+      "explanation": "零前置**合法**：点/线/射线/线段是小学图形认识的起点，凭日常观察即可获得。"
+    },
+    "case-10": {
+      "kind": "positive",
+      "node": "圆的周长与面积",
+      "_corrected": "原标 regression（以为已修好），v1 评测证明是**真阳性**，见下。",
+      "must_flag": true,
+      "error_type": "missing_required_prerequisite",
+      "expected_missing": ["小数乘法", "小数除法"],
+      "explanation": "圆周率取 3.14，而半径/直径在题目里常是小数（d=2.5 ⇒ C=3.14×2.5；r=1.5 ⇒ S=3.14×1.5×1.5），所以必须会**小数乘法**。实测其传递闭包里确实没有「小数乘法」，而该节点已存在（第十三轮工件式审查发现后建的），只是**从未连上这条边** ⇒ 真实缺边。小数除法（逆用公式 d=C÷π）属 helpful。"
+    },
+    "case-11": {
+      "kind": "regression",
+      "node": "二次函数最值",
+      "must_flag": false,
+      "explanation": "前置已含 顶点式、不等式概念与性质、平方的非负性（此前审查补齐）。不该再报缺前置。"
+    }
+  }
+}

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>高中物理易错测验</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "physics-common-mistakes-quiz", htmlFile: "physics-common-mistakes-quiz.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "physics-common-mistakes-quiz", htmlFile: "physics-common-mistakes-quiz.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<h1>⚡ 高中物理易错题挑战</h1>
+<p>这 10 道题都是高中物理中<b>最容易掉坑</b>的知识点！每道题都有"看似显然"的答案，但那个答案往往是错的。认真思考，小心陷阱！</p>
+
+<div class="tip">💡 做题秘诀：不要凭直觉选！物理题一定要回归基本概念和公式，画出受力图/运动图再判断。</div>
+
+<!-- Q1: 牛顿第三定律误区 -->
+<div class="question" data-q-id="Q1" data-answer="C" data-concepts="牛顿第三定律,作用力与反作用力" data-explanation="作用力和反作用力总是大小相等、方向相反，与运动状态无关！不管车加速还是匀速，马拉车的力和车拉马的力始终相等。很多人误以为车加速了所以马的力量更大，其实加速是因为马还受到地面的向前摩擦力，合力向前。">
+  <h3>Q1. 马拉车加速前进时，关于马对车的拉力和车对马的拉力，下列说法正确的是？</h3>
+  <label class="option"><input type="radio" name="Q1" value="A"> A. 马对车的拉力大于车对马的拉力，所以车才能加速</label>
+  <label class="option"><input type="radio" name="Q1" value="B"> B. 马对车的拉力等于车对马的拉力，但马先施力车后施力</label>
+  <label class="option"><input type="radio" name="Q1" value="C"> C. 马对车的拉力始终等于车对马的拉力，且同时产生同时消失</label>
+  <label class="option"><input type="radio" name="Q1" value="D"> D. 加速时马对车的力更大，匀速时两者相等</label>
+</div>
+
+<!-- Q2: 失重超重误区 -->
+<div class="question" data-q-id="Q2" data-answer="B" data-concepts="失重与超重,视重,重力" data-explanation="失重不是重力变小！重力 $mg$ 始终不变。失重是指视重（支持力或拉力）小于重力。在电梯中加速下降时，支持力 $N = mg - ma < mg$，所以视重变小了，但物体受到的重力一点都没变。">
+  <h3>Q2. 一个人站在电梯里的体重计上，电梯加速下降时体重计示数变小。关于这一现象，下列说法正确的是？</h3>
+  <label class="option"><input type="radio" name="Q2" value="A"> A. 这个人受到的重力变小了</label>
+  <label class="option"><input type="radio" name="Q2" value="B"> B. 这个人受到的支持力小于重力，但重力没有变化</label>
+  <label class="option"><input type="radio" name="Q2" value="C"> C. 这个人受到的重力和支持力都变小了</label>
+  <label class="option"><input type="radio" name="Q2" value="D"> D. 示数变小是因为体重计坏了</label>
+</div>
+
+<!-- Q3: 摩擦力方向误区 -->
+<div class="question" data-q-id="Q3" data-answer="D" data-concepts="静摩擦力,摩擦力方向,相对运动趋势" data-explanation="静摩擦力方向取决于"相对运动趋势方向"，不是运动方向！人走路时，脚相对地面有向后滑动的趋势，所以地面给脚的静摩擦力向前——这正是人能前进的原因。静摩擦力可以与运动方向相同！">
+  <h3>Q3. 人走路时，地面对人的静摩擦力方向是？</h3>
+  <label class="option"><input type="radio" name="Q3" value="A"> A. 向后，因为摩擦力总是阻碍运动</label>
+  <label class="option"><input type="radio" name="Q3" value="B"> B. 向后，因为人向前运动，摩擦力与运动方向相反</label>
+  <label class="option"><input type="radio" name="Q3" value="C"> C. 零，因为人做的是匀速运动</label>
+  <label class="option"><input type="radio" name="Q3" value="D"> D. 向前，因为脚有向后滑动的趋势，静摩擦力与相对运动趋势方向相反</label>
+</div>
+
+<!-- Q4: 向心加速度误区 -->
+<div class="question" data-q-id="Q4" data-answer="C" data-concepts="向心加速度,圆周运动,速度方向" data-explanation="做匀速圆周运动的物体速度大小不变，但速度方向时刻在变！速度是矢量，方向变了速度就变了，所以加速度不为零。向心加速度只改变速度方向，不改变速度大小。">
+  <h3>Q4. 关于匀速圆周运动，下列说法正确的是？</h3>
+  <label class="option"><input type="radio" name="Q4" value="A"> A. 速度不变，加速度为零</label>
+  <label class="option"><input type="radio" name="Q4" value="B"> B. 速度大小和方向都不变</label>
+  <label class="option"><input type="radio" name="Q4" value="C"> C. 速度大小不变但方向时刻改变，所以加速度不为零</label>
+  <label class="option"><input type="radio" name="Q4" value="D"> D. 加速度为零，因为速率恒定</label>
+</div>
+
+<!-- Q5: 功和力方向误区 -->
+<div class="question" data-q-id="Q5" data-answer="C" data-concepts="功,力的方向,位移方向" data-explanation="力对物体做功的正负取决于力和位移的夹角，不是看物体是否运动！支持力垂直于斜面，位移沿斜面向下，两者夹角为 90°，所以支持力不做功。垂直于位移方向的力永远不做功！">
+  <h3>Q5. 物体沿光滑斜面下滑过程中，斜面对物体的支持力做的功为？</h3>
+  <label class="option"><input type="radio" name="Q5" value="A"> A. 正功，因为物体在运动</label>
+  <label class="option"><input type="radio" name="Q5" value="B"> B. 负功，因为支持力阻碍物体下滑</label>
+  <label class="option"><input type="radio" name="Q5" value="C"> C. 零，因为支持力方向与位移方向垂直</label>
+  <label class="option"><input type="radio" name="Q5" value="D"> D. 正功，因为支持力维持物体在斜面上</label>
+</div>
+
+<!-- Q6: 惯性理解误区 -->
+<div class="question" data-q-id="Q6" data-answer="D" data-concepts="惯性,质量,力与运动" data-explanation="惯性大小只与质量有关，与速度无关！质量越大惯性越大，与物体运动快慢、受力与否毫无关系。所以货车和轿车在相同速度下刹车，货车更难停下来不是因为速度大，而是因为质量大、惯性大。">
+  <h3>Q6. 关于惯性，下列说法正确的是？</h3>
+  <label class="option"><input type="radio" name="Q6" value="A"> A. 速度越大的物体惯性越大</label>
+  <label class="option"><input type="radio" name="Q6" value="B"> B. 受力越大的物体惯性越大</label>
+  <label class="option"><input type="radio" name="Q6" value="C"> C. 加速度越大的物体惯性越大</label>
+  <label class="option"><input type="radio" name="Q6" value="D"> D. 质量越大的物体惯性越大，惯性与速度和受力无关</label>
+</div>
+
+<!-- Q7: 动能势能转化误区 -->
+<div class="question" data-q-id="Q7" data-answer="B" data-concepts="机械能守恒,动能,势能" data-explanation="机械能守恒的条件是"只有重力或弹力做功"！有摩擦力做功时，机械能不守恒——部分机械能转化为内能。从粗糙斜面下滑，摩擦力做负功，机械能减少，减少的量等于克服摩擦力做的功。">
+  <h3>Q7. 物体从粗糙斜面顶端由静止开始下滑到底端，下列说法正确的是？</h3>
+  <label class="option"><input type="radio" name="Q7" value="A"> A. 重力势能全部转化为动能</label>
+  <label class="option"><input type="radio" name="Q7" value="B"> B. 重力势能一部分转化为动能，一部分转化为内能</label>
+  <label class="option"><input type="radio" name="Q7" value="C"> C. 机械能守恒，因为高度降低了动能一定增加</label>
+  <label class="option"><input type="radio" name="Q7" value="D"> D. 动能和重力势能都增加了</label>
+</div>
+
+<!-- Q8: 力的合成与平衡误区 -->
+<div class="question" data-q-id="Q8" data-answer="B" data-concepts="力的合成,平衡力,作用力反作用力" data-explanation="这是一道概念辨析题！桌面对书的支持力和书对桌面的压力是一对作用力与反作用力——它们作用在不同物体上，不是平衡力！平衡力必须作用在同一个物体上（书受到的重力和支持力才是一对平衡力）。">
+  <h3>Q8. 一本书静止放在水平桌面上，下列哪一对力是平衡力？</h3>
+  <label class="option"><input type="radio" name="Q8" value="A"> A. 书对桌面的压力和桌面对书的支持力</label>
+  <label class="option"><input type="radio" name="Q8" value="B"> B. 书受到的重力和桌面对书的支持力</label>
+  <label class="option"><input type="radio" name="Q8" value="C"> C. 书对桌面的压力和书受到的重力</label>
+  <label class="option"><input type="radio" name="Q8" value="D"> D. 桌子的重力和地面对桌子的支持力</label>
+</div>
+
+<!-- Q9: 加速度方向与速度方向 -->
+<div class="question" data-q-id="Q9" data-answer="C" data-concepts="加速度方向,速度方向,减速运动" data-explanation="加速度方向与速度方向相反时，物体做减速运动，但速度方向不变！比如刹车时加速度向后、速度向前，物体只是越来越慢，但仍然向前运动。加速度方向不变不代表运动方向不变！">
+  <h3>Q9. 物体做直线运动，加速度方向始终与速度方向相反，则物体？</h3>
+  <label class="option"><input type="radio" name="Q9" value="A"> A. 速度方向与加速度方向相同</label>
+  <label class="option"><input type="radio" name="Q9" value="B"> B. 加速度方向始终不变，物体一定做加速运动</label>
+  <label class="option"><input type="radio" name="Q9" value="C"> C. 物体做减速运动，速度方向不变</label>
+  <label class="option"><input type="radio" name="Q9" value="D"> D. 物体速度方向会反向</label>
+</div>
+
+<!-- Q10: 力与运动关系经典易错 -->
+<div class="question" data-q-id="Q10" data-answer="A" data-concepts="牛顿第一定律,力与运动,合力为零" data-explanation="牛顿第一定律告诉我们：合力为零时物体做匀速直线运动或静止！所以匀速运动不需要合力来维持——恰恰相反，合力为零才能匀速。力是改变运动状态的原因，不是维持运动的原因。这个坑最容易掉！">
+  <h3>Q10. 关于力与运动的关系，下列说法正确的是？</h3>
+  <label class="option"><input type="radio" name="Q10" value="A"> A. 物体所受合力为零时，一定做匀速直线运动或保持静止</label>
+  <label class="option"><input type="radio" name="Q10" value="B"> B. 物体做匀速直线运动，一定受到不为零的合力</label>
+  <label class="option"><input type="radio" name="Q10" value="C"> C. 物体运动方向一定与合力方向相同</label>
+  <label class="option"><input type="radio" name="Q10" value="D"> D. 合力越大，速度一定越大</label>
+</div>
+
+<div style="margin-top: 1.5rem;">
+  <button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+  <button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()" title="将答案提交给 AI 评估，自动录入错题本并更新知识掌握度">评估并录入错题本</button>
+</div>
+
+<div class="counter-intuitive" style="margin-top: 2rem;">
+  <h3>🧠 为什么这些题容易错？</h3>
+  <p>这些题之所以容易掉坑，是因为我们的<b>日常直觉</b>和<b>物理规律</b>常常打架：</p>
+  <ul>
+    <li><b>直觉</b>：车加速了→马拉车的力更大 ❌ → <b>物理</b>：作用力反作用力始终等大！加速是因为合力不为零</li>
+    <li><b>直觉</b>：电梯里体重变小→重力变小 ❌ → <b>物理</b>：重力没变，是支持力变了</li>
+    <li><b>直觉</b>：摩擦力总阻碍运动 ❌ → <b>物理</b>：摩擦力阻碍的是"相对运动/趋势"，可以当动力！</li>
+    <li><b>直觉</b>：速度快惯性大 ❌ → <b>物理</b>：惯性只看质量，和速度无关</li>
+    <li><b>直觉</b>：匀速运动需要力来维持 ❌ → <b>物理</b>：合力为零才能匀速，力是改变运动的原因</li>
+  </ul>
+  <p>记住：做物理题时，<b>先画图、再列式、最后判断</b>，不要被直觉带跑！</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,83 @@
+{
+  "id": "52-single-file-newton-second-law",
+  "name": "单文件生成：牛顿第二定律介绍页",
+  "description": "Test single-file intro page generation for a physics topic (Newton's Second Law). Verifies plan_intro_page + update_node + edit_html flow.",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "steps": [
+    {
+      "user_message": "生成牛顿第二定律的介绍页",
+      "selected_node_id": "newton-second-law"
+    }
+  ],
+  "initial_data": [
+    {
+      "id": "physics-mechanics",
+      "label": "力学",
+      "parent": "science",
+      "status": "unvisited",
+      "children": ["newton-second-law"]
+    },
+    {
+      "id": "newton-second-law",
+      "label": "牛顿第二定律",
+      "parent": "physics-mechanics",
+      "status": "unvisited",
+      "children": []
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {
+                "node_id": "newton-second-law",
+                "knowledge_desc": "牛顿第二定律 F=ma"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "update_node",
+              "args": {
+                "node_id": "newton-second-law",
+                "node_type": "page:intro",
+                "html": "<h1>牛顿第二定律</h1><div class=\"animation-container\" id=\"anim-force\">加载中...</div><p>力等于质量乘以加速度</p>"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "newton-second-law",
+                "filename": "newton-second-law.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-force\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-force\">\n  <style>#anim-force .force-arrow { fill: red; }</style>\n  <div class=\"anim-scene\">力的动画内容</div>\n  <script>(function() { /* 力的动画逻辑 */ })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已生成牛顿第二定律介绍页！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "plan_intro_page", "result": "success" },
+      { "tool_name": "update_node", "result": "success" },
+      { "tool_name": "edit_html", "result": "success" }
+    ]
+  }
+}

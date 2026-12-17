@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>npm 包管理介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>npm 包管理 📦</h1>
+
+<p>npm（Node Package Manager）是世界上<strong>最大的代码"应用商店"</strong>——里面有超过 200 万个代码包！别人写好的功能，你一行命令就能装过来用，不用自己从零写。这就是 npm 的魔力！</p>
+
+<div class="real-world">
+<h3>🌍 npm 就像手机应用商店</h3>
+<p>你在手机上想用美颜相机，不会自己写一个对吧？你去应用商店搜"美颜相机"，下载安装就能用了。npm 也是一样的——想要日期处理工具？搜 <code>date-fns</code>，一键安装！想要密码加密？搜 <code>bcrypt</code>，一键安装！你写的代码就是"手机"，npm 就是"应用商店"，代码包就是"App"。</p>
+</div>
+
+<ul class="prerequisites">
+<li>Node.js 已安装 —— npm 随 Node.js 一起安装</li>
+<li>模块系统基础 —— 知道 require 怎么用</li>
+<li>基本命令行操作 —— 能打开终端输入命令</li>
+</ul>
+
+<h2>1. npm 是什么？🤔</h2>
+<p>npm 其实是三样东西的结合：</p>
+<ul>
+<li><strong>npm 网站</strong>（npmjs.com）—— 搜索和浏览包的网站</li>
+<li><strong>npm 命令行工具</strong> —— 安装、管理包的工具</li>
+<li><strong>npm 仓库</strong> —— 存储所有代码包的云端服务器</li>
+</ul>
+
+<div class="animation-container"></div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<div class="example">
+<h3>📝 检查你的 npm</h3>
+<pre><code>// 在终端输入：
+npm --version
+// 输出类似：9.5.1（版本号）
+
+node --version
+// 输出类似：v18.17.0
+</code></pre>
+<p>如果能看到版本号，说明 npm 已经安装好了！🎉</p>
+</div>
+
+<h2>2. 初始化项目 —— npm init 🏗️</h2>
+<p>每次开始新项目，第一件事就是初始化 <code>package.json</code>——项目的"身份证"。</p>
+
+<div class="example">
+<h3>📝 创建新项目</h3>
+<pre><code>// 方法1：交互式创建（会问一堆问题）
+npm init
+
+// 方法2：快速创建（跳过所有问题，用默认值）
+npm init -y
+</code></pre>
+<p>运行后会生成 <code>package.json</code> 文件，内容类似：</p>
+<pre><code>{
+  "name": "my-project",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
+</code></pre>
+</div>
+
+<h2>3. 安装包 —— npm install 📥</h2>
+<p>这是 npm 最常用的命令！安装别人写好的代码包到你的项目里。</p>
+
+<div class="example">
+<h3>📝 安装包的各种方式</h3>
+<pre><code>// 安装某个包（自动写入 dependencies）
+npm install express
+
+// 简写（效果一样）
+npm i express
+
+// 一次安装多个包
+npm i express cors dotenv
+
+// 安装指定版本
+npm i express@4.18.2
+
+// 安装开发工具（只在写代码时用，上线不需要）
+npm i --save-dev nodemon
+// 简写
+npm i -D nodemon
+
+// 全局安装（在任何地方都能用，像安装了一个新命令）
+npm i -g nodemon
+</code></pre>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ dependencies vs devDependencies 有大区别！</h3>
+<p>你可能觉得：反正都是装包，分两种有什么意义？区别在于<strong>部署到服务器时</strong>：</p>
+<pre><code>// 安装生产依赖（服务器运行需要）
+npm install --production
+// ↑ 只安装 dependencies 里的包，跳过 devDependencies
+</code></pre>
+<p>为什么要跳过？因为 <code>devDependencies</code> 里的包（比如测试工具、代码格式化器）只在开发时用，<strong>服务器不需要</strong>！如果不区分，你的项目会多装一堆没用的包，占空间又慢。</p>
+<p><strong>判断方法</strong>：这个包在<strong>用户使用你的网站时</strong>需要吗？需要→dependencies，不需要→devDependencies。</p>
+</div>
+
+<h2>4. 核心概念 —— package.json 和 node_modules 🔑</h2>
+
+<div class="example">
+<h3>📝 安装包后发生了什么？</h3>
+<p>当你运行 <code>npm i express</code>，三件事同时发生：</p>
+<pre><code>1️⃣ express 包被下载到 node_modules/ 文件夹
+2️⃣ package.json 的 dependencies 中自动添加记录：
+   "express": "^4.18.2"
+3️⃣ package-lock.json 自动更新（记录精确版本号）
+</code></pre>
+</div>
+
+<div class="tip">
+<h3>💡 重要：千万别把 node_modules 传到 Git！</h3>
+<p><code>node_modules</code> 文件夹可能包含<strong>几千甚至上万个文件</strong>！把它传到 Git 会又慢又乱。正确做法：</p>
+<pre><code>// 在 .gitignore 文件中添加：
+node_modules/
+
+// 别人拿到你的代码后，只需运行：
+npm install
+// ↑ 根据 package.json 自动安装所有依赖！
+</code></pre>
+<p>记住：<code>package.json</code> 是"购物清单"，<code>node_modules</code> 是"买回来的东西"，<code>package-lock.json</code> 是"购物小票"。</p>
+</div>
+
+<h2>5. 常用 npm 命令速查 📋</h2>
+
+<div class="example">
+<h3>📝 npm 命令大全</h3>
+<pre><code>// 📥 安装相关
+npm i express           // 安装包
+npm i -D nodemon        // 安装开发依赖
+npm i -g nodemon        // 全局安装
+
+// 🗑️ 卸载
+npm uninstall express   // 卸载包（从 package.json 也删掉）
+npm un express          // 简写
+
+// 🔄 更新
+npm update              // 更新所有包到兼容的最新版
+npm outdated            // 查看哪些包过时了
+
+// 🔍 查看信息
+npm list                // 查看已安装的包
+npm list --depth=0      // 只看顶层包
+npm view express         // 查看包的详细信息
+
+// 🏃 运行脚本
+npm run start           // 运行 package.json 中 scripts.start
+npm run dev             // 运行 scripts.dev
+npm start               // start 可以省略 run
+npm test                // test 可以省略 run
+</code></pre>
+</div>
+
+<h2>6. 版本号的秘密 —— 语义化版本 🔢</h2>
+<p>你有没有注意到版本号前面有奇怪的小符号？<code>"express": "^4.18.2"</code>——这个 <code>^</code> 是什么意思？</p>
+
+<div class="example">
+<h3>📝 语义化版本 SemVer</h3>
+<p>版本号格式：<strong>主版本号.次版本号.修订号</strong>（如 4.18.2）</p>
+<pre><code>// 4.18.2 的含义：
+// 4 = 主版本：大改动！可能不兼容旧代码
+// 18 = 次版本：新功能，但向后兼容
+// 2 = 修订号：修 bug，完全兼容
+
+// 版本前面的符号：
+"express": "^4.18.2"   // ^：允许次版本更新（4.x.x，不超过5）
+"express": "~4.18.2"  // ~：只允许修订号更新（4.18.x）
+"express": "4.18.2"   // 无符号：锁定精确版本
+</code></pre>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ ^ 不等于"随便升级"！</h3>
+<p>看到 <code>^4.18.2</code>，你可能以为"会自动升级到任何更高版本"——其实不是！<code>^</code> 只允许<strong>同一主版本号</strong>内的更新，即 4.18.2 可以升到 4.19.0，但<strong>绝不会升到 5.0.0</strong>。主版本号升级意味着"破坏性改动"，你的代码可能会跑不了！所以 <code>^</code> 在保证兼容性的前提下让你获得最新修复。</p>
+</div>
+
+<h2>7. npx —— 临时运行包 🎯</h2>
+<p>有时候你只想<strong>临时用一下</strong>某个包，不想永久安装。这时 <code>npx</code> 就派上用场了！</p>
+
+<div class="example">
+<h3>📝 npx 的妙用</h3>
+<pre><code>// 临时运行 create-react-app（不需要先安装！）
+npx create-react-app my-app
+
+// 临时运行 cowsay（一只会说话的牛🐄）
+npx cowsay "Node.js好有趣！"
+// 输出：
+//  _________________
+// | Node.js好有趣！ |
+//  ================
+//          \   ^__^
+//           \  (oo)\_______
+//              (__)\       )\/\
+//                  ||----w |
+//                  ||     ||
+</code></pre>
+<p><code>npx</code> = 下载 → 运行 → 用完不保留。省空间又方便！</p>
+</div>
+
+<div class="tip">
+<h3>💡 npx vs npm 的区别</h3>
+<p><code>npm</code>：安装包到本地，长期使用</p>
+<p><code>npx</code>：临时下载运行，用完就丢</p>
+<p>就像：npm 是"买书回家"，npx 是"去图书馆看一次"📚</p>
+</div>
+
+<h2>8. 安全小贴士 🛡️</h2>
+
+<div class="tip">
+<h3>💡 使用 npm 的安全习惯</h3>
+<pre><code>// 1. 安装前检查包的下载量和维护状态
+npm view express
+// 看看发布时间、维护者、每周下载量
+
+// 2. 检查已知安全漏洞
+npm audit
+// 会告诉你哪些包有安全问题
+
+// 3. 自动修复漏洞
+npm audit fix
+
+// 4. 不要随便安装不知名的包
+// 有些恶意包会伪装成热门包（比如叫 expresss 多一个 s）
+</code></pre>
+</div>
+
+<h2>🎯 小结</h2>
+<table>
+<tr><td>🏗️</td><td><strong>npm init</strong></td><td>初始化项目，创建 package.json</td></tr>
+<tr><td>📥</td><td><strong>npm install</strong></td><td>安装包（-D 开发依赖，-g 全局）</td></tr>
+<tr><td>🗑️</td><td><strong>npm uninstall</strong></td><td>卸载包</td></tr>
+<tr><td>🏃</td><td><strong>npm run</strong></td><td>运行 package.json 中的脚本</td></tr>
+<tr><td>🎯</td><td><strong>npx</strong></td><td>临时运行包，不安装</td></tr>
+<tr><td>🔢</td><td><strong>SemVer</strong></td><td>主版本.次版本.修订号，^和~控制升级范围</td></tr>
+<tr><td>🛡️</td><td><strong>npm audit</strong></td><td>检查和修复安全漏洞</td></tr>
+</table>
+<p>npm 是 Node.js 生态系统的"枢纽"——掌握了它，你就能站在 200 万个包的肩膀上写代码！🚀</p></body>
+</html>

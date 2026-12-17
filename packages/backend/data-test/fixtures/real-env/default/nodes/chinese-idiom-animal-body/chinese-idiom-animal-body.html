@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>含有动物与身体部位的成语</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "chinese-idiom-animal-body", htmlFile: "chinese-idiom-animal-body.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "chinese-idiom-animal-body", htmlFile: "chinese-idiom-animal-body.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+<h1>🔍 含有动物与身体部位的成语</h1>
+<p>这些成语里都藏着<span style="color:#e74c3c;font-weight:bold">动物或身体器官</span>，非常有趣！考试最喜欢考这类成语的写法和意思！</p>
+<div class="tip">💡 <strong>小贴士：</strong>含动物的成语经常考"填字补全"——比如"（  ）（  ）点睛"，要能快速反应出来！</div>
+
+<h2>一、龙飞凤舞 & 虎头蛇尾</h2>
+<div class="example">
+<strong>龙飞凤舞</strong>（lóng fēi fèng wǔ）<br>
+📖 <strong>意思：</strong>形容书法或舞蹈气势奔放、雄壮活泼。<br>
+⚠️ <strong>易错点：</strong>"凤"不要写成"风"！考试默写易混。这个词多用来夸<strong>书法</strong>，不是真的龙凤在飞！<br>
+💬 <strong>语境示例：</strong><br>
+① 王爷爷写的草书龙飞凤舞，大气磅礴。<br>
+② 春节联欢晚会上，舞蹈龙飞凤舞，精彩极了。
+</div>
+<div class="example">
+<strong>虎头蛇尾</strong>（hǔ tóu shé wěi）<br>
+📖 <strong>意思：</strong>头大尾小，比喻做事开头声势大后来劲头小。<br>
+⚠️ <strong>易错点：</strong>这是<strong>贬义词</strong>，批评做事不能坚持！和"有始有终"是反义词。<br>
+💬 <strong>语境示例：</strong><br>
+① 他做事虎头蛇尾，今天立下的计划明天就忘了。<br>
+② 这个工程虎头蛇尾，开工时轰轰烈烈，后来就不了了之。
+</div>
+
+<h2>二、马到成功 & 一马当先</h2>
+<div class="example">
+<strong>马到成功</strong>（mǎ dào chéng gōng）<br>
+📖 <strong>意思：</strong>战马一到就胜利，比喻一出手就成功。<br>
+⚠️ <strong>易错点：</strong>"到"不要写成"倒"！是"到达"的"到"。这是祝福语，常说"祝你马到成功"。<br>
+💬 <strong>语境示例：</strong><br>
+① 祝你在比赛中马到成功！<br>
+② 新学期开始了，希望同学们马到成功，取得好成绩。
+</div>
+<div class="example">
+<strong>一马当先</strong>（yī mǎ dāng xiān）<br>
+📖 <strong>意思：</strong>冲在最前面，比喻带头领先。<br>
+⚠️ <strong>易错点：</strong>"当"读 <strong>dāng</strong>，不是 dàng！是"充当"的意思。和"马到成功"区分："一马当先"强调<strong>冲在前面</strong>，"马到成功"强调<strong>顺利成功</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 接力赛中他一马当先，跑在最前面。<br>
+② 遇到困难时，班长一马当先，冲在最前头。
+</div>
+
+<h2>三、鸡犬不宁 & 狼吞虎咽</h2>
+<div class="example">
+<strong>鸡犬不宁</strong>（jī quǎn bù níng）<br>
+📖 <strong>意思：</strong>连鸡狗都不得安宁，形容骚扰得很厉害。<br>
+⚠️ <strong>易错点：</strong>"犬"不要写成"大"或"太"！是"犬（狗）"字。和"鸡飞狗跳"区分："鸡犬不宁"强调<strong>被骚扰</strong>，"鸡飞狗跳"强调<strong>混乱</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 小区门口施工，吵得鸡犬不宁。<br>
+② 这几个孩子闹得鸡犬不宁，邻居都有意见了。
+</div>
+<div class="example">
+<strong>狼吞虎咽</strong>（láng tūn hǔ yàn）<br>
+📖 <strong>意思：</strong>像狼和虎吃东西一样，形容吃东西又快又猛。<br>
+⚠️ <strong>易错点：</strong>"咽"读 <strong>yàn</strong>，不读 yè或 yān！是"吞咽"的"咽"。和"细嚼慢咽"是<strong>反义词</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 中午饿了，他狼吞虎咽地吃下了两碗饭。<br>
+② 吃饭要细嚼慢咽，狼吞虎咽对胃不好。
+</div>
+
+<h2>四、兔死狐悲 & 鹏程万里</h2>
+<div class="example">
+<strong>兔死狐悲</strong>（tù sǐ hú bēi）<br>
+📖 <strong>意思：</strong>兔子死了狐狸悲伤，比喻因同伴的不幸而感到悲伤。<br>
+⚠️ <strong>易错点：</strong>"悲"不要写成"碑"！这个词强调<strong>同类相怜</strong>，不是"假慈悲"的意思。<br>
+💬 <strong>语境示例：</strong><br>
+① 看到同事被辞退，他兔死狐悲，心里也不是滋味。<br>
+② 邻村遭了灾，大家兔死狐悲，纷纷伸出援手。
+</div>
+<div class="example">
+<strong>鹏程万里</strong>（péng chéng wàn lǐ）<br>
+📖 <strong>意思：</strong>大鹏鸟飞万里远，比喻前程远大。出自《庄子》。<br>
+⚠️ <strong>易错点：</strong>"鹏"不要写成"朋"！是"大鹏鸟"的"鹏"。这是祝福语，常说"祝你鹏程万里"。<br>
+💬 <strong>语境示例：</strong><br>
+① 毕业时老师祝福同学们鹏程万里，前途光明。<br>
+② 年轻人胸怀大志，鹏程万里，未来可期。
+</div>
+
+<h2>五、心口如一 & 口是心非</h2>
+<div class="example">
+<strong>心口如一</strong>（xīn kǒu rú yī）<br>
+📖 <strong>意思：</strong>心里想的和嘴上说的一样，形容诚实坦率。<br>
+⚠️ <strong>易错点：</strong>"如一"不是"如一"，就是"一致"的意思。和"口是心非"是<strong>反义词</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 他是个心口如一的人，从不撒谎。<br>
+② 心口如一的人最值得信赖。
+</div>
+<div class="example">
+<strong>口是心非</strong>（kǒu shì xīn fēi）<br>
+📖 <strong>意思：</strong>嘴上说好心里却想坏，形容虚伪。<br>
+⚠️ <strong>易错点：</strong>"非"不是"非常"，是<strong>不对、不一致</strong>的意思！这个词是<strong>贬义词</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 他嘴上说帮我，心里却不愿意，真是口是心非。<br>
+② 口是心非的人不可交，要交心口如一的朋友。
+</div>
+
+<h2>六、目不转睛 & 耳聪目明</h2>
+<div class="example">
+<strong>目不转睛</strong>（mù bù zhuǎn jīng）<br>
+📖 <strong>意思：</strong>眼珠子一动不动地盯着看，形容注意力集中。<br>
+⚠️ <strong>易错点：</strong>"睛"不要写成"晴"！是"眼睛"的"睛"。考试默写高频出错！<br>
+💬 <strong>语境示例：</strong><br>
+① 小朋友目不转睛地看动画片，完全入迷了。<br>
+② 她目不转睛地盯着黑板，生怕漏掉一个字。
+</div>
+<div class="example">
+<strong>耳聪目明</strong>（ěr cōng mù míng）<br>
+📖 <strong>意思：</strong>听力好视力好，形容头脑清楚、反应灵敏。<br>
+⚠️ <strong>易错点：</strong>"聪"不要写成"匆"！是"聪明"的"聪"。一般用来形容<strong>老年人</strong>身体好、头脑清醒。<br>
+💬 <strong>语境示例：</strong><br>
+① 爷爷八十岁了还耳聪目明，读书看报不用戴眼镜。<br>
+② 经常锻炼的人到了老年也能耳聪目明。
+</div>
+
+<h2>七、手忙脚乱 & 笨手笨脚</h2>
+<div class="example">
+<strong>手忙脚乱</strong>（shǒu máng jiǎo luàn）<br>
+📖 <strong>意思：</strong>形容做事慌慌张张、没有条理。<br>
+⚠️ <strong>易错点：</strong>"脚"不要写成"角"！是"手脚"的"脚"。和"有条不紊"是<strong>反义词</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 第一次做饭手忙脚乱，盐放多了，菜烧焦了。<br>
+② 考试时手忙脚乱容易出错，要冷静。
+</div>
+<div class="example">
+<strong>笨手笨脚</strong>（bèn shǒu bèn jiǎo）<br>
+📖 <strong>意思：</strong>手脚不灵活，形容动作笨拙。<br>
+⚠️ <strong>易错点：</strong>"笨"不要写成"体"！和"手忙脚乱"区分："笨手笨脚"是<strong>不灵活</strong>，"手忙脚乱"是<strong>慌张</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 他刚学滑冰，笨手笨脚地摔了好几跤。<br>
+② 小猫笨手笨脚地扑蝴蝶，怎么也扑不到。
+</div>
+
+<h2>八、面红耳赤 & 趾高气扬</h2>
+<div class="example">
+<strong>面红耳赤</strong>（miàn hóng ěr chì）<br>
+📖 <strong>意思：</strong>脸和耳朵都红了，形容激动或羞愧的样子。<br>
+⚠️ <strong>易错点：</strong>"赤"是<strong>红色</strong>的意思，不是"赤脚"的"赤"！和"怒发冲冠"区分："面红耳赤"偏<strong>羞愧或争论</strong>，"怒发冲冠"偏<strong>愤怒</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 两个人争论得面红耳赤，谁也不让谁。<br>
+② 被老师批评后，他面红耳赤，低下了头。
+</div>
+<div class="example">
+<strong>趾高气扬</strong>（zhǐ gāo qì yáng）<br>
+📖 <strong>意思：</strong>走路脚抬得很高，神气十足，形容骄傲自满。"趾"是脚趾。<br>
+⚠️ <strong>易错点：</strong>"趾"不要写成"指"！是"脚趾"的"趾"。这个词是<strong>贬义词</strong>，批评人骄傲。<br>
+💬 <strong>语境示例：</strong><br>
+① 赢了一场球就趾高气扬，太骄傲了。<br>
+② 考了一次满分就趾高气扬，下次肯定要退步。
+</div>
+
+<h2>九、首屈一指 & 独具慧眼</h2>
+<div class="example">
+<strong>首屈一指</strong>（shǒu qū yī zhǐ）<br>
+📖 <strong>意思：</strong>弯下大拇指，表示第一，形容最好、最强。"屈"是弯。<br>
+⚠️ <strong>易错点：</strong>"首屈一指"不是"首屈一纸"！"指"是手指。这个词形容<strong>最好的、最出色的</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 这家餐厅的手艺首屈一指，远近闻名。<br>
+② 他在数学竞赛中首屈一指，没有对手。
+</div>
+<div class="example">
+<strong>独具慧眼</strong>（dú jù huì yǎn）<br>
+📖 <strong>意思：</strong>有独到的眼光和见识。"慧眼"是敏锐的眼力。<br>
+⚠️ <strong>易错点：</strong>"慧"不要写成"惠"！是"智慧"的"慧"。和"独具匠心"区分："独具慧眼"强调<strong>眼光好</strong>，"独具匠心"强调<strong>设计巧妙</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 伯乐独具慧眼，从众多马中挑出了千里马。<br>
+② 老师独具慧眼，发现了他在音乐上的天赋。
+</div>
+
+<h2>十、心直口快 & 肺腑之言</h2>
+<div class="example">
+<strong>心直口快</strong>（xīn zhí kǒu kuài）<br>
+📖 <strong>意思：</strong>心里想什么嘴上就说什么，形容性格直爽。<br>
+⚠️ <strong>易错点：</strong>这个词是<strong>褒义偏中性</strong>，夸人直爽，但有时候也会"得罪人"。和"口无遮拦"区分："心直口快"是<strong>性格好</strong>，"口无遮拦"是<strong>没礼貌</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 她心直口快，有什么说什么，从不拐弯抹角。<br>
+② 我喜欢心直口快的朋友，不用猜心思。
+</div>
+<div class="example">
+<strong>肺腑之言</strong>（fèi fǔ zhī yán）<br>
+📖 <strong>意思：</strong>发自内心深处的话。"肺腑"比喻内心深处。<br>
+⚠️ <strong>易错点：</strong>"肺"不要写成"市"！"腑"不要写成"腐"！两个字都要写对。这个词强调<strong>真心话</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 这番话是他的肺腑之言，请认真听。<br>
+② 临别时，老师说了一番肺腑之言，感动了所有人。
+</div>
+
+<h2>十一、铁石心肠 & 满面春风</h2>
+<div class="example">
+<strong>铁石心肠</strong>（tiě shí xīn cháng）<br>
+📖 <strong>意思：</strong>像铁和石头一样的心肠，形容冷酷无情。<br>
+⚠️ <strong>易错点：</strong>"肠"不要写成"长"！是"心肠"的"肠"。这个词是<strong>贬义</strong>，批评人冷漠。<br>
+💬 <strong>语境示例：</strong><br>
+① 对那么小的孩子都下得了手，真是铁石心肠。<br>
+② 他不是铁石心肠的人，看到小女孩哭也红了眼眶。
+</div>
+<div class="example">
+<strong>满面春风</strong>（mǎn miàn chūn fēng）<br>
+📖 <strong>意思：</strong>脸上带着笑容像春风一样，形容心情愉快、和蔼可亲。<br>
+⚠️ <strong>易错点：</strong>"春风"不是"春天的风"，是比喻<strong>愉悦的表情</strong>！和"面红耳赤"区分："满面春风"是<strong>高兴</strong>，"面红耳赤"是<strong>激动或羞愧</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 妈妈满面春风地迎接远道而来的客人。<br>
+② 考了满分的他满面春风地走进教室。
+</div>
+
+<h2>十二、虎背熊腰 & 骨瘦如柴</h2>
+<div class="example">
+<strong>虎背熊腰</strong>（hǔ bèi xióng yāo）<br>
+📖 <strong>意思：</strong>背像虎、腰像熊，形容人身体魁梧健壮。<br>
+⚠️ <strong>易错点：</strong>"熊"不要写成"雄"！是"黑熊"的"熊"。和"骨瘦如柴"是<strong>反义词</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 那位举重冠军虎背熊腰，力大无穷。<br>
+② 他虎背熊腰，站在门口像一座铁塔。
+</div>
+<div class="example">
+<strong>骨瘦如柴</strong>（gǔ shòu rú chái）<br>
+📖 <strong>意思：</strong>瘦得像柴火一样，形容非常瘦。<br>
+⚠️ <strong>易错点：</strong>"柴"不要写成"材"！是"柴火"的"柴"。和"虎背熊腰"是<strong>反义词</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 生了一场大病后，他骨瘦如柴，让人心疼。<br>
+② 那只流浪猫骨瘦如柴，好可怜。
+</div>
+
+<h2>十三、鹰击长空 & 鱼贯而入</h2>
+<div class="example">
+<strong>鹰击长空</strong>（yīng jī cháng kōng）<br>
+📖 <strong>意思：</strong>雄鹰在广阔的天空中飞翔搏击，比喻有雄心壮志。<br>
+⚠️ <strong>易错点：</strong>"击"不要写成"极"！是"搏击"的"击"。这个词形容<strong>气势雄壮</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 战斗机鹰击长空，守卫着祖国的蓝天。<br>
+② 年轻人要鹰击长空，大展宏图。
+</div>
+<div class="example">
+<strong>鱼贯而入</strong>（yú guàn ér rù）<br>
+📖 <strong>意思：</strong>像鱼一样一个接一个地进入。"贯"是连贯、依次。<br>
+⚠️ <strong>易错点：</strong>"贯"不要写成"惯"或"灌"！是"连贯"的"贯"。这个词强调<strong>依次进入</strong>，不是同时进入。<br>
+💬 <strong>语境示例：</strong><br>
+① 同学们鱼贯而入，安静地走进考场。<br>
+② 电影院开门了，观众鱼贯而入。
+</div>
+
+<h2>十四、心惊胆战 & 肝胆相照</h2>
+<div class="example">
+<strong>心惊胆战</strong>（xīn jīng dǎn zhàn）<br>
+📖 <strong>意思：</strong>形容非常害怕、恐惧。"战"是发抖。<br>
+⚠️ <strong>易错点：</strong>"战"不要写成"站"！是"战栗"的"战"。和"提心吊胆"意思相近，但程度更重。<br>
+💬 <strong>语境示例：</strong><br>
+① 看恐怖片时心惊胆战，吓得把眼睛都捂上了。<br>
+② 走在悬崖边的小路上，心惊胆战，双腿发软。
+</div>
+<div class="example">
+<strong>肝胆相照</strong>（gān dǎn xiāng zhào）<br>
+📖 <strong>意思：</strong>以真心相对，形容真诚相见。"照"是映照。<br>
+⚠️ <strong>易错点：</strong>"照"不要写成"罩"！和"心惊胆战"完全不同——"肝胆相照"是夸<strong>真诚友谊</strong>，是褒义词。<br>
+💬 <strong>语境示例：</strong><br>
+① 战友之间肝胆相照，生死与共。<br>
+② 真正的朋友肝胆相照，不会在背后说坏话。
+</div>
+
+<h2>十五、触目惊心 & 瞠目结舌</h2>
+<div class="example">
+<strong>触目惊心</strong>（chù mù jīng xīn）<br>
+📖 <strong>意思：</strong>看到严重的情况引起内心的震动。"触目"是目光接触到。<br>
+⚠️ <strong>易错点：</strong>"触"不要写成"处"！是"接触"的"触"。这个词强调<strong>看到后内心受到强烈震动</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 看到车祸现场触目惊心，一定要遵守交通规则。<br>
+② 这些污染的照片触目惊心，我们必须保护环境。
+</div>
+<div class="example">
+<strong>瞠目结舌</strong>（chēng mù jié shé）<br>
+📖 <strong>意思：</strong>瞪着眼睛说不出话，形容窘迫或震惊的样子。"瞠"是瞪眼，"结舌"是说不出话。<br>
+⚠️ <strong>易错点：</strong>"瞠"读 <strong>chēng</strong>，不要写成"堂"！考试考读音。和"目瞪口呆"意思相近，但"瞠目结舌"更偏<strong>因窘迫而说不出话</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 面对记者的提问，他瞠目结舌，半天说不出一个字。<br>
+② 魔术的精彩让他瞠目结舌，完全看不懂是怎么变的。
+</div>
+
+<div class="real-world">
+🏠 <strong>生活中的成语：</strong>含动物和身体部位的成语最好记了！比如"手忙脚乱"——手忙、脚乱，多形象！"虎头蛇尾"——头大尾巴小，做事开始猛后来没劲。看到成语，先想象画面，再记意思，就不容易忘啦！
+</div>
+
+<div class="feedback-hint">如果页面显示异常，可以在聊天框告诉我，我会修复。</div>
+</body>
+</html>

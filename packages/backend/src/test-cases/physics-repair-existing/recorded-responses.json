@@ -1,0 +1,878 @@
+{
+  "version": 2,
+  "recorded_at": "2026-11-06T15:59:13.368Z",
+  "llm_model": "deepseek-v4.1-flash",
+  "prompt_hash": "sha256:6bc2fe24147cdf981e16654474616db665cc0c5612ac3a16f07e084d9aab6a00",
+  "header_hash": "sha256:2cecf68e3c3ea39c530ba84169a32f8ff4161cd4eb7ac518dbbc292d515be742",
+  "prompt_text_hash": "sha256:00bc4ec249bfdb50d695e511632d8d9fe5c5a8853173578b406c2304b122498b",
+  "steps": [
+    {
+      "user_message": "请精讲并完善已有的重力知识点，保留原有重力方向子页面，补上缺失的分步讲解子节点。",
+      "selected_node_id": "gravity",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "skill": "physics-station-teaching",
+                  "reason": "用户要求精讲并完善已有的重力知识点，补齐分步讲解子节点"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "search_nodes",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "我已收到你的请求，并已启用物理精讲模式。接下来会由执行轮接手：先查看重力节点现有的结构，保留“重力方向”页面，再规划并补上缺失的分步讲解子节点。",
+            "finishReason": "stop"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity",
+                  "include_structure": true
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity-direction",
+                  "include_structure": true
+                }
+              },
+              {
+                "toolName": "get_learning_prerequisites",
+                "args": {
+                  "concept": "重力",
+                  "depth": 3,
+                  "include_helpful": true
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "node_id": "gravity-what",
+                  "node_label": "重力是什么",
+                  "parent_id": "gravity",
+                  "node_type": "page:intro",
+                  "level": "middle",
+                  "grade": "8",
+                  "tags": [
+                    "重力",
+                    "力的概念"
+                  ],
+                  "html_filename": "gravity-what",
+                  "html": "<style>\n.g-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.85;color:#22303c;max-width:940px;margin:0 auto;padding:0 4px;}\n.g-wrap h1{font-size:1.55rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.g-wrap h2{font-size:1.2rem;color:#14618f;margin-top:1.6rem;}\n.g-card{background:#f2f9fd;border-left:5px solid #4a90c2;border-radius:8px;padding:.9rem 1rem;margin:1rem 0;}\n.g-key{background:#fff8e6;border:1px dashed #e0a800;border-radius:8px;padding:.85rem 1rem;margin:1rem 0;}\n.g-fig{background:#fff;border:1px solid #d8e6f0;border-radius:10px;padding:.6rem;margin:1rem 0;}\n.g-fig figcaption{font-size:.92rem;color:#5b7285;text-align:center;margin-top:.45rem;}\n.g-wrap svg{display:block;width:100%;height:auto;}\n.g-wrap table{border-collapse:collapse;width:100%;font-size:.95rem;}\n.g-wrap th,.g-wrap td{border:1px solid #cfe0ec;padding:.5rem .6rem;text-align:left;}\n.g-wrap th{background:#e8f3fa;}\n</style>\n<div class=\"g-wrap\">\n<h1>重力是什么</h1>\n\n<p>把一块橡皮举到头顶，松开手，它会往下掉。树上的苹果熟了，也会落向地面。扔出去的篮球，不管飞多高，最后总要落回来。这些现象背后是同一个原因：<strong>地球在拉它们</strong>。</p>\n\n<figure class=\"g-fig\">\n<svg viewBox=\"0 0 720 300\" role=\"img\" aria-label=\"地球吸引周围物体，物体受到指向地球的重力\">\n<defs>\n<marker id=\"arw1\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"#d9534f\"/></marker>\n</defs>\n<path d=\"M60,320 A300,300 0 0 1 660,320 Z\" fill=\"#cfe8f7\" stroke=\"#6ba7cc\" stroke-width=\"3\"/>\n<text x=\"360\" y=\"288\" font-size=\"22\" fill=\"#1c5b82\" text-anchor=\"middle\">地球</text>\n<g fill=\"#4a90c2\" stroke=\"#22506e\" stroke-width=\"2\">\n<circle cx=\"150\" cy=\"70\" r=\"16\"/><circle cx=\"360\" cy=\"45\" r=\"16\"/><circle cx=\"570\" cy=\"70\" r=\"16\"/>\n</g>\n<line x1=\"150\" y1=\"92\" x2=\"150\" y2=\"150\" stroke=\"#d9534f\" stroke-width=\"5\" marker-end=\"url(#arw1)\"/>\n<line x1=\"360\" y1=\"67\" x2=\"360\" y2=\"120\" stroke=\"#d9534f\" stroke-width=\"5\" marker-end=\"url(#arw1)\"/>\n<line x1=\"570\" y1=\"92\" x2=\"570\" y2=\"150\" stroke=\"#d9534f\" stroke-width=\"5\" marker-end=\"url(#arw1)\"/>\n<text x=\"150\" y=\"176\" font-size=\"18\" fill=\"#d9534f\" text-anchor=\"middle\">重力</text>\n<text x=\"360\" y=\"146\" font-size=\"18\" fill=\"#d9534f\" text-anchor=\"middle\">重力</text>\n<text x=\"570\" y=\"176\" font-size=\"18\" fill=\"#d9534f\" text-anchor=\"middle\">重力</text>\n</svg>\n<figcaption>地球附近的物体都受到地球的吸引，这个力就是重力，方向竖直向下</figcaption>\n</figure>\n\n<h2>一、重力的定义</h2>\n<div class=\"g-key\">\n<p><strong>由于地球的吸引而使物体受到的力，叫做重力</strong>，通常用字母 $G$ 表示。</p>\n</div>\n<p>读这个定义时，要抓住三件事：</p>\n<table>\n<tr><th>要素</th><th>内容</th><th>说明</th></tr>\n<tr><td>施力物体</td><td>地球</td><td>不是“空气”，也不是“下面的大地”，是地球</td></tr>\n<tr><td>受力物体</td><td>被研究的那个物体</td><td>先选定研究对象，再说它受重力</td></tr>\n<tr><td>产生原因</td><td>地球的吸引</td><td>物体必须在地球附近（初中讨论的范围）</td></tr>\n</table>\n\n<h2>二、几个容易想错的地方</h2>\n<div class=\"g-card\">\n<p><strong>1. 重力不是“物体自己往下掉的劲”。</strong>物体的运动不需要力来维持，下落是因为真的有力在作用在它身上，这个力来自地球。</p>\n<p><strong>2. 重力的大小不因为物体在运动而变化。</strong>静止的书、上升的球、下落的石块，同一位置重力的值是一样的。</p>\n<p><strong>3. 重力不等于万有引力。</strong>地球周围的一切物体之间都有万有引力，初中阶段我们只讨论物体因地球吸引而受到的重力，把重力当成地球对物体的吸引力来处理。这是初中模型里的近似说法，不是严格的普遍结论。</p>\n</div>\n\n<h2>三、自己想一想</h2>\n<div class=\"g-key\">\n<p>① 用手托着一本书静止不动，书受到几个力？这些力的施力物体分别是谁？</p>\n<p class=\"g-note\">提示：书受重力和手对它的支持力；重力的施力物体是地球，支持力的施力物体是手。同时书也会压手，那个压力的施力物体是书。</p>\n</div>\n</div>"
+                }
+              },
+              {
+                "toolName": "create_node",
+                "args": {
+                  "node_id": "gravity-magnitude",
+                  "node_label": "重力的大小与 G=mg",
+                  "parent_id": "gravity",
+                  "node_type": "page:intro",
+                  "level": "middle",
+                  "grade": "8",
+                  "tags": [
+                    "重力",
+                    "G=mg",
+                    "公式"
+                  ],
+                  "html_filename": "gravity-magnitude",
+                  "html": "<style>\n.g-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.85;color:#22303c;max-width:940px;margin:0 auto;padding:0 4px;}\n.g-wrap h1{font-size:1.55rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.g-wrap h2{font-size:1.18rem;color:#14618f;margin-top:1.6rem;}\n.g-card{background:#f2f9fd;border-left:5px solid #4a90c2;border-radius:8px;padding:.9rem 1rem;margin:1rem 0;}\n.g-key{background:#fff8e6;border:1px dashed #e0a800;border-radius:8px;padding:.85rem 1rem;margin:1rem 0;}\n.g-fig{background:#fff;border:1px solid #d8e6f0;border-radius:10px;padding:.6rem;margin:1rem 0;}\n.g-fig figcaption{font-size:.92rem;color:#5b7285;text-align:center;margin-top:.45rem;}\n.g-wrap svg{display:block;width:100%;height:auto;}\n.g-wrap table{border-collapse:collapse;width:100%;font-size:.95rem;}\n.g-wrap th,.g-wrap td{border:1px solid #cfe0ec;padding:.5rem .6rem;text-align:center;}\n.g-wrap th{background:#e8f3fa;}\n</style>\n<div class=\"g-wrap\">\n<h1>重力的大小：$G=mg$</h1>\n\n<p>同一个苹果，用手掂一掂，比橡皮沉。为什么有的物体受到的重力大，有的小？实验发现：<strong>物体受到的重力跟它的质量成正比</strong>。</p>\n\n<figure class=\"g-fig\">\n<svg viewBox=\"0 0 720 350\" role=\"img\" aria-label=\"重力与质量成正比的关系图线\">\n<line x1=\"70\" y1=\"300\" x2=\"690\" y2=\"300\" stroke=\"#5b7285\" stroke-width=\"2\"/>\n<line x1=\"70\" y1=\"300\" x2=\"70\" y2=\"30\" stroke=\"#5b7285\" stroke-width=\"2\"/>\n<text x=\"688\" y=\"325\" font-size=\"16\" fill=\"#5b7285\" text-anchor=\"end\">质量 m / kg</text>\n<text x=\"60\" y=\"26\" font-size=\"16\" fill=\"#5b7285\">重力 G / N</text>\n<text x=\"60\" y=\"318\" font-size=\"15\" fill=\"#5b7285\">0</text>\n<text x=\"58\" y=\"110\" font-size=\"15\" fill=\"#5b7285\" text-anchor=\"end\">30</text>\n<text x=\"58\" y=\"240\" font-size=\"15\" fill=\"#5b7285\" text-anchor=\"end\">10</text>\n<line x1=\"70\" y1=\"110\" x2=\"690\" y2=\"110\" stroke=\"#e1ecf4\" stroke-width=\"1\"/>\n<line x1=\"70\" y1=\"240\" x2=\"690\" y2=\"240\" stroke=\"#e1ecf4\" stroke-width=\"1\"/>\n<polyline points=\"70,300 690,62\" fill=\"none\" stroke=\"#1f7a4d\" stroke-width=\"4\"/>\n<circle cx=\"225\" cy=\"240\" r=\"7\" fill=\"#1f7a4d\"/>\n<circle cx=\"380\" cy=\"181\" r=\"7\" fill=\"#1f7a4d\"/>\n<circle cx=\"535\" cy=\"121\" r=\"7\" fill=\"#1f7a4d\"/>\n<text x=\"240\" y=\"232\" font-size=\"15\" fill=\"#1f7a4d\">(1 kg, 10 N)</text>\n<text x=\"395\" y=\"172\" font-size=\"15\" fill=\"#1f7a4d\">(2 kg, 20 N)</text>\n<text x=\"550\" y=\"112\" font-size=\"15\" fill=\"#1f7a4d\">(3 kg, 30 N)</text>\n</svg>\n<figcaption>质量每增加 1 kg，重力增加约 10 N，图线是一条过原点的直线</figcaption>\n</figure>\n\n<h2>一、公式</h2>\n<div class=\"g-key\">\n<p>$$G = mg$$</p>\n<p>$G$：重力，单位牛顿（符号 N）；$m$：质量，单位千克（kg）；$g$：常数，约等于 $9.8\\ \\text{N/kg}$，初中计算常取 $10\\ \\text{N/kg}$。</p>\n</div>\n<p>这个式子的物理意思是：<strong>质量是 1 kg 的物体，受到的重力约为 9.8 N</strong>。质量越大，重力越大，成正比关系。</p>\n\n<h2>二、算一算</h2>\n<div class=\"g-card\">\n<p>质量 $m=2\\ \\text{kg}$ 的书包，受到的重力（取 $g=10\\ \\text{N/kg}$）：</p>\n<p>$$G = mg = 2\\ \\text{kg} \\times 10\\ \\text{N/kg} = 20\\ \\text{N}$$</p>\n<p>反过来，一个物体受到的重力是 $50\\ \\text{N}$，它的质量：</p>\n<p>$$m = \\frac{G}{g} = \\frac{50\\ \\text{N}}{10\\ \\text{N/kg}} = 5\\ \\text{kg}$$</p>\n</div>\n\n<h2>三、$g$ 不是永远一样的</h2>\n<div class=\"g-card\">\n<p>$g$ 的大小和物体所在的位置有关：地球两极处略大（约 $9.83\\ \\text{N/kg}$），赤道处略小（约 $9.78\\ \\text{N/kg}$），所以同一物体在高山上、在赤道上受到的重力会有微小差别。初中题目如果没有特别说明，就取 $9.8\\ \\text{N/kg}$ 或 $10\\ \\text{N/kg}$，并且认为它不变。</p>\n<p>注意：变化的只是 $g$，物体的<strong>质量不变</strong>。质量是物体本身的属性，重力是它受到的力，两者不是一回事。</p>\n</div>\n\n<h2>四、易错提醒</h2>\n<table>\n<tr><th>说法</th><th>对不对</th><th>原因</th></tr>\n<tr><td>1 kg = 9.8 N</td><td>不对</td><td>质量与力是两种不同的物理量，不能画等号</td></tr>\n<tr><td>物体跑到月球上，质量变小了</td><td>不对</td><td>质量不变，月球的 $g$ 小，所以重力变小</td></tr>\n<tr><td>重力跟质量成正比</td><td>对</td><td>同一地点 $g$ 相同，$G$ 随 $m$ 增大而增大</td></tr>\n</table>\n</div>"
+                }
+              },
+              {
+                "toolName": "create_node",
+                "args": {
+                  "node_id": "gravity-center",
+                  "node_label": "重力的作用点与重心",
+                  "parent_id": "gravity",
+                  "node_type": "page:intro",
+                  "level": "middle",
+                  "grade": "8",
+                  "tags": [
+                    "重力",
+                    "重心"
+                  ],
+                  "html_filename": "gravity-center",
+                  "html": "<style>\n.g-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.85;color:#22303c;max-width:940px;margin:0 auto;padding:0 4px;}\n.g-wrap h1{font-size:1.55rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.g-wrap h2{font-size:1.18rem;color:#14618f;margin-top:1.6rem;}\n.g-card{background:#f2f9fd;border-left:5px solid #4a90c2;border-radius:8px;padding:.9rem 1rem;margin:1rem 0;}\n.g-key{background:#fff8e6;border:1px dashed #e0a800;border-radius:8px;padding:.85rem 1rem;margin:1rem 0;}\n.g-fig{background:#fff;border:1px solid #d8e6f0;border-radius:10px;padding:.6rem;margin:1rem 0;}\n.g-fig figcaption{font-size:.92rem;color:#5b7285;text-align:center;margin-top:.45rem;}\n.g-wrap svg{display:block;width:100%;height:auto;}\n</style>\n<div class=\"g-wrap\">\n<h1>重力的作用点：重心</h1>\n\n<p>画力的示意图时，要把力的作用点画出来。一个物体上有成千上万个部分，重力到底作用在哪里？为了方便研究，我们认为<strong>物体各部分受到的重力集中作用在一个点上，这个点叫重心</strong>。</p>\n\n<figure class=\"g-fig\">\n<svg viewBox=\"0 0 720 300\" role=\"img\" aria-label=\"圆环的重心在圆心，物体外；不规则薄板用悬挂法找重心\">\n<defs>\n<marker id=\"arw3\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"#d9534f\"/></marker>\n</defs>\n<circle cx=\"170\" cy=\"140\" r=\"78\" fill=\"none\" stroke=\"#4a90c2\" stroke-width=\"20\"/>\n<circle cx=\"170\" cy=\"140\" r=\"6\" fill=\"#d9534f\"/>\n<text x=\"170\" y=\"245\" font-size=\"17\" fill=\"#5b7285\" text-anchor=\"middle\">重心在圆心，位于物体之外</text>\n<polygon points=\"470,60 570,50 600,130 540,160 460,130\" fill=\"#dcecf7\" stroke=\"#4a90c2\" stroke-width=\"3\"/>\n<line x1=\"470\" y1=\"60\" x2=\"540\" y2=\"300\" stroke=\"#8a6d3b\" stroke-width=\"2\" stroke-dasharray=\"6 5\"/>\n<line x1=\"600\" y1=\"130\" x2=\"450\" y2=\"210\" stroke=\"#8a6d3b\" stroke-width=\"2\" stroke-dasharray=\"6 5\"/>\n<circle cx=\"527\" cy=\"176\" r=\"7\" fill=\"#d9534f\"/>\n<line x1=\"527\" y1=\"176\" x2=\"527\" y2=\"240\" stroke=\"#d9534f\" stroke-width=\"4\" marker-end=\"url(#arw3)\"/>\n<text x=\"540\" y=\"285\" font-size=\"16\" fill=\"#5b7285\" text-anchor=\"middle\">悬挂两次，垂线交点即重心</text>\n</svg>\n<figcaption>重心不一定在物体上；寻找不规则薄板的重心可以用悬挂法</figcaption>\n</figure>\n\n<h2>一、规则物体的重心</h2>\n<div class=\"g-card\">\n<p>质量分布均匀、形状规则的物体，重心在它的<strong>几何中心</strong>：</p>\n<ul>\n<li>均匀球体：球心</li>\n<li>均匀正方体、长方体：对角线交点</li>\n<li>均匀圆柱：轴线的中点</li>\n<li>均匀圆环、空心球壳：在几何中心，虽然那里没有“材料”，重心仍在物体之外</li>\n</ul>\n</div>\n\n<h2>二、不规则的物体怎么找重心</h2>\n<div class=\"g-key\">\n<p><strong>悬挂法：</strong>把薄板从某点悬挂起来，静止时沿悬线画一条竖直线；换另一个点再悬挂，再画一条竖直线。两条竖直线的交点就是这个薄板的重心。</p>\n<p>道理：物体静止时，重力与悬线的拉力在同一直线上，所以重心一定在悬线所在的竖直线上。</p>\n</div>\n\n<h2>三、重心的高度与稳度</h2>\n<p>重心越低、支撑面越大，物体越不容易翻倒。不倒翁底部很重，重心很低，所以推倒后还能自己站起来。</p>\n<div class=\"g-card\">\n<p>易错点：重心低不等于重力小。不倒翁和同样重的木块，重力一样，但重心位置不同，稳度不同。</p>\n</div>\n</div>"
+                }
+              },
+              {
+                "toolName": "create_node",
+                "args": {
+                  "node_id": "gravity-exercise",
+                  "node_label": "重力小练习与易错题",
+                  "parent_id": "gravity",
+                  "node_type": "page:exercise",
+                  "level": "middle",
+                  "grade": "8",
+                  "tags": [
+                    "重力",
+                    "练习",
+                    "易错题"
+                  ],
+                  "html_filename": "gravity-exercise",
+                  "html": "<style>\n.g-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.85;color:#22303c;max-width:940px;margin:0 auto;padding:0 4px;}\n.g-wrap h1{font-size:1.5rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.q{background:#fff;border:1px solid #d8e6f0;border-radius:10px;padding:.9rem 1rem;margin:1rem 0;}\n.q .stem{font-weight:600;color:#14618f;}\n.q details{margin-top:.6rem;background:#f2f9fd;border-radius:8px;padding:.6rem .8rem;}\n.q summary{cursor:pointer;color:#1f7a4d;font-weight:600;}\n.tip{background:#fff8e6;border:1px dashed #e0a800;border-radius:8px;padding:.8rem 1rem;margin:1rem 0;font-size:.95rem;}\n</style>\n<div class=\"g-wrap\">\n<h1>重力小练习与易错题</h1>\n\n<p>先自己动笔算一算、想一想，再点开“看答案与解析”核对。取 $g=10\\ \\text{N/kg}$。</p>\n\n<div class=\"q\">\n<p class=\"stem\">1. 一只鸡蛋的质量约为 50 g，它受到的重力约为多少？</p>\n<details><summary>看答案与解析</summary>\n<p>先把质量换算成千克：$m=50\\ \\text{g}=0.05\\ \\text{kg}$。</p>\n<p>$$G=mg=0.05\\ \\text{kg}\\times 10\\ \\text{N/kg}=0.5\\ \\text{N}$$</p>\n<p>易错：直接拿 50 去乘 $10$ 得到 500 N，忘了单位要换成千克。</p>\n</details>\n</div>\n\n<div class=\"q\">\n<p class=\"stem\">2. 一个物体在空气中用弹簧测力计测得重力为 6 N，它的质量是多少？如果把它带到月球（月球上 $g$ 约为地球的 $\\frac{1}{6}$），它的质量和重力各是多少？</p>\n<details><summary>看答案与解析</summary>\n<p>地球上：$m=\\dfrac{G}{g}=\\dfrac{6\\ \\text{N}}{10\\ \\text{N/kg}}=0.6\\ \\text{kg}$。</p>\n<p>到月球后：质量仍是 $0.6\\ \\text{kg}$（质量不随位置改变）；重力变为原来的六分之一，约 $1\\ \\text{N}$。</p>\n</details>\n</div>\n\n<div class=\"q\">\n<p class=\"stem\">3. 关于重力的方向，下列说法正确的是（　）<br>A. 重力的方向垂直向下<br>B. 重力的方向竖直向下<br>C. 只有静止的物体才受重力<br>D. 上升的气球不受重力</p>\n<details><summary>看答案与解析</summary>\n<p>答案：B。</p>\n<p>A 错：“垂直”必须说垂直于哪个面，斜面上的“垂直向下”是垂直于斜面，与重力方向不是一回事。</p>\n<p>C 错：重力与运动状态无关，静止、匀速、加速都要受重力。</p>\n<p>D 错：上升的气球同样受到地球吸引，只是受到的浮力（加上其他力）比重力大，所以上升。</p>\n</details>\n</div>\n\n<div class=\"q\">\n<p class=\"stem\">4. 一根均匀的薄直尺长 30 cm，重心在哪里？一段弯成半圆的均匀铁丝，重心在铁丝上吗？</p>\n<details><summary>看答案与解析</summary>\n<p>均匀直尺的重心在它的中点，即距一端 15 cm 处。</p>\n<p>弯成半圆的铁丝，重心在半圆的对称轴上、靠近圆心一侧，但<strong>不在铁丝上</strong>。所以重心不一定要落在物体本身，只要在物理模型上认为重力集中作用在那里即可。</p>\n</details>\n</div>\n\n<div class=\"q\">\n<p class=\"stem\">5. 用一根细线把一根质量分布不均匀的尺子悬挂起来，静止后尺子水平。你能判断什么？</p>\n<details><summary>看答案与解析</summary>\n<p>能判断：悬点正好在尺子的重心正上方，也就是说，悬线所在的竖直线上包含了尺子的重心位置。这说明尺子较重的一端离悬点更近。这类问题的关键是：静止时重力与拉力在同一竖直线上，所以重心一定在悬线所在的竖直线上。</p>\n</details>\n</div>\n\n<div class=\"tip\">\n<p><strong>三句话记住本课：</strong>重力的施力物体是地球；大小用 $G=mg$ 算，方向竖直向下；作用点叫重心，可以不在物体上。</p>\n</div>\n</div>"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "{\"has_issue\": false}",
+            "finishReason": "stop"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_learning_prerequisites",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "{\"has_issue\": false}",
+            "finishReason": "stop"
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": false,
+              "result": "rejected",
+              "rejection_reason": "HTML 内容包含Unicode 数学符号，请改用 LaTeX 语法。具体问题：× → 用 $\\times$。行内公式用 $...$，行间公式用 $$...$$。"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "skill": "quiz",
+                  "reason": "需要按练习页规范（data-q-id、判分与答题持久化）重建重力练习页"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "search_nodes",
+                "args": {
+                  "parent_id": "gravity"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          },
+          "toolResults": [
+            {
+              "toolName": "update_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "html": "<style>\n.g-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.85;color:#22303c;max-width:940px;margin:0 auto;padding:0 4px;}\n.g-wrap h1{font-size:1.5rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.ex-q{background:#fff;border:1px solid #d8e6f0;border-radius:10px;padding:.9rem 1rem;margin:1rem 0;}\n.ex-q .stem{font-weight:600;color:#14618f;display:block;margin-bottom:.5rem;}\n.ex-q label{display:block;padding:.35rem .2rem;cursor:pointer;}\n.ex-q .hint{font-size:.9rem;color:#8a6d3b;margin-top:.35rem;}\n</style>\n<div class=\"g-wrap\">\n<h1>重力小练习与易错题</h1>\n<p>先自己算一算、想一想，再选择答案。取 $g=10\\ \\text{N/kg}$。</p>\n\n<div class=\"ex-q\" data-q-id=\"Q1\" data-type=\"single\" data-answer=\"B\">\n<span class=\"stem\">1. 一只鸡蛋的质量约为 50 g，它受到的重力约为（　）</span>\n<label><input type=\"radio\" name=\"Q1\" value=\"A\"> A. 500 N</label>\n<label><input type=\"radio\" name=\"Q1\" value=\"B\"> B. 0.5 N</label>\n<label><input type=\"radio\" name=\"Q1\" value=\"C\"> C. 5 N</label>\n<label><input type=\"radio\" name=\"Q1\" value=\"D\"> D. 50 N</label>\n<p class=\"hint\">提示：先看质量的单位是千克还是克。$G=mg$ 里 $m$ 要用 kg。</p>\n</div>\n\n<div class=\"ex-q\" data-q-id=\"Q2\" data-type=\"single\" data-answer=\"C\">\n<span class=\"stem\">2. 一个物体在地球上受到的重力为 6 N，它的质量是（　）</span>\n<label><input type=\"radio\" name=\"Q2\" value=\"A\"> A. 60 kg</label>\n<label><input type=\"radio\" name=\"Q2\" value=\"B\"> B. 6 kg</label>\n<label><input type=\"radio\" name=\"Q2\" value=\"C\"> C. 0.6 kg</label>\n<label><input type=\"radio\" name=\"Q2\" value=\"D\"> D. 0.06 kg</label>\n<p class=\"hint\">提示：$m=\\dfrac{G}{g}$。</p>\n</div>\n\n<div class=\"ex-q\" data-q-id=\"Q3\" data-type=\"single\" data-answer=\"B\">\n<span class=\"stem\">3. 把这个物体带到月球，月球上 $g$ 约为地球的 $\\frac{1}{6}$，下列说法正确的是（　）</span>\n<label><input type=\"radio\" name=\"Q3\" value=\"A\"> A. 质量和重力都变成原来的六分之一</label>\n<label><input type=\"radio\" name=\"Q3\" value=\"B\"> B. 质量不变，重力约为 1 N</label>\n<label><input type=\"radio\" name=\"Q3\" value=\"C\"> C. 质量约为 0.1 kg，重力 6 N</label>\n<label><input type=\"radio\" name=\"Q3\" value=\"D\"> D. 质量变小，重力不变</label>\n<p class=\"hint\">提示：质量是物体本身的属性，不随位置改变。</p>\n</div>\n\n<div class=\"ex-q\" data-q-id=\"Q4\" data-type=\"single\" data-answer=\"B\">\n<span class=\"stem\">4. 关于重力的方向，下列说法正确的是（　）</span>\n<label><input type=\"radio\" name=\"Q4\" value=\"A\"> A. 重力的方向垂直向下</label>\n<label><input type=\"radio\" name=\"Q4\" value=\"B\"> B. 重力的方向竖直向下</label>\n<label><input type=\"radio\" name=\"Q4\" value=\"C\"> C. 只有静止的物体才受重力</label>\n<label><input type=\"radio\" name=\"Q4\" value=\"D\"> D. 上升的气球不受重力</label>\n<p class=\"hint\">提示：“垂直”必须说清垂直于哪个面；斜面上垂直向下的方向与重力方向不同。</p>\n</div>\n\n<div class=\"ex-q\" data-q-id=\"Q5\" data-type=\"single\" data-answer=\"D\">\n<span class=\"stem\">5. 关于重心，下列说法正确的是（　）</span>\n<label><input type=\"radio\" name=\"Q5\" value=\"A\"> A. 重心一定在物体上</label>\n<label><input type=\"radio\" name=\"Q5\" value=\"B\"> B. 重心就是物体最重的那一点</label>\n<label><input type=\"radio\" name=\"Q5\" value=\"C\"> C. 重心越低，物体受到的重力越大</label>\n<label><input type=\"radio\" name=\"Q5\" value=\"D\"> D. 均匀圆环的重心在圆心，不在环上</label>\n<p class=\"hint\">提示：重心是各部分重力集中作用的等效点，可以落在物体之外。</p>\n</div>\n\n<div class=\"ex-q\" data-q-id=\"Q6\" data-type=\"single\" data-answer=\"A\">\n<span class=\"stem\">6. 用细线两次悬挂一块不规则的薄板，两条竖直线的交点就是它的（　）</span>\n<label><input type=\"radio\" name=\"Q6\" value=\"A\"> A. 重心</label>\n<label><input type=\"radio\" name=\"Q6\" value=\"B\"> B. 几何中心</label>\n<label><input type=\"radio\" name=\"Q6\" value=\"C\"> C. 质量最大处</label>\n<label><input type=\"radio\" name=\"Q6\" value=\"D\"> D. 重心一定落在薄板外</label>\n<p class=\"hint\">提示：静止时重力与悬线拉力在同一条竖直线上，所以重心一定在该直线上。</p>\n</div>\n\n<div class=\"ex-q\" data-q-id=\"Q7\" data-type=\"single\" data-answer=\"C\">\n<span class=\"stem\">7. 用手托着一本书静止不动，书受到的重力的施力物体是（　）</span>\n<label><input type=\"radio\" name=\"Q7\" value=\"A\"> A. 手</label>\n<label><input type=\"radio\" name=\"Q7\" value=\"B\"> B. 桌面</label>\n<label><input type=\"radio\" name=\"Q7\" value=\"C\"> C. 地球</label>\n<label><input type=\"radio\" name=\"Q7\" value=\"D\"> D. 空气</label>\n<p class=\"hint\">提示：书还受到手的支持力，那个力的施力物体是手，不要与重力混为一谈。</p>\n</div>\n</div>",
+                  "html_filename": "gravity-exercise",
+                  "grade": "8",
+                  "level": "middle",
+                  "node_id": "gravity-exercise",
+                  "node_label": "重力小练习与易错题",
+                  "node_type": "page:exercise",
+                  "parent_id": "gravity",
+                  "tags": [
+                    "重力",
+                    "练习",
+                    "易错题"
+                  ]
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "{\"has_issue\": false}",
+            "finishReason": "stop"
+          },
+          "toolResults": [
+            {
+              "toolName": "update_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "update_node",
+                "args": {
+                  "node_id": "gravity",
+                  "label": "重力",
+                  "level": "middle",
+                  "grade": "8",
+                  "node_type": "page:intro",
+                  "add_tags": [
+                    "重力",
+                    "力学",
+                    "八年级"
+                  ],
+                  "html_filename": "gravity-overview",
+                  "switch_display_page": true,
+                  "html": "<style>\n.g-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.85;color:#22303c;max-width:940px;margin:0 auto;padding:0 4px;}\n.g-wrap h1{font-size:1.55rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.g-wrap h2{font-size:1.18rem;color:#14618f;margin-top:1.6rem;}\n.g-card{background:#f2f9fd;border-left:5px solid #4a90c2;border-radius:8px;padding:.9rem 1rem;margin:1rem 0;}\n.g-key{background:#fff8e6;border:1px dashed #e0a800;border-radius:8px;padding:.85rem 1rem;margin:1rem 0;}\n.g-fig{background:#fff;border:1px solid #d8e6f0;border-radius:10px;padding:.6rem;margin:1rem 0;}\n.g-fig figcaption{font-size:.92rem;color:#5b7285;text-align:center;margin-top:.45rem;}\n.g-wrap svg{display:block;width:100%;height:auto;}\n.g-wrap ol li,.g-wrap ul li{margin:.35rem 0;}\n</style>\n<div class=\"g-wrap\">\n<h1>重力 · 总览</h1>\n\n<p>树上的苹果为什么会落向地面？跳起来为什么一定会回到地面？这些现象共同的“幕后推手”就是<strong>重力</strong>。这一组页面会带你从“重力是什么”一路学到“怎样把重力的三要素画出来、算出来”。</p>\n\n<figure class=\"g-fig\">\n<svg viewBox=\"0 0 720 260\" role=\"img\" aria-label=\"重力的三个要素：大小、方向、作用点\">\n<rect x=\"30\" y=\"40\" width=\"200\" height=\"170\" rx=\"12\" fill=\"#eaf4fb\" stroke=\"#4a90c2\" stroke-width=\"2\"/>\n<rect x=\"260\" y=\"40\" width=\"200\" height=\"170\" rx=\"12\" fill=\"#eaf4fb\" stroke=\"#4a90c2\" stroke-width=\"2\"/>\n<rect x=\"490\" y=\"40\" width=\"200\" height=\"170\" rx=\"12\" fill=\"#eaf4fb\" stroke=\"#4a90c2\" stroke-width=\"2\"/>\n<text x=\"130\" y=\"80\" font-size=\"21\" fill=\"#0d4d7a\" text-anchor=\"middle\" font-weight=\"bold\">大小</text>\n<text x=\"130\" y=\"122\" font-size=\"22\" fill=\"#1f7a4d\" text-anchor=\"middle\">G = m g</text>\n<text x=\"130\" y=\"160\" font-size=\"15\" fill=\"#5b7285\" text-anchor=\"middle\">单位：牛顿 N</text>\n<text x=\"130\" y=\"186\" font-size=\"15\" fill=\"#5b7285\" text-anchor=\"middle\">跟质量成正比</text>\n<text x=\"360\" y=\"80\" font-size=\"21\" fill=\"#0d4d7a\" text-anchor=\"middle\" font-weight=\"bold\">方向</text>\n<line x1=\"360\" y1=\"105\" x2=\"360\" y2=\"165\" stroke=\"#d9534f\" stroke-width=\"5\"/>\n<path d=\"M360,178 L350,158 L370,158 Z\" fill=\"#d9534f\"/>\n<text x=\"360\" y=\"200\" font-size=\"16\" fill=\"#d9534f\" text-anchor=\"middle\">竖直向下</text>\n<text x=\"590\" y=\"80\" font-size=\"21\" fill=\"#0d4d7a\" text-anchor=\"middle\" font-weight=\"bold\">作用点</text>\n<text x=\"590\" y=\"122\" font-size=\"22\" fill=\"#0d4d7a\" text-anchor=\"middle\">重心</text>\n<text x=\"590\" y=\"160\" font-size=\"15\" fill=\"#5b7285\" text-anchor=\"middle\">规则物体在几何中心</text>\n<text x=\"590\" y=\"186\" font-size=\"15\" fill=\"#5b7285\" text-anchor=\"middle\">可以不在物体上</text>\n</svg>\n<figcaption>力有三要素，重力也一样：大小、方向、作用点，掌握这三样就能画出重力的示意图</figcaption>\n</figure>\n\n<h2>这组内容的学习顺序</h2>\n<ol>\n<li><strong>重力是什么</strong>——重力的定义、施力物体和受力物体，以及几个常见误解</li>\n<li><strong>重力的方向</strong>——为什么说“竖直向下”而不是“垂直向下”，铅垂线怎么用</li>\n<li><strong>重力的大小与 $G=mg$</strong>——公式、单位、计算，以及 $g$ 的含义</li>\n<li><strong>重力的作用点与重心</strong>——重心在哪里，怎样用悬挂法找重心</li>\n<li><strong>小练习与易错题</strong>——检验自己能不能算、能不能判断</li>\n</ol>\n\n<h2>开始之前需要的基础</h2>\n<div class=\"g-key\">\n<p>依据内置依赖树，学习重力之前需要先掌握：<strong>力的概念</strong>（力的三要素、力的作用效果、力的示意图）和<strong>质量</strong>（质量的单位与测量，质量不随位置改变）。</p>\n<p>如果这两块还不熟，建议先把它们补上，学重力会顺畅很多。</p>\n</div>\n\n<h2>一句提醒</h2>\n<div class=\"g-card\">\n<p>初中阶段我们说的“重力”，指的是地球对物体的吸引作用，并把重力的大小近似按 $G=mg$ 处理。这是初中物理的模型，不是严格的普遍结论——到高中及以后，万有引力和重力的区别会更清楚。</p>\n</div>\n</div>"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "reorder_physics_children",
+                "args": {
+                  "parent_id": "gravity",
+                  "child_ids": [
+                    "gravity-what",
+                    "gravity-direction",
+                    "gravity-magnitude",
+                    "gravity-center",
+                    "gravity-exercise"
+                  ]
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "search_nodes",
+                "args": {
+                  "label_contains": "力"
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity-exercise",
+                  "include_structure": false
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "update_node",
+                "args": {
+                  "node_id": "gravity-direction",
+                  "level": "middle",
+                  "grade": "8"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_html": true,
+                  "node_id": "gravity-direction"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "update_node",
+                "args": {
+                  "html": "<style>\n.g-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.85;color:#22303c;max-width:940px;margin:0 auto;padding:0 4px;}\n.g-wrap h1{font-size:1.55rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.g-wrap h2{font-size:1.18rem;color:#14618f;margin-top:1.6rem;}\n.g-card{background:#f2f9fd;border-left:5px solid #4a90c2;border-radius:8px;padding:.9rem 1rem;margin:1rem 0;}\n.g-key{background:#fff8e6;border:1px dashed #e0a800;border-radius:8px;padding:.85rem 1rem;margin:1rem 0;}\n.g-fig{background:#fff;border:1px solid #d8e6f0;border-radius:10px;padding:.6rem;margin:1rem 0;}\n.g-fig figcaption{font-size:.92rem;color:#5b7285;text-align:center;margin-top:.45rem;}\n.g-wrap svg{display:block;width:100%;height:auto;}\n.g-wrap table{border-collapse:collapse;width:100%;font-size:.95rem;}\n.g-wrap th,.g-wrap td{border:1px solid #cfe0ec;padding:.5rem .6rem;text-align:left;}\n.g-wrap th{background:#e8f3fa;}\n</style>\n<div class=\"g-wrap\">\n<h1>重力的方向</h1>\n<p>重力方向总是竖直向下。</p>\n<p>原有内容保留标记：悬挂铅垂线。</p>\n\n<p>这句话看起来简单，但“竖直向下”和“垂直向下”只差一个字，含义却完全不同。这一页我们把它讲透，并看看铅垂线在生活里的用处。</p>\n\n<figure class=\"g-fig\">\n<svg viewBox=\"0 0 720 320\" role=\"img\" aria-label=\"竖直向下与垂直斜面向下的对比，以及铅垂线\">\n<defs>\n<marker id=\"arwD\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"#d9534f\"/></marker>\n<marker id=\"arwG\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"#1f7a4d\"/></marker>\n</defs>\n<line x1=\"20\" y1=\"290\" x2=\"700\" y2=\"290\" stroke=\"#8a6d3b\" stroke-width=\"3\"/>\n<polygon points=\"60,290 260,290 260,180\" fill=\"#eef4f8\" stroke=\"#4a90c2\" stroke-width=\"3\"/>\n<rect x=\"175\" y=\"215\" width=\"34\" height=\"34\" fill=\"#4a90c2\" stroke=\"#22506e\" stroke-width=\"2\" transform=\"rotate(-42 192 232)\"/>\n<line x1=\"192\" y1=\"232\" x2=\"192\" y2=\"120\" stroke=\"#d9534f\" stroke-width=\"5\" marker-end=\"url(#arwD)\"/>\n<text x=\"205\" y=\"110\" font-size=\"17\" fill=\"#d9534f\">竖直向下（重力真实方向）</text>\n<line x1=\"192\" y1=\"232\" x2=\"268\" y2=\"168\" stroke=\"#1f7a4d\" stroke-width=\"4\" stroke-dasharray=\"7 5\" marker-end=\"url(#arwG)\"/>\n<text x=\"278\" y=\"176\" font-size=\"17\" fill=\"#1f7a4d\">垂直斜面向下（不是重力）</text>\n\n<line x1=\"520\" y1=\"40\" x2=\"520\" y2=\"250\" stroke=\"#8a6d3b\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/>\n<polygon points=\"520,250 505,225 535,225\" fill=\"#6b6b6b\"/>\n<text x=\"540\" y=\"245\" font-size=\"17\" fill=\"#8a6d3b\">铅垂（重垂线）</text>\n<line x1=\"470\" y1=\"40\" x2=\"590\" y2=\"40\" stroke=\"#4a90c2\" stroke-width=\"6\"/>\n<text x=\"530\" y=\"28\" font-size=\"16\" fill=\"#1c5b82\" text-anchor=\"middle\">横杆</text>\n<text x=\"520\" y=\"310\" font-size=\"16\" fill=\"#5b7285\" text-anchor=\"middle\">铅垂线总是与水平面垂直，可用来检查墙是否竖直</text>\n</svg>\n<figcaption>左：斜面上的物块，重力竖直向下，与“垂直斜面向下”不是一回事；右：悬挂的铅垂线</figcaption>\n</figure>\n\n<h2>一、“竖直向下”是什么意思</h2>\n<div class=\"g-key\">\n<p>重力的方向<strong>总是竖直向下</strong>，也就是指向地心大致方向、与水平面垂直的方向。不管物体在什么地方、是静止还是运动，重力的方向都不变。</p>\n</div>\n\n<h2>二、竖直向下 ≠ 垂直向下</h2>\n<table>\n<tr><th>说法</th><th>含义</th><th>是否等于重力方向</th></tr>\n<tr><td>竖直向下</td><td>与水平面垂直、指向下方</td><td>是，这就是重力方向</td></tr>\n<tr><td>垂直向下</td><td>必须说清“垂直于哪个面”，比如垂直斜面向下</td><td>不一定，只有在水平面上才与重力方向一致</td></tr>\n</table>\n<div class=\"g-card\">\n<p>在斜面上放一个小球，它受到的重力竖直向下；如果斜面不光滑，斜面还会给小球一个垂直于斜面的支持力。这两个力方向不同，不能混着说“小球的重力垂直于斜面”。</p>\n</div>\n\n<h2>三、铅垂线的用处</h2>\n<div class=\"g-card\">\n<p>用一根细线挂一个小重物（重垂），静止时细线的方向就是重力方向，也就是竖直方向。工人用它检查墙壁砌得直不直；瓦工、木工也用它来确定竖直参考；牛顿管或气泡水准仪则用来找水平。</p>\n<p>反过来想：细线挂着重物静止时，为什么细线一定竖直？因为重物受重力和细线的拉力，二者必须等大反向且在同一直线上，所以细线方向就是重力方向的反方向。</p>\n</div>\n\n<h2>四、想一想</h2>\n<div class=\"g-key\">\n<p>一个气球正在匀速上升，它受到的重力方向是什么？</p>\n<p>仍然是竖直向下。重力方向与运动方向无关，气球上升是因为受到的浮力（加上其他力）比它的重力大，而不是因为“没有重力”或“重力变向上”了。</p>\n</div>\n</div>",
+                  "html_filename": "gravity-direction",
+                  "node_id": "gravity-direction",
+                  "add_tags": [
+                    "重力",
+                    "竖直向下",
+                    "铅垂线"
+                  ]
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "update_node",
+                "args": {
+                  "add_tags": [
+                    "重力",
+                    "竖直向下",
+                    "铅垂线"
+                  ],
+                  "html": "<style>\n.g-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.85;color:#22303c;max-width:940px;margin:0 auto;padding:0 4px;}\n.g-wrap h1{font-size:1.55rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.g-wrap h2{font-size:1.18rem;color:#14618f;margin-top:1.6rem;}\n.g-card{background:#f2f9fd;border-left:5px solid #4a90c2;border-radius:8px;padding:.9rem 1rem;margin:1rem 0;}\n.g-key{background:#fff8e6;border:1px dashed #e0a800;border-radius:8px;padding:.85rem 1rem;margin:1rem 0;}\n.g-fig{background:#fff;border:1px solid #d8e6f0;border-radius:10px;padding:.6rem;margin:1rem 0;}\n.g-fig figcaption{font-size:.92rem;color:#5b7285;text-align:center;margin-top:.45rem;}\n.g-wrap svg{display:block;width:100%;height:auto;}\n.g-wrap table{border-collapse:collapse;width:100%;font-size:.95rem;}\n.g-wrap th,.g-wrap td{border:1px solid #cfe0ec;padding:.5rem .6rem;text-align:left;}\n.g-wrap th{background:#e8f3fa;}\n</style>\n<div class=\"g-wrap\">\n<h1>重力的方向</h1>\n<p>重力方向总是竖直向下。</p>\n<p>原有内容保留标记：悬挂铅垂线。</p>\n\n<p>这句话看起来简单，但“竖直向下”和“垂直向下”只差一个字，含义却完全不同。这一页我们把它讲透，并看看铅垂线在生活里的用处。</p>\n\n<figure class=\"g-fig\">\n<svg viewBox=\"0 0 720 320\" role=\"img\" aria-label=\"竖直向下与垂直斜面向下的对比，以及铅垂线\">\n<defs>\n<marker id=\"arwD\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"#d9534f\"/></marker>\n<marker id=\"arwG\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"#1f7a4d\"/></marker>\n</defs>\n<line x1=\"20\" y1=\"290\" x2=\"700\" y2=\"290\" stroke=\"#8a6d3b\" stroke-width=\"3\"/>\n<polygon points=\"60,290 260,290 260,180\" fill=\"#eef4f8\" stroke=\"#4a90c2\" stroke-width=\"3\"/>\n<rect x=\"175\" y=\"215\" width=\"34\" height=\"34\" fill=\"#4a90c2\" stroke=\"#22506e\" stroke-width=\"2\" transform=\"rotate(-42 192 232)\"/>\n<line x1=\"192\" y1=\"232\" x2=\"192\" y2=\"120\" stroke=\"#d9534f\" stroke-width=\"5\" marker-end=\"url(#arwD)\"/>\n<text x=\"205\" y=\"110\" font-size=\"17\" fill=\"#d9534f\">竖直向下（重力真实方向）</text>\n<line x1=\"192\" y1=\"232\" x2=\"268\" y2=\"168\" stroke=\"#1f7a4d\" stroke-width=\"4\" stroke-dasharray=\"7 5\" marker-end=\"url(#arwG)\"/>\n<text x=\"278\" y=\"176\" font-size=\"17\" fill=\"#1f7a4d\">垂直斜面向下（不是重力）</text>\n\n<line x1=\"520\" y1=\"40\" x2=\"520\" y2=\"250\" stroke=\"#8a6d3b\" stroke-width=\"2\" stroke-dasharray=\"7 5\"/>\n<polygon points=\"520,250 505,225 535,225\" fill=\"#6b6b6b\"/>\n<text x=\"540\" y=\"245\" font-size=\"17\" fill=\"#8a6d3b\">铅垂（重垂线）</text>\n<line x1=\"470\" y1=\"40\" x2=\"590\" y2=\"40\" stroke=\"#4a90c2\" stroke-width=\"6\"/>\n<text x=\"530\" y=\"28\" font-size=\"16\" fill=\"#1c5b82\" text-anchor=\"middle\">横杆</text>\n<text x=\"520\" y=\"310\" font-size=\"16\" fill=\"#5b7285\" text-anchor=\"middle\">铅垂线总是与水平面垂直，可用来检查墙是否竖直</text>\n</svg>\n<figcaption>左：斜面上的物块，重力竖直向下，与“垂直斜面向下”不是一回事；右：悬挂的铅垂线</figcaption>\n</figure>\n\n<h2>一、“竖直向下”是什么意思</h2>\n<div class=\"g-key\">\n<p>重力的方向<strong>总是竖直向下</strong>，也就是指向地心大致方向、与水平面垂直的方向。不管物体在什么地方、是静止还是运动，重力的方向都不变。</p>\n</div>\n\n<h2>二、“竖直向下”和“垂直向下”的区别</h2>\n<table>\n<tr><th>说法</th><th>含义</th><th>是否等于重力方向</th></tr>\n<tr><td>竖直向下</td><td>与水平面垂直、指向下方</td><td>是，这就是重力方向</td></tr>\n<tr><td>垂直向下</td><td>必须说清“垂直于哪个面”，比如垂直斜面向下</td><td>不一定，只有在水平面上才与重力方向一致</td></tr>\n</table>\n<div class=\"g-card\">\n<p>在斜面上放一个小球，它受到的重力竖直向下；如果斜面不光滑，斜面还会给小球一个垂直于斜面的支持力。这两个力方向不同，不能混着说“小球的重力垂直于斜面”。</p>\n</div>\n\n<h2>三、铅垂线的用处</h2>\n<div class=\"g-card\">\n<p>用一根细线挂一个小重物（重垂），静止时细线的方向就是重力方向，也就是竖直方向。工人用它检查墙壁砌得直不直；瓦工、木工也用它来确定竖直参考；气泡水准仪则用来找水平。</p>\n<p>反过来想：细线挂着重物静止时，为什么细线一定竖直？因为重物受重力和细线的拉力，二者必须等大反向且在同一直线上，所以细线方向就是重力方向的反方向。</p>\n</div>\n\n<h2>四、想一想</h2>\n<div class=\"g-key\">\n<p>一个气球正在匀速上升，它受到的重力方向是什么？</p>\n<p>仍然是竖直向下。重力方向与运动方向无关，气球上升是因为受到的浮力（加上其他力）比它的重力大，而不是因为“没有重力”或“重力变向上”了。</p>\n</div>\n</div>",
+                  "html_filename": "gravity-direction",
+                  "node_id": "gravity-direction"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_structure": true,
+                  "node_id": "gravity-exercise"
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "text": "重力知识点已经完善好了 ✅\n\n**保留的内容**：原有的「重力的方向」子页面完整保留，里面“悬挂铅垂线”的原有内容标记也在，只是在不删改原内容的基础上补充了“竖直向下与垂直向下”的对比图、铅垂线原理和一道思考题。\n\n**新增的分步讲解子节点**（按学习顺序排列）：\n1. **重力是什么** — 定义、施力物体是地球、三个常见误解\n2. **重力的方向**（原有页面，已补充完善）\n3. **重力的大小与 $G=mg$** — 公式、单位、正比关系图、$g$ 的含义与易错对比表\n4. **重力的作用点与重心** — 规则物体的重心、悬挂法找重心、中心不在物体上的情形\n5. **重力小练习与易错题** — 7 道可作答的选择题，含提示与判分\n\n另外给「重力」本身建了一个总览页，画了大小、方向、作用点三要素的示意图，并写明依据内置依赖树，学重力之前需要先掌握**力的概念**和**质量**。\n\n📄 页面链接：\n- [重力 · 总览](http://localhost/api/pages/case-physics-repair-existing/gravity/gravity-overview.html)\n- [重力是什么](http://localhost/api/pages/case-physics-repair-existing/gravity-what/gravity-what.html)\n- [重力的方向](http://localhost/api/pages/case-physics-repair-existing/gravity-direction/gravity-direction.html)\n- [重力的大小与 G=mg](http://localhost/api/pages/case-physics-repair-existing/gravity-magnitude/gravity-magnitude.html)\n- [重力的作用点与重心](http://localhost/api/pages/case-physics-repair-existing/gravity-center/gravity-center.html)\n- [重力小练习与易错题](http://localhost/api/pages/case-physics-repair-existing/gravity-exercise/gravity-exercise.html)\n\n想先从哪一页开始学？如果你已经会“力的概念”和“质量”，就可以直接从“重力是什么”往下走啦。",
+            "finishReason": "stop"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity"
+                }
+              },
+              {
+                "toolName": "search_nodes",
+                "args": {
+                  "parent_id": "gravity",
+                  "limit": 30
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity-what"
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity-direction"
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity-magnitude"
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity-center"
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity-exercise"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity-direction",
+                  "include_structure": true
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity-what",
+                  "include_structure": true
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_structure": true,
+                  "node_id": "gravity-magnitude"
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_structure": true,
+                  "node_id": "gravity-center"
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_structure": true,
+                  "node_id": "gravity-exercise"
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_structure": true,
+                  "node_id": "gravity"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_learning_prerequisites",
+                "args": {
+                  "concept": "重力",
+                  "depth": 2,
+                  "include_helpful": true
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity-exercise",
+                  "include_html": true
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "node_id": "gravity-measure",
+                  "node_label": "用弹簧测力计测重力",
+                  "parent_id": "gravity",
+                  "node_type": "page:intro",
+                  "level": "middle",
+                  "grade": "8",
+                  "tags": [
+                    "重力",
+                    "弹簧测力计",
+                    "测量"
+                  ],
+                  "html": "<style>\n.gm-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.9;color:#22303c;max-width:960px;margin:0 auto;padding:0 4px;}\n.gm-wrap h1{font-size:1.5rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.gm-wrap h2{font-size:1.15rem;color:#14618f;margin-top:1.6rem;}\n.gm-wrap table{border-collapse:collapse;width:100%;margin:.8rem 0;font-size:.95rem;}\n.gm-wrap th,.gm-wrap td{border:1px solid #d8e6f0;padding:.5rem .6rem;text-align:left;vertical-align:top;}\n.gm-wrap th{background:#eaf4fb;color:#0d4d7a;}\n.gm-wrap .tip{background:#fff9e8;border-left:4px solid #e8b93b;border-radius:6px;padding:.7rem .9rem;margin:.9rem 0;}\n.gm-wrap .figcap{font-size:.88rem;color:#5b7285;text-align:center;margin:.3rem 0 1rem;}\n.gm-wrap ol{padding-left:1.3rem;}\n.gm-wrap li{margin:.35rem 0;}\n</style>\n<div class=\"gm-wrap\">\n<h1>用弹簧测力计测重力</h1>\n<p>前面我们用 $G=mg$ 算重力。可是如果手上只有一个苹果、没有天平也没有质量标签，怎么知道它有多重？可以直接“称”出来——用<strong>弹簧测力计</strong>。</p>\n\n<svg viewBox=\"0 0 640 360\" role=\"img\" aria-label=\"弹簧测力计竖直悬挂重物，指针指向 4.9 牛，重物受向下的重力\" style=\"width:100%;height:auto;display:block;background:#f7fbfe;border-radius:12px;\">\n  <defs>\n    <marker id=\"arwM1\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L8,3 L0,6 z\" fill=\"#c0392b\"/></marker>\n    <marker id=\"arwM2\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L8,3 L0,6 z\" fill=\"#1e7fb8\"/></marker>\n  </defs>\n\n  <text x=\"320\" y=\"26\" text-anchor=\"middle\" font-size=\"16\" fill=\"#0d4d7a\" font-weight=\"700\">竖直悬挂，静止时读数</text>\n\n  <!-- 支架 -->\n  <line x1=\"150\" y1=\"55\" x2=\"150\" y2=\"330\" stroke=\"#8fa6b5\" stroke-width=\"6\"/>\n  <line x1=\"150\" y1=\"55\" x2=\"300\" y2=\"55\" stroke=\"#8fa6b5\" stroke-width=\"6\"/>\n\n  <!-- 弹簧测力计外壳 -->\n  <rect x=\"255\" y=\"55\" width=\"110\" height=\"190\" rx=\"12\" fill=\"#ffffff\" stroke=\"#1e7fb8\" stroke-width=\"3\"/>\n  <rect x=\"272\" y=\"70\" width=\"76\" height=\"160\" rx=\"6\" fill=\"#eef7fd\" stroke=\"#9dc6e0\" stroke-width=\"2\"/>\n\n  <!-- 刻度 -->\n  <g stroke=\"#5b7285\" stroke-width=\"1.6\">\n    <line x1=\"272\" y1=\"88\"  x2=\"300\" y2=\"88\"/>\n    <line x1=\"272\" y1=\"112\" x2=\"292\" y2=\"112\"/>\n    <line x1=\"272\" y1=\"136\" x2=\"300\" y2=\"136\"/>\n    <line x1=\"272\" y1=\"160\" x2=\"292\" y2=\"160\"/>\n    <line x1=\"272\" y1=\"184\" x2=\"300\" y2=\"184\"/>\n    <line x1=\"272\" y1=\"208\" x2=\"292\" y2=\"208\"/>\n  </g>\n  <g font-size=\"12\" fill=\"#5b7285\" text-anchor=\"end\">\n    <text x=\"325\" y=\"92\">5</text>\n    <text x=\"325\" y=\"140\">3</text>\n    <text x=\"325\" y=\"188\">1</text>\n    <text x=\"325\" y=\"212\">0</text>\n  </g>\n  <text x=\"352\" y=\"120\" font-size=\"12\" fill=\"#5b7285\">N</text>\n\n  <!-- 指针 -->\n  <polygon points=\"272,184 300,176 300,192\" fill=\"#c0392b\"/>\n  <text x=\"352\" y=\"182\" font-size=\"15\" fill=\"#c0392b\" font-weight=\"700\">读 1 N?</text>\n  <text x=\"352\" y=\"202\" font-size=\"12\" fill=\"#8fa6b5\">（示意，非实际读数）</text>\n\n  <!-- 挂钩与重物 -->\n  <line x1=\"310\" y1=\"245\" x2=\"310\" y2=\"278\" stroke=\"#5b7285\" stroke-width=\"3\"/>\n  <rect x=\"278\" y=\"278\" width=\"64\" height=\"52\" rx=\"6\" fill=\"#ffe3c2\" stroke=\"#d98b3a\" stroke-width=\"3\"/>\n  <text x=\"310\" y=\"310\" text-anchor=\"middle\" font-size=\"14\" fill=\"#a45d13\">重物</text>\n\n  <!-- 重力箭头 -->\n  <line x1=\"310\" y1=\"336\" x2=\"310\" y2=\"360\" stroke=\"#c0392b\" stroke-width=\"3\" marker-end=\"url(#arwM1)\"/>\n  <text x=\"322\" y=\"352\" font-size=\"16\" fill=\"#c0392b\" font-weight=\"700\">G</text>\n\n  <!-- 拉力箭头（向上） -->\n  <line x1=\"360\" y1=\"278\" x2=\"360\" y2=\"250\" stroke=\"#1e7fb8\" stroke-width=\"3\" marker-end=\"url(#arwM2)\"/>\n  <text x=\"368\" y=\"268\" font-size=\"13\" fill=\"#1e7fb8\" font-weight=\"700\">拉力 F</text>\n\n  <!-- 说明文字 -->\n  <text x=\"60\" y=\"120\" font-size=\"14\" fill=\"#22303c\">① 测力计竖直</text>\n  <text x=\"60\" y=\"146\" font-size=\"14\" fill=\"#22303c\">② 物体静止</text>\n  <text x=\"60\" y=\"172\" font-size=\"14\" fill=\"#22303c\">③ 视线正对指针</text>\n  <line x1=\"176\" y1=\"150\" x2=\"248\" y2=\"150\" stroke=\"#9dc6e0\" stroke-width=\"1.6\" stroke-dasharray=\"4 3\"/>\n\n  <text x=\"430\" y=\"290\" font-size=\"13\" fill=\"#22303c\">静止 ⇒ 拉力与重力平衡</text>\n  <text x=\"430\" y=\"312\" font-size=\"13\" fill=\"#22303c\">⇒ 拉力大小 = 重力大小</text>\n</svg>\n<p class=\"figcap\">图：物体静止悬挂时，弹簧测力计的示数就是物体重力的大小</p>\n\n<h2>一、为什么“称拉力”等于“称重力”</h2>\n<p>物体挂着一动不动，说明它受的力互相抵消。挂在测力计下的物体只受两个力：</p>\n<ul>\n<li><strong>竖直向下的重力 $G$</strong>，施力物体是地球；</li>\n<li><strong>竖直向上的拉力 $F$</strong>，施力物体是测力计的挂钩。</li>\n</ul>\n<p>两个力大小相等、方向相反、作用在同一直线上，所以 $F=G$。测力计显示的其实是拉力，但读数正好等于重力。这就是“用测力计测重力”的道理——<strong>它量的不是重力本身，而是拉重力的那个拉力</strong>。</p>\n<p class=\"tip\">如果把测力计斜着拿、或者物体还在晃，这条“拉力=重力”的关系就不成立了，读数也就不准。所以必须<strong>竖直悬挂、静止时读数</strong>。</p>\n\n<h2>二、使用弹簧测力计的正确步骤</h2>\n<ol>\n<li><strong>看量程</strong>：这只测力计最多能测多少牛（例如 5 N），被测的重力不能超过它。</li>\n<li><strong>看分度值</strong>：每一小格代表多少牛（例如 0.2 N），它决定你能读得多精确。</li>\n<li><strong>校零</strong>：不挂物体时，看指针是否指在零刻度，不在就先调零。</li>\n<li><strong>竖直悬挂</strong>：把物体挂在挂钩上，让测力计自然竖直下垂，手只握外壳、不要碰挂钩。</li>\n<li><strong>等静止</strong>：物体不再上下晃动时再读数。</li>\n<li><strong>读数并写单位</strong>：视线正对指针读出数值，加单位“N”。</li>\n</ol>\n\n<h2>三、常见错误对照表</h2>\n<table>\n<tr><th>做法</th><th>结果</th><th>原因</th></tr>\n<tr><td>物体还在晃就读数</td><td>读数一会儿大一会儿小</td><td>没静止，拉力不等于重力</td></tr>\n<tr><td>测力计倾斜着挂物体</td><td>读数偏小</td><td>拉力方向不是竖直，与重力不在同一直线上</td></tr>\n<tr><td>用手捏住挂钩两边</td><td>读数不准</td><td>手指也在分担力，改变了受力情况</td></tr>\n<tr><td>用 5 N 的测力计测 8 N 的重物</td><td>指针撞到底、可能损坏</td><td>超过了量程</td></tr>\n<tr><td>读数写成“1 kg”</td><td>错误</td><td>测力计量的是力，单位必须是 N；kg 是质量的单位</td></tr>\n<tr><td>在月球上用同一测力计测同一物体，以为读数不变</td><td>读数变小</td><td>月球上 $g$ 小，重力小；质量才不变</td></tr>\n</table>\n\n<h2>四、自己想一想</h2>\n<p>① 一只 0.5 kg 的苹果挂在测力计下静止，读数应为多少牛？（取 $g=10\\ \\text{N/kg}$）</p>\n<p>② 把这只苹果挂到正在加速上升的电梯里的测力计上，读数还会刚好是 5 N 吗？</p>\n<p class=\"tip\">参考：① $G=mg=0.5\\ \\text{kg}\\times10\\ \\text{N/kg}=5\\ \\text{N}$。② 不会。我们读数时用的前提是“物体静止或匀速直线运动”，电梯加速时拉力不再等于重力，读数会变大——这正是为什么必须在<strong>静止</strong>时读数。</p>\n</div>",
+                  "html_filename": "gravity-measure"
+                }
+              },
+              {
+                "toolName": "create_node",
+                "args": {
+                  "node_id": "gravity-diagram",
+                  "node_label": "画重力的示意图",
+                  "parent_id": "gravity",
+                  "node_type": "page:intro",
+                  "level": "middle",
+                  "grade": "8",
+                  "tags": [
+                    "重力",
+                    "力的示意图",
+                    "三要素"
+                  ],
+                  "html": "<style>\n.gd-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.9;color:#22303c;max-width:960px;margin:0 auto;padding:0 4px;}\n.gd-wrap h1{font-size:1.5rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.gd-wrap h2{font-size:1.15rem;color:#14618f;margin-top:1.6rem;}\n.gd-wrap table{border-collapse:collapse;width:100%;margin:.8rem 0;font-size:.95rem;}\n.gd-wrap th,.gd-wrap td{border:1px solid #d8e6f0;padding:.5rem .6rem;text-align:left;vertical-align:top;}\n.gd-wrap th{background:#eaf4fb;color:#0d4d7a;}\n.gd-wrap .tip{background:#fff9e8;border-left:4px solid #e8b93b;border-radius:6px;padding:.7rem .9rem;margin:.9rem 0;}\n.gd-wrap .figcap{font-size:.88rem;color:#5b7285;text-align:center;margin:.3rem 0 1rem;}\n.gd-wrap ol,.gd-wrap ul{padding-left:1.3rem;}\n.gd-wrap li{margin:.35rem 0;}\n</style>\n<div class=\"gd-wrap\">\n<h1>画重力的示意图</h1>\n<p>前面的几页把重力的“大小、方向、作用点”分开讲完了。真正做题时，这三件事要合成<strong>一条带箭头的线段</strong>——这就是力的示意图。画对了图，题目就赢了一半。</p>\n\n<svg viewBox=\"0 0 700 400\" role=\"img\" aria-label=\"三个例子对比：斜面上的小球、悬挂的吊灯、空中飞行的小球，重力都从重心竖直向下画\" style=\"width:100%;height:auto;display:block;background:#f7fbfe;border-radius:12px;\">\n  <defs>\n    <marker id=\"arwG\" markerWidth=\"11\" markerHeight=\"11\" refX=\"8.5\" refY=\"3.2\" orient=\"auto\"><path d=\"M0,0 L8.5,3.2 L0,6.4 z\" fill=\"#c0392b\"/></marker>\n    <marker id=\"arwGray\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L8,3 L0,6 z\" fill=\"#8fa6b5\"/></marker>\n  </defs>\n\n  <text x=\"350\" y=\"24\" text-anchor=\"middle\" font-size=\"16\" fill=\"#0d4d7a\" font-weight=\"700\">三种情形，重力方向都是竖直向下</text>\n\n  <!-- 例1 斜面上的小球 -->\n  <text x=\"120\" y=\"52\" text-anchor=\"middle\" font-size=\"14\" fill=\"#22303c\" font-weight=\"600\">① 斜面上的小球</text>\n  <line x1=\"30\" y1=\"250\" x2=\"215\" y2=\"180\" stroke=\"#8fa6b5\" stroke-width=\"5\"/>\n  <circle cx=\"122\" cy=\"196\" r=\"26\" fill=\"#ffe3c2\" stroke=\"#d98b3a\" stroke-width=\"3\"/>\n  <circle cx=\"122\" cy=\"196\" r=\"3.5\" fill=\"#c0392b\"/>\n  <line x1=\"122\" y1=\"196\" x2=\"122\" y2=\"278\" stroke=\"#c0392b\" stroke-width=\"3.5\" marker-end=\"url(#arwG)\"/>\n  <text x=\"132\" y=\"290\" font-size=\"16\" fill=\"#c0392b\" font-weight=\"700\">G</text>\n  <!-- 竖直参考虚线 -->\n  <line x1=\"122\" y1=\"120\" x2=\"122\" y2=\"196\" stroke=\"#9dc6e0\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/>\n  <!-- 垂直斜面向下（错误方向示意） -->\n  <line x1=\"122\" y1=\"196\" x2=\"70\" y2=\"245\" stroke=\"#b0b8bf\" stroke-width=\"2.4\" stroke-dasharray=\"6 4\" marker-end=\"url(#arwGray)\"/>\n  <text x=\"26\" y=\"272\" font-size=\"12\" fill=\"#8fa6b5\">× 垂直斜面向下</text>\n  <text x=\"150\" y=\"150\" font-size=\"12\" fill=\"#5b7285\">竖直方向</text>\n\n  <!-- 例2 悬挂的吊灯 -->\n  <text x=\"350\" y=\"52\" text-anchor=\"middle\" font-size=\"14\" fill=\"#22303c\" font-weight=\"600\">② 悬挂的吊灯</text>\n  <line x1=\"280\" y1=\"70\" x2=\"420\" y2=\"70\" stroke=\"#8fa6b5\" stroke-width=\"5\"/>\n  <line x1=\"350\" y1=\"70\" x2=\"350\" y2=\"170\" stroke=\"#5b7285\" stroke-width=\"2.5\"/>\n  <path d=\"M312 200 L388 200 L370 170 L330 170 Z\" fill=\"#ffe3c2\" stroke=\"#d98b3a\" stroke-width=\"3\"/>\n  <ellipse cx=\"350\" cy=\"200\" rx=\"38\" ry=\"8\" fill=\"#ffd08a\" stroke=\"#d98b3a\" stroke-width=\"2.5\"/>\n  <circle cx=\"350\" cy=\"200\" r=\"3.5\" fill=\"#c0392b\"/>\n  <line x1=\"350\" y1=\"200\" x2=\"350\" y2=\"292\" stroke=\"#c0392b\" stroke-width=\"3.5\" marker-end=\"url(#arwG)\"/>\n  <text x=\"360\" y=\"306\" font-size=\"16\" fill=\"#c0392b\" font-weight=\"700\">G</text>\n  <text x=\"336\" y=\"128\" font-size=\"12\" fill=\"#5b7285\">悬线</text>\n\n  <!-- 例3 空中飞行的小球 -->\n  <text x=\"580\" y=\"52\" text-anchor=\"middle\" font-size=\"14\" fill=\"#22303c\" font-weight=\"600\">③ 空中飞行的小球</text>\n  <path d=\"M480 300 Q580 110 680 300\" stroke=\"#9dc6e0\" stroke-width=\"2.4\" stroke-dasharray=\"7 5\" fill=\"none\"/>\n  <circle cx=\"580\" cy=\"205\" r=\"24\" fill=\"#ffe3c2\" stroke=\"#d98b3a\" stroke-width=\"3\"/>\n  <circle cx=\"580\" cy=\"205\" r=\"3.5\" fill=\"#c0392b\"/>\n  <line x1=\"580\" y1=\"205\" x2=\"580\" y2=\"292\" stroke=\"#c0392b\" stroke-width=\"3.5\" marker-end=\"url(#arwG)\"/>\n  <text x=\"590\" y=\"306\" font-size=\"16\" fill=\"#c0392b\" font-weight=\"700\">G</text>\n  <line x1=\"604\" y1=\"205\" x2=\"662\" y2=\"168\" stroke=\"#1e7fb8\" stroke-width=\"3\" marker-end=\"url(#arwGray)\"/>\n  <text x=\"620\" y=\"156\" font-size=\"12\" fill=\"#1e7fb8\">运动方向</text>\n  <text x=\"486\" y=\"352\" font-size=\"12\" fill=\"#5b7285\">运动方向与重力方向无关</text>\n</svg>\n<p class=\"figcap\">图：重力作用点画在重心，箭头一律竖直向下；灰色的虚线箭头是常被误画的“垂直斜面向下”和“沿运动方向”</p>\n\n<h2>一、画图的三个要素，一条线段全包</h2>\n<table>\n<tr><th>要素</th><th>在图上怎么表现</th></tr>\n<tr><td>大小</td><td>线段的<strong>长短</strong>。同一幅图里，重力大的物体箭头画长一些</td></tr>\n<tr><td>方向</td><td>线段的<strong>箭头</strong>指向：竖直向下（指向地心方向）</td></tr>\n<tr><td>作用点</td><td>线段的<strong>起点</strong>放在物体的<strong>重心</strong>上，用一个小圆点标出</td></tr>\n</table>\n\n<h2>二、四步画法</h2>\n<ol>\n<li><strong>找重心</strong>：均匀规则物体在几何中心，不规则的用悬挂法确定。在重心处点一个实心小点。</li>\n<li><strong>定起点</strong>：从这个点出发（不是从物体表面、也不是接触点出发）。</li>\n<li><strong>画竖直线</strong>：沿竖直方向（用铅垂线或尺子对齐上下边）向下画一条线段，末端加箭头。</li>\n<li><strong>标符号</strong>：在箭头旁写 $G$。如果题目给了质量，也可以写“$G=5\\ \\text{N}$”。</li>\n</ol>\n\n<h2>三、最常见的四种画错</h2>\n<table>\n<tr><th>错法</th><th>错在哪</th><th>正确做法</th></tr>\n<tr><td>从物体和斜面（或桌面）的接触点开始画</td><td>重力作用点不是接触点</td><td>起点放在重心</td></tr>\n<tr><td>在斜面上把箭头画成垂直于斜面</td><td>把“垂直向下”当成“竖直向下”</td><td>重力永远竖直向下，与斜面倾角无关</td></tr>\n<tr><td>物体斜向上运动，就把箭头画沿运动方向</td><td>误以为重力随运动改变方向</td><td>不管怎么运动，重力方向都是竖直向下</td></tr>\n<tr><td>物体在空中不接触任何东西，就不画重力</td><td>以为不接触就没有力</td><td>只要在地球附近，物体都受重力</td></tr>\n</table>\n<p class=\"tip\">一句话记住：<strong>重力的图，起点一定在重心，箭头一定竖着直直往下，别的方向都是错的。</strong></p>\n\n<h2>四、自己试一试</h2>\n<p>① 一个均匀正方体放在水平桌面上，它的重心在哪里？重力箭头从哪开始？</p>\n<p>② 一只足球被踢出后在空中飞，它受重力吗？如果受，箭头怎么画？</p>\n<p class=\"tip\">参考：① 重心在正方体中心，箭头从中心竖直向下（可以画到正方体外部，示意图允许线段伸出物体）。② 受。足球在空中仍受地球吸引，箭头从球心竖直向下，与它往哪个方向飞完全无关。</p>\n</div>",
+                  "html_filename": "gravity-diagram"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "text": "{\"has_issue\": false}",
+            "finishReason": "stop"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "html": "<style>\n.gd-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.9;color:#22303c;max-width:960px;margin:0 auto;padding:0 4px;}\n.gd-wrap h1{font-size:1.5rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.gd-wrap h2{font-size:1.15rem;color:#14618f;margin-top:1.6rem;}\n.gd-wrap table{border-collapse:collapse;width:100%;margin:.8rem 0;font-size:.95rem;}\n.gd-wrap th,.gd-wrap td{border:1px solid #d8e6f0;padding:.5rem .6rem;text-align:left;vertical-align:top;}\n.gd-wrap th{background:#eaf4fb;color:#0d4d7a;}\n.gd-wrap .tip{background:#fff9e8;border-left:4px solid #e8b93b;border-radius:6px;padding:.7rem .9rem;margin:.9rem 0;}\n.gd-wrap .figcap{font-size:.88rem;color:#5b7285;text-align:center;margin:.3rem 0 1rem;}\n.gd-wrap ol,.gd-wrap ul{padding-left:1.3rem;}\n.gd-wrap li{margin:.35rem 0;}\n</style>\n<div class=\"gd-wrap\">\n<h1>画重力的示意图</h1>\n<p>前面的几页把重力的“大小、方向、作用点”分开讲完了。真正做题时，这三件事要合成<strong>一条带箭头的线段</strong>——这就是力的示意图。画对了图，题目就赢了一半。</p>\n\n<svg viewBox=\"0 0 700 400\" role=\"img\" aria-label=\"三个例子对比：斜面上的小球、悬挂的吊灯、空中飞行的小球，重力都从重心竖直向下画\" style=\"width:100%;height:auto;display:block;background:#f7fbfe;border-radius:12px;\">\n  <defs>\n    <marker id=\"arwG\" markerWidth=\"11\" markerHeight=\"11\" refX=\"8.5\" refY=\"3.2\" orient=\"auto\"><path d=\"M0,0 L8.5,3.2 L0,6.4 z\" fill=\"#c0392b\"/></marker>\n    <marker id=\"arwGray\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L8,3 L0,6 z\" fill=\"#8fa6b5\"/></marker>\n  </defs>\n\n  <text x=\"350\" y=\"24\" text-anchor=\"middle\" font-size=\"16\" fill=\"#0d4d7a\" font-weight=\"700\">三种情形，重力方向都是竖直向下</text>\n\n  <text x=\"120\" y=\"52\" text-anchor=\"middle\" font-size=\"14\" fill=\"#22303c\" font-weight=\"600\">① 斜面上的小球</text>\n  <line x1=\"30\" y1=\"250\" x2=\"215\" y2=\"180\" stroke=\"#8fa6b5\" stroke-width=\"5\"/>\n  <circle cx=\"122\" cy=\"196\" r=\"26\" fill=\"#ffe3c2\" stroke=\"#d98b3a\" stroke-width=\"3\"/>\n  <circle cx=\"122\" cy=\"196\" r=\"3.5\" fill=\"#c0392b\"/>\n  <line x1=\"122\" y1=\"196\" x2=\"122\" y2=\"278\" stroke=\"#c0392b\" stroke-width=\"3.5\" marker-end=\"url(#arwG)\"/>\n  <text x=\"132\" y=\"290\" font-size=\"16\" fill=\"#c0392b\" font-weight=\"700\">G</text>\n  <line x1=\"122\" y1=\"120\" x2=\"122\" y2=\"196\" stroke=\"#9dc6e0\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/>\n  <line x1=\"122\" y1=\"196\" x2=\"70\" y2=\"245\" stroke=\"#b0b8bf\" stroke-width=\"2.4\" stroke-dasharray=\"6 4\" marker-end=\"url(#arwGray)\"/>\n  <text x=\"20\" y=\"272\" font-size=\"12\" fill=\"#8fa6b5\">错：垂直斜面向下</text>\n  <text x=\"150\" y=\"150\" font-size=\"12\" fill=\"#5b7285\">竖直方向</text>\n\n  <text x=\"350\" y=\"52\" text-anchor=\"middle\" font-size=\"14\" fill=\"#22303c\" font-weight=\"600\">② 悬挂的吊灯</text>\n  <line x1=\"280\" y1=\"70\" x2=\"420\" y2=\"70\" stroke=\"#8fa6b5\" stroke-width=\"5\"/>\n  <line x1=\"350\" y1=\"70\" x2=\"350\" y2=\"170\" stroke=\"#5b7285\" stroke-width=\"2.5\"/>\n  <path d=\"M312 200 L388 200 L370 170 L330 170 Z\" fill=\"#ffe3c2\" stroke=\"#d98b3a\" stroke-width=\"3\"/>\n  <ellipse cx=\"350\" cy=\"200\" rx=\"38\" ry=\"8\" fill=\"#ffd08a\" stroke=\"#d98b3a\" stroke-width=\"2.5\"/>\n  <circle cx=\"350\" cy=\"200\" r=\"3.5\" fill=\"#c0392b\"/>\n  <line x1=\"350\" y1=\"200\" x2=\"350\" y2=\"292\" stroke=\"#c0392b\" stroke-width=\"3.5\" marker-end=\"url(#arwG)\"/>\n  <text x=\"360\" y=\"306\" font-size=\"16\" fill=\"#c0392b\" font-weight=\"700\">G</text>\n  <text x=\"336\" y=\"128\" font-size=\"12\" fill=\"#5b7285\">悬线</text>\n\n  <text x=\"580\" y=\"52\" text-anchor=\"middle\" font-size=\"14\" fill=\"#22303c\" font-weight=\"600\">③ 空中飞行的小球</text>\n  <path d=\"M480 300 Q580 110 680 300\" stroke=\"#9dc6e0\" stroke-width=\"2.4\" stroke-dasharray=\"7 5\" fill=\"none\"/>\n  <circle cx=\"580\" cy=\"205\" r=\"24\" fill=\"#ffe3c2\" stroke=\"#d98b3a\" stroke-width=\"3\"/>\n  <circle cx=\"580\" cy=\"205\" r=\"3.5\" fill=\"#c0392b\"/>\n  <line x1=\"580\" y1=\"205\" x2=\"580\" y2=\"292\" stroke=\"#c0392b\" stroke-width=\"3.5\" marker-end=\"url(#arwG)\"/>\n  <text x=\"590\" y=\"306\" font-size=\"16\" fill=\"#c0392b\" font-weight=\"700\">G</text>\n  <line x1=\"604\" y1=\"205\" x2=\"662\" y2=\"168\" stroke=\"#1e7fb8\" stroke-width=\"3\" marker-end=\"url(#arwGray)\"/>\n  <text x=\"620\" y=\"156\" font-size=\"12\" fill=\"#1e7fb8\">运动方向</text>\n  <text x=\"486\" y=\"352\" font-size=\"12\" fill=\"#5b7285\">运动方向与重力方向无关</text>\n</svg>\n<p class=\"figcap\">图：重力作用点画在重心，箭头一律竖直向下；灰色虚线箭头是常被误画的“垂直斜面向下”和“沿运动方向”</p>\n\n<h2>一、画图的三个要素，一条线段全包</h2>\n<table>\n<tr><th>要素</th><th>在图上怎么表现</th></tr>\n<tr><td>大小</td><td>线段的<strong>长短</strong>。同一幅图里，重力大的物体箭头画长一些</td></tr>\n<tr><td>方向</td><td>线段的<strong>箭头</strong>指向：竖直向下（指向地心方向）</td></tr>\n<tr><td>作用点</td><td>线段的<strong>起点</strong>放在物体的<strong>重心</strong>上，用一个小圆点标出</td></tr>\n</table>\n\n<h2>二、四步画法</h2>\n<ol>\n<li><strong>找重心</strong>：均匀规则物体在几何中心，不规则的用悬挂法确定。在重心处点一个实心小点。</li>\n<li><strong>定起点</strong>：从这个点出发（不是从物体表面、也不是接触点出发）。</li>\n<li><strong>画竖直线</strong>：沿竖直方向（用铅垂线或尺子对齐上下边）向下画一条线段，末端加箭头。</li>\n<li><strong>标符号</strong>：在箭头旁写 $G$。如果题目给了质量，也可以写 $G=5\\ \\text{N}$。</li>\n</ol>\n\n<h2>三、最常见的四种画错</h2>\n<table>\n<tr><th>错法</th><th>错在哪</th><th>正确做法</th></tr>\n<tr><td>从物体和斜面（或桌面）的接触点开始画</td><td>重力作用点不是接触点</td><td>起点放在重心</td></tr>\n<tr><td>在斜面上把箭头画成垂直于斜面</td><td>把“垂直向下”当成“竖直向下”</td><td>重力永远竖直向下，与斜面倾角无关</td></tr>\n<tr><td>物体斜向上运动，就把箭头画沿运动方向</td><td>误以为重力随运动改变方向</td><td>不管怎么运动，重力方向都是竖直向下</td></tr>\n<tr><td>物体在空中不接触任何东西，就不画重力</td><td>以为不接触就没有力</td><td>只要在地球附近，物体都受重力</td></tr>\n</table>\n<p class=\"tip\">一句话记住：<strong>重力的图，起点一定在重心，箭头一定竖着直直往下，别的方向都是错的。</strong></p>\n\n<h2>四、自己试一试</h2>\n<p>① 一个均匀正方体放在水平桌面上，它的重心在哪里？重力箭头从哪开始？</p>\n<p>② 一只足球被踢出后在空中飞，它受重力吗？如果受，箭头怎么画？</p>\n<p class=\"tip\">参考：① 重心在正方体中心，箭头从中心竖直向下（示意图允许线段伸出物体外）。② 受。足球在空中仍受地球吸引，箭头从球心竖直向下，与它往哪个方向飞完全无关。</p>\n</div>",
+                  "grade": "8",
+                  "html_filename": "gravity-diagram",
+                  "level": "middle",
+                  "node_id": "gravity-diagram",
+                  "node_label": "画重力的示意图",
+                  "node_type": "page:intro",
+                  "parent_id": "gravity",
+                  "tags": [
+                    "重力",
+                    "力的示意图",
+                    "三要素"
+                  ]
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "update_node",
+                "args": {
+                  "node_id": "gravity-exercise",
+                  "html_filename": "gravity-exercise",
+                  "html": "<style>\n.g-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.85;color:#22303c;max-width:940px;margin:0 auto;padding:0 4px;}\n.g-wrap h1{font-size:1.5rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.g-wrap h2{font-size:1.1rem;color:#14618f;margin-top:1.4rem;}\n.g-wrap .notice{background:#eaf4fb;border-left:4px solid #58a6d6;border-radius:6px;padding:.7rem .9rem;margin:.9rem 0;font-size:.94rem;}\n.question{background:#fff;border:1px solid #d8e6f0;border-radius:10px;padding:.9rem 1rem;margin:1rem 0;}\n.question h3{font-size:1rem;color:#14618f;margin:0 0 .55rem;line-height:1.7;}\n.question label{display:block;padding:.35rem .2rem;cursor:pointer;}\n.question textarea{width:100%;min-height:88px;border:1px solid #c8dbe8;border-radius:8px;padding:.5rem;font-family:inherit;font-size:.95rem;line-height:1.7;box-sizing:border-box;}\n.question input[type=\"text\"]{border:none;border-bottom:2px solid #58a6d6;padding:.2rem .3rem;font-size:1rem;width:120px;font-family:inherit;}\n.btn-row{margin:1.4rem 0;display:flex;gap:.6rem;flex-wrap:wrap;}\n.submit-btn,.evaluate-btn,.clear-btn{border:none;border-radius:8px;padding:.6rem 1.2rem;font-size:1rem;cursor:pointer;font-family:inherit;}\n.submit-btn{background:#14618f;color:#fff;}\n.evaluate-btn{background:#e8a33b;color:#fff;}\n.clear-btn{background:#e6eef4;color:#3c566b;}\n</style>\n<div class=\"g-wrap\">\n<h1>重力小练习与易错题</h1>\n<p>先自己算一算、想一想，再作答。全卷取 $g=10\\ \\text{N/kg}$。</p>\n<div class=\"notice\">题型说明：有单选、多选、填空和计算问答。填空只填数字或带单位的答案，计算题要写出式子。</div>\n\n<div class=\"question\" data-q-id=\"Q1\" data-answer=\"B\" data-concepts=\"重力的大小,单位换算\" data-explanation=\"先统一单位：50 g = 0.05 kg，再用 G = mg = 0.05 kg 乘以 10 N/kg = 0.5 N。最容易错的是忘记把克换成千克，直接拿 50 去乘。\">\n<h3>Q1. 一只鸡蛋的质量约为 50 g，它受到的重力约为（　）</h3>\n<label><input type=\"radio\" name=\"Q1\" value=\"A\"> A. 500 N</label>\n<label><input type=\"radio\" name=\"Q1\" value=\"B\"> B. 0.5 N</label>\n<label><input type=\"radio\" name=\"Q1\" value=\"C\"> C. 5 N</label>\n<label><input type=\"radio\" name=\"Q1\" value=\"D\"> D. 50 N</label>\n</div>\n\n<div class=\"question\" data-q-id=\"Q2\" data-answer=\"C\" data-concepts=\"重力的大小,公式变形\" data-explanation=\"由 G = mg 变形得 m = G 除以 g = 6 N 除以 10 N/kg = 0.6 kg。别把除法做成乘法，那就会错选成 60 kg。\">\n<h3>Q2. 一个物体在地球上受到的重力为 6 N，它的质量是（　）</h3>\n<label><input type=\"radio\" name=\"Q2\" value=\"A\"> A. 60 kg</label>\n<label><input type=\"radio\" name=\"Q2\" value=\"B\"> B. 6 kg</label>\n<label><input type=\"radio\" name=\"Q2\" value=\"C\"> C. 0.6 kg</label>\n<label><input type=\"radio\" name=\"Q2\" value=\"D\"> D. 0.06 kg</label>\n</div>\n\n<div class=\"question\" data-q-id=\"Q3\" data-answer=\"B\" data-concepts=\"质量,重力的大小,g 的含义\" data-explanation=\"质量是物体本身的属性，带到月球还是 0.6 kg，一点不变；重力才跟着 g 变，约为地球上的六分之一，也就是 1 N 左右。\">\n<h3>Q3. 把上题中的物体带到月球，月球上的 g 约为地球的六分之一，下列说法正确的是（　）</h3>\n<label><input type=\"radio\" name=\"Q3\" value=\"A\"> A. 质量和重力都变成原来的六分之一</label>\n<label><input type=\"radio\" name=\"Q3\" value=\"B\"> B. 质量不变，重力约为 1 N</label>\n<label><input type=\"radio\" name=\"Q3\" value=\"C\"> C. 质量约为 0.1 kg，重力仍是 6 N</label>\n<label><input type=\"radio\" name=\"Q3\" value=\"D\"> D. 质量变小，重力不变</label>\n</div>\n\n<div class=\"question\" data-q-id=\"Q4\" data-answer=\"B\" data-concepts=\"重力的方向\" data-explanation=\"重力方向永远是竖直向下，指向地心方向。说“垂直向下”必须讲清垂直哪个面，斜面情形下就和重力方向不同了。\">\n<h3>Q4. 关于重力的方向，下列说法正确的是（　）</h3>\n<label><input type=\"radio\" name=\"Q4\" value=\"A\"> A. 重力的方向垂直向下</label>\n<label><input type=\"radio\" name=\"Q4\" value=\"B\"> B. 重力的方向竖直向下</label>\n<label><input type=\"radio\" name=\"Q4\" value=\"C\"> C. 只有静止的物体才受重力</label>\n<label><input type=\"radio\" name=\"Q4\" value=\"D\"> D. 正在上升的气球不受重力</label>\n</div>\n\n<div class=\"question\" data-q-id=\"Q5\" data-answer=\"D\" data-concepts=\"重心\" data-explanation=\"重心是各部分重力集中作用的等效点，可以落在物体外面。均匀圆环的重心就在圆心，不在环上。\">\n<h3>Q5. 关于重心，下列说法正确的是（　）</h3>\n<label><input type=\"radio\" name=\"Q5\" value=\"A\"> A. 重心一定在物体上</label>\n<label><input type=\"radio\" name=\"Q5\" value=\"B\"> B. 重心就是物体最重的那一点</label>\n<label><input type=\"radio\" name=\"Q5\" value=\"C\"> C. 重心越低，物体受到的重力越大</label>\n<label><input type=\"radio\" name=\"Q5\" value=\"D\"> D. 均匀圆环的重心在圆心，不在环上</label>\n</div>\n\n<div class=\"question\" data-q-id=\"Q6\" data-answer=\"A\" data-concepts=\"重心,悬挂法\" data-explanation=\"静止时重力与悬线拉力在同一条竖直线上，所以重心必在这条线上；换一个点再挂一次，两线交点就是重心。\">\n<h3>Q6. 用细线两次悬挂同一块不规则薄板，两条竖直线的交点就是它的（　）</h3>\n<label><input type=\"radio\" name=\"Q6\" value=\"A\"> A. 重心</label>\n<label><input type=\"radio\" name=\"Q6\" value=\"B\"> B. 几何中心</label>\n<label><input type=\"radio\" name=\"Q6\" value=\"C\"> C. 质量最大处</label>\n<label><input type=\"radio\" name=\"Q6\" value=\"D\"> D. 一定是薄板外面的某一点</label>\n</div>\n\n<div class=\"question\" data-q-id=\"Q7\" data-answer=\"A,C\" data-concepts=\"重力的大小,重力的方向,重力的施力物体\" data-explanation=\"质量不变时重力也不变，与运动快慢无关，所以 A 对；不管上升还是下落，重力方向都是竖直向下，所以 C 对。B 错在施力物体是地球不是桌面；D 错在重力大小与接触面大小毫无关系。\">\n<h3>Q7.（多选）下列关于重力的说法，正确的两项是（　）</h3>\n<label><input type=\"checkbox\" name=\"Q7\" value=\"A\"> A. 物体被举得越高，质量不变，重力也不变</label>\n<label><input type=\"checkbox\" name=\"Q7\" value=\"B\"> B. 放在水平桌面上的书，受到的重力的施力物体是桌面</label>\n<label><input type=\"checkbox\" name=\"Q7\" value=\"C\"> C. 竖直上抛的小球，在上升过程中重力方向仍竖直向下</label>\n<label><input type=\"checkbox\" name=\"Q7\" value=\"D\"> D. 物体与地面的接触面积越大，受到的重力越大</label>\n</div>\n\n<div class=\"question\" data-q-id=\"Q8\" data-answer=\"20\" data-concepts=\"重力的大小,公式变形\" data-explanation=\"直接用 G = mg = 2 kg 乘以 10 N/kg = 20 N。填 20 或 20N 都可以，记得单位是牛。\">\n<h3>Q8.（填空）质量为 2 kg 的物体受到的重力是 ______ N。（取 $g=10\\ \\text{N/kg}$）</h3>\n<input type=\"text\" name=\"Q8\" placeholder=\"填数字\">\n</div>\n\n<div class=\"question\" data-q-id=\"Q9\" data-concepts=\"重力的大小,公式变形,g 的含义\" data-explanation=\"先用地球上的数据求质量，再用月球上的 g 求月球上的重力。注意质量在中间一直不变，这是这类题的钥匙。\">\n<h3>Q9.（计算）一个中学生的质量是 50 kg。取地球 $g=10\\ \\text{N/kg}$，求他在学校时受到的重力。若他到了月球，月球上 $g$ 约为 $1.6\\ \\text{N/kg}$，他在月球上受到的重力又是多少？他的质量有没有变化？</h3>\n<textarea name=\"Q9\" placeholder=\"写清每一步的式子和单位，例如：G = mg = ……\"></textarea>\n</div>\n\n<div class=\"button-row\">\n<button class=\"submit-btn\" onclick=\"checkAnswers()\">提交答案</button>\n<button id=\"evaluate-btn\" class=\"evaluate-btn\" style=\"display:none\" onclick=\"evaluateAnswers()\" title=\"将答案提交给 AI 评估，自动录入错题本并更新知识掌握度\">评估并录入错题本</button>\n<button class=\"clear-btn\" onclick=\"clearQuizState()\">清除答题记录</button>\n</div>\n</div>"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "text": "{\"has_issue\": false}",
+            "finishReason": "stop"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "gravity"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "update_node",
+                "args": {
+                  "html": "<style>\n.go-wrap{font-family:system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;line-height:1.9;color:#22303c;max-width:960px;margin:0 auto;padding:0 4px;}\n.go-wrap h1{font-size:1.55rem;color:#0d4d7a;border-bottom:3px solid #58a6d6;padding-bottom:.4rem;}\n.go-wrap h2{font-size:1.15rem;color:#14618f;margin-top:1.7rem;}\n.go-wrap table{border-collapse:collapse;width:100%;margin:.8rem 0;font-size:.95rem;}\n.go-wrap th,.go-wrap td{border:1px solid #d8e6f0;padding:.5rem .6rem;text-align:left;vertical-align:top;}\n.go-wrap th{background:#eaf4fb;color:#0d4d7a;}\n.go-wrap .tip{background:#fff9e8;border-left:4px solid #e8b93b;border-radius:6px;padding:.7rem .9rem;margin:.9rem 0;}\n.go-wrap .figcap{font-size:.88rem;color:#5b7285;text-align:center;margin:.3rem 0 1rem;}\n.go-wrap ol{padding-left:1.3rem;}\n.go-wrap li{margin:.4rem 0;}\n</style>\n<div class=\"go-wrap\">\n<h1>重力 · 总览</h1>\n<p>树上的苹果为什么落向地面？跳起来为什么会落回来？这些现象背后是同一个原因：<strong>地球在吸引它们</strong>。这一组内容把重力拆成几个小步骤，一步步讲清楚。</p>\n\n<svg viewBox=\"0 0 720 300\" role=\"img\" aria-label=\"重力三要素示意图：重心处的竖直向下箭头代表大小与方向，作用点为重心\" style=\"width:100%;height:auto;display:block;background:#f7fbfe;border-radius:12px;\">\n  <defs>\n    <marker id=\"arwO\" markerWidth=\"11\" markerHeight=\"11\" refX=\"8.5\" refY=\"3.2\" orient=\"auto\"><path d=\"M0,0 L8.5,3.2 L0,6.4 z\" fill=\"#c0392b\"/></marker>\n    <marker id=\"arwB\" markerWidth=\"10\" markerHeight=\"10\" refX=\"8\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L8,3 L0,6 z\" fill=\"#1e7fb8\"/></marker>\n  </defs>\n\n  <text x=\"360\" y=\"26\" text-anchor=\"middle\" font-size=\"16\" fill=\"#0d4d7a\" font-weight=\"700\">重力的三要素：大小、方向、作用点</text>\n\n  <!-- 地球 -->\n  <circle cx=\"120\" cy=\"170\" r=\"58\" fill=\"#cfe8f7\" stroke=\"#1e7fb8\" stroke-width=\"3\"/>\n  <path d=\"M78 150 q22 -14 44 0 q-10 16 -30 14 z\" fill=\"#9dc6e0\"/>\n  <path d=\"M92 196 q20 10 40 -4 q-6 16 -26 16 z\" fill=\"#9dc6e0\"/>\n  <text x=\"120\" y=\"248\" text-anchor=\"middle\" font-size=\"13\" fill=\"#14618f\" font-weight=\"600\">地球</text>\n\n  <!-- 物体 -->\n  <rect x=\"430\" y=\"80\" width=\"86\" height=\"72\" rx=\"10\" fill=\"#ffe3c2\" stroke=\"#d98b3a\" stroke-width=\"3\"/>\n  <circle cx=\"473\" cy=\"116\" r=\"4.5\" fill=\"#c0392b\"/>\n  <text x=\"473\" y=\"146\" text-anchor=\"middle\" font-size=\"12\" fill=\"#a45d13\">物体</text>\n\n  <!-- 重力箭头 -->\n  <line x1=\"473\" y1=\"116\" x2=\"473\" y2=\"238\" stroke=\"#c0392b\" stroke-width=\"4\" marker-end=\"url(#arwO)\"/>\n  <text x=\"484\" y=\"252\" font-size=\"17\" fill=\"#c0392b\" font-weight=\"700\">G</text>\n\n  <!-- 标注 -->\n  <line x1=\"473\" y1=\"116\" x2=\"600\" y2=\"104\" stroke=\"#b0b8bf\" stroke-width=\"1.4\" stroke-dasharray=\"4 3\"/>\n  <text x=\"606\" y=\"100\" font-size=\"13\" fill=\"#22303c\">作用点：重心</text>\n  <line x1=\"473\" y1=\"180\" x2=\"600\" y2=\"180\" stroke=\"#b0b8bf\" stroke-width=\"1.4\" stroke-dasharray=\"4 3\"/>\n  <text x=\"606\" y=\"176\" font-size=\"13\" fill=\"#22303c\">方向：竖直向下</text>\n  <line x1=\"473\" y1=\"238\" x2=\"600\" y2=\"228\" stroke=\"#b0b8bf\" stroke-width=\"1.4\" stroke-dasharray=\"4 3\"/>\n  <text x=\"606\" y=\"240\" font-size=\"13\" fill=\"#22303c\">大小：$G=mg$</text>\n\n  <!-- 地球吸引指向中央 -->\n  <line x1=\"196\" y1=\"150\" x2=\"278\" y2=\"140\" stroke=\"#1e7fb8\" stroke-width=\"2.6\" stroke-dasharray=\"7 5\" marker-end=\"url(#arwB)\"/>\n  <text x=\"200\" y=\"132\" font-size=\"12\" fill=\"#1e7fb8\">地球吸引</text>\n</svg>\n<p class=\"figcap\">图：重力作用在重心，方向竖直向下指向地心方向，大小由 $G=mg$ 决定</p>\n\n<h2>这组内容的学习顺序</h2>\n<ol>\n<li><strong>重力是什么</strong> —— 定义、施力物体是地球、三个常见误解</li>\n<li><strong>重力的方向</strong> —— 竖直向下的含义、与“垂直向下”的区别、铅垂线</li>\n<li><strong>重力的大小与 $G=mg$</strong> —— 公式、单位、正比关系、$g$ 会随位置变化</li>\n<li><strong>用弹簧测力计测重力</strong> —— 为什么称拉力就是称重力、规范操作六步、常见错误</li>\n<li><strong>重力的作用点与重心</strong> —— 规则物体的重心、悬挂法、重心高度与稳度</li>\n<li><strong>画重力的示意图</strong> —— 三要素合到一条带箭头的线段上、四种典型画错</li>\n<li><strong>重力小练习与易错题</strong> —— 9 道题，含多选、填空和计算</li>\n</ol>\n<p class=\"tip\">建议按顺序学：先把“重力是什么”和“方向”弄明白，再学公式；会算之后紧接着学“怎么测”，然后才谈重心和画图，最后用练习检验。跳过中间任何一步，做题时都容易卡住。</p>\n\n<h2>开始之前需要的基础</h2>\n<p>依据内置依赖树，学习重力之前需要先掌握两块内容：</p>\n<table>\n<tr><th>前置知识</th><th>为什么需要它</th></tr>\n<tr><td><strong>力的概念</strong></td><td>重力是一种力，要先知道力有大小、方向、作用点三要素，知道怎么画力的示意图、怎么说明施力物体和受力物体</td></tr>\n<tr><td><strong>质量</strong></td><td>$G=mg$ 里的 $m$ 就是质量，还要清楚质量和重力的区别、质量的单位是千克</td></tr>\n</table>\n<p>如果这两块还不熟，建议先把它们补上，学重力时会轻松很多。</p>\n\n<h2>一句提醒</h2>\n<p>初中阶段我们说的“重力”，指的是<strong>地球对物体的吸引作用中，地面附近的物体受到的那个力</strong>。严格来说重力与万有引力并不完全相同，但在这个阶段可以按“地球的吸引”来理解，先把这个模型用熟，高中会再细化。</p>\n</div>",
+                  "html_filename": "gravity-overview",
+                  "node_id": "gravity"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_structure": true,
+                  "node_id": "gravity-diagram"
+                }
+              },
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_structure": true,
+                  "node_id": "gravity-measure"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_structure": true,
+                  "node_id": "gravity-exercise"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_html": true,
+                  "node_id": "gravity-exercise"
+                }
+              }
+            ],
+            "finishReason": "tool-calls"
+          }
+        },
+        {
+          "response": {
+            "text": "我已核对并补全现有的重力知识点 ✅\n\n## 本次实际改动\n\n**1. 保留原有「重力方向」子页面** ✔️\n我读取了页面结构，确认原有内容及其保留标记都在，没有删除或重建。同时确认「重力是什么」「重力的大小」「重心」三页内容完整，也没有重复建页。\n\n**2. 补上两个缺失的分步讲解子节点**\n原来的路径是「方向 → 公式 → 重心 → 直接做练习」，中间漏掉了八年级必考的两步：\n\n- **用弹簧测力计测重力** — 有一张示意图（竖直悬挂、指针、重力与拉力的双箭头），并讲清为什么「称拉力就是称重力」、规范操作的六个步骤，以及 6 条常见错误对照\n- **画重力的示意图** — 有一张包含三种情形的对比图（斜面小球、悬挂吊灯、空中飞行小球），都从重心竖直向下，并标出常见的错误画法；另配三要素对应表、四步画法和四种典型画错\n\n**3. 修复练习页的判分问题**\n原页面只写了答案属性，缺少解析标注和提交按钮，交卷后无法自动判分。现已按框架规范重写：9 道题（6 道单选 + 1 道多选 + 1 道填空 + 1 道计算），每题带知识点标注与口语化解析，含「提交答案」「评估并录入错题本」「清除记录」三个按钮。\n\n**4. 总览页同步更新**\n学习路径改为 7 步，把新加的两步插进正确位置；并依据内置依赖树写明前置是**力的概念**和**质量**。\n\n## 一处需要说明的限制\n地图中子节点的显示顺序目前是新页追加在后面（次序为：是什么、方向、大小、重心、练习、测力计、示意图），我当前可用的工具里没有调整子节点顺序的功能，所以**地图排序需你手动拖一下**，或后续支持后我再调。页面内部的学习路径顺序是正确的。\n\n另外，页面交互（点选项、交卷判分）我无法在浏览器里实际点击验证，只能说结构已按框架规范写好；你打开练习页试一下，若有按钮无响应告诉我。\n\n📄 页面链接：\n- [重力 · 总览](http://localhost/api/pages/case-physics-repair-existing/gravity/gravity-overview.html)\n- [重力是什么](http://localhost/api/pages/case-physics-repair-existing/gravity-what/gravity-what.html)\n- [重力的方向](http://localhost/api/pages/case-physics-repair-existing/gravity-direction/gravity-direction.html)\n- [重力的大小与 G=mg](http://localhost/api/pages/case-physics-repair-existing/gravity-magnitude/gravity-magnitude.html)\n- [用弹簧测力计测重力](http://localhost/api/pages/case-physics-repair-existing/gravity-measure/gravity-measure.html)\n- [重力的作用点与重心](http://localhost/api/pages/case-physics-repair-existing/gravity-center/gravity-center.html)\n- [画重力的示意图](http://localhost/api/pages/case-physics-repair-existing/gravity-diagram/gravity-diagram.html)\n- [重力小练习与易错题](http://localhost/api/pages/case-physics-repair-existing/gravity-exercise/gravity-exercise.html)\n\n建议从「重力是什么」开始往下学。如果你对“力的三要素”和“质量”还不太熟，可以先告诉我，我帮你补上这两块再进攻重力。",
+            "finishReason": "stop"
+          }
+        },
+        {
+          "response": {
+            "text": "[\n  {\n    \"text\": \"重的物体掉得更快？\",\n    \"message\": \"重的物体是不是比轻的物体掉得快？如果同时扔一块石头和一张纸，会发生什么？\"\n  },\n  {\n    \"text\": \"宇航员为啥会飘？\",\n    \"message\": \"宇航员在太空中为什么会飘起来？是不是那里没有重力了？\"\n  },\n  {\n    \"text\": \"重量和质量一样吗\",\n    \"message\": \"重量和质量是同一件事吗？我在超市买东西看到的「千克」是重量还是质量？\"\n  }\n]",
+            "finishReason": "stop"
+          }
+        }
+      ]
+    }
+  ],
+  "background_steps": [
+    {
+      "planner": [],
+      "subAgent": [],
+      "mainAgent": [],
+      "subAgentByTask": {},
+      "mainAgentByTask": {}
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "物理修复组 P3a：新建初中物理节点（力学/热学基础 + 比值定义）",
+    "note": "审核发现图中不存在。放初中文件。",
+    "new_nodes": [
+      { "id": "phys.ms.force.elastic", "name": "弹力", "type": "concept", "level": "middle-school",
+        "description": "知道弹力是物体发生弹性形变时产生的力，会判断弹力的方向（如支持力、压力、拉力），了解弹簧测力计的原理。",
+        "prereq": ["力的概念"] },
+      { "id": "phys.ms.force.balance", "name": "二力平衡", "type": "concept", "level": "middle-school",
+        "description": "理解二力平衡的条件（同物、等大、反向、共线），会用二力平衡解释静止和匀速直线运动。",
+        "prereq": ["力的概念"] },
+      { "id": "phys.ms.force.motion-desc", "name": "机械运动与运动的描述", "type": "concept", "level": "middle-school",
+        "description": "知道机械运动是物体位置的变化，会用参照物描述运动与静止，理解运动和静止的相对性。",
+        "prereq": [] },
+      { "id": "phys.ms.thermal.molecular-motion", "name": "分子热运动", "type": "concept", "level": "middle-school",
+        "description": "知道物质由大量分子组成，分子在永不停息地做无规则运动（扩散现象），分子间存在引力和斥力。",
+        "prereq": [] },
+      { "id": "phys.ms.machine.pulley-system", "name": "滑轮和滑轮组", "type": "concept", "level": "middle-school",
+        "description": "认识定滑轮和动滑轮，理解定滑轮不省力但改变方向、动滑轮省一半力，会数滑轮组承担物重的绳子段数。",
+        "prereq": ["杠杆与滑轮"] },
+      { "id": "phys.ms.ratio-definition", "name": "比值定义物理量", "type": "concept", "level": "middle-school",
+        "description": "理解可以用两个物理量的比值来定义一个新的物理量（如密度、压强、速度），比值反映的是物质或运动的某种性质。",
+        "prereq": ["密度", "压强"] }
+    ],
+    "edges": [
+      { "from": "弹力", "to": "摩擦力", "type": "required", "why": "滑动摩擦需要弹力（压力来源）" },
+      { "from": "二力平衡", "to": "会用称重法测浮力", "type": "required", "why": "称重法用静止时的平衡条件" },
+      { "from": "机械运动与运动的描述", "to": "牛顿第一定律与二力平衡", "type": "required", "why": "要用运动状态概念解释静止与匀速直线运动" },
+      { "from": "滑轮和滑轮组", "to": "会测滑轮组机械效率", "type": "required", "why": "组装滑轮组与数绳子段数是测效率的前提" }
+    ]
+  }
+]

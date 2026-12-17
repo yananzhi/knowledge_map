@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>设置说明 - KnowledgeWorld 使用说明书</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目录</a>
+
+    <h1><span class="h1-icon">⚙️</span>设置说明</h1>
+    <p class="subtitle">配置 AI 模型与内容生成，让系统更好地为你服务</p>
+
+    <h2>打开设置</h2>
+    <p>点击左侧栏的 ⚙️ 设置图标，打开设置面板。面板右上角有点钉按钮 📌，钉住后面板保持打开，方便对照着操作。</p>
+
+    <h2>界面语言</h2>
+    <p>设置面板顶部可以直接切换界面语言：简体中文 / 繁體中文 / English。切换后界面、说明书、以及你未编辑过的示例数据都会换成对应语言。</p>
+
+    <h2>LLM 配置</h2>
+    <p>LLM（大语言模型）是 KnowledgeWorld 的核心。你需要至少配置一个 LLM 才能使用，配置多个后可以随时切换。</p>
+
+    <h3>添加 LLM 配置（推荐走服务商预设）</h3>
+    <ol class="step-list">
+      <li><strong>点击“添加 LLM 配置”</strong>，进入服务商选择页</li>
+      <li><strong>点一个服务商卡片</strong>：DeepSeek、火山方舟、OpenCode Go、Command Go、Google Gemini，或“自定义配置（手动填写所有项）”</li>
+      <li><strong>粘贴 API 密钥</strong>，在“模型”下拉框里选择模型（点“获取”可从服务商拉取最新模型列表）</li>
+      <li><strong>点“测试连通性”</strong>验证，成功后点“保存”</li>
+    </ol>
+    <img src="../img/v2-preset-form.png" alt="预设配置表单（以 OpenCode Go 为例）" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h3>配置字段详解</h3>
+    <table class="manual-table">
+      <thead>
+        <tr><th>字段</th><th>必填</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>配置名称</td>
+          <td>✅</td>
+          <td>给这个配置起个名字，方便识别（如“我的DeepSeek”）。预设会自动填好，可改</td>
+        </tr>
+        <tr>
+          <td>API 地址</td>
+          <td>✅</td>
+          <td>API 服务的地址。预设会自动填好；自定义配置请照服务商文档填写（注意是否需要 <code>/v1</code> 后缀）</td>
+        </tr>
+        <tr>
+          <td>API 协议</td>
+          <td>✅</td>
+          <td>
+            必须与服务商/模型匹配，选错会导致连接失败。可选：<br>
+            <strong>OpenAI 兼容（Chat Completions）</strong>：大多数模型使用（DeepSeek、GLM 等）<br>
+            <strong>OpenAI Responses</strong>：服务商以 Responses API 提供该模型时选择<br>
+            <strong>Anthropic</strong>：使用兼容 Anthropic 协议的模型时选择<br>
+            <strong>Google Gemini</strong>：Gemini 原生接入，支持思维推理<br>
+            ⚠️ 同一服务商的不同模型可能要求不同协议，选择前请先在服务商文档中确认。
+          </td>
+        </tr>
+        <tr>
+          <td>Provider</td>
+          <td>❌</td>
+          <td>服务商标识（如 <code>opencode-go</code>），预设自动填好，一般不用改</td>
+        </tr>
+        <tr>
+          <td>API 密钥</td>
+          <td>✅</td>
+          <td>你的 API Key，以 <code>sk-</code> 开头。注意 Key 里不能含中文、空格等特殊字符，否则保存时会报可操作的错误提示</td>
+        </tr>
+        <tr>
+          <td>模型</td>
+          <td>✅</td>
+          <td>模型的具体名称。下拉框点“获取”可从 API 地址拉取服务商支持的模型列表；也可以手动输入，如 <code>deepseek-v4-pro</code>、<code>glm-5.2</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>高级设置（按需展开）</h3>
+    <p>点表单中的“高级设置”可以展开更多选项：</p>
+    <table class="manual-table">
+      <thead>
+        <tr><th>字段</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>代理地址（可选）</td>
+          <td>形如 <code>http://127.0.0.1:7890</code>。仅当 LLM 服务商直连不通、需要走本地代理时填写，对 OpenAI / Anthropic / Responses 三种协议都生效</td>
+        </tr>
+        <tr>
+          <td>输出上限</td>
+          <td>AI 单次回复的最大长度。建议 30000 以上；推理模型建议 100000（见下方警告）</td>
+        </tr>
+        <tr>
+          <td>支持图片输入（vision）</td>
+          <td>勾选后才能在聊天框里给这个模型发送图片。没有任何 API 能自动探测模型是否支持图片，请按模型文档勾选；视觉审核也会自动挑选声明了图片支持的模型</td>
+        </tr>
+        <tr>
+          <td>无状态模式（仅 Responses 协议）</td>
+          <td>勾选后每轮回灌完整工具调用原文，而不是服务端引用。部分中转端点（如 opencode.ai/zen + MUSE）不支持 Responses API 的有状态引用，不开启会导致工具调用第二轮报错。只在使用 OpenAI Responses 协议时出现</td>
+        </tr>
+      </tbody>
+    </table>
+    <img src="../img/v2-custom-advanced.png" alt="高级设置：代理、输出上限、图片输入" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <div class="info-box info">
+      <div class="box-title">💡 推荐模型</div>
+      <p>以下模型在 KnowledgeWorld 中表现优秀，推荐优先使用：</p>
+      <ul>
+        <li><strong>GLM-5.2</strong> / <strong>GLM-5.1</strong>（火山方舟 / 智谱）</li>
+        <li><strong>DeepSeek Pro</strong>（deepseek-v4-pro）</li>
+      </ul>
+    </div>
+
+    <h3>切换、编辑、删除、导入导出</h3>
+    <ul>
+      <li><strong>切换</strong>：在 LLM 列表中找到想用的配置，点“设为当前”。新的对话将使用该模型</li>
+      <li><strong>编辑</strong>：点配置卡片上的“编辑”，修改后保存</li>
+      <li><strong>删除</strong>：点配置卡片上的“删除”并确认。注意：正在使用的配置不能删除</li>
+      <li><strong>导出</strong>：点“导出”可把配置存为 <code>.kw-llm.json</code> 文件分享给他人。<strong>出于安全考虑，导出的文件永远不含真实 API Key</strong>（固定为空），导入后需要重新填写 Key</li>
+      <li><strong>导入</strong>：点“通过配置文件导入”，选择别人分享的 <code>.kw-llm.json</code> 文件，导入后核对修改再保存</li>
+    </ul>
+
+    <h2>内容生成设置</h2>
+    <img src="../img/v2-settings-content.png" alt="内容生成设置一览" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h3>介绍页生成方式</h3>
+    <table class="manual-table">
+      <thead>
+        <tr><th>模式</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>单步生成</td><td>AI 快速生成一个简洁的介绍页面，适合快速浏览</td></tr>
+        <tr><td>单文件生成</td><td>生成更详细、互动更多的介绍页面，内容更丰富但耗时更长</td></tr>
+      </tbody>
+    </table>
+
+    <h3>页面生成风格</h3>
+    <p>控制 AI 生成学习页面时以哪种呈现为主：<strong>示意图为主</strong>（静态示意图 + 简洁内容，生成速度快）或<strong>动图为主</strong>。如果你在对话里明确说了想要哪种（比如“给我画个动图讲讲”），AI 会优先听你的；没说时按这里的选择和内容自动决定。</p>
+
+    <h3>页面审核</h3>
+    <table class="manual-table">
+      <thead>
+        <tr><th>模式</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>关闭</td><td>不做动画/页面审核</td></tr>
+        <tr><td>智能</td><td>AI 自行判断是否需要审核（推荐）</td></tr>
+        <tr><td>始终</td><td>总是审核</td></tr>
+      </tbody>
+    </table>
+
+    <h3>视觉审核（截图检查）</h3>
+    <p>页面生成后自动截图，让视觉模型检查版面与图形是否正确，发现问题尝试自动修复：</p>
+    <table class="manual-table">
+      <thead>
+        <tr><th>模式</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>不检查</td><td>不截图检查页面</td></tr>
+        <tr><td>按需检查</td><td>按需截图检查（推荐）</td></tr>
+        <tr><td>每次检查</td><td>每次生成后都截图检查并尝试自动修复（更慢，质量更高）</td></tr>
+      </tbody>
+    </table>
+    <p>下方“用哪个模型做视觉审核”可以选择专门负责看图的模型，默认“自动挑选（第一个声明支持图片的模型）”。注意：如果页面审核关了，视觉审核会一并停用（两者是同一件事的两面）。审核发现的问题会以红色横幅显示在聊天框里。</p>
+
+    <h2>提示音</h2>
+    <p>AI 一轮回复完成、出错需要你看、或弹出提问卡片时，会播放不同的提示音；长任务在后台跑完也会响。提示音默认打开，开关在<strong>聊天输入框下方的“提示音”勾选框</strong>（和“工具卡片”开关在一起），点一下即可开关，偏好会保存在本机。长提示音（约 10 秒连响）一旦你开始打字、点击或发新消息就会立刻停止，不会一直吵。</p>
+
+    <h2>配色方案</h2>
+    <p>点击左侧栏的调色板图标，可以切换知识地图的配色方案：</p>
+    <ul>
+      <li><strong>默认</strong>：标准配色</li>
+      <li><strong>护眼</strong>：柔和的暖色调，长时间使用更舒适</li>
+      <li><strong>高对比度</strong>：强对比配色，看得更清楚</li>
+    </ul>
+
+    <h2>关于与桌面端额外设置</h2>
+    <ul>
+      <li><strong>关于</strong>：设置面板底部的“关于”区显示当前版本号、代码提交 ID 和构建时间，反馈问题时可以对照</li>
+      <li><strong>数据目录</strong>（仅桌面端）：当前数据存储的位置，可以点击“选择目录”更改存储位置</li>
+    </ul>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ Max Tokens（输出上限）设置</div>
+      <p>如果你使用的是推理模型（如 DeepSeek-R1、GLM-5.1），输出上限建议至少设置为 100000。推理模型会先“思考”消耗 token，如果设置太低，思考阶段就会耗尽预算，导致回复为空。普通模型建议 30000 以上。</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

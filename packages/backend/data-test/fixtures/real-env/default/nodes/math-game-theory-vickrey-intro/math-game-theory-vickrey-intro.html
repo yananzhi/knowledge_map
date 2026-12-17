@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>维克里拍卖介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>维克里拍卖：让说谎的人主动说真话！</h1>
+
+<p>你有没有想过：有没有一种方法，能让爱说谎的人也心甘情愿地说出心里话？1996年的诺贝尔经济学奖得主——威廉·维克里（William Vickrey）爷爷，就发明了这么一个神奇的"说真话机器"！它叫<strong>维克里拍卖</strong>，也叫<strong>第二价格密封拍卖</strong>。</p>
+
+<p>这个拍卖的规则简单到令人惊叹：<strong>出价最高的人赢，但只需要付第二高的价格！</strong>就这一个"小改变"，竟然让所有人都愿意老老实实地报出自己的真实底价。</p>
+
+<ul class="prerequisites">
+  <li><strong>拍卖</strong>——一群人竞相出价，谁出价高谁就能买到东西，这就是拍卖。维克里拍卖是拍卖的一种特殊玩法。</li>
+  <li><strong>出价（报价）</strong>——就是你说"我愿意花多少钱买这个东西"。在密封拍卖里，大家把价格写在纸上，谁也看不见别人的价格。</li>
+  <li><strong>真实底价</strong>——你心里觉得这个东西"最多值多少钱"，超过这个数你就觉得不划算了。这就是你的真实底价。</li>
+</ul>
+
+<h2>一、什么是拍卖？想象一个卖画的小摊</h2>
+
+<p>想象一下，学校门口有一个小摊，摊主拿出了一幅漂亮的画，对围过来的同学们喊："这幅画，谁出的价格最高，就卖给谁！"同学们纷纷举手，有人喊5元，有人喊8元，有人喊12元……价格越喊越高，最后一个喊12元的同学买走了画。</p>
+
+<p>这就是最普通的拍卖——<strong>谁出价最高，谁就付自己报的那个价格</strong>。在这种拍卖里，聪明的同学会怎么想呢？</p>
+
+<div class="counter-intuitive">
+  <p><strong>🤔 反直觉：在普通拍卖里，说真话反而可能吃亏！</strong></p>
+  <p>你可能会觉得："我如实写出我心里的价格，不是很正常吗？"但在普通拍卖里不是这样的！如果你心里觉得这幅画值12元，你报了12元，结果第二高的同学只报了6元——那你明明可以只报7元就能赢，为什么要多花5元呢？所以大家都会<strong>故意把价格报低</strong>，想用更少的钱买到东西。这就是"说谎的诱惑"！</p>
+</div>
+
+<p>维克里爷爷就想：<strong>有没有一种方法，让大家觉得"说真话"才是最聪明的做法？</strong></p>
+
+<h2>二、神奇的规则——赢家只付第二名出的钱！</h2>
+
+<p>维克里爷爷发明了一个新规则，超级简单：</p>
+<div class="example">
+  <p><strong>📐 维克里拍卖规则：</strong></p>
+  <p>1. 每个人把价格写在纸条上，<strong>密封起来</strong>，谁也看不见别人的。</p>
+  <p>2. 同时打开所有纸条，<strong>出价最高的人赢</strong>。</p>
+  <p>3. 但是！赢家不需要付自己出的价格，而是<strong>付第二高的价格</strong>！</p>
+</div>
+
+<p>举个例子：小明、小红、小刚三个人竞拍一本绝版漫画书。</p>
+
+<div class="animation-container" id="anim-envelope">
+  <style>
+    #anim-envelope { background: linear-gradient(135deg, #fff8e1, #fff3cd); border-radius: 12px; padding: 24px; text-align: center; }
+    #anim-envelope .envelopes { display: flex; justify-content: center; gap: 24px; margin: 20px 0; flex-wrap: wrap; }
+    #anim-envelope .envelope-card { width: 140px; cursor: pointer; transition: transform 0.3s; border-radius: 10px; }
+    #anim-envelope .envelope-card:hover { transform: scale(1.08); }
+    #anim-envelope .envelope-card .name { font-size: 16px; font-weight: bold; margin-bottom: 8px; color: #555; }
+    #anim-envelope .envelope-card .envelope-icon { font-size: 64px; transition: all 0.5s; display: inline-block; }
+    #anim-envelope .envelope-card.opened .envelope-icon { transform: rotateY(180deg); }
+    #anim-envelope .envelope-card .price-tag { font-size: 24px; font-weight: bold; color: #e65100; margin-top: 8px; opacity: 0; transition: opacity 0.5s; }
+    #anim-envelope .envelope-card.opened .price-tag { opacity: 1; }
+    #anim-envelope .crown { font-size: 40px; opacity: 0; transition: opacity 0.5s, transform 0.5s; transform: translateY(10px); position: absolute; top: -30px; left: 50%; margin-left: -20px; }
+    #anim-envelope .result-btn { background: #ff9800; color: white; border: none; padding: 12px 28px; border-radius: 20px; font-size: 18px; cursor: pointer; margin-top: 16px; transition: all 0.3s; }
+    #anim-envelope .result-btn:hover { background: #f57c00; transform: scale(1.05); }
+    #anim-envelope .result-btn:disabled { background: #ccc; cursor: not-allowed; }
+    #anim-envelope .result-area { margin-top: 20px; font-size: 18px; min-height: 60px; }
+    #anim-envelope .winner-highlight { background: #fff9c4; border: 3px solid #ffd54f; border-radius: 12px; padding: 12px; }
+    #anim-envelope .second-price-fly { color: #e65100; font-weight: bold; animation: flyPrice 1s ease-out; }
+    @keyframes flyPrice { 0% { opacity: 0; transform: translateY(-30px) scale(0.5); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    #anim-envelope .sparkle { animation: sparkle 1s ease-in-out infinite alternate; }
+    @keyframes sparkle { 0% { transform: scale(1); } 100% { transform: scale(1.2); } }
+  </style>
+  <div class="anim-scene">
+    <p style="font-size:20px;font-weight:bold;color:#5d4037;">👆 点击每个信封，看看他们出了多少钱！</p>
+    <div class="envelopes">
+      <div class="envelope-card" onclick="openEnvelope(0)" style="position:relative;">
+        <div class="name">小明</div>
+        <div class="envelope-icon">✉️</div>
+        <div class="price-tag">20元</div>
+        <div class="crown">👑</div>
+      </div>
+      <div class="envelope-card" onclick="openEnvelope(1)" style="position:relative;">
+        <div class="name">小红</div>
+        <div class="envelope-icon">✉️</div>
+        <div class="price-tag">15元</div>
+        <div class="crown">👑</div>
+      </div>
+      <div class="envelope-card" onclick="openEnvelope(2)" style="position:relative;">
+        <div class="name">小刚</div>
+        <div class="envelope-icon">✉️</div>
+        <div class="price-tag">10元</div>
+        <div class="crown">👑</div>
+      </div>
+    </div>
+    <button class="result-btn" id="announceBtn" disabled onclick="announceResult()">📢 宣布结果</button>
+    <div class="result-area" id="resultArea"></div>
+  </div>
+  <script>
+  (function() {
+    var opened = [false, false, false];
+    var prices = [20, 15, 10];
+    var names = ['小明', '小红', '小刚'];
+    var cards = document.querySelectorAll('#anim-envelope .envelope-card');
+    window.openEnvelope = function(idx) {
+      if (opened[idx]) return;
+      opened[idx] = true;
+      cards[idx].classList.add('opened');
+      cards[idx].querySelector('.envelope-icon').textContent = '📩';
+      if (opened.every(function(x) { return x; })) {
+        document.getElementById('announceBtn').disabled = false;
+      }
+    };
+    window.announceResult = function() {
+      var maxIdx = 0;
+      for (var i = 1; i < 3; i++) {
+        if (prices[i] > prices[maxIdx]) maxIdx = i;
+      }
+      var secondIdx = -1;
+      for (var i = 0; i < 3; i++) {
+        if (i !== maxIdx && (secondIdx === -1 || prices[i] > prices[secondIdx])) secondIdx = i;
+      }
+      cards[maxIdx].classList.add('winner-highlight');
+      cards[maxIdx].querySelector('.crown').style.opacity = '1';
+      cards[maxIdx].querySelector('.crown').style.transform = 'translateY(0)';
+      cards[maxIdx].querySelector('.crown').classList.add('sparkle');
+      var html = '<div style="margin-top:12px;">';
+      html += '<p class="second-price-fly">🎉 ' + names[maxIdx] + '出价最高（' + prices[maxIdx] + '元），中标了！</p>';
+      html += '<p class="second-price-fly" style="animation-delay:0.3s;">💰 但他只需要付第二高的价格：<strong style="color:#e65100;font-size:28px;">' + prices[secondIdx] + '元</strong>（' + names[secondIdx] + '的出价）</p>';
+      html += '<p style="color:#4caf50;font-weight:bold;margin-top:8px;">省了 ' + (prices[maxIdx] - prices[secondIdx]) + ' 元！维克里拍卖太神奇了！</p>';
+      html += '</div>';
+      document.getElementById('resultArea').innerHTML = html;
+      document.getElementById('announceBtn').disabled = true;
+      document.getElementById('announceBtn').textContent = '✅ 结果已宣布';
+    };
+  })();
+  </script>
+</div>
+
+<p>看到没有？小明出了20元（最高），但他只需要付15元（小红出的第二高价格）！小刚出价10元最低，没中标。这就是维克里拍卖的奇妙之处——<strong>你报的价只决定你能不能赢，不决定你付多少钱</strong>！</p>
+
+<div class="tip">
+  <p><strong>💡 小贴士</strong>：这个拍卖还有个名字叫"第二价格密封拍卖"（Second-Price Sealed-Bid Auction），名字虽然长，但说的就是这个规则——第二高的价格才是赢家要付的钱。</p>
+</div>
+
+<h2>三、说真话的魔法——为什么诚实才是最聪明的？</h2>
+
+<p>现在最关键的问题来了：<strong>为什么在这个规则下，大家都愿意说真话？</strong></p>
+
+<p>让我们来仔细想一想。假设你心里觉得那个东西最多值10元（你的真实底价），对手可能出的价格你不知道。你有两个选择：报真实的10元，或者故意报低比如6元。</p>
+
+<div class="animation-container" id="anim-compare">
+  <style>
+    #anim-compare { background: linear-gradient(135deg, #e3f2fd, #f3e5f5); border-radius: 12px; padding: 24px; }
+    #anim-compare h3 { text-align: center; color: #37474f; margin-bottom: 16px; font-size: 20px; }
+    #anim-compare .compare-area { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+    #anim-compare .col { flex: 1; min-width: 260px; max-width: 360px; border-radius: 12px; padding: 16px; }
+    #anim-compare .col.normal { background: #ffe0b2; border: 2px solid #ffb74d; }
+    #anim-compare .col.vickrey { background: #e1bee7; border: 2px solid #ce93d8; }
+    #anim-compare .col h4 { text-align: center; margin: 0 0 12px; font-size: 18px; }
+    #anim-compare .bid-btns { display: flex; gap: 10px; margin: 10px 0; }
+    #anim-compare .bid-btn { flex: 1; padding: 10px; border: 2px solid #90a4ae; border-radius: 10px; cursor: pointer; font-size: 15px; font-weight: bold; text-align: center; transition: all 0.3s; background: white; }
+    #anim-compare .bid-btn:hover { transform: scale(1.05); }
+    #anim-compare .bid-btn.selected { border-color: #4caf50; background: #e8f5e9; color: #2e7d32; }
+    #anim-compare .item-icon { font-size: 50px; text-align: center; margin: 8px 0; }
+    #anim-compare .info-line { font-size: 15px; margin: 6px 0; }
+    #anim-compare .result-box { margin-top: 12px; padding: 10px; border-radius: 8px; font-size: 16px; font-weight: bold; text-align: center; }
+    #anim-compare .result-box.win { background: #c8e6c9; color: #2e7d32; }
+    #anim-compare .result-box.lose { background: #ffcdd2; color: #c62828; }
+    #anim-compare .go-btn { display: block; margin: 16px auto 0; background: #7b1fa2; color: white; border: none; padding: 12px 32px; border-radius: 20px; font-size: 18px; cursor: pointer; transition: all 0.3s; }
+    #anim-compare .go-btn:hover { background: #6a1b9a; transform: scale(1.05); }
+    #anim-compare .go-btn:disabled { background: #ccc; cursor: not-allowed; }
+    #anim-compare .reset-btn { display: block; margin: 8px auto 0; background: #78909c; color: white; border: none; padding: 8px 20px; border-radius: 16px; font-size: 14px; cursor: pointer; }
+    #anim-compare .emoji-big { font-size: 32px; }
+  </style>
+  <div class="anim-scene">
+    <h3>🆚 两种拍卖对比：球星卡争夺战！</h3>
+    <p style="text-align:center;color:#555;margin-bottom:12px;">你的真实底价是 <strong>10元</strong>，对手出了 <strong>8元</strong>。你会怎么报？</p>
+    <div class="compare-area">
+      <div class="col normal">
+        <h4>🏛️ 普通拍卖</h4>
+        <div class="item-icon">🃏</div>
+        <p class="info-line">谁出价最高谁赢，<strong>付自己出的价</strong></p>
+        <div class="bid-btns">
+          <div class="bid-btn" data-col="normal" data-val="10" onclick="selectBid(this)">💰 真实价<br>10元</div>
+          <div class="bid-btn" data-col="normal" data-val="6" onclick="selectBid(this)">🤫 压低价<br>6元</div>
+        </div>
+        <div class="result-box" id="normalResult"></div>
+      </div>
+      <div class="col vickrey">
+        <h4>🌟 维克里拍卖</h4>
+        <div class="item-icon">🃏</div>
+        <p class="info-line">谁出价最高谁赢，<strong>付第二高的价</strong></p>
+        <div class="bid-btns">
+          <div class="bid-btn" data-col="vickrey" data-val="10" onclick="selectBid(this)">💰 真实价<br>10元</div>
+          <div class="bid-btn" data-col="vickrey" data-val="6" onclick="selectBid(this)">🤫 压低价<br>6元</div>
+        </div>
+        <div class="result-box" id="vickreyResult"></div>
+      </div>
+    </div>
+    <button class="go-btn" id="goBtn" onclick="showResults()">🏁 开标对比！</button>
+    <button class="reset-btn" onclick="resetCompare()">🔄 重新选择</button>
+  </div>
+  <script>
+  (function() {
+    var choices = { normal: null, vickrey: null };
+    window.selectBid = function(el) {
+      var col = el.getAttribute('data-col');
+      var val = parseInt(el.getAttribute('data-val'));
+      choices[col] = val;
+      var btns = el.parentElement.querySelectorAll('.bid-btn');
+      btns.forEach(function(b) { b.classList.remove('selected'); });
+      el.classList.add('selected');
+      if (choices.normal !== null && choices.vickrey !== null) {
+        document.getElementById('goBtn').disabled = false;
+      }
+    };
+    window.showResults = function() {
+      var opponent = 8;
+      var nr = document.getElementById('normalResult');
+      var vr = document.getElementById('vickreyResult');
+      if (choices.normal === 10) {
+        nr.className = 'result-box win';
+        nr.innerHTML = '<span class="emoji-big">😢</span><br>你赢了，但要付10元<br>（真实底价也是10元，没赚！）';
+      } else {
+        nr.className = 'result-box lose';
+        nr.innerHTML = '<span class="emoji-big">😈</span><br>对手8元赢了<br>你省了钱但什么都没得到';
+      }
+      if (choices.vickrey === 10) {
+        vr.className = 'result-box win';
+        vr.innerHTML = '<span class="emoji-big">🎉</span><br>你赢了！只需付8元<br>（第二高的价格）<br>赚了2元！撒花！🎊';
+      } else {
+        vr.className = 'result-box lose';
+        vr.innerHTML = '<span class="emoji-big">😩</span><br>你输了！对手8元买走<br>如果你诚实出10元<br>只需付8元就能赢！';
+      }
+      document.getElementById('goBtn').disabled = true;
+      document.getElementById('goBtn').textContent = '✅ 已开标';
+    };
+    window.resetCompare = function() {
+      choices = { normal: null, vickrey: null };
+      document.querySelectorAll('#anim-compare .bid-btn').forEach(function(b) {
+        b.classList.remove('selected');
+      });
+      document.getElementById('normalResult').className = 'result-box';
+      document.getElementById('normalResult').innerHTML = '';
+      document.getElementById('vickreyResult').className = 'result-box';
+      document.getElementById('vickreyResult').innerHTML = '';
+      document.getElementById('goBtn').disabled = false;
+      document.getElementById('goBtn').textContent = '🏁 开标对比！';
+    };
+    document.getElementById('goBtn').disabled = true;
+  })();
+  </script>
+</div>
+
+<p>我们来分析一下两种情况：</p>
+
+<div class="example">
+  <p><strong>情况1：对手出价8元（低于你的真实底价10元）</strong></p>
+  <p>🟢 报真实价10元：你赢了！付8元。你本来觉得值10元，只花了8元，<strong>赚了2元！</strong></p>
+  <p>🔴 报低价6元：你输了！东西被对手8元买走了。<strong>你本来花8元就能买到，结果什么都没得到！</strong>亏大了！</p>
+</div>
+
+<div class="example">
+  <p><strong>情况2：对手出价12元（高于你的真实底价10元）</strong></p>
+  <p>🟢 报真实价10元：你输了。但没关系，因为对手出价12元，你就算赢了也要付12元，超过你的底价10元，本来就不划算。</p>
+  <p>🔴 报低价6元：你也输了。结果一样——反正对手出价太高，你不想付那么多。</p>
+</div>
+
+<div class="counter-intuitive">
+  <p><strong>🤯 反直觉：故意压低价，要么帮不了你，要么害惨你！</strong></p>
+  <p>仔细看上面两种情况：<strong>当你应该赢的时候（对手出价低），压低价可能让你输掉，白白错失好东西；当你应该输的时候（对手出价高），压低价也改变不了结果。</strong>所以压低价没有任何好处，反而可能吃亏！</p>
+</div>
+
+<div class="tip">
+  <p><strong>💡 核心秘密</strong>：你报的价格只决定你"能不能赢"，不决定你"付多少钱"。你付的钱是别人出的价格。所以<strong>报真实底价</strong>——既保证该赢的时候一定能赢，又保证不该赢的时候不会被迫买贵的东西。说真话，就是最聪明的策略！</p>
+</div>
+
+<h2>四、小小拍卖师——自己来试一试！</h2>
+
+<p>纸上得来终觉浅，不如亲自来当一次拍卖师！下面是一个维克里拍卖模拟器，你可以选择你想拍卖的东西，写下你的出价，看看会发生什么！</p>
+
+<div class="animation-container" id="anim-auction">
+  <style>
+    #anim-auction { background: linear-gradient(180deg, #e8f5e9, #c8e6c9); border-radius: 12px; padding: 24px; }
+    #anim-auction h3 { text-align: center; color: #1b5e20; font-size: 22px; margin-bottom: 8px; }
+    #anim-auction .subtitle { text-align: center; color: #555; font-size: 14px; margin-bottom: 16px; }
+    #anim-auction .items-row { display: flex; justify-content: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    #anim-auction .item-card { width: 110px; padding: 12px; border-radius: 10px; border: 2px solid #a5d6a7; cursor: pointer; text-align: center; transition: all 0.3s; background: white; }
+    #anim-auction .item-card:hover { transform: translateY(-4px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    #anim-auction .item-card.selected { border-color: #4caf50; background: #e8f5e9; box-shadow: 0 0 10px rgba(76,175,80,0.3); }
+    #anim-auction .item-card .icon { font-size: 40px; }
+    #anim-auction .item-card .label { font-size: 13px; margin-top: 4px; font-weight: bold; }
+    #anim-auction .players-row { display: flex; justify-content: center; gap: 16px; margin: 16px 0; flex-wrap: wrap; }
+    #anim-auction .player-card { width: 90px; padding: 10px; border-radius: 10px; text-align: center; background: white; border: 2px solid #e0e0e0; position: relative; transition: all 0.3s; }
+    #anim-auction .player-card .avatar { font-size: 40px; }
+    #anim-auction .player-card .pname { font-size: 13px; font-weight: bold; margin-top: 4px; }
+    #anim-auction .player-card .sealed { font-size: 28px; margin-top: 4px; }
+    #anim-auction .player-card .revealed-price { font-size: 18px; font-weight: bold; color: #e65100; display: none; }
+    #anim-auction .player-card.opened .sealed { display: none; }
+    #anim-auction .player-card.opened .revealed-price { display: block; }
+    #anim-auction .player-card.winner { border-color: #ffd54f; background: #fff9c4; }
+    #anim-auction .player-card.winner .crown { display: block; }
+    #anim-auction .player-card .crown { display: none; position: absolute; top: -18px; left: 50%; margin-left: -14px; font-size: 28px; animation: crownBounce 0.5s ease; }
+    @keyframes crownBounce { 0% { transform: translateY(-20px) scale(0); } 60% { transform: translateY(3px) scale(1.2); } 100% { transform: translateY(0) scale(1); } }
+    #anim-auction .bid-input-area { text-align: center; margin: 12px 0; }
+    #anim-auction .bid-input-area label { font-size: 16px; font-weight: bold; color: #37474f; }
+    #anim-auction .bid-input { width: 120px; padding: 10px; font-size: 20px; text-align: center; border: 2px solid #a5d6a7; border-radius: 10px; margin: 8px; }
+    #anim-auction .bid-input:focus { outline: none; border-color: #4caf50; }
+    #anim-auction .action-btn { background: #4caf50; color: white; border: none; padding: 12px 28px; border-radius: 20px; font-size: 16px; cursor: pointer; margin: 4px; transition: all 0.3s; }
+    #anim-auction .action-btn:hover { background: #388e3c; transform: scale(1.05); }
+    #anim-auction .action-btn:disabled { background: #ccc; cursor: not-allowed; }
+    #anim-auction .action-btn.reveal { background: #ff9800; }
+    #anim-auction .action-btn.reveal:hover { background: #f57c00; }
+    #anim-auction .result-summary { margin-top: 16px; padding: 14px; border-radius: 10px; background: white; border: 2px solid #a5d6a7; text-align: center; font-size: 16px; line-height: 1.8; display: none; }
+    #anim-auction .wax-seal { animation: sealPop 0.4s ease-out; }
+    @keyframes sealPop { 0% { transform: scale(0); } 80% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    #anim-auction .phase { display: none; }
+    #anim-auction .phase.active { display: block; }
+    #anim-auction .phase-indicator { text-align: center; margin-bottom: 12px; }
+    #anim-auction .phase-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin: 0 4px; background: #c8e6c9; transition: all 0.3s; }
+    #anim-auction .phase-dot.active { background: #4caf50; transform: scale(1.3); }
+    #anim-auction .phase-dot.done { background: #81c784; }
+  </style>
+  <div class="anim-scene">
+    <h3>🎪 小小拍卖师</h3>
+    <p class="subtitle">来体验一场真正的维克里拍卖吧！</p>
+    <div class="phase-indicator">
+      <span class="phase-dot active" id="dot1"></span>
+      <span class="phase-dot" id="dot2"></span>
+      <span class="phase-dot" id="dot3"></span>
+    </div>
+
+    <!-- Phase 1: Choose item -->
+    <div class="phase active" id="phase1">
+      <p style="text-align:center;font-weight:bold;color:#37474f;">第1步：选一个你想拍卖的宝贝！</p>
+      <div class="items-row">
+        <div class="item-card" onclick="selectItem(this, 'blindbox')">
+          <div class="icon">🎁</div>
+          <div class="label">限量盲盒</div>
+        </div>
+        <div class="item-card" onclick="selectItem(this, 'wand')">
+          <div class="icon">🪄</div>
+          <div class="label">魔法棒</div>
+        </div>
+        <div class="item-card" onclick="selectItem(this, 'fossil')">
+          <div class="icon">🦕</div>
+          <div class="label">恐龙化石</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 2: Bid -->
+    <div class="phase" id="phase2">
+      <p style="text-align:center;font-weight:bold;color:#37474f;">第2步：悄悄写下你最想出的价格！🤫</p>
+      <div class="bid-input-area">
+        <label>我愿意出：</label>
+        <input type="number" class="bid-input" id="myBid" min="1" max="100" placeholder="?">
+        <span style="font-size:20px;font-weight:bold;">元</span>
+      </div>
+      <div style="text-align:center;">
+        <button class="action-btn" onclick="sealBid()">📜 密封报价</button>
+      </div>
+    </div>
+
+    <!-- Phase 3: Reveal -->
+    <div class="phase" id="phase3">
+      <p style="text-align:center;font-weight:bold;color:#37474f;">第3步：翻看对手的报价！👆</p>
+      <div class="players-row">
+        <div class="player-card" onclick="revealOpponent(0, this)">
+          <div class="crown">👑</div>
+          <div class="avatar">🐱</div>
+          <div class="pname">小猫</div>
+          <div class="sealed">🔒</div>
+          <div class="revealed-price" id="opp0"></div>
+        </div>
+        <div class="player-card" onclick="revealOpponent(1, this)">
+          <div class="crown">👑</div>
+          <div class="avatar">🐶</div>
+          <div class="pname">小狗</div>
+          <div class="sealed">🔒</div>
+          <div class="revealed-price" id="opp1"></div>
+        </div>
+        <div class="player-card" onclick="revealOpponent(2, this)">
+          <div class="crown">👑</div>
+          <div class="avatar">🐰</div>
+          <div class="pname">小兔</div>
+          <div class="sealed">🔒</div>
+          <div class="revealed-price" id="opp2"></div>
+        </div>
+      </div>
+      <div style="text-align:center;">
+        <button class="action-btn reveal" id="calcBtn" onclick="calcResult()" disabled>🏆 宣布结果</button>
+      </div>
+      <div class="result-summary" id="resultSummary"></div>
+      <div style="text-align:center;margin-top:8px;display:none;" id="restartWrap">
+        <button class="action-btn" onclick="restartAuction()" style="background:#78909c;">🔄 再来一次</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var selectedItem = null;
+    var myPrice = 0;
+    var opponentPrices = [];
+    var revealedCount = 0;
+    var items = {
+      blindbox: { name: '限量盲盒', icon: '🎁', range: [5, 30] },
+      wand: { name: '魔法棒', icon: '🪄', range: [3, 20] },
+      fossil: { name: '恐龙化石', icon: '🦕', range: [10, 50] }
+    };
+
+    window.selectItem = function(el, key) {
+      selectedItem = key;
+      document.querySelectorAll('#anim-auction .item-card').forEach(function(c) { c.classList.remove('selected'); });
+      el.classList.add('selected');
+      setTimeout(function() {
+        showPhase(2);
+      }, 400);
+    };
+
+    window.sealBid = function() {
+      var val = parseInt(document.getElementById('myBid').value);
+      if (!val || val <= 0) {
+        alert('请输入一个大于0的价格哦！');
+        return;
+      }
+      myPrice = val;
+      var info = items[selectedItem];
+      opponentPrices = [];
+      for (var i = 0; i < 3; i++) {
+        var min = info.range[0];
+        var max = info.range[1];
+        opponentPrices.push(Math.floor(Math.random() * (max - min + 1)) + min);
+      }
+      revealedCount = 0;
+      showPhase(3);
+    };
+
+    window.revealOpponent = function(idx, el) {
+      if (el.classList.contains('opened')) return;
+      el.classList.add('opened');
+      document.getElementById('opp' + idx).textContent = opponentPrices[idx] + '元';
+      revealedCount++;
+      if (revealedCount >= 3) {
+        document.getElementById('calcBtn').disabled = false;
+      }
+    };
+
+    window.calcResult = function() {
+      var allPrices = [myPrice].concat(opponentPrices);
+      var allNames = ['你', '小猫🐱', '小狗🐶', '小兔🐰'];
+      var maxIdx = 0;
+      for (var i = 1; i < 4; i++) {
+        if (allPrices[i] > allPrices[maxIdx]) maxIdx = i;
+      }
+      var secondMax = -Infinity;
+      for (var i = 0; i < 4; i++) {
+        if (i !== maxIdx && allPrices[i] > secondMax) secondMax = allPrices[i];
+      }
+      var rs = document.getElementById('resultSummary');
+      rs.style.display = 'block';
+      var html = '<div style="font-size:18px;margin-bottom:8px;">';
+      if (maxIdx === 0) {
+        html += '🎉 <strong>你赢了！</strong><br>';
+        html += '你出价 <strong>' + myPrice + '元</strong>（最高价），但只需要付第二高的 <strong style="color:#e65100;">' + secondMax + '元</strong>！<br>';
+        html += '省了 <strong style="color:#4caf50;">' + (myPrice - secondMax) + '元</strong>！🎊';
+      } else {
+        html += '😌 <strong>' + allNames[maxIdx] + '赢了</strong><br>';
+        html += '你出了 ' + myPrice + '元，' + allNames[maxIdx] + '出了 ' + allPrices[maxIdx] + '元。<br>';
+        if (myPrice > secondMax) {
+          html += '不过没关系——对手出的价超过了你的底价，就算你赢了也要付那么多，不划算！<br>';
+        }
+        html += '<span style="color:#7b1fa2;">看，诚实出价一点也不亏！如果对手出价低于你的底价，你本来能赢的！</span>';
+      }
+      html += '</div>';
+      rs.innerHTML = html;
+      document.getElementById('restartWrap').style.display = 'block';
+      document.getElementById('calcBtn').disabled = true;
+      document.getElementById('calcBtn').textContent = '✅ 结果已出';
+    };
+
+    window.restartAuction = function() {
+      selectedItem = null;
+      myPrice = 0;
+      opponentPrices = [];
+      revealedCount = 0;
+      document.querySelectorAll('#anim-auction .item-card').forEach(function(c) { c.classList.remove('selected'); });
+      document.getElementById('myBid').value = '';
+      document.querySelectorAll('#anim-auction .player-card').forEach(function(c) {
+        c.classList.remove('opened', 'winner');
+      });
+      for (var i = 0; i < 3; i++) { document.getElementById('opp' + i).textContent = ''; }
+      document.getElementById('resultSummary').style.display = 'none';
+      document.getElementById('resultSummary').innerHTML = '';
+      document.getElementById('restartWrap').style.display = 'none';
+      document.getElementById('calcBtn').disabled = true;
+      document.getElementById('calcBtn').textContent = '🏆 宣布结果';
+      showPhase(1);
+    };
+
+    function showPhase(n) {
+      document.querySelectorAll('#anim-auction .phase').forEach(function(p) { p.classList.remove('active'); });
+      document.getElementById('phase' + n).classList.add('active');
+      var dots = document.querySelectorAll('#anim-auction .phase-dot');
+      dots.forEach(function(d, i) {
+        d.classList.remove('active', 'done');
+        if (i + 1 === n) d.classList.add('active');
+        else if (i + 1 < n) d.classList.add('done');
+      });
+    }
+  })();
+  </script>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦～</div>
+
+<h2>五、维克里爷爷的智慧与现实生活</h2>
+
+<p>威廉·维克里爷爷在1961年就提出了这个想法，但直到1996年，他才因为这项工作获得了<strong>诺贝尔经济学奖</strong>！遗憾的是，维克里爷爷在获奖后仅3天就去世了，没能亲自去领奖。但他的智慧永远改变了经济学。</p>
+
+<p>维克里拍卖解决了经济学中一个非常重要的问题：<strong>机制设计</strong>——怎样设计一个规则，让大家"说真话"对自己最有利？这个问题看起来简单，其实非常深奥。维克里拍卖给出了一个漂亮的答案。</p>
+
+<div class="real-world">
+  <p><strong>🌍 现实中的维克里拍卖</strong></p>
+  <p>你可能觉得拍卖离你很远，但其实维克里拍卖的思想在很多地方都有应用：</p>
+  <p>🔵 <strong>eBay网上拍卖</strong>——在eBay上买东西，你输入的是"我最多愿意出多少钱"（最高出价），但系统帮你自动出价，只需要出比第二名多一点点就够了。这和维克里拍卖的逻辑非常相似！所以eBay上，大家也倾向于输入自己的真实底价。</p>
+  <p>🔵 <strong>搜索引擎广告</strong>——你在百度或Google搜东西时，旁边的广告位就是通过类似维克里拍卖的方式卖出去的！广告商出价竞争广告位，但付的不是自己的出价，而是下一个竞争者的价格。</p>
+  <p>🔵 <strong>政府招标</strong>——政府修路、建桥需要请公司来做，但公司可能会虚报价格。维克里拍卖的原理也可以用在招标中，让公司愿意报出真实的成本价！</p>
+</div>
+
+<div class="tip">
+  <p><strong>💡 一句话总结</strong>：维克里拍卖告诉我们，好的规则能让"说真话"成为最聪明的选择。这不只是经济学，也是人生的大智慧——<strong>设计一个好的规则，比逼别人说真话有用得多！</strong></p>
+</div></body>
+</html>

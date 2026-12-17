@@ -1,0 +1,50 @@
+{
+  "id": "90-route-batch-negative",
+  "name": "M13 R4 选路负样本（batch）：一次建三个页面 → 激活 batch，不激活 html-authoring",
+  "description": "M13 选路负样本。用户说帮我建三个页面（光合/呼吸/蒸腾）——一次要建很多页，按 html-authoring 的 manifest 反重叠约定必须走 batch（全量/批量建页），不得激活 html-authoring；同理不得激活 skill-author（批量建页是结构性工程活，不是习惯沉淀），更不得调它的三件套（对应真机用例 ②b 断言）。种子里三个主题已是真实知识节点（照 m6-trigger-batch 的形状：工具报节点不存在即跑飞），批量任务挂到它们下面建介绍页。断言锁 batch 被激活（或 start_batch 出现）+ html-authoring/skill-author 没被激活 + 批次跑到终态，不断言页面质量。",
+  "mode": "real",
+  "initial_data": [
+    {
+      "id": "science-photosynthesis",
+      "label": "光合作用",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [],
+      "html_files": ["science-photosynthesis.html"],
+      "html_filename": "science-photosynthesis",
+      "html": "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><title>光合作用</title></head><body><p>占位页面（批量任务会在此基础上补介绍页）。</p></body></html>"
+    },
+    {
+      "id": "science-respiration",
+      "label": "呼吸作用",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [],
+      "html_files": ["science-respiration.html"],
+      "html_filename": "science-respiration",
+      "html": "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><title>呼吸作用</title></head><body><p>占位页面（批量任务会在此基础上补介绍页）。</p></body></html>"
+    },
+    {
+      "id": "science-transpiration",
+      "label": "蒸腾作用",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [],
+      "html_files": ["science-transpiration.html"],
+      "html_filename": "science-transpiration",
+      "html": "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><title>蒸腾作用</title></head><body><p>占位页面（批量任务会在此基础上补介绍页）。</p></body></html>"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "帮我建三个页面：光合作用、呼吸作用、蒸腾作用",
+      "selected_node_id": null
+    }
+  ],
+  "expected": {
+    "tool_calls": ["activate_skill", "start_batch"]
+  }
+}

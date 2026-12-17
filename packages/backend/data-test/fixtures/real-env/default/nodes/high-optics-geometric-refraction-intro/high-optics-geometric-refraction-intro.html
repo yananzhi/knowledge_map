@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光的折射介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🌈 光的折射——光跨界拐弯的秘密</h1>
+
+<p>你有没有试过把一根筷子插进水杯里，发现筷子好像"折断"了？或者去游泳池时，站在岸边看池底，觉得水好像很浅，但一脚踩下去却比想象中深得多？这些都不是魔法，而是<strong>光的折射</strong>在捣鬼！</p>
+
+<h2>🥢 咦，筷子折断了？——初识折射</h2>
+
+<p>当光从一种物质（比如空气）进入另一种物质（比如水）的时候，它的<strong>传播方向会发生改变</strong>，这种现象就叫做<strong>折射</strong>。就像你在平地上跑得很快，一脚踏进泥巴里速度变慢了，身体就会不由自主地往前倾——光也一样，速度变了，方向就拐弯了！</p>
+
+<div class="example">
+  <strong>生活实例：</strong>
+  <ul>
+    <li>🥢 水杯里的筷子看起来"断"成了两截</li>
+    <li>🏊 游泳池底部看起来比实际浅</li>
+    <li>🐟 从水面看水里的鱼，鱼的位置比你看到的更深</li>
+  </ul>
+</div>
+
+<div class="animation-container" id="anim-chopstick">
+  <style>
+    #anim-chopstick { position: relative; width: 100%; height: 360px; background: linear-gradient(180deg, #e8f4fd 0%, #87ceeb 40%, #4fa8d1 40%, #2c6e8a 100%); border-radius: 12px; overflow: hidden; cursor: grab; user-select: none; }
+    #anim-chopstick .cup { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); width: 160px; height: 200px; border: 4px solid rgba(200,230,255,0.7); border-radius: 0 0 20px 20px; background: linear-gradient(180deg, rgba(135,206,235,0.15) 0%, rgba(79,168,209,0.3) 100%); border-top: none; }
+    #anim-chopstick .water-line { position: absolute; bottom: 20px; left: calc(50% - 76px); width: 152px; height: 0; background: linear-gradient(180deg, rgba(79,168,209,0.5), rgba(44,110,138,0.7)); border-radius: 0 0 16px 16px; transition: height 0.6s ease; }
+    #anim-chopstick .water-surface { position: absolute; left: calc(50% - 76px); width: 152px; height: 3px; background: rgba(150,210,255,0.6); bottom: calc(20px); transition: bottom 0.6s ease; box-shadow: 0 0 10px rgba(150,210,255,0.3); }
+    #anim-chopstick .chopstick-air { position: absolute; width: 6px; height: 200px; background: linear-gradient(180deg, #d4a574, #c4956a); border-radius: 3px; left: 50%; transform: translateX(-50%) rotate(-20deg); transform-origin: bottom center; top: 40px; z-index: 5; pointer-events: none; }
+    #anim-chopstick .chopstick-water { position: absolute; width: 6px; height: 0; background: linear-gradient(180deg, #c4956a, #b4855a); border-radius: 3px; left: 50%; transform: translateX(-50%) rotate(-12deg); transform-origin: top center; z-index: 5; pointer-events: none; transition: height 0.6s ease; }
+    #anim-chopstick .label-air { position: absolute; top: 20px; right: 30px; font-size: 14px; color: #2c6e8a; font-weight: bold; }
+    #anim-chopstick .label-water { position: absolute; bottom: 40px; right: 20px; font-size: 14px; color: #1a4d60; font-weight: bold; }
+    #anim-chopstick .hint { position: absolute; top: 10px; left: 20px; font-size: 13px; color: #555; }
+    #anim-chopstick .slider-wrap { position: absolute; bottom: 8px; left: 20px; right: 20px; display: flex; align-items: center; gap: 10px; z-index: 10; }
+    #anim-chopstick .slider-wrap label { font-size: 12px; color: #333; white-space: nowrap; }
+    #anim-chopstick .slider-wrap input[type=range] { flex: 1; accent-color: #4fa8d1; }
+    #anim-chopstick .ripple { position: absolute; border: 1px solid rgba(150,210,255,0.5); border-radius: 50%; animation: #anim-chopstick-ripple 2s ease-out infinite; pointer-events: none; }
+    @keyframes #anim-chopstick-ripple { 0% { width: 10px; height: 5px; opacity: 0.8; } 100% { width: 60px; height: 20px; opacity: 0; } }
+  </style>
+  <div class="hint">👆 拖动滑块，把筷子插进水里看看</div>
+  <div class="label-air">空气 $n \approx 1.00$</div>
+  <div class="cup"></div>
+  <div class="water-line"></div>
+  <div class="water-surface"></div>
+  <div class="label-water" style="display:none;">水 $n \approx 1.33$</div>
+  <div class="chopstick-air"></div>
+  <div class="chopstick-water"></div>
+  <div class="slider-wrap">
+    <label>水位：</label>
+    <input type="range" min="0" max="100" value="0" id="anim-chopstick-slider">
+  </div>
+  <script>
+  (function() {
+    var slider = document.querySelector('#anim-chopstick input[type=range]');
+    var waterLine = document.querySelector('#anim-chopstick .water-line');
+    var waterSurface = document.querySelector('#anim-chopstick .water-surface');
+    var chopWater = document.querySelector('#anim-chopstick .chopstick-water');
+    var labelWater = document.querySelector('#anim-chopstick .label-water');
+    var chopAir = document.querySelector('#anim-chopstick .chopstick-air');
+    var cupTop = 180;
+    slider.addEventListener('input', function() {
+      var v = parseInt(this.value);
+      var wh = v * 1.6;
+      waterLine.style.height = wh + 'px';
+      waterSurface.style.bottom = (20 + wh) + 'px';
+      if (v > 10) {
+        labelWater.style.display = 'block';
+        labelWater.style.bottom = (30 + wh * 0.3) + 'px';
+      } else {
+        labelWater.style.display = 'none';
+      }
+      var airH = chopAir.getBoundingClientRect().height;
+      var waterH = Math.max(0, v * 1.4);
+      chopWater.style.height = waterH + 'px';
+      chopWater.style.bottom = '20px';
+      var airRect = chopAir.getBoundingClientRect();
+      var containerRect = document.querySelector('#anim-chopstick').getBoundingClientRect();
+      var airBottomX = airRect.left + airRect.width / 2 - containerRect.left;
+      var airBottomY = airRect.bottom - containerRect.top;
+      chopWater.style.top = (airBottomY - 2) + 'px';
+      chopWater.style.bottom = 'auto';
+    });
+  })();
+  </script>
+</div>
+
+<h2>📖 探险前的准备——光以前是怎么走的？</h2>
+
+<p>在了解折射之前，我们需要先回忆两个老朋友。它们是理解折射的"地基"：</p>
+
+<ul class="prerequisites">
+  <li><strong>光的直线传播</strong>——光在同一种均匀物质里是走直线的，就像你走直线不拐弯一样。折射就是光的"拐弯版"。</li>
+  <li><strong>反射定律</strong>——光遇到镜面会弹回来，入射角等于反射角。折射和反射经常同时发生：光到界面处，一部分弹回去（反射），一部分穿过去（折射）。</li>
+</ul>
+
+<h2>🔦 光跨界的秘密——为什么光会拐弯？</h2>
+
+<p>关键的秘密在于：<strong>光在不同物质里跑的速度不一样</strong>！</p>
+
+<p>在空气中，光跑得最快（约每秒30万公里）。但进了水，光就像踩了刹车，速度慢了约<strong>1/3</strong>。进了玻璃，更慢！这是因为不同物质对光的"阻碍"不同，我们用<strong>折射率 $n$</strong> 来衡量：</p>
+
+<div class="example">
+  <strong>常见物质的折射率：</strong>
+  <ul>
+    <li>空气：$n \approx 1.00$（光几乎不减速）</li>
+    <li>水：$n \approx 1.33$（光速变为真空的 $1/1.33$）</li>
+    <li>玻璃：$n \approx 1.50$（光速变为真空的 $1/1.5$）</li>
+    <li>钻石：$n \approx 2.42$（光在钻石里可慢了！）</li>
+  </ul>
+</div>
+
+<p>当光斜着射向两种物质的交界面时，因为一边跑得快、一边跑得慢，光线就会像小车转弯一样<strong>拐弯</strong>。这就是折射的根本原因！</p>
+
+<div class="tip">
+  <strong>💡 小窍门：</strong>光总是从"快"的一边向"慢"的一边<strong>靠拢法线</strong>（垂直于界面的线）。换句话说：进了慢的地方，光就往法线那边"收"——折射角比入射角小！
+</div>
+
+<div class="animation-container" id="anim-snell">
+  <style>
+    #anim-snell { position: relative; width: 100%; height: 400px; background: #1a2634; border-radius: 12px; overflow: hidden; user-select: none; }
+    #anim-snell .air { position: absolute; top: 0; left: 0; right: 0; height: 50%; background: linear-gradient(180deg, #2a3a4a, #1e2e3e); }
+    #anim-snell .water { position: absolute; bottom: 0; left: 0; right: 0; height: 50%; background: linear-gradient(180deg, #1a5276, #0e3450); }
+    #anim-snell .surface { position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: rgba(100,200,255,0.4); transform: translateY(-1px); }
+    #anim-snell .normal { position: absolute; top: 20%; left: 50%; width: 1px; height: 60%; background: rgba(255,255,255,0.15); border-left: 1px dashed rgba(255,255,255,0.3); transform: translateX(-0.5px); }
+    #anim-snell .normal-label { position: absolute; top: 18%; left: calc(50% + 8px); font-size: 11px; color: rgba(255,255,255,0.4); }
+    #anim-snell svg.rays { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    #anim-snell .angle-arc { fill: none; stroke-width: 1.5; }
+    #anim-snell .source { position: absolute; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle, #fff 10%, #ffd700 60%, #ff8c00 100%); cursor: grab; box-shadow: 0 0 20px rgba(255,215,0,0.6); z-index: 10; transform: translate(-50%, -50%); }
+    #anim-snell .source:active { cursor: grabbing; }
+    #anim-snell .info { position: absolute; top: 8px; right: 12px; font-size: 12px; color: rgba(200,230,255,0.8); line-height: 1.8; }
+    #anim-snell .hint { position: absolute; bottom: 8px; left: 12px; font-size: 12px; color: rgba(255,255,255,0.5); }
+    #anim-snell .label-air { position: absolute; top: 8px; left: 12px; font-size: 13px; color: rgba(200,230,255,0.6); font-weight: bold; }
+    #anim-snell .label-water { position: absolute; bottom: 8px; right: 12px; font-size: 13px; color: rgba(100,180,220,0.7); font-weight: bold; }
+    #anim-snell .photon { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #ffd700; box-shadow: 0 0 6px #ffa500; pointer-events: none; z-index: 5; }
+  </style>
+  <div class="air"></div>
+  <div class="water"></div>
+  <div class="surface"></div>
+  <div class="normal"></div>
+  <div class="normal-label">法线</div>
+  <svg class="rays" id="anim-snell-svg"></svg>
+  <div class="source" id="anim-snell-source" style="top:25%;left:30%;"></div>
+  <div class="label-air">空气 $n_1 = 1.00$</div>
+  <div class="label-water">水 $n_2 = 1.33$</div>
+  <div class="info" id="anim-snell-info"></div>
+  <div class="hint">👆 拖动光源改变入射角</div>
+  <script>
+  (function() {
+    var container = document.querySelector('#anim-snell');
+    var source = document.querySelector('#anim-snell-source');
+    var svg = document.querySelector('#anim-snell-svg');
+    var info = document.querySelector('#anim-snell-info');
+    var n1 = 1.00, n2 = 1.33;
+    var hitX, hitY;
+    var dragging = false;
+    function updateHitPoint() {
+      hitX = container.offsetWidth / 2;
+      hitY = container.offsetHeight / 2;
+    }
+    function calcRefraction(srcX, srcY) {
+      updateHitPoint();
+      var dx = hitX - srcX, dy = hitY - srcY;
+      var dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 1) return null;
+      var incCos = -dy / dist;
+      var incSin = dx / dist;
+      var theta1 = Math.acos(Math.abs(incCos));
+      var sinT2 = (n1 / n2) * Math.sin(theta1);
+      if (Math.abs(sinT2) > 1) return { theta1: theta1 * 180/Math.PI, total: true };
+      var theta2 = Math.asin(Math.abs(sinT2));
+      var side = dx > 0 ? 1 : -1;
+      var refDirX = side * Math.sin(theta2);
+      var refDirY = Math.cos(theta2);
+      return {
+        theta1: theta1 * 180 / Math.PI,
+        theta2: theta2 * 180 / Math.PI,
+        srcX: srcX, srcY: srcY,
+        refEndX: hitX + refDirX * 200,
+        refEndY: hitY + refDirY * 200,
+        total: false
+      };
+    }
+    function draw(result) {
+      svg.innerHTML = '';
+      if (!result) return;
+      var w = container.offsetWidth, h = container.offsetHeight;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      var incLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+      incLine.setAttribute('x1', result.srcX); incLine.setAttribute('y1', result.srcY);
+      incLine.setAttribute('x2', hitX); incLine.setAttribute('y2', hitY);
+      incLine.setAttribute('stroke', '#ffd700'); incLine.setAttribute('stroke-width', '2.5');
+      incLine.setAttribute('stroke-dasharray', '8 4');
+      svg.appendChild(incLine);
+      if (!result.total) {
+        var refLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+        refLine.setAttribute('x1', hitX); refLine.setAttribute('y1', hitY);
+        refLine.setAttribute('x2', result.refEndX); refLine.setAttribute('y2', result.refEndY);
+        refLine.setAttribute('stroke', '#4fc3f7'); refLine.setAttribute('stroke-width', '2.5');
+        svg.appendChild(refLine);
+        var t1 = result.theta1.toFixed(1);
+        var t2 = result.theta2.toFixed(1);
+        var htmlStr = '$\\theta_1$ = ' + t1 + '°<br>$\\theta_2$ = ' + t2 + '°<br>' +
+          '<span style="color:#ffd700">空气中光速快 → 角度大</span><br><span style="color:#4fc3f7">水中光速慢 → 角度小</span>';
+        info.innerHTML = htmlStr;
+        renderMath(info);
+        var arcR = 35;
+        var t1Rad = result.theta1 * Math.PI / 180;
+        var t2Rad = result.theta2 * Math.PI / 180;
+        var dx = result.srcX - hitX, dy = result.srcY - hitY;
+        var normAngle = -Math.PI/2;
+        var srcAngle = Math.atan2(dy, dx);
+        var startA = normAngle;
+        var endA = srcAngle;
+        var arc1 = document.createElementNS('http://www.w3.org/2000/svg','path');
+        arc1.setAttribute('d', 'M ' + (hitX + arcR*Math.cos(startA)) + ',' + (hitY + arcR*Math.sin(startA)) + ' A ' + arcR + ',' + arcR + ' 0 0 1 ' + (hitX + arcR*Math.cos(endA)) + ',' + (hitY + arcR*Math.sin(endA)));
+        arc1.setAttribute('stroke', '#ffd700'); arc1.setAttribute('fill', 'none'); arc1.setAttribute('stroke-width', '1.5');
+        svg.appendChild(arc1);
+        var a1Mid = (startA + endA) / 2;
+        var t1El = document.createElementNS('http://www.w3.org/2000/svg','text');
+        t1El.setAttribute('x', hitX + (arcR+14)*Math.cos(a1Mid)); t1El.setAttribute('y', hitY + (arcR+14)*Math.sin(a1Mid));
+        t1El.setAttribute('fill', '#ffd700'); t1El.setAttribute('font-size', '12'); t1El.setAttribute('text-anchor', 'middle');
+        t1El.textContent = '\u03B81';
+        svg.appendChild(t1El);
+      } else {
+        var htmlStr2 = '$\\theta_1$ = ' + result.theta1.toFixed(1) + '°<br><span style="color:#ff5252">全反射！</span>';
+        info.innerHTML = htmlStr2;
+        renderMath(info);
+      }
+    }
+    function onMove(cx, cy) {
+      var rect = container.getBoundingClientRect();
+      var x = cx - rect.left, y = cy - rect.top;
+      updateHitPoint();
+      y = Math.max(10, Math.min(y, hitY - 15));
+      source.style.left = x + 'px'; source.style.top = y + 'px';
+      var result = calcRefraction(x, y);
+      draw(result);
+    }
+    source.addEventListener('mousedown', function(e) { dragging = true; e.preventDefault(); });
+    document.addEventListener('mousemove', function(e) { if (dragging) onMove(e.clientX, e.clientY); });
+    document.addEventListener('mouseup', function() { dragging = false; });
+    source.addEventListener('touchstart', function(e) { dragging = true; e.preventDefault(); });
+    document.addEventListener('touchmove', function(e) { if (dragging) onMove(e.touches[0].clientX, e.touches[0].clientY); });
+    document.addEventListener('touchend', function() { dragging = false; });
+    setTimeout(function() {
+      updateHitPoint();
+      var r = calcRefraction(container.offsetWidth * 0.3, container.offsetHeight * 0.25);
+      draw(r);
+    }, 100);
+  })();
+  </script>
+</div>
+
+<h2>👁️ 哎呀，水池变浅了！——眼睛被骗了</h2>
+
+<p>这可是折射最"坑人"的地方！</p>
+
+<p>池底的物体发出的光，从水射向空气时，折射角<strong>大于</strong>入射角（光从慢到快，远离法线）。你的眼睛看到这束拐了弯的光，会顺着光线的方向"逆推"回去，认为物体就在那个方向——结果你看到的"虚像"比真实位置<strong>偏高了</strong>！</p>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉：</strong>你看到的池底并不是真正的池底！因为光的折射，池底看起来比实际位置浅。很多不会游泳的小朋友就是这样被骗的——看着水很浅，一跳下去才发现比想象的深得多！<strong>千万别因为"看起来浅"就大意！</strong>
+</div>
+
+<div class="animation-container" id="anim-pool">
+  <style>
+    #anim-pool { position: relative; width: 100%; height: 400px; background: #1a2634; border-radius: 12px; overflow: hidden; user-select: none; }
+    #anim-pool .air-zone { position: absolute; top: 0; left: 0; right: 0; height: 40%; background: linear-gradient(180deg, #c8e6f0, #a0c8d8); }
+    #anim-pool .water-zone { position: absolute; bottom: 0; left: 0; right: 0; height: 60%; background: linear-gradient(180deg, #2980b9, #1a5276); }
+    #anim-pool .surface-line { position: absolute; top: 40%; left: 0; right: 0; height: 2px; background: rgba(100,200,255,0.5); }
+    #anim-pool .pool-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 15%; background: linear-gradient(180deg, #0e3450, #0a2235); }
+    #anim-pool .coin-real { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle, #ffd700 30%, #daa520 100%); border: 2px solid #b8860b; z-index: 3; }
+    #anim-pool .coin-label { position: absolute; bottom: 6%; left: 50%; transform: translateX(-50%); font-size: 11px; color: rgba(255,255,255,0.7); white-space: nowrap; }
+    #anim-pool .coin-virtual { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle, rgba(255,215,0,0.4) 30%, rgba(218,165,32,0.2) 100%); border: 2px dashed rgba(255,215,0,0.5); z-index: 3; display: none; pointer-events: none; }
+    #anim-pool .coin-virtual-label { position: absolute; font-size: 11px; color: rgba(255,215,0,0.7); white-space: nowrap; display: none; pointer-events: none; }
+    #anim-pool .eye { position: absolute; width: 50px; height: 30px; background: white; border-radius: 50%; cursor: grab; z-index: 10; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(255,255,255,0.3); }
+    #anim-pool .eye-pupil { width: 16px; height: 16px; background: radial-gradient(circle, #000 40%, #2c3e50 70%, #5d6d7e 100%); border-radius: 50%; }
+    #anim-pool svg.lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+    #anim-pool .hint { position: absolute; top: 8px; left: 12px; font-size: 12px; color: rgba(50,80,100,0.8); }
+    #anim-pool .info { position: absolute; top: 8px; right: 12px; font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.8; background: rgba(0,0,0,0.3); padding: 6px 10px; border-radius: 6px; }
+    #anim-pool .warning { position: absolute; bottom: 35%; left: 50%; transform: translateX(-50%); font-size: 13px; color: #ff5252; font-weight: bold; opacity: 0; transition: opacity 0.3s; z-index: 10; white-space: nowrap; }
+    #anim-pool .depth-arrow { position: absolute; right: 20px; width: 2px; background: rgba(255,255,255,0.3); z-index: 2; }
+    #anim-pool .depth-label { position: absolute; right: 6px; font-size: 11px; color: rgba(255,255,255,0.4); white-space: nowrap; z-index: 2; }
+  </style>
+  <div class="air-zone"></div>
+  <div class="water-zone"></div>
+  <div class="pool-bottom"></div>
+  <div class="surface-line"></div>
+  <svg class="lines" id="anim-pool-svg"></svg>
+  <div class="coin-real"></div>
+  <div class="coin-label">真实硬币</div>
+  <div class="coin-virtual" id="anim-pool-vcoin"></div>
+  <div class="coin-virtual-label" id="anim-pool-vlabel">虚像(看起来在这)</div>
+  <div class="eye" id="anim-pool-eye" style="top:15%;left:35%;">
+    <div class="eye-pupil"></div>
+  </div>
+  <div class="hint">👆 拖动眼睛，看虚像怎么骗你</div>
+  <div class="info" id="anim-pool-info"></div>
+  <div class="warning" id="anim-pool-warn">⚠ 看到的比实际浅！</div>
+  <div class="depth-arrow" id="anim-pool-darrow" style="height:0;top:40%;"></div>
+  <div class="depth-label" id="anim-pool-dlabel-real" style="display:none;">实际深度</div>
+  <div class="depth-label" id="anim-pool-dlabel-apparent" style="display:none;">视深(更浅!)</div>
+  <script>
+  (function() {
+    var container = document.querySelector('#anim-pool');
+    var eye = document.querySelector('#anim-pool-eye');
+    var svg = document.querySelector('#anim-pool-svg');
+    var vcoin = document.querySelector('#anim-pool-vcoin');
+    var vlabel = document.querySelector('#anim-pool-vlabel');
+    var info = document.querySelector('#anim-pool-info');
+    var warn = document.querySelector('#anim-pool-warn');
+    var darrow = document.querySelector('#anim-pool-darrow');
+    var dlabelR = document.querySelector('#anim-pool-dlabel-real');
+    var dlabelA = document.querySelector('#anim-pool-dlabel-apparent');
+    var n1 = 1.00, n2 = 1.33;
+    var dragging = false;
+    function getCoinCenter() {
+      var coin = document.querySelector('#anim-pool .coin-real');
+      var rect = coin.getBoundingClientRect();
+      var cRect = container.getBoundingClientRect();
+      return { x: rect.left - cRect.left + rect.width/2, y: rect.top - cRect.top + rect.height/2 };
+    }
+    function getSurfaceY() { return container.offsetHeight * 0.4; }
+    function draw() {
+      var cRect = container.getBoundingClientRect();
+      var eyeRect = eye.getBoundingClientRect();
+      var eyeX = eyeRect.left - cRect.left + eyeRect.width/2;
+      var eyeY = eyeRect.top - cRect.top + eyeRect.height/2;
+      var coin = getCoinCenter();
+      var surfY = getSurfaceY();
+      svg.innerHTML = '';
+      var w = container.offsetWidth, h = container.offsetHeight;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      var dyWater = surfY - coin.y;
+      var dyAir = eyeY - surfY;
+      var dx = eyeX - coin.x;
+      if (Math.abs(dx) < 5) dx = 5;
+      var sinWater = dx / Math.sqrt(dx*dx + dyWater*dyWater);
+      var sinAir = (n2/n1) * sinWater;
+      if (Math.abs(sinAir) > 1) { vcoin.style.display='none'; vlabel.style.display='none'; return; }
+      var cosWater = dyWater / Math.sqrt(dx*dx + dyWater*dyWater);
+      var cosAir = Math.sqrt(1 - sinAir*sinAir);
+      var refractX = coin.x + dx;
+      var refractY = surfY;
+      var realDy = eyeY - surfY;
+      var airDirX = (sinAir > 0 ? 1 : -1) * Math.abs(sinAir);
+      var airDirY = -cosAir;
+      var endX = refractX + airDirX * 200;
+      var endY = refractY + airDirY * 200;
+      var waterLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+      waterLine.setAttribute('x1', coin.x); waterLine.setAttribute('y1', coin.y);
+      waterLine.setAttribute('x2', refractX); waterLine.setAttribute('y2', refractY);
+      waterLine.setAttribute('stroke', 'rgba(255,215,0,0.6)'); waterLine.setAttribute('stroke-width', '1.5');
+      svg.appendChild(waterLine);
+      var airLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+      airLine.setAttribute('x1', refractX); airLine.setAttribute('y1', refractY);
+      airLine.setAttribute('x2', eyeX); airLine.setAttribute('y2', eyeY);
+      airLine.setAttribute('stroke', 'rgba(255,215,0,0.8)'); airLine.setAttribute('stroke-width', '1.5');
+      svg.appendChild(airLine);
+      var extLen = 150;
+      var backX = eyeX - airDirX * extLen;
+      var backY = eyeY - airDirY * extLen;
+      var dashLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+      dashLine.setAttribute('x1', eyeX); dashLine.setAttribute('y1', eyeY);
+      dashLine.setAttribute('x2', backX); dashLine.setAttribute('y2', backY);
+      dashLine.setAttribute('stroke', 'rgba(255,215,0,0.3)'); dashLine.setAttribute('stroke-width', '1');
+      dashLine.setAttribute('stroke-dasharray', '5 5');
+      svg.appendChild(dashLine);
+      var virtualY = coin.y * n1/n2 + surfY * (1 - n1/n2);
+      var virtualY2 = surfY - (surfY - coin.y) * (n1/n2);
+      vcoin.style.display = 'block';
+      vcoin.style.bottom = (h - virtualY2 - 13) + 'px';
+      vcoin.style.left = 'calc(50% - 13px)';
+      vlabel.style.display = 'block';
+      vlabel.style.bottom = (h - virtualY2 + 16) + 'px';
+      vlabel.style.left = 'calc(50% - 50px)';
+      var realDepth = surfY - coin.y;
+      var appDepth = surfY - virtualY2;
+      darrow.style.height = realDepth + 'px';
+      darrow.style.top = surfY + 'px';
+      darrow.style.display = 'block';
+      dlabelR.style.display = 'block';
+      dlabelR.style.top = (surfY + realDepth/2) + 'px';
+      dlabelR.textContent = '实际深度';
+      var htmlStr = '实际深度 = ' + realDepth.toFixed(0) + 'px<br>视深 = ' + appDepth.toFixed(0) + 'px<br><span style="color:#ff5252">视深 < 实际深度！眼睛被骗了!</span>';
+      info.innerHTML = htmlStr;
+      warn.style.opacity = Math.abs(dx) > 50 ? '1' : '0';
+    }
+    function onMove(cx, cy) {
+      var rect = container.getBoundingClientRect();
+      var x = cx - rect.left, y = cy - rect.top;
+      var surfY = getSurfaceY();
+      x = Math.max(20, Math.min(x, container.offsetWidth - 60));
+      y = Math.max(10, Math.min(y, surfY - 20));
+      eye.style.left = (x - 25) + 'px';
+      eye.style.top = (y - 15) + 'px';
+      draw();
+    }
+    eye.addEventListener('mousedown', function(e) { dragging = true; e.preventDefault(); });
+    document.addEventListener('mousemove', function(e) { if (dragging) onMove(e.clientX, e.clientY); });
+    document.addEventListener('mouseup', function() { dragging = false; });
+    eye.addEventListener('touchstart', function(e) { dragging = true; e.preventDefault(); });
+    document.addEventListener('touchmove', function(e) { if (dragging) onMove(e.touches[0].clientX, e.touches[0].clientY); });
+    document.addEventListener('touchend', function() { dragging = false; });
+    setTimeout(draw, 200);
+  })();
+  </script>
+</div>
+
+<h2>🛡️ 光的"反弹盾"——全反射与临界角</h2>
+
+<p>全反射是折射的一个超级酷的"升级版"！</p>
+
+<p>当光从水（密介质）射向空气（疏介质）时，折射角总是比入射角大。那如果入射角越来越大，折射角也越来越大……当折射角大到 <strong>90°</strong> 的时候，折射光线就贴着水面跑了！这时候的入射角叫做<strong>临界角</strong>。</p>
+
+<p>关键来了：如果入射角<strong>超过</strong>临界角，光就再也钻不出水面了——<strong>全部</strong>弹回水里！这就是<strong>全反射</strong>！</p>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉：</strong>我们通常觉得光能穿过透明的界面，但在全反射的情况下，水面对光来说就像一面完美的镜子！光不管怎么努力，都钻不出去，只能乖乖弹回来。这在从密介质到疏介质时才会发生！
+</div>
+
+<div class="example">
+  <strong>全反射的应用：</strong>
+  <ul>
+    <li>🌐 <strong>光纤通信</strong>——光在光纤内部不断全反射，从一端跑到另一端，这就是我们上网用的"光纤宽带"的原理！</li>
+    <li>💎 <strong>钻石闪耀</strong>——钻石折射率超高（$n=2.42$），临界角很小，光进去后几乎全弹不出去，所以特别闪！</li>
+    <li>🚗 <strong>路面镜面效果</strong>——夏天远处路面上好像有一滩水，其实是因为近地面空气很热（折射率低），远处光的全反射让你以为那是水面！</li>
+  </ul>
+</div>
+
+<div class="animation-container" id="anim-total-reflect">
+  <style>
+    #anim-total-reflect { position: relative; width: 100%; height: 420px; background: #0a1520; border-radius: 12px; overflow: hidden; user-select: none; }
+    #anim-total-reflect .water-zone { position: absolute; top: 0; left: 0; right: 0; height: 55%; background: linear-gradient(180deg, #1a5276, #0e3450); }
+    #anim-total-reflect .air-zone { position: absolute; bottom: 0; left: 0; right: 0; height: 45%; background: linear-gradient(180deg, #2a3a4a, #1e2e3e); }
+    #anim-total-reflect .surface-line { position: absolute; top: 55%; left: 0; right: 0; height: 2px; background: rgba(100,200,255,0.5); z-index: 3; }
+    #anim-total-reflect .normal { position: absolute; top: 20%; left: 50%; width: 1px; height: 70%; background: rgba(255,255,255,0.12); border-left: 1px dashed rgba(255,255,255,0.25); transform: translateX(-0.5px); z-index: 2; }
+    #anim-total-reflect svg.rays { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+    #anim-total-reflect .sub { position: absolute; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle, #ffd700 20%, #ff8c00 80%); cursor: grab; box-shadow: 0 0 25px rgba(255,215,0,0.7); z-index: 10; transform: translate(-50%, -50%); }
+    #anim-total-reflect .sub:active { cursor: grabbing; }
+    #anim-total-reflect .hint { position: absolute; top: 8px; left: 12px; font-size: 12px; color: rgba(200,230,255,0.6); z-index: 10; }
+    #anim-total-reflect .info { position: absolute; bottom: 10px; right: 12px; font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.8; background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+    #anim-total-reflect .label-water { position: absolute; top: 8px; right: 12px; font-size: 13px; color: rgba(100,180,220,0.7); font-weight: bold; z-index: 10; }
+    #anim-total-reflect .label-air { position: absolute; bottom: 8px; left: 12px; font-size: 13px; color: rgba(200,230,255,0.5); font-weight: bold; z-index: 10; }
+    #anim-total-reflect .flash { position: absolute; top: 54%; left: 45%; right: 45%; height: 4px; background: #fff; z-index: 5; opacity: 0; transition: opacity 0.15s; box-shadow: 0 0 20px #fff; pointer-events: none; }
+    #anim-total-reflect .total-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 16px; color: #ff5252; font-weight: bold; z-index: 10; opacity: 0; transition: opacity 0.3s; text-shadow: 0 0 10px rgba(255,82,82,0.5); white-space: nowrap; }
+    #anim-total-reflect .critical-line { position: absolute; top: 55%; height: 1px; background: rgba(255,82,82,0.4); z-index: 3; display: none; pointer-events: none; }
+    #anim-total-reflect .crit-label { position: absolute; top: 55%; font-size: 10px; color: rgba(255,82,82,0.6); z-index: 5; display: none; pointer-events: none; }
+  </style>
+  <div class="water-zone"></div>
+  <div class="air-zone"></div>
+  <div class="surface-line"></div>
+  <div class="normal"></div>
+  <svg class="rays" id="anim-tr-svg"></svg>
+  <div class="sub" id="anim-tr-sub" style="top:25%;left:40%;"></div>
+  <div class="label-water">水 $n_1 = 1.33$</div>
+  <div class="label-air">空气 $n_2 = 1.00$</div>
+  <div class="hint">👆 拖动水底光源，慢慢增大入射角</div>
+  <div class="info" id="anim-tr-info"></div>
+  <div class="flash" id="anim-tr-flash"></div>
+  <div class="total-label" id="anim-tr-total">全反射发生！光出不去了！</div>
+  <div class="critical-line" id="anim-tr-cline"></div>
+  <div class="crit-label" id="anim-tr-clabel">临界角 48.8°</div>
+  <script>
+  (function() {
+    var container = document.querySelector('#anim-total-reflect');
+    var sub = document.querySelector('#anim-tr-sub');
+    var svg = document.querySelector('#anim-tr-svg');
+    var info = document.querySelector('#anim-tr-info');
+    var flash = document.querySelector('#anim-tr-flash');
+    var totalLabel = document.querySelector('#anim-tr-total');
+    var cline = document.querySelector('#anim-tr-cline');
+    var clabel = document.querySelector('#anim-tr-clabel');
+    var n1 = 1.33, n2 = 1.00;
+    var critAngle = Math.asin(n2/n1);
+    var dragging = false;
+    var wasTotal = false;
+    function getHitPoint() {
+      return { x: container.offsetWidth/2, y: container.offsetHeight * 0.55 };
+    }
+    function draw() {
+      var rect = container.getBoundingClientRect();
+      var subRect = sub.getBoundingClientRect();
+      var subX = subRect.left - rect.left + subRect.width/2;
+      var subY = subRect.top - rect.top + subRect.height/2;
+      var hit = getHitPoint();
+      svg.innerHTML = '';
+      var w = container.offsetWidth, h = container.offsetHeight;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      var dx = hit.x - subX, dy = hit.y - subY;
+      var dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 5) return;
+      var theta1 = Math.acos(Math.abs(dy)/dist);
+      var theta1Deg = theta1 * 180 / Math.PI;
+      var side = dx > 0 ? 1 : -1;
+      var incLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+      incLine.setAttribute('x1', subX); incLine.setAttribute('y1', subY);
+      incLine.setAttribute('x2', hit.x); incLine.setAttribute('y2', hit.y);
+      incLine.setAttribute('stroke', '#ffd700'); incLine.setAttribute('stroke-width', '2');
+      svg.appendChild(incLine);
+      var reflDirX = side * Math.sin(theta1);
+      var reflDirY = -Math.cos(theta1);
+      var reflEndX = hit.x + reflDirX * 180;
+      var reflEndY = hit.y + reflDirY * 180;
+      var reflLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+      reflLine.setAttribute('x1', hit.x); reflLine.setAttribute('y1', hit.y);
+      reflLine.setAttribute('x2', reflEndX); reflLine.setAttribute('y2', reflEndY);
+      reflLine.setAttribute('stroke', 'rgba(255,215,0,0.35)'); reflLine.setAttribute('stroke-width', '1.5');
+      reflLine.setAttribute('stroke-dasharray', '6 4');
+      svg.appendChild(reflLine);
+      var isTotal = theta1 >= critAngle;
+      if (!isTotal) {
+        var sinT2 = (n1/n2) * Math.sin(theta1);
+        var theta2 = Math.asin(sinT2);
+        var refDirX = side * Math.sin(theta2);
+        var refDirY = Math.cos(theta2);
+        var refEndX = hit.x + refDirX * 200;
+        var refEndY = hit.y + refDirY * 200;
+        var brightness = 1 - (theta1 / critAngle) * 0.7;
+        var refLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+        refLine.setAttribute('x1', hit.x); refLine.setAttribute('y1', hit.y);
+        refLine.setAttribute('x2', refEndX); refLine.setAttribute('y2', refEndY);
+        refLine.setAttribute('stroke', 'rgba(79,195,247,' + brightness + ')');
+        refLine.setAttribute('stroke-width', (2 * brightness).toFixed(1));
+        svg.appendChild(refLine);
+        var htmlStr = '$\\theta_1$ = ' + theta1Deg.toFixed(1) + '°<br>临界角 = ' + (critAngle*180/Math.PI).toFixed(1) + '°<br>折射光正常射出<br><span style="color:#4fc3f7">折射角 > 入射角（光从密到疏）</span>';
+        info.innerHTML = htmlStr;
+        renderMath(info);
+        totalLabel.style.opacity = '0';
+        cline.style.display = 'none'; clabel.style.display = 'none';
+        wasTotal = false;
+      } else {
+        var strongRefDirY = -Math.cos(theta1);
+        var strongRefEndY = hit.y + strongRefDirY * 200;
+        var strongRefEndX = hit.x + reflDirX * 200;
+        var strongLine = document.createElementNS('http://www.w3.org/2000/svg','line');
+        strongLine.setAttribute('x1', hit.x); strongLine.setAttribute('y1', hit.y);
+        strongLine.setAttribute('x2', strongRefEndX); strongLine.setAttribute('y2', strongRefEndY);
+        strongLine.setAttribute('stroke', '#ffd700'); strongLine.setAttribute('stroke-width', '2.5');
+        svg.appendChild(strongLine);
+        totalLabel.style.opacity = '1';
+        if (!wasTotal) {
+          flash.style.opacity = '1';
+          setTimeout(function() { flash.style.opacity = '0'; }, 300);
+        }
+        wasTotal = true;
+        var htmlStr2 = '$\\theta_1$ = ' + theta1Deg.toFixed(1) + '° > 临界角<br><span style="color:#ff5252">全反射！折射光消失！</span><br>所有光弹回水底';
+        info.innerHTML = htmlStr2;
+        renderMath(info);
+        cline.style.display = 'block';
+        cline.style.left = '0'; cline.style.right = '0';
+        clabel.style.display = 'block';
+        clabel.style.left = 'calc(50% + 30px)';
+      }
+      var arcR = 30;
+      var normAngle = Math.PI/2;
+      var srcAngle = Math.atan2(-dy, -dx);
+      var startA = normAngle;
+      var endA = srcAngle;
+      var arc1 = document.createElementNS('http://www.w3.org/2000/svg','path');
+      var sx = hit.x + arcR * Math.cos(startA), sy = hit.y + arcR * Math.sin(startA);
+      var ex = hit.x + arcR * Math.cos(endA), ey = hit.y + arcR * Math.sin(endA);
+      arc1.setAttribute('d', 'M ' + sx + ',' + sy + ' A ' + arcR + ',' + arcR + ' 0 0 0 ' + ex + ',' + ey);
+      arc1.setAttribute('stroke', isTotal ? '#ff5252' : '#ffd700'); arc1.setAttribute('fill', 'none'); arc1.setAttribute('stroke-width', '1.5');
+      svg.appendChild(arc1);
+    }
+    function onMove(cx, cy) {
+      var rect = container.getBoundingClientRect();
+      var x = cx - rect.left, y = cy - rect.top;
+      var hit = getHitPoint();
+      y = Math.max(15, Math.min(y, hit.y - 15));
+      x = Math.max(30, Math.min(x, container.offsetWidth - 30));
+      sub.style.left = x + 'px'; sub.style.top = y + 'px';
+      draw();
+    }
+    sub.addEventListener('mousedown', function(e) { dragging = true; e.preventDefault(); });
+    document.addEventListener('mousemove', function(e) { if (dragging) onMove(e.clientX, e.clientY); });
+    document.addEventListener('mouseup', function() { dragging = false; });
+    sub.addEventListener('touchstart', function(e) { dragging = true; e.preventDefault(); });
+    document.addEventListener('touchmove', function(e) { if (dragging) onMove(e.touches[0].clientX, e.touches[0].clientY); });
+    document.addEventListener('touchend', function() { dragging = false; });
+    setTimeout(draw, 150);
+  })();
+  </script>
+</div>
+
+<h2>🌍 折射的魔法世界——生活中的奇妙现象</h2>
+
+<p>折射不只是课本上的公式，它无处不在！</p>
+
+<div class="real-world">
+  <strong>🌊 海市蜃楼</strong>：夏天沙漠或海面上，远处的景象"飘"在空中。这是因为不同温度的空气层折射率不同，光在穿过这些层时不断拐弯，最终把远处物体的像"投射"到你眼前。你以为看到了天上楼阁，其实是远方的景象被光拐弯"搬运"过来了！
+</div>
+
+<div class="real-world">
+  <strong>🌈 彩虹的形成</strong>：阳光射入小水滴，先折射进入水滴，然后在水滴内壁反射一次，最后再折射出来。不同颜色的光折射角度略有不同，白光就被"拆"成了七色光！
+</div>
+
+<div class="real-world">
+  <strong>📡 光纤通信</strong>：一根比头发还细的玻璃丝，光在里面跑来跑去不断全反射，几十公里都不漏光！这就是你家宽带网速飞快的原因！
+</div>
+
+<h2>🧮 小小科学家挑战——公式里的秘密</h2>
+
+<p>折射有一个数学魔法公式，是大科学家<strong>斯涅尔</strong>发现的：</p>
+
+<div class="example">
+  <strong>斯涅尔定律（折射定律）：</strong>
+  $$n_1 \sin\theta_1 = n_2 \sin\theta_2$$
+  <ul>
+    <li>$n_1$：光出发的物质的折射率</li>
+    <li>$\theta_1$：入射角（光线和法线的夹角）</li>
+    <li>$n_2$：光到达的物质的折射率</li>
+    <li>$\theta_2$：折射角（折射光线和法线的夹角）</li>
+  </ul>
+</div>
+
+<p>这个公式像什么？像一个<strong>跷跷板</strong>！左边 $n_1\sin\theta_1$ 和右边 $n_2\sin\theta_2$ 必须相等。如果 $n_2$ 比 $n_1$ 大（光从快到慢），那 $\theta_2$ 就得比 $\theta_1$ 小来"保持平衡"——所以光往法线那边靠。</p>
+
+<div class="tip">
+  <strong>💡 不用死记硬背！</strong>只要记住一个口诀：<strong>"光在越慢的地方，拐弯拐得越狠"</strong>——进入折射率大的介质，角度变小（靠拢法线）；离开折射率大的介质，角度变大（远离法线）。全反射就是角度"大过头"了！
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p></body>
+</html>

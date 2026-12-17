@@ -1,0 +1,120 @@
+{
+  "id": "60-edit-html-failure-retry",
+  "name": "edit_html 失败回退：old_string 不匹配时返回内容片段",
+  "description": "Verify that when edit_html fails (old_string not found), it returns relevant file content snippets to help LLM retry.",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "initial_data": [
+    {
+      "id": "physics-optics",
+      "label": "光学",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [
+        "physics-refraction"
+      ]
+    },
+    {
+      "id": "physics-refraction",
+      "label": "折射",
+      "parent": "physics-optics",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": [
+        "physics-refraction-intro.html"
+      ],
+      "html": "<h1>光的折射</h1><div class=\"animation-container\" id=\"anim-refraction\"><style>#anim-refraction .btn { background: blue; }</style><div class=\"anim-scene\">内容</div><script>(function() { /* 逻辑 */ })();</script></div><p>文字</p>",
+      "html_filename": "physics-refraction-intro"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "修改折射动画的按钮颜色",
+      "selected_node_id": "physics-refraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "html-authoring",
+                "reason": "要修改已有折射动画的 HTML，先激活 HTML 创作能力"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "search_html",
+              "args": {
+                "node_id": "physics-refraction",
+                "query": "btn",
+                "filename": "physics-refraction-intro.html"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "physics-refraction",
+                "filename": "physics-refraction-intro.html",
+                "old_string": ".btn { background: green; }",
+                "new_string": ".btn { background: red; }"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "physics-refraction",
+                "filename": "physics-refraction-intro.html",
+                "old_string": "#anim-refraction .btn { background: blue; }",
+                "new_string": "#anim-refraction .btn { background: red; }"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已修改按钮颜色！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      {
+        "tool_name": "activate_skill",
+        "result": "success"
+      },
+      {
+        "tool_name": "search_html",
+        "result": "success"
+      },
+      {
+        "tool_name": "edit_html",
+        "result": "error"
+      },
+      {
+        "tool_name": "edit_html",
+        "result": "success"
+      }
+    ]
+  }
+}

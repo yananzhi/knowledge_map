@@ -1,0 +1,48 @@
+{
+  "id": "learning-entry-math",
+  "name": "我想学数学 → 激活learning（F-R1-8A学科级例外）",
+  "description": "B6 F-R1-8A mock锁定：学科整体一句话口语不受“口语不激活”条款限制，恒激活learning走decompose→ask细化入口。本用例只锁run1选路+执行轮首步查计划，细化与建计划走后续真机。",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想学数学"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "learning",
+                "reason": "学科整体（数学）恒激活，走细化入口"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单，转交学习规划。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "list_learning_plans",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "text": "数学是个大学科，我们先细化一下方向再建计划。"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "activate_skill", "result": "success" },
+      { "tool_name": "list_learning_plans", "result": "success" }
+    ]
+  }
+}

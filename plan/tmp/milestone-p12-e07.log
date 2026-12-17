@@ -1,0 +1,41 @@
+P1-2 第五件：E07 Electron 目录接入（真模型版 + 桌面 e2e）· 证据归档
+日期：2026-12-09 04:0x–04:2x（GMT+8）
+主树：dev@8b5f3300 + 未提交改动（至 R03 + 本轮 legacy-import/E07）
+环境：node v20.19.1，CODEBUDDY_SAFE_DELETE_ENABLED=0，真机 LLM 同前；e2e 用 scoped 后端。
+
+[1] 落盘
+  M  fixtures.ts：常量 FIXTURE_PAGE_E07_COMPAT/LEGACY + FIXTURE_REPLICA_NAME +
+     createLegacyImport()（主用户 V14 迁移 + 站外旧目录 V14/Git/软链/错题本/会话 →
+     importLegacyMap 真接入；副本 id 随机、名固定）。
+  M  run-case.ts：V1 seed 名 += "legacy-import" + map_id "@显示名" 别名解析
+     （resolveMapAliasByName：按清单名解析，必须唯一；V0 零影响）。
+  A  test-cases/mm-e07-replica-write/（case.json + 录制 + 双 sidecar；map_id 用 @接入副本）
+  A  test-real/mm-e07-replica-write-real.test.ts
+     · 一 turn：开旧链报标题 + 建《副本新页》写 E07_REPLICA_OK；
+       断 create_node 被調 + aiText 含旧指纹 + 指纹落盘（id 模糊找）+
+       raw-log Model = 共享设置 active 模型（读 settingsConfigPath，不断言具体名）。
+  A  frontend/e2e/multi-map-e07-desktop-import.spec.ts（2 例，见 [3]）。
+
+[2] 真机录制与回放
+  · force-real-and-record：1/1 PASS（首跑即过，别名机制一次跑通）。
+  · only-cached + mixed：1/1 PASS（0 token，含 sidecar 校验）。
+
+[3] e2e（scoped 后端 + vendor Chromium + 一次性 desktop 壳注入）
+  · 用例 1「桌面目录选择接入」：管理面板 map-manager-import（Electron 分支，
+    pickDirectory 打桩指站外旧目录）→ 预览确认对话框（含“接入为一张新地图”文案断言）→
+    自动切副本 → 开页见 KW_E07_UI → 右键旧链“跳转原文”→ 选中精确落到 function →
+    再开页见指纹；源 map.json 仍 V14；副本含 wrongbook/会话/.git；历史面板见“旧盘初版”。
+  · 用例 2「副本归档恢复后仍可用」：UI 接入拿 id → API 归档 → 原地址 blocked →
+    点恢复 → 开页见指纹。
+  · 结果：2 passed（12.1s，PW_EXIT=0；scoped 后端跑完即停）。
+  · 途中修 2 个用例 bug（非产品 bug）：① addInitScript 注入 electronAPI 致整应用
+    desktop 启动白屏（UpdateDialog 调打桩缺失的 update* 方法）→ 改 page.evaluate
+    一次性注入（只翻转 isDesktopMode 直接调用方，DeploymentModeContext 保持 server；
+    导入后重载即消失）；② 链接节点单击不开页 → 改右键“跳转原文”+ 选中精确断言。
+
+[4] 口径
+  · E07 本轮 = 桌面分支接线（打桩 pickDirectory）+ 真实接入 + 源只读 + 副本内容
+    （页/链/错题本/会话/Git）+ 旧链指向副本（模型侧 + e2e 双证）+ 共享模型 +
+    归档恢复；原生 OS 弹窗本身不可自动化（打桩标准做法）；真实 Electron 壳由
+    packaged-e2e 覆盖；浏览器 prompt 分支由 f05 覆盖。
+  · 下一步：E09（perf harness，P1-2 最后一件）。

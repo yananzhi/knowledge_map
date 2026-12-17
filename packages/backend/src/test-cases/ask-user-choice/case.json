@@ -1,0 +1,45 @@
+{
+  "id": "ask-user-choice",
+  "name": "歧义学科请求 → ask_user 结构化提问 → 同 turn 续跑建节点",
+  "description": "User says 想学概率 without node selection. Agent asks via ask_user (structured options + free text), user picks 数学, agent continues IN THE SAME TURN with create_node. The auto-answer harness in the test file resolves the pending ask.",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想学概率"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "ask_user",
+              "args": {
+                "question": "概率想归到哪个学科？",
+                "options": ["数学", "科学"],
+                "allow_free_text": true,
+                "option_mode": "single"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-probability",
+                "node_label": "概率",
+                "parent_id": "math"
+              }
+            }
+          ]
+        },
+        {
+          "text": "概率节点已创建到数学下！"
+        }
+      ]
+    }
+  ]
+}

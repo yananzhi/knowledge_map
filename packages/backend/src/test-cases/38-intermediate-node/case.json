@@ -1,0 +1,122 @@
+{
+  "id": "38-intermediate-node",
+  "name": "创建中间层级 → Agent用add_intermediate_node给子节点分组",
+  "description": "User says '把分数下面的加减乘除分成两组', agent uses add_intermediate_node to create intermediate parent nodes for grouping",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited"
+    },
+    {
+      "id": "math-fraction-add",
+      "label": "分数加法",
+      "parent": "math-fraction",
+      "status": "unvisited"
+    },
+    {
+      "id": "math-fraction-sub",
+      "label": "分数减法",
+      "parent": "math-fraction",
+      "status": "unvisited"
+    },
+    {
+      "id": "math-fraction-mul",
+      "label": "分数乘法",
+      "parent": "math-fraction",
+      "status": "unvisited"
+    },
+    {
+      "id": "math-fraction-div",
+      "label": "分数除法",
+      "parent": "math-fraction",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "把分数下面的加减和乘除分成两组",
+      "selected_node_id": "math-fraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "add_intermediate_node",
+              "args": {
+                "parent_id": "math-fraction",
+                "child_ids": ["math-fraction-add", "math-fraction-sub"],
+                "intermediate_node_id": "math-fraction-add-sub",
+                "intermediate_node_label": "分数加减"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "add_intermediate_node",
+              "args": {
+                "parent_id": "math-fraction",
+                "child_ids": ["math-fraction-mul", "math-fraction-div"],
+                "intermediate_node_id": "math-fraction-mul-div",
+                "intermediate_node_label": "分数乘除"
+              }
+            }
+          ]
+        },
+        {
+          "text": "好的！我已经把分数下面的运算分成了两组：「分数加减」和「分数乘除」，这样更有条理了！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "nodes/math-fraction-add-sub/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-fraction-add-sub",
+          "label": "分数加减",
+          "parent": "math-fraction",
+          "node_type": "knowledge",
+          "children": { "contains": "math-fraction-add" }
+        }
+      },
+      "nodes/math-fraction-mul-div/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-fraction-mul-div",
+          "label": "分数乘除",
+          "parent": "math-fraction",
+          "node_type": "knowledge",
+          "children": { "contains": "math-fraction-mul" }
+        }
+      },
+      "nodes/math-fraction-add/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "math-fraction-add-sub"
+        }
+      },
+      "nodes/math-fraction-mul/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "math-fraction-mul-div"
+        }
+      },
+      "nodes/math-fraction/node.json": {
+        "exists": true,
+        "fields": {
+          "children": { "contains": "math-fraction-add-sub" }
+        }
+      }
+    }
+  }
+}

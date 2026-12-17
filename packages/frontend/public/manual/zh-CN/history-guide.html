@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>历史与版本管理 - KnowledgeWorld 使用说明书</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目录</a>
+
+    <h1><span class="h1-icon">🕐</span>历史与版本管理</h1>
+    <p class="subtitle">每一次操作都有记录，随时可以回到过去</p>
+
+    <h2>什么是历史管理？</h2>
+    <p>KnowledgeWorld 会自动记录你的每一次重要操作（如创建节点、生成页面、删除等），形成版本历史。你可以查看历史、预览过去的状态，甚至回退到某个历史版本。</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ 前提条件</div>
+      <p>历史管理功能依赖本机安装了 <strong>Git</strong>。请确保系统中已安装 Git 并可在命令行中访问。如果未安装 Git，历史管理功能将不可用。</p>
+    </div>
+
+    <h2>打开历史管理</h2>
+    <p>点击左侧栏的时钟图标，打开历史管理面板。面板右上角有 📌 钉住按钮，钉住后可以对照着地图查看历史。</p>
+
+    <img src="../img/v2-history-panel.png" alt="历史管理面板" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>版本列表</h2>
+    <p>历史面板显示所有版本记录，每条记录包含：</p>
+    <ul>
+      <li><strong>操作描述</strong>：如“创建节点：分数”、“生成学习页面”等</li>
+      <li><strong>时间</strong>：操作发生的时间</li>
+      <li><strong>当前标记</strong>：标记当前所在的版本</li>
+    </ul>
+
+    <p>列表会自动加载更多历史记录，向下滚动即可查看更早的版本。</p>
+
+    <h2>预览历史版本</h2>
+    <p>你可以预览任意历史版本的知识地图，而不影响当前数据：</p>
+    <ol class="step-list">
+      <li><strong>点击某个历史版本</strong></li>
+      <li><strong>查看预览</strong>系统会在新标签页中显示该版本的知识地图（标记为“预览”）</li>
+      <li><strong>浏览预览地图</strong>你可以查看节点、打开当时归档的学习页面，但无法编辑</li>
+    </ol>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ 预览是只读的</div>
+      <p>预览历史版本不会改变你当前的数据。你可以放心浏览，关闭预览标签页即可回到当前状态。页面归档机制保证了历史版本里的页面链接仍能打开。</p>
+    </div>
+
+    <h2>回退到历史版本</h2>
+    <p>如果你觉得当前状态不好，可以回退到之前某个版本：</p>
+    <ol class="step-list">
+      <li><strong>打开历史面板</strong></li>
+      <li><strong>找到想回退的版本</strong></li>
+      <li><strong>点击回退按钮</strong></li>
+      <li><strong>确认回退</strong>系统会提示你确认操作</li>
+    </ol>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ 回退说明</div>
+      <ul>
+        <li>回退操作会创建一个新的版本记录（不是真的“删除”后续操作）</li>
+        <li>回退后，你仍然可以通过历史管理回到任何版本</li>
+        <li>回退可能导致部分节点变成“孤立节点”（父节点不存在），系统会给出警告</li>
+        <li>AI 对话正在运行时不能回退（会提示排队中等它结束），避免把正在写的数据搞乱</li>
+      </ul>
+    </div>
+
+    <h2>自动快照</h2>
+    <p>系统会在以下操作前自动创建快照（Git commit），确保你可以安全回退：</p>
+    <ul>
+      <li>批量删除节点前</li>
+      <li>移动节点前</li>
+      <li>克隆节点前</li>
+      <li>每次 AI 对话前后</li>
+      <li>导入知识/页面前</li>
+      <li>依赖图编辑保存时</li>
+    </ul>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>德州扑克与概率</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🃏 德州扑克与概率——手牌等级与概率全解析</h1>
+
+<p>上一节我们聊了彩票的概率陷阱，这一节我们把目光转向赌场里最流行的扑克——<strong>德州扑克</strong>。它不仅仅是"比谁运气好"，更是一场<strong>概率的博弈</strong>。让我们用数学的视角，揭开每一手牌背后的概率真相。</p>
+
+<div class="real-world">
+<strong>🏠 现实联系：</strong>德州扑克是世界上参与人数最多的扑克游戏，也是WSOP（世界扑克大赛）的正赛项目。职业选手之所以能长期盈利，靠的不是运气，而是对概率的深刻理解和严格的资金管理。
+</div>
+
+<ul class="prerequisites">
+<li><strong>概率基础</strong>——了解等可能事件、组合数 $C_n^k$ 的计算</li>
+<li><strong>期望值</strong>——上一节彩票中学过的"平均每次亏多少"的概念</li>
+<li><strong>独立事件</strong>——每次发牌不影响后续发牌的概率</li>
+</ul>
+
+<h2>一、德州扑克怎么玩？</h2>
+
+<p>德州扑克的规则很简单：</p>
+
+<ol>
+<li>每人发 <strong>2张暗牌</strong>（只有自己能看到）</li>
+<li>桌面依次翻开 <strong>5张公共牌</strong>（所有人共享）</li>
+<li>从7张牌（2暗+5公）中选出 <strong>最好的5张组合</strong></li>
+<li>手牌等级最高的玩家获胜</li>
+</ol>
+
+<div class="tip">
+<strong>💡 关键区别：</strong>和其他赌博游戏不同，德州扑克是<strong>人和人对战</strong>，而不是和庄家对战。所以理论上，如果你比对手更懂概率，你是有可能长期赢的——但"可能"和"容易"之间差了十万八千里。
+</div>
+
+<h2>二、手牌等级排行榜——从弱到强</h2>
+
+<p>德州扑克的手牌从弱到强一共有 <strong>10个等级</strong>。我们先看5张牌的经典概率（从52张牌中随机抽5张，总共有 $C_{52}^{5} = 2598960$ 种可能）：</p>
+
+<h3>🟫 1. 高牌（High Card）——概率约 50.1%</h3>
+<p>五张牌既不是对子，也不构成任何花色或连续的组合，只能比单张大小。</p>
+
+<div class="example">
+<strong>示例：</strong>♠A ♥9 ♦7 ♣4 ♠2<br>
+五张牌没有任何组合，只能比最大的那张——这里最大的A叫"高牌A"。<br>
+<strong>出现概率：</strong>$\frac{1302540}{2598960} \approx 50.12\%$<br>
+<strong>平均每2把就能拿到1把高牌！</strong>
+</div>
+
+<h3>🟦 2. 一对（One Pair）——概率约 42.3%</h3>
+<p>五张牌中有两张点数相同。</p>
+
+<div class="example">
+<strong>示例：</strong>♠K ♥K ♦8 ♣5 ♠3<br>
+两张K组成"一对K"，其余三张叫"散牌"。<br>
+<strong>出现概率：</strong>$\frac{1098240}{2598960} \approx 42.26\%$<br>
+<strong>平均每2.4把出现1次！</strong>
+</div>
+
+<h3>🟩 3. 两对（Two Pair）——概率约 4.75%</h3>
+<p>五张牌中有两组各两张点数相同。</p>
+
+<div class="example">
+<strong>示例：</strong>♠J ♥J ♦8 ♣8 ♠3<br>
+两张J + 两张8 = "两对J和8"。<br>
+<strong>出现概率：</strong>$\frac{123552}{2598960} \approx 4.75\%$<br>
+<strong>平均每21把出现1次</strong>
+</div>
+
+<h3>🟨 4. 三条（Three of a Kind）——概率约 2.11%</h3>
+<p>五张牌中有三张点数相同。</p>
+
+<div class="example">
+<strong>示例：</strong>♠7 ♥7 ♦7 ♣K ♠4<br>
+三张7组成"三条7"。<br>
+<strong>出现概率：</strong>$\frac{54912}{2598960} \approx 2.11\%$<br>
+<strong>平均每47把出现1次</strong>
+</div>
+
+<h3>🟧 5. 顺子（Straight）——概率约 0.39%</h3>
+<p>五张牌点数连续（花色不限）。注意：A既可以当最大（A-K-Q-J-10），也可以当最小（A-2-3-4-5）。</p>
+
+<div class="example">
+<strong>示例：</strong>♠5 ♥6 ♦7 ♣8 ♠9<br>
+5-6-7-8-9 连续五张 = "顺子9高"。<br>
+<strong>出现概率：</strong>$\frac{10200}{2598960} \approx 0.39\%$<br>
+<strong>平均每255把出现1次</strong>
+</div>
+
+<h3>🟪 6. 同花（Flush）——概率约 0.20%</h3>
+<p>五张牌花色相同，点数不连续。</p>
+
+<div class="example">
+<strong>示例：</strong>♠A ♠J ♠9 ♠7 ♠2<br>
+五张全是黑桃 = "同花A高"。<br>
+<strong>出现概率：</strong>$\frac{5108}{2598960} \approx 0.20\%$<br>
+<strong>平均每509把出现1次</strong>
+</div>
+
+<h3>🟥 7. 葫芦 / 满堂红（Full House）——概率约 0.14%</h3>
+<p>三条 + 一对的组合。名字来源于"full house"——房子住满了！三条是"房东"，一对是"房客"。</p>
+
+<div class="example">
+<strong>示例：</strong>♠Q ♥Q ♦Q ♣5 ♠5<br>
+三条Q + 一对5 = "Q葫芦"（读作"Q full of 5"）。<br>
+<strong>出现概率：</strong>$\frac{3744}{2598960} \approx 0.14\%$<br>
+<strong>平均每694把出现1次</strong>
+</div>
+
+<div class="tip">
+<strong>💡 记忆口诀：</strong>"葫芦"就是三条+一对，想象一栋房子（三条）里住着一对夫妻（一对），"满堂红"就是整栋房子都热闹了！
+</div>
+
+<h3>🟨 8. 四条 / 炸弹（Four of a Kind）——概率约 0.024%</h3>
+<p>四张点数完全相同的牌！因为太稀有了，扑克圈给它起了个霸气的名字——"炸弹"💣</p>
+
+<div class="example">
+<strong>示例：</strong>♠A ♥A ♦A ♣A ♠7<br>
+四张A = "四条A" / "A炸弹"。<br>
+<strong>出现概率：</strong>$\frac{624}{2598960} \approx 0.024\%$<br>
+<strong>平均每4165把出现1次！</strong>
+</div>
+
+<div class="counter-intuitive">
+<strong>🤯 反直觉：</strong>很多人以为"炸弹"应该经常出现在电影里那种高潮时刻。但真实5张牌中，4165把才能见到一次四条！如果你每天打8小时、每小时30把，你要<strong>连续打17天</strong>才可能见到一次！电影里频繁出现炸弹，纯粹是为了戏剧效果。
+</div>
+
+<h3>🔴 9. 同花顺（Straight Flush）——概率约 0.0014%</h3>
+<p>五张花色相同且点数连续。顺子和同花的"终极合体"！</p>
+
+<div class="example">
+<strong>示例：</strong>♥5 ♥6 ♥7 ♥8 ♥9<br>
+五张红桃，5-9连续 = "红桃9高同花顺"。<br>
+<strong>出现概率：</strong>$\frac{36}{2598960} \approx 0.0014\%$<br>
+<strong>平均每72,193把出现1次！</strong>
+</div>
+
+<h3>👑 10. 皇家同花顺（Royal Flush）——概率约 0.000154%</h3>
+<p>同花顺的"天花板"——花色相同的 A-K-Q-J-10。扑克世界的<strong>至尊手牌</strong>！</p>
+
+<div class="example">
+<strong>示例：</strong>♠A ♠K ♠Q ♠J ♠10<br>
+黑桃皇家同花顺——传说中的最强手牌！<br>
+<strong>出现概率：</strong>$\frac{4}{2598960} \approx 0.000154\%$<br>
+<strong>平均每649,740把出现1次！！</strong>
+</div>
+
+<div class="real-world">
+<strong>🏠 这是什么概念？</strong>如果每天打500把牌，你要打<strong>约3.6年</strong>才可能见到一次皇家同花顺。很多人的扑克生涯中<strong>从未亲手拿到过</strong>这手牌！
+</div>
+
+<h2>三、概率阶梯——一目了然</h2>
+
+<div class="example">
+<table style="width:100%;border-collapse:collapse;font-size:15px;">
+<tr style="background:#333;color:#fff;font-weight:bold;">
+<td style="padding:8px;border:1px solid #555;">排名</td>
+<td style="padding:8px;border:1px solid #555;">手牌名称</td>
+<td style="padding:8px;border:1px solid #555;">出现次数</td>
+<td style="padding:8px;border:1px solid #555;">概率</td>
+<td style="padding:8px;border:1px solid #555;">平均多少把出1次</td>
+</tr>
+<tr style="background:#1a1a2e;color:#e0e0e0;">
+<td style="padding:6px;border:1px solid #444;text-align:center;">1</td>
+<td style="padding:6px;border:1px solid #444;">👑 皇家同花顺</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">4</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">0.000154%</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">649,740</td>
+</tr>
+<tr style="background:#16213e;color:#e0e0e0;">
+<td style="padding:6px;border:1px solid #444;text-align:center;">2</td>
+<td style="padding:6px;border:1px solid #444;">🔴 同花顺</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">36</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">0.0014%</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">72,193</td>
+</tr>
+<tr style="background:#1a1a2e;color:#e0e0e0;">
+<td style="padding:6px;border:1px solid #444;text-align:center;">3</td>
+<td style="padding:6px;border:1px solid #444;">💣 四条/炸弹</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">624</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">0.024%</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">4,165</td>
+</tr>
+<tr style="background:#16213e;color:#e0e0e0;">
+<td style="padding:6px;border:1px solid #444;text-align:center;">4</td>
+<td style="padding:6px;border:1px solid #444;">🏠 葫芦</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">3,744</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">0.144%</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">694</td>
+</tr>
+<tr style="background:#1a1a2e;color:#e0e0e0;">
+<td style="padding:6px;border:1px solid #444;text-align:center;">5</td>
+<td style="padding:6px;border:1px solid #444;">🟪 同花</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">5,108</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">0.197%</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">509</td>
+</tr>
+<tr style="background:#16213e;color:#e0e0e0;">
+<td style="padding:6px;border:1px solid #444;text-align:center;">6</td>
+<td style="padding:6px;border:1px solid #444;">🟧 顺子</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">10,200</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">0.392%</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">255</td>
+</tr>
+<tr style="background:#1a1a2e;color:#e0e0e0;">
+<td style="padding:6px;border:1px solid #444;text-align:center;">7</td>
+<td style="padding:6px;border:1px solid #444;">🟨 三条</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">54,912</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">2.11%</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">47</td>
+</tr>
+<tr style="background:#16213e;color:#e0e0e0;">
+<td style="padding:6px;border:1px solid #444;text-align:center;">8</td>
+<td style="padding:6px;border:1px solid #444;">🟩 两对</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">123,552</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">4.75%</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">21</td>
+</tr>
+<tr style="background:#1a1a2e;color:#e0e0e0;">
+<td style="padding:6px;border:1px solid #444;text-align:center;">9</td>
+<td style="padding:6px;border:1px solid #444;">🟦 一对</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">1,098,240</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">42.26%</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">2.4</td>
+</tr>
+<tr style="background:#16213e;color:#e0e0e0;">
+<td style="padding:6px;border:1px solid #444;text-align:center;">10</td>
+<td style="padding:6px;border:1px solid #444;">🟫 高牌</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">1,302,540</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">50.12%</td>
+<td style="padding:6px;border:1px solid #444;text-align:center;">2</td>
+</tr>
+</table>
+<p style="text-align:center;margin-top:8px;font-size:13px;color:#888;">数据基于5张牌随机组合，总可能数 $C_{52}^{5} = 2598960$</p>
+</div>
+
+<h2>四、概率告诉我们的真相</h2>
+
+<p>看完概率表，我们发现了什么？</p>
+
+<p><strong>第一，超过92%的时候，你的手牌只是"一对"或"高牌"。</strong></p>
+
+$$P(\text{一对或高牌}) = 50.12\% + 42.26\% = 92.38\%$$
+
+<p>这意味着，你每打13把牌，大约有12把都是"一对"或"高牌"。什么葫芦、炸弹、同花顺——都是极其罕见的。</p>
+
+<p><strong>第二，好牌的概率下降得比你想的快得多。</strong></p>
+
+<p>从"两对"到"三条"，概率从4.75%骤降到2.11——几乎减半。从"同花"到"葫芦"，从0.20%降到0.14%。从"四条"到"同花顺"，从0.024%降到0.0014%——缩小了<strong>17倍</strong>！</p>
+
+<p><strong>第三，期望值依然是负的。</strong></p>
+
+<div class="counter-intuitive">
+<strong>🤯 反直觉：</strong>很多人觉得"德州扑克是技术游戏，我可以赢"。确实，德州扑克的技术成分比老虎机高得多。但问题是：<strong>你要赢的不是赌场，而是其他比你更专业的玩家</strong>。赌场还要从每局抽水（rake）约5%，所以即使你技术中等，长期期望值依然是<strong>负的</strong>。只有极少数顶尖职业选手才能长期盈利，而这需要<strong>上万小时</strong>的刻意练习和极其严格的纪律。
+</div>
+
+<div class="real-world">
+<strong>🏠 赌场怎么赚钱？</strong>赌场不需要"出老千"。以德州扑克现金桌为例，赌场每局抽取奖池的约5%作为"水费"（rake）。假设一晚100局，平均奖池200元，赌场一晚就稳定赚取 $100 \times 200 \times 5\% = 1000$ 元。<strong>赌场永远不输，因为它不参与赌博——它卖的是"赌桌服务"。</strong>
+</div>
+
+<h2>五、🃏 扑克之夜——一个关于概率的故事</h2>
+
+<div style="background:linear-gradient(135deg,#0a0a23 0%,#1a1a3e 50%,#0d0d2b 100%);color:#e0d8c8;padding:30px;border-radius:16px;font-family:Georgia,'Noto Serif SC',serif;line-height:2;border:2px solid #444;box-shadow:0 0 40px rgba(139,69,19,0.2);">
+
+<p style="font-size:20px;font-weight:bold;text-align:center;color:#FFD700;text-shadow:0 0 10px rgba(255,215,0,0.3);">♠ 扑克之夜 ♥</p>
+
+<p style="text-indent:2em;">那年深秋，老城区"金杯酒馆"的地下室里，烟雾缭绕，五个人围坐在一张墨绿色的赌桌旁。头顶的吊灯把每个人的影子拉得很长，空气里弥漫着廉价烟草和紧张的味道。</p>
+
+<p style="text-indent:2em;">这局是"老K"组的局。老K本名赵克勤，在城东开了家五金店，但他真正的"事业"是这张赌桌——每周四晚雷打不动。他50出头，左手上戴着个粗金戒指，说话时总喜欢用那只手敲桌面，像在给每个人的心跳数拍子。</p>
+
+<p style="text-indent:2em;">坐在他对面的是"小飞"林飞，28岁，刚从互联网公司离职，觉得自己"概率学得好，打牌应该没问题"。他来之前还专门复习了期望值的公式，笔记本上密密麻麻写着每种手牌的概率。</p>
+
+<p style="text-indent:2em;">老K左边是"帽子王"王德发，开出租车的，总是压着一顶棒球帽，帽檐压得低低的，看不清眼睛。他话不多，但每次一开口，准是要加注。</p>
+
+<p style="text-indent:2em;">再过去是张婶，五个人里唯一的女性，50多岁，菜市场卖鱼的，手劲比男人还大。她打牌有个习惯——拿到好牌就嗑瓜子，拿到烂牌就搓手。明眼人一看就懂，但她改不了。</p>
+
+<p style="text-indent:2em;">最后一位是"教授"陈明理，某大学数学系讲师，45岁，戴圆框眼镜，来打牌只带一个东西：他脑子里的计算器。别人打牌靠直觉，他打牌靠公式。</p>
+
+<hr style="border:none;border-top:1px dashed #555;margin:20px 0;">
+
+<p style="font-size:16px;font-weight:bold;color:#FFD700;">—— 第一局：初来乍到 ——</p>
+
+<p style="text-indent:2em;">庄家发牌。小飞低头一看暗牌——♠K和♥K。一对K！他心跳加速，但努力保持面无表情。他记着概率：发两张暗牌拿到对子的概率大约是 $\frac{3}{51} \approx 5.88\%$，也就是说每17把才拿到一次暗牌对子。这可是今晚的开门红。</p>
+
+<p style="text-indent:2em;">翻牌（Flop）来了：♦K ♠9 ♥3。</p>
+
+<p style="text-indent:2em;">小飞差点笑出声——三条K！这概率大约只有 $2.11\%$，47把才出一次的好牌！他暗暗下决心，这把要赢大的。</p>
+
+<p style="text-indent:2em;">他加注到200。帽子王跟了。张婶嗑着瓜子跟了。老K眯了眯眼，也跟了。教授想了三秒，跟了。</p>
+
+<p style="text-indent:2em;">转牌（Turn）：♠7。</p>
+
+<p style="text-indent:2em;">小飞继续加注到500。帽子王犹豫了一下，跟了。张婶放下了瓜子——她不搓手，说明牌也不差？老K和教授都跟了。</p>
+
+<p style="text-indent:2em;">河牌（River）：♦7。</p>
+
+<p style="text-indent:2em;">小飞心里咯噔一下。♦7……加上♠7，桌面有两张7了。如果他手里有7，那就是葫芦K full of 7，比他的三条K大。他看了看老K——老K正用金戒指敲桌面，不快不慢，像节拍器一样。</p>
+
+<p style="text-indent:2em;">小飞咬牙全押。帽子王弃牌。张婶弃牌。</p>
+
+<p style="text-indent:2em;">老K慢慢地，慢慢地，把筹码推了上去——全押。</p>
+
+<p style="text-indent:2em;">教授叹了口气，弃牌。</p>
+
+<p style="text-indent:2em;">"开牌。"老K说。</p>
+
+<p style="text-indent:2em;">小飞翻出三条K。老K翻出——♦K和♣7。</p>
+
+<p style="text-indent:2em;"><strong>葫芦K full of 7。</strong></p>
+
+<p style="text-indent:2em;">三条7 + 一对K。赢了他的三条K。</p>
+
+<p style="text-indent:2em;">小飞愣住了。教授在旁边低声说："河牌来7之后，老K的手牌从三条7升级成了葫芦。葫芦的概率0.14%，但河牌那张7让它变成了现实……德州扑克就是这样的——概率是概率，但概率不会告诉你<strong>这一把</strong>会发生什么。"</p>
+
+<hr style="border:none;border-top:1px dashed #555;margin:20px 0;">
+
+<p style="font-size:16px;font-weight:bold;color:#FFD700;">—— 第三局：教授的沉默 ——</p>
+
+<p style="text-indent:2em;">前两局小飞输掉了带来的大部分筹码，他开始紧张了。这一局，他的暗牌是♠Q♥J——不算好也不算差，是个"顺子听牌"的好底牌。</p>
+
+<p style="text-indent:2em;">翻牌：♦10 ♥9 ♠4。小飞差一张8或者一张K就能凑成顺子！这叫"两头顺听牌"（open-ended straight draw），从翻牌到河牌完成顺子的概率大约31.5%。</p>
+
+<p style="text-indent:2em;">他跟注。转牌：♣2。没有帮到他。概率降到了约17%。</p>
+
+<p style="text-indent:2em;">他还是跟了——他太想赢了。</p>
+
+<p style="text-indent:2em;">河牌：♣6。还是没有。</p>
+
+<p style="text-indent:2em;">小飞叹了口气，翻牌：高牌Q。老K翻牌：一对9。老K又赢了。</p>
+
+<p style="text-indent:2em;">教授在旁边摇摇头："你翻牌后跟注是对的，31.5%的胜率值得跟。但转牌之后只剩17%了，你应该弃牌。17%意味着每5次这样的场景，你要输4次。<strong>感情让你继续，概率让你离开。</strong>"</p>
+
+<hr style="border:none;border-top:1px dashed #555;margin:20px 0;">
+
+<p style="font-size:16px;font-weight:bold;color:#FFD700;">—— 第七局：帽子王的沉默 ——</p>
+
+<p style="text-indent:2em;">帽子王整晚话不多，但筹码一直在涨。小飞终于注意到——帽子王每次加注前，都会用左手摸一下帽檐。而每次他只是跟注，右手就搭在桌上不动。</p>
+
+<p style="text-indent:2em;">"这个人在泄露信息……"小飞想。但今晚他的运气实在太差了。</p>
+
+<p style="text-indent:2em;">这一局，翻牌：♠J ♠10 ♠7。三张黑桃。帽子王摸了一下帽檐——加注。他至少有黑桃听牌，甚至可能已经同花了。</p>
+
+<p style="text-indent:2em;">小飞的暗牌是♦J♦10，桌上有一对。他有两对J和10，但面对三张黑桃，任何手里有两张黑桃的人已经在同花听牌了（翻牌到河牌完成同花约35%），甚至可能已经成了同花。</p>
+
+<p style="text-indent:2em;">"我两对，应该比同花听牌强吧？"小飞犹豫着。</p>
+
+<p style="text-indent:2em;">教授的声音像从很远的地方传来："两对只有约4.75%的概率在5张牌里出现，同花0.20%。但那是随机5张牌的概率——现在桌上已经有三张黑桃了，条件概率完全不同。面对同花听牌，你的两对其实很脆弱。"</p>
+
+<p style="text-indent:2em;">小飞没有听进去，他跟了。转牌：♠4。河牌：♠3。</p>
+
+<p style="text-indent:2em;">五张黑桃在桌。帽子王翻出♠A♠9——同花A高。</p>
+
+<p style="text-indent:2em;">小飞的两对，在黑桃的海洋里，什么都不是。</p>
+
+<hr style="border:none;border-top:1px dashed #555;margin:20px 0;">
+
+<p style="font-size:16px;font-weight:bold;color:#FFD700;">—— 第十二局：张婶的瓜子停了 ——</p>
+
+<p style="text-indent:2em;">夜深了，小飞的筹码只剩下一小摞。他开始冒汗——不是因为热，是因为他知道如果继续输，这个月的房租就交不上了。</p>
+
+<p style="text-indent:2em;">这一局，张婶忽然不嗑瓜子了，也不搓手。她两只手安静地放在桌上，脸上没有一丝表情。</p>
+
+<p style="text-indent:2em;">所有人都注意到了。这意味着什么？</p>
+
+<p style="text-indent:2em;">翻牌：♦A ♣A ♥9。桌面一对A。</p>
+
+<p style="text-indent:2em;">张婶加注——她从不主动加注，除非手里有东西。</p>
+
+<p style="text-indent:2em;">小飞手里是♥A♠K。三条A！他兴奋地全押了——这是他翻盘的机会！</p>
+
+<p style="text-indent:2em;">张婶平静地全押跟了。</p>
+
+<p style="text-indent:2em;">开牌。小飞：三条A。张婶：♦A♣A。</p>
+
+<p style="text-indent:2em;"><strong>四条A。炸弹。</strong></p>
+
+<p style="text-indent:2em;">整个地下室安静了三秒。然后老K"嚯"了一声。帽子王推了推帽檐。教授摘下眼镜擦了擦，小声说了句："624分之2598960，0.024%。4165把才出一次的炸弹A。今晚让我们见到了。"</p>
+
+<p style="text-indent:2em;">张婶收起筹码，终于嗑了一颗瓜子："我等这把等了三个月。"</p>
+
+<hr style="border:none;border-top:1px dashed #555;margin:20px 0;">
+
+<p style="font-size:16px;font-weight:bold;color:#FFD700;">—— 深夜：最后的对话 ——</p>
+
+<p style="text-indent:2em;">凌晨两点，散场。小飞口袋空空，坐在酒馆门口的台阶上。教授走出来，递给他一支烟。</p>
+
+<p style="text-indent:2em;">"你觉得不公平？"教授问。</p>
+
+<p style="text-indent:2em;">"我觉得概率骗了我。"小飞说，"一对K开牌，三条K翻牌，怎么还是输？"</p>
+
+<p style="text-indent:2em;">"概率没有骗你。"教授在夜色里说，"概率告诉你的是<strong>长期</strong>的结果，不是<strong>这一把</strong>的结果。三条K赢的概率确实很高，但不是100%。今晚那个'不是'发生了。这就是方差——概率的阴暗面。"</p>
+
+<p style="text-indent:2em;">"那打牌到底能不能赢？"</p>
+
+<p style="text-indent:2em;">"如果你比桌上所有人都懂概率，都能控制情绪，都能管理资金，而且赌场不抽水——那么长期来看，你的期望值是正的。但这里每个条件都很难满足。"</p>
+
+<p style="text-indent:2em;">教授指了指地下室的门："老K每周四组局，每晚8点到凌晨2点，大约200把。他每把抽水3%，一晚稳赚600。他从不参与赌博——他只卖桌子。他才是真正用概率赚钱的人。"</p>
+
+<p style="text-indent:2em;">小飞沉默了很久。远处的路灯在秋雾里晕成一团橘黄色。</p>
+
+<p style="text-indent:2em;">"你学过期望值，对吧？"教授最后说，"那就记住这个公式——"</p>
+
+<p style="text-align:center;font-size:18px;color:#FFD700;">$$E = \sum p_i \cdot x_i$$</p>
+
+<p style="text-indent:2em;">"当 $E < 0$ 的时候，不管你今晚运气好不好，<strong>长期一定亏</strong>。这是数学，不是运气，也不是意志力能改变的。"</p>
+
+<p style="text-indent:2em;">小飞抬头看天。秋夜没有星星，只有一层薄薄的云。他想起了概率课上老师说的那句话：</p>
+
+<p style="text-align:center;font-style:italic;color:#aaa;font-size:16px;">"概率不关心你相不相信它。它只关心你——是不是听它的话。"</p>
+
+<p style="text-align:center;color:#FFD700;margin-top:20px;">—— 全文完 ——</p>
+
+</div>
+
+<h2>六、总结：概率的忠告</h2>
+
+<div class="tip">
+<strong>💡 记住这三条：</strong>
+<ol>
+<li><strong>好牌很稀有</strong>——92%的时候你只有"一对"或"高牌"，那些电影里的葫芦、炸弹、同花顺，在现实中极其罕见</li>
+<li><strong>期望值是最终裁判</strong>——当 $E < 0$ 时，长期一定亏损，没有任何技巧能改变这个数学事实</li>
+<li><strong>真正赚钱的人不赌</strong>——赌场和组局者通过抽水获得稳定的正期望收益，他们是"卖桌子"的，不是"打牌"的</li>
+</ol>
+</div>
+
+<div class="real-world">
+<strong>🏠 一句话总结：</strong>概率论告诉我们——<strong>赌桌上没有魔法，只有数学</strong>。偶尔打打牌当娱乐没问题，但把它当赚钱工具，就是和数学作对。数学从不犯错，但你犯错的时候，数学也不会提醒你。
+</div>
+
+<p class="feedback-hint">如果页面显示异常，可以在聊天框告诉我，我会修复。</p>
+</body>
+</html>

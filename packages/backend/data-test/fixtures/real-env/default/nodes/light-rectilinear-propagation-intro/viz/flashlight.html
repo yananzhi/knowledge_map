@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>手电筒光线演示</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[viz] postMessage failed:", e); }
+    }
+    const ro = new ResizeObserver(() => {
+      const h = document.documentElement.scrollHeight;
+      window.parent.postMessage({ action: "viz_resize", viz_id: "flashlight", height: h }, window.location.origin);
+    });
+    document.addEventListener('DOMContentLoaded', () => { ro.observe(document.body); });
+    window.addEventListener('load', () => {
+      ro.observe(document.body);
+      window.parent.postMessage({ action: "viz_resize", viz_id: "flashlight", height: document.documentElement.scrollHeight }, window.location.origin);
+    });
+  </script>
+</head>
+<body><style>
+  .light-ray-box {
+    position: relative;
+    width: 100%;
+    height: 540px;
+    background: #040410;
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: crosshair;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    box-shadow: 0 0 50px rgba(0,0,0,0.6), inset 0 0 80px rgba(8,8,30,0.4);
+  }
+  .light-ray-box canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .lr-title {
+    position: absolute;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #ffd86e;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-shadow: 0 0 24px rgba(255,190,50,0.3);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .lr-sub {
+    position: absolute;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,210,130,0.4);
+    font-size: 13px;
+    pointer-events: none;
+    white-space: nowrap;
+    letter-spacing: 1px;
+  }
+  .lr-hint {
+    position: absolute;
+    bottom: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.38);
+    font-size: 13px;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+    white-space: nowrap;
+  }
+  .lr-clear {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.5);
+    padding: 5px 16px;
+    border-radius: 18px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.25s;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .lr-clear:hover {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border-color: rgba(255,255,255,0.25);
+  }
+  .lr-count {
+    position: absolute;
+    bottom: 16px;
+    left: 14px;
+    color: rgba(255,200,100,0.35);
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .lr-legend {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    color: rgba(255,255,255,0.25);
+    font-size: 11px;
+    pointer-events: none;
+    text-align: right;
+    line-height: 1.7;
+  }
+</style>
+
+<div class="light-ray-box" id="lrBox">
+  <canvas id="lrCanvas"></canvas>
+  <div class="lr-title">光沿直线传播</div>
+  <div class="lr-sub">光线是带箭头的直线</div>
+  <div class="lr-hint" id="lrHint">按住鼠标拖动，像手电筒一样射出光线</div>
+  <div class="lr-legend">
+    <span style="color:#ffd86e">▸</span> 箭头 = 光的传播方向<br>
+    <span style="color:#ffd86e">●</span> 粒子 = 沿直线运动
+  </div>
+  <button class="lr-clear" id="lrClear">清空光线</button>
+  <div class="lr-count" id="lrCount"></div>
+</div>
+
+<script>
+(function() {
+  var box = document.getElementById('lrBox');
+  var canvas = document.getElementById('lrCanvas');
+  var ctx = canvas.getContext('2d');
+  var hintEl = document.getElementById('lrHint');
+  var clearEl = document.getElementById('lrClear');
+  var countEl = document.getElementById('lrCount');
+
+  var dpr, W, H;
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    var rect = box.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  /* ===== 数据 ===== */
+  var rays = [];
+  var drawing = false;
+  var sx = 0, sy = 0, mx = 0, my = 0;
+
+  /* 背景微尘 */
+  var dust = [];
+  for (var i = 0; i < 70; i++) {
+    dust.push({
+      rx: Math.random(), ry: Math.random(),
+      sz: 0.3 + Math.random() * 0.9,
+      a: 0.05 + Math.random() * 0.1,
+      sp: 0.008 + Math.random() * 0.02,
+      ph: Math.random() * 6.28
+    });
+  }
+
+  /* ===== 工具 ===== */
+
+  /* 计算光线从 (x,y) 沿方向 (nx,ny) 延伸到画布边缘的终点 */
+  function edgePoint(x, y, nx, ny) {
+    if (nx === 0 && ny === 0) return { x: x, y: y };
+    var t = 1e5;
+    if (nx > 0) t = Math.min(t, (W - x) / nx);
+    else if (nx < 0) t = Math.min(t, -x / nx);
+    if (ny > 0) t = Math.min(t, (H - y) / ny);
+    else if (ny < 0) t = Math.min(t, -y / ny);
+    return { x: x + nx * Math.max(0, t), y: y + ny * Math.max(0, t) };
+  }
+
+  /* 生成沿光线运动的粒子 */
+  function makeParticles() {
+    var arr = [];
+    var n = 16 + Math.floor(Math.random() * 8);
+    for (var i = 0; i < n; i++) {
+      arr.push({
+        t: Math.random(),                    // 沿光线 0-1 的位置
+        sp: 0.003 + Math.random() * 0.006,   // 移动速度
+        sz: 1.2 + Math.random() * 2.8,       // 粒子大小
+        br: 0.3 + Math.random() * 0.7,       // 亮度
+        off: (Math.random() - 0.5) * 7       // 垂直偏移
+      });
+    }
+    return arr;
+  }
+
+  /* ===== 绘制函数 ===== */
+
+  /* 绘制深色背景和微尘 */
+  function drawBg(time) {
+    var g = ctx.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+    g.addColorStop(0, '#0c0c26');
+    g.addColorStop(1, '#030310');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    for (var i = 0; i < dust.length; i++) {
+      var d = dust[i];
+      var flk = d.a * (0.55 + 0.45 * Math.sin(time * d.sp + d.ph));
+      ctx.fillStyle = 'rgba(180,185,210,' + flk.toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(d.rx * W, d.ry * H, d.sz, 0, 6.2832);
+      ctx.fill();
+    }
+  }
+
+  /* 绘制一条光线（含光晕、核心线、箭头、起点光斑） */
+  function drawRay(x1, y1, x2, y2, alpha, showArrows) {
+    var dx = x2 - x1, dy = y2 - y1;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 8) return;
+    var angle = Math.atan2(dy, dx);
+
+    ctx.save();
+    ctx.lineCap = 'round';
+
+    /* 外层光晕 */
+    ctx.globalAlpha = alpha * 0.08;
+    ctx.strokeStyle = '#ffd86e';
+    ctx.lineWidth = 22;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+    /* 中层光晕 */
+    ctx.globalAlpha = alpha * 0.2;
+    ctx.strokeStyle = '#ffe8a0';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+    /* 核心光线（带渐变） */
+    var lg = ctx.createLinearGradient(x1, y1, x2, y2);
+    lg.addColorStop(0, 'rgba(255,252,238,0.95)');
+    lg.addColorStop(0.12, 'rgba(255,235,145,0.88)');
+    lg.addColorStop(0.75, 'rgba(255,215,95,0.55)');
+    lg.addColorStop(1, 'rgba(255,205,75,0.15)');
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = lg;
+    ctx.lineWidth = 2.4;
+    ctx.shadowColor = '#ffd86e';
+    ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    /* 起点光源光斑 */
+    var pulse = 0.75 + 0.25 * Math.sin(performance.now() * 0.003);
+    var sg = ctx.createRadialGradient(x1, y1, 0, x1, y1, 20);
+    sg.addColorStop(0, 'rgba(255,255,245,' + (0.65 * alpha * pulse).toFixed(3) + ')');
+    sg.addColorStop(0.3, 'rgba(255,225,120,' + (0.32 * alpha * pulse).toFixed(3) + ')');
+    sg.addColorStop(1, 'rgba(255,200,60,0)');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(x1, y1, 20, 0, 6.2832); ctx.fill();
+
+    /* 箭头（沿光线等距排列） */
+    if (showArrows && len > 60) {
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.fillStyle = '#ffe89a';
+      ctx.shadowColor = '#ffd86e';
+      ctx.shadowBlur = 5;
+      var spacing = 120;
+      var aLen = 14, aW = 6;
+      for (var d = spacing * 0.6; d < len - 10; d += spacing) {
+        var ratio = d / len;
+        var ax = x1 + dx * ratio;
+        var ay = y1 + dy * ratio;
+        ctx.beginPath();
+        ctx.moveTo(ax + 3 * Math.cos(angle), ay + 3 * Math.sin(angle));
+        ctx.lineTo(ax - aLen * Math.cos(angle) + aW * Math.sin(angle),
+                   ay - aLen * Math.sin(angle) - aW * Math.cos(angle));
+        ctx.lineTo(ax - aLen * Math.cos(angle) - aW * Math.sin(angle),
+                   ay - aLen * Math.sin(angle) + aW * Math.cos(angle));
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+    }
+
+    ctx.restore();
+  }
+
+  /* 绘制光线上的运动粒子 */
+  function drawParticles(ray, progress) {
+    var x1 = ray.x1, y1 = ray.y1;
+    var x2 = ray.x2, y2 = ray.y2;
+    var dx = x2 - x1, dy = y2 - y1;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 15) return;
+    var nx = -dy / len, ny = dx / len; // 垂直法线
+
+    ctx.save();
+    for (var i = 0; i < ray.particles.length; i++) {
+      var p = ray.particles[i];
+      p.t += p.sp;
+      if (p.t > 1) p.t -= 1;
+      if (p.t > progress) continue; // 光线还没延伸到此处
+
+      var px = x1 + dx * p.t + nx * p.off;
+      var py = y1 + dy * p.t + ny * p.off;
+      var r = p.sz * 2.4;
+
+      var g = ctx.createRadialGradient(px, py, 0, px, py, r);
+      g.addColorStop(0, 'rgba(255,245,210,' + (p.br * 0.8).toFixed(3) + ')');
+      g.addColorStop(0.45, 'rgba(255,218,110,' + (p.br * 0.3).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,200,60,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* 射出动画：光线前端的明亮头部 */
+  function drawHead(x1, y1, x2, y2, progress) {
+    if (progress >= 1) return;
+    var hx = x1 + (x2 - x1) * progress;
+    var hy = y1 + (y2 - y1) * progress;
+    var g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 28);
+    g.addColorStop(0, 'rgba(255,255,255,0.75)');
+    g.addColorStop(0.2, 'rgba(255,240,170,0.4)');
+    g.addColorStop(1, 'rgba(255,210,80,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(hx, hy, 28, 0, 6.2832); ctx.fill();
+  }
+
+  /* ===== 主渲染循环 ===== */
+  function loop(ts) {
+    var time = ts * 0.001;
+    drawBg(time);
+
+    /* 绘制已有光线 */
+    for (var i = 0; i < rays.length; i++) {
+      var ray = rays[i];
+      /* 光线射出动画 */
+      if (ray.progress < 1) {
+        ray.progress += 0.022;
+        if (ray.progress > 1) ray.progress = 1;
+      }
+      var cx2 = ray.x1 + (ray.x2 - ray.x1) * ray.progress;
+      var cy2 = ray.y1 + (ray.y2 - ray.y1) * ray.progress;
+
+      drawRay(ray.x1, ray.y1, cx2, cy2, 1, ray.progress > 0.35);
+      drawParticles(ray, ray.progress);
+      drawHead(ray.x1, ray.y1, ray.x2, ray.y2, ray.progress);
+    }
+
+    /* 拖动时的预览光线 */
+    if (drawing) {
+      var ddx = mx - sx, ddy = my - sy;
+      var dl = Math.sqrt(ddx * ddx + ddy * ddy);
+      if (dl > 5) {
+        var enx = ddx / dl, eny = ddy / dl;
+        var ep = edgePoint(sx, sy, enx, eny);
+
+        /* 半透明预览光线 */
+        drawRay(sx, sy, ep.x, ep.y, 0.3, false);
+
+        /* 起点到鼠标的虚线指引 */
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(255,225,160,0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(mx, my); ctx.stroke();
+        ctx.setLineDash([]);
+
+        /* 鼠标位置小十字准星 */
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(mx - 8, my); ctx.lineTo(mx + 8, my);
+        ctx.moveTo(mx, my - 8); ctx.lineTo(mx, my + 8);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  /* ===== 事件处理 ===== */
+  function getXY(e) {
+    var rect = box.getBoundingClientRect();
+    var src = e.touches ? e.touches[0] : e;
+    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+  }
+
+  function onDown(e) {
+    e.preventDefault();
+    var p = getXY(e);
+    sx = p.x; sy = p.y; mx = p.x; my = p.y;
+    drawing = true;
+    hintEl.style.opacity = '0';
+  }
+
+  function onMove(e) {
+    e.preventDefault();
+    if (!drawing) return;
+    var p = getXY(e);
+    mx = p.x; my = p.y;
+  }
+
+  function onUp(e) {
+    if (e) e.preventDefault();
+    if (!drawing) return;
+    drawing = false;
+
+    var ddx = mx - sx, ddy = my - sy;
+    var dl = Math.sqrt(ddx * ddx + ddy * ddy);
+    if (dl < 12) return; // 拖动距离太短，忽略
+
+    var enx = ddx / dl, eny = ddy / dl;
+    var ep = edgePoint(sx, sy, enx, eny);
+
+    rays.push({
+      x1: sx, y1: sy,
+      x2: ep.x, y2: ep.y,
+      progress: 0,
+      particles: makeParticles()
+    });
+
+    countEl.textContent = rays.length + ' 条光线';
+  }
+
+  /* 鼠标事件 */
+  box.addEventListener('mousedown', onDown);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+
+  /* 触控事件 */
+  box.addEventListener('touchstart', onDown, { passive: false });
+  box.addEventListener('touchmove', onMove, { passive: false });
+  box.addEventListener('touchend', onUp, { passive: false });
+
+  /* 清空按钮 */
+  clearEl.addEventListener('click', function() {
+    rays.length = 0;
+    countEl.textContent = '';
+    hintEl.style.opacity = '1';
+  });
+
+  /* 启动渲染 */
+  requestAnimationFrame(loop);
+})();
+</script>
+```
+
+实现说明：
+
+**核心交互**：鼠标按下记录起点，拖动时实时显示半透明预览光线和虚线方向指引，松开后光线沿拖动方向"射出"——从起点动画延伸至画布边缘，模拟光沿直线传播到远处。
+
+**光线绘制分三层**：外层宽柔光晕（22px 低透明度）→ 中层光晕（8px）→ 核心亮线（2.4px 带线性渐变，从起点白金色渐变到末端淡金色），起点处叠加脉动径向光斑模拟光源。
+
+**箭头系统**：沿光线每隔约 120px 绘制一个三角形方向箭头，尖端朝传播方向，符合物理教科书表示法，直观表达"光有传播方向"。
+
+**粒子动画**：每条光线生成 16-24 个发光粒子，沿光线方向匀速移动，带微小垂直偏移增加自然感。粒子仅在光线已延伸到的区段可见，射出动画期间粒子随前端同步推进。
+
+**射出动画**：新建光线有 progress 从 0→1 的延伸动画，前端附带一个明亮白色"光头"，模拟能量从光源射出的瞬间。
+
+**多条叠加**：所有光线持久保留在画布上，支持叠加观察不同方向的光线路径，左下角显示计数，右下角可一键清空。</body>
+</html>

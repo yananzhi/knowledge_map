@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光的反射介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🪞 光的反射</h1>
+<p>你有没有想过，为什么镜子能照出你的模样？为什么水面能看到倒影？为什么黑板从某个角度看会"反光"？这一切的秘密都藏在<strong>光的反射</strong>里！让我们一起来探索吧~</p>
+
+<h2>一、出发前的小背包 ✦ 前置知识</h2>
+<p>在正式开始之前，我们先来盘点一下需要用到的"装备"。学习光的反射，你需要先了解这些基础概念：</p>
+<ul class="prerequisites">
+  <li><strong>光沿直线传播</strong> —— 光在同一种均匀介质中是走直线的，就像你扔出的球在空中沿直线飞行一样。这是反射现象发生的前提。</li>
+  <li><strong>我们看见物体是因为光进入了眼睛</strong> —— 我们能看见东西，不是因为眼睛发出了光，而是因为光从物体（或光源）出发，进入了我们的眼睛。</li>
+  <li><strong>光线和光束</strong> —— 我们用一条带箭头的线来表示光的传播方向，叫做光线；很多条光线聚在一起就是光束。</li>
+</ul>
+
+<h2>二、光碰到墙会怎样？ ✦ 认识反射</h2>
+<p>想象一下，你往墙上扔一个皮球，皮球碰到墙之后会怎样？——没错，它会<strong>弹回来</strong>！光也是一样的，当光在传播过程中碰到物体表面，它也会像皮球一样"弹"回来，改变传播方向，返回到原来的介质中继续传播。这个现象就叫做<strong>光的反射</strong>。</p>
+
+<div class="example">
+  <strong>生活中的反射无处不在：</strong><br>
+  你能看到这本书、这张桌子，不是因为它们会发光，而是因为光照到它们表面后反射到了你的眼睛里。事实上，我们能看到的大多数物体，都是因为反射了其他光源的光！
+</div>
+
+<p>在研究反射时，有一个非常重要的"裁判"——<strong>法线</strong>。法线不是真实存在的光线，它是我们在反射面上入射点处画的一条<strong>垂直于表面</strong>的假想线，用来作为测量角度的基准。就像足球比赛需要裁判一样，研究反射也需要法线来当"裁判"！</p>
+
+<div class="tip">
+  <strong>💡 法线小贴士：</strong>法线永远垂直于反射面。如果反射面倾斜了，法线也跟着倾斜。无论表面怎么放置，法线始终是"垂直站立"在表面上的那个裁判。
+</div>
+
+<p>下面这个动画可以让你亲手拖动光线，看看它是怎么"弹"回来的：</p>
+
+<div class="animation-container" id="anim-bounce">
+  <style>
+    #anim-bounce { background: #1a1a2e; border-radius: 12px; padding: 16px; position: relative; min-height: 340px; overflow: hidden; }
+    #anim-bounce canvas { display: block; width: 100%; height: 320px; border-radius: 8px; cursor: grab; }
+    #anim-bounce canvas:active { cursor: grabbing; }
+    #anim-bounce .info-bar { color: #e0e0e0; font-size: 13px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
+    #anim-bounce .hint { color: #ffd700; font-size: 12px; text-align: center; margin-top: 6px; }
+  </style>
+  <canvas id="bounce-canvas" width="700" height="320"></canvas>
+  <div class="info-bar">
+    <span id="bounce-angle-info">入射角: 45° | 反射角: 45°</span>
+    <span style="color:#aaa;">入射角 = 反射角 ✓</span>
+  </div>
+  <div class="hint">🖱️ 拖动光源（金色圆点）改变入射角，观察光线如何"弹"回来</div>
+  <script>
+  (function() {
+    var canvas = document.querySelector('#bounce-canvas');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+
+    // Mirror surface at bottom
+    var mirrorY = H - 50;
+    var mirrorX1 = 80, mirrorX2 = W - 80;
+
+    // Light source position (draggable)
+    var lightAngle = 45 * Math.PI / 180; // angle from normal
+    var hitX = W / 2; // point where light hits mirror
+    var lightR = 260; // distance from hit point to source
+
+    var dragging = false;
+    var animId = null;
+    var particles = [];
+
+    function getLightPos() {
+      return {
+        x: hitX - lightR * Math.sin(lightAngle),
+        y: mirrorY - lightR * Math.cos(lightAngle)
+      };
+    }
+
+    function getReflectEnd() {
+      return {
+        x: hitX + lightR * Math.sin(lightAngle),
+        y: mirrorY - lightR * Math.cos(lightAngle)
+      };
+    }
+
+    function drawScene() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Background gradient
+      var bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#1a1a2e');
+      bg.addColorStop(1, '#16213e');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Mirror surface
+      ctx.strokeStyle = '#7ec8e3';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(mirrorX1, mirrorY);
+      ctx.lineTo(mirrorX2, mirrorY);
+      ctx.stroke();
+
+      // Mirror shine effect
+      var mirrorGrad = ctx.createLinearGradient(mirrorX1, mirrorY - 3, mirrorX1, mirrorY + 8);
+      mirrorGrad.addColorStop(0, 'rgba(126,200,227,0.5)');
+      mirrorGrad.addColorStop(1, 'rgba(126,200,227,0)');
+      ctx.fillStyle = mirrorGrad;
+      ctx.fillRect(mirrorX1, mirrorY - 3, mirrorX2 - mirrorX1, 11);
+
+      // Hatching below mirror
+      ctx.strokeStyle = 'rgba(126,200,227,0.3)';
+      ctx.lineWidth = 1;
+      for (var i = mirrorX1; i < mirrorX2; i += 12) {
+        ctx.beginPath();
+        ctx.moveTo(i, mirrorY + 2);
+        ctx.lineTo(i - 8, mirrorY + 14);
+        ctx.stroke();
+      }
+
+      // Normal line (dashed)
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(hitX, mirrorY);
+      ctx.lineTo(hitX, mirrorY - 240);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Normal label
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('法线 (Normal)', hitX, mirrorY - 250);
+
+      // Mirror label
+      ctx.fillStyle = '#7ec8e3';
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('反射面', mirrorX2 - 5, mirrorY + 28);
+
+      var src = getLightPos();
+      var ref = getReflectEnd();
+
+      // Incident ray (yellow beam)
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(src.x, src.y);
+      ctx.lineTo(hitX, mirrorY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Arrow on incident ray
+      drawArrow(ctx, src.x, src.y, hitX, mirrorY, '#ffd700');
+
+      // Reflected ray (orange beam)
+      ctx.strokeStyle = '#ff6b35';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#ff6b35';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(hitX, mirrorY);
+      ctx.lineTo(ref.x, ref.y);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Arrow on reflected ray
+      drawArrow(ctx, hitX, mirrorY, ref.x, ref.y, '#ff6b35');
+
+      // Angle arcs
+      var angleDeg = Math.round(lightAngle * 180 / Math.PI);
+      if (angleDeg > 5 && angleDeg < 85) {
+        // Incident angle arc
+        ctx.strokeStyle = 'rgba(255,215,0,0.7)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(hitX, mirrorY, 40, -Math.PI / 2, -Math.PI / 2 + lightAngle, false);
+        ctx.stroke();
+        ctx.fillStyle = '#ffd700';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        var labelAngle1 = -Math.PI / 2 + lightAngle / 2;
+        ctx.fillText(angleDeg + '°', hitX + 55 * Math.cos(labelAngle1), mirrorY + 55 * Math.sin(labelAngle1));
+
+        // Reflected angle arc
+        ctx.strokeStyle = 'rgba(255,107,53,0.7)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(hitX, mirrorY, 40, -Math.PI / 2 - lightAngle, -Math.PI / 2, false);
+        ctx.stroke();
+        ctx.fillStyle = '#ff6b35';
+        ctx.font = 'bold 14px sans-serif';
+        var labelAngle2 = -Math.PI / 2 - lightAngle / 2;
+        ctx.fillText(angleDeg + '°', hitX + 55 * Math.cos(labelAngle2), mirrorY + 55 * Math.sin(labelAngle2));
+      }
+
+      // Light source dot (draggable)
+      ctx.beginPath();
+      ctx.arc(src.x, src.y, 14, 0, 2 * Math.PI);
+      ctx.fillStyle = '#ffd700';
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = 20;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('拖我', src.x, src.y + 4);
+
+      // Hit point glow
+      ctx.beginPath();
+      ctx.arc(hitX, mirrorY, 5, 0, 2 * Math.PI);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = '#fff';
+      ctx.shadowBlur = 15;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Labels
+      ctx.fillStyle = '#ffd700';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'left';
+      var mid1x = (src.x + hitX) / 2 - 40, mid1y = (src.y + mirrorY) / 2;
+      ctx.fillText('入射光线', mid1x, mid1y);
+
+      ctx.fillStyle = '#ff6b35';
+      ctx.textAlign = 'right';
+      var mid2x = (hitX + ref.x) / 2 + 40, mid2y = (mirrorY + ref.y) / 2;
+      ctx.fillText('反射光线', mid2x, mid2y);
+
+      // Ball bounce analogy at top
+      drawBallBounce(ctx, 60, 40, angleDeg);
+
+      // Update info
+      document.getElementById('bounce-angle-info').textContent =
+        '入射角: ' + angleDeg + '° | 反射角: ' + angleDeg + '°';
+
+      // Draw particles
+      drawParticles(ctx);
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color) {
+      var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      var angle = Math.atan2(y2 - y1, x2 - x1);
+      var sz = 8;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(mx + sz * Math.cos(angle), my + sz * Math.sin(angle));
+      ctx.lineTo(mx - sz * Math.cos(angle - Math.PI / 4), my - sz * Math.sin(angle - Math.PI / 4));
+      ctx.lineTo(mx - sz * Math.cos(angle + Math.PI / 4), my - sz * Math.sin(angle + Math.PI / 4));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawBallBounce(ctx, x, y, angle) {
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('🏀 光就像皮球一样弹回来！', x, y);
+    }
+
+    function drawParticles(ctx) {
+      for (var i = particles.length - 1; i >= 0; i--) {
+        var p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.02;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2, 0, 2 * Math.PI);
+        ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',' + p.life + ')';
+        ctx.fill();
+      }
+    }
+
+    function spawnParticles() {
+      var src = getLightPos();
+      var ref = getReflectEnd();
+      // incident ray particles
+      if (Math.random() < 0.3) {
+        var t = Math.random();
+        particles.push({
+          x: src.x + (hitX - src.x) * t,
+          y: src.y + (mirrorY - src.y) * t,
+          vx: (hitX - src.x) * 0.005,
+          vy: (mirrorY - src.y) * 0.005,
+          life: 1, r: 255, g: 215, b: 0
+        });
+      }
+      // reflected ray particles
+      if (Math.random() < 0.3) {
+        var t = Math.random();
+        particles.push({
+          x: hitX + (ref.x - hitX) * t,
+          y: mirrorY + (ref.y - mirrorY) * t,
+          vx: (ref.x - hitX) * 0.005,
+          vy: (ref.y - mirrorY) * 0.005,
+          life: 1, r: 255, g: 107, b: 53
+        });
+      }
+    }
+
+    function animate() {
+      spawnParticles();
+      drawScene();
+      animId = requestAnimationFrame(animate);
+    }
+
+    // Mouse/touch interaction
+    function getMousePos(e) {
+      var rect = canvas.getBoundingClientRect();
+      var scaleX = W / rect.width, scaleY = H / rect.height;
+      var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+    }
+
+    canvas.addEventListener('mousedown', function(e) {
+      var pos = getMousePos(e);
+      var src = getLightPos();
+      var dx = pos.x - src.x, dy = pos.y - src.y;
+      if (dx * dx + dy * dy < 900) dragging = true;
+    });
+    canvas.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      var pos = getMousePos(e);
+      var src = getLightPos();
+      var dx = pos.x - src.x, dy = pos.y - src.y;
+      if (dx * dx + dy * dy < 1600) dragging = true;
+    }, { passive: false });
+
+    function onMove(e) {
+      if (!dragging) return;
+      e.preventDefault();
+      var pos = getMousePos(e);
+      // Calculate angle from normal
+      var dx = pos.x - hitX;
+      var dy = mirrorY - pos.y;
+      if (dy < 10) dy = 10; // prevent going below mirror
+      var newAngle = Math.atan2(Math.abs(dx), dy);
+      if (newAngle < 5 * Math.PI / 180) newAngle = 5 * Math.PI / 180;
+      if (newAngle > 85 * Math.PI / 180) newAngle = 85 * Math.PI / 180;
+      lightAngle = newAngle;
+    }
+    canvas.addEventListener('mousemove', onMove);
+    canvas.addEventListener('touchmove', onMove, { passive: false });
+
+    function onUp() { dragging = false; }
+    canvas.addEventListener('mouseup', onUp);
+    canvas.addEventListener('touchend', onUp);
+    canvas.addEventListener('mouseleave', onUp);
+
+    animate();
+  })();
+  </script>
+</div>
+<span class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</span>
+
+<h2>三、反射的三大铁律 ✦ 反射定律</h2>
+<p>光碰到表面弹回来，听起来好像很随意？才不是呢！光的反射可是非常"守规矩"的，它严格遵守着三条铁律，合起来就是<strong>反射定律</strong>：</p>
+
+<p><strong>铁律一：三线共面</strong> —— 入射光线、反射光线和法线，这三条线都在<strong>同一个平面</strong>内。也就是说，它们不会"跑偏"到其他方向，都在一张"平面"上。</p>
+
+<p><strong>铁律二：分居两侧</strong> —— 入射光线和反射光线分别位于法线的<strong>两侧</strong>。就像照镜子时，你举右手，镜子里的人举的是左手——它们永远在法线的两边。</p>
+
+<p><strong>铁律三：两角相等</strong> —— 入射角等于反射角（$\theta_i = \theta_r$）。入射角是入射光线与法线的夹角，反射角是反射光线与法线的夹角，它们永远是相等的！</p>
+
+<div class="tip">
+  <strong>💡 角是对着法线量的，不是对着镜面量的！</strong><br>
+  初学最容易犯的错误就是把入射角量成了与镜面的夹角。记住：入射角和反射角都是跟<strong>法线</strong>的夹角，不是跟镜面的！法线才是裁判，镜面只是"场地"。
+</div>
+
+<p>来，拖动下面的入射光线，亲眼验证反射定律：</p>
+
+<div class="animation-container" id="anim-law">
+  <style>
+    #anim-law { background: #0d1117; border-radius: 12px; padding: 16px; position: relative; min-height: 380px; overflow: hidden; }
+    #anim-law canvas { display: block; width: 100%; height: 340px; border-radius: 8px; cursor: grab; }
+    #anim-law canvas:active { cursor: grabbing; }
+    #anim-law .law-info { color: #e0e0e0; font-size: 13px; margin-top: 8px; text-align: center; }
+    #anim-law .law-badges { display: flex; justify-content: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+    #anim-law .badge { padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+    #anim-law .badge.green { background: rgba(46,204,113,0.2); color: #2ecc71; border: 1px solid rgba(46,204,113,0.4); }
+    #anim-law .badge.blue { background: rgba(52,152,219,0.2); color: #3498db; border: 1px solid rgba(52,152,219,0.4); }
+    #anim-law .badge.orange { background: rgba(255,165,0,0.2); color: #ffa500; border: 1px solid rgba(255,165,0,0.4); }
+  </style>
+  <canvas id="law-canvas" width="700" height="340"></canvas>
+  <div class="law-info" id="law-text">拖动光源，实时验证反射定律</div>
+  <div class="law-badges">
+    <span class="badge green">三线共面 ✓</span>
+    <span class="badge blue">分居两侧 ✓</span>
+    <span class="badge orange">两角相等 ✓</span>
+  </div>
+  <script>
+  (function() {
+    var canvas = document.querySelector('#law-canvas');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+
+    var mirrorY = H - 60;
+    var hitX = W / 2;
+    var lightAngle = 35 * Math.PI / 180;
+    var R = 200;
+    var dragging = false;
+    var particles = [];
+    var time = 0;
+
+    function src() { return { x: hitX - R * Math.sin(lightAngle), y: mirrorY - R * Math.cos(lightAngle) }; }
+    function ref() { return { x: hitX + R * Math.sin(lightAngle), y: mirrorY - R * Math.cos(lightAngle) }; }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      time += 0.02;
+
+      // Background
+      var bg = ctx.createRadialGradient(hitX, mirrorY - 60, 20, hitX, mirrorY - 60, 350);
+      bg.addColorStop(0, '#16213e');
+      bg.addColorStop(1, '#0d1117');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Grid (subtle)
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1;
+      for (var i = 0; i < W; i += 40) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+      for (var j = 0; j < H; j += 40) { ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(W, j); ctx.stroke(); }
+
+      // Mirror with metallic gradient
+      var mirrorGrad = ctx.createLinearGradient(60, mirrorY - 4, 60, mirrorY + 4);
+      mirrorGrad.addColorStop(0, '#a8d8ea');
+      mirrorGrad.addColorStop(0.5, '#e8f4f8');
+      mirrorGrad.addColorStop(1, '#7ec8e3');
+      ctx.fillStyle = mirrorGrad;
+      ctx.fillRect(60, mirrorY - 3, W - 120, 6);
+
+      // Mirror hatching
+      ctx.strokeStyle = 'rgba(126,200,227,0.25)';
+      ctx.lineWidth = 1;
+      for (var i = 60; i < W - 60; i += 10) {
+        ctx.beginPath(); ctx.moveTo(i, mirrorY + 3); ctx.lineTo(i - 7, mirrorY + 15); ctx.stroke();
+      }
+
+      // Normal (dashed, animated dash offset for "alive" feel)
+      ctx.setLineDash([8, 5]);
+      ctx.lineDashOffset = -time * 20;
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(hitX, mirrorY + 3);
+      ctx.lineTo(hitX, 20);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineDashOffset = 0;
+
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('法线 N', hitX + 5, 15);
+
+      var s = src(), r = ref();
+      var angleDeg = Math.round(lightAngle * 180 / Math.PI);
+
+      // "Plane" indicator - the plane of three lines
+      ctx.fillStyle = 'rgba(46,204,113,0.08)';
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(hitX, mirrorY);
+      ctx.lineTo(r.x, r.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Incident ray
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(hitX, mirrorY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Arrow
+      var mx1 = (s.x + hitX) / 2, my1 = (s.y + mirrorY) / 2;
+      var a1 = Math.atan2(mirrorY - s.y, hitX - s.x);
+      ctx.fillStyle = '#ffd700';
+      ctx.beginPath();
+      ctx.moveTo(mx1 + 10 * Math.cos(a1), my1 + 10 * Math.sin(a1));
+      ctx.lineTo(mx1 - 7 * Math.cos(a1 - 0.7), my1 - 7 * Math.sin(a1 - 0.7));
+      ctx.lineTo(mx1 - 7 * Math.cos(a1 + 0.7), my1 - 7 * Math.sin(a1 + 0.7));
+      ctx.closePath(); ctx.fill();
+
+      // Reflected ray
+      ctx.strokeStyle = '#ff6b35';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#ff6b35';
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.moveTo(hitX, mirrorY);
+      ctx.lineTo(r.x, r.y);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Arrow
+      var mx2 = (hitX + r.x) / 2, my2 = (mirrorY + r.y) / 2;
+      var a2 = Math.atan2(r.y - mirrorY, r.x - hitX);
+      ctx.fillStyle = '#ff6b35';
+      ctx.beginPath();
+      ctx.moveTo(mx2 + 10 * Math.cos(a2), my2 + 10 * Math.sin(a2));
+      ctx.lineTo(mx2 - 7 * Math.cos(a2 - 0.7), my2 - 7 * Math.sin(a2 - 0.7));
+      ctx.lineTo(mx2 - 7 * Math.cos(a2 + 0.7), my2 - 7 * Math.sin(a2 + 0.7));
+      ctx.closePath(); ctx.fill();
+
+      // Angle arcs with smooth curves
+      if (angleDeg > 3) {
+        var arcR = 50;
+        // Incident angle arc
+        ctx.strokeStyle = 'rgba(255,215,0,0.8)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(hitX, mirrorY, arcR, -Math.PI / 2, -Math.PI / 2 + lightAngle, false);
+        ctx.stroke();
+
+        // θᵢ label
+        ctx.fillStyle = '#ffd700';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        var la1 = -Math.PI / 2 + lightAngle / 2;
+        ctx.fillText('θᵢ=' + angleDeg + '°', hitX + 70 * Math.cos(la1), mirrorY + 70 * Math.sin(la1));
+
+        // Reflected angle arc
+        ctx.strokeStyle = 'rgba(255,107,53,0.8)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(hitX, mirrorY, arcR, -Math.PI / 2 - lightAngle, -Math.PI / 2, false);
+        ctx.stroke();
+
+        // θᵣ label
+        ctx.fillStyle = '#ff6b35';
+        ctx.font = 'bold 16px sans-serif';
+        var la2 = -Math.PI / 2 - lightAngle / 2;
+        ctx.fillText('θᵣ=' + angleDeg + '°', hitX + 70 * Math.cos(la2), mirrorY + 70 * Math.sin(la2));
+      }
+
+      // Light source
+      var pulse = 14 + 2 * Math.sin(time * 3);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, pulse, 0, 2 * Math.PI);
+      ctx.fillStyle = '#ffd700';
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = 25;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Inner bright core
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 6, 0, 2 * Math.PI);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+
+      // Hit point
+      ctx.beginPath();
+      ctx.arc(hitX, mirrorY, 4, 0, 2 * Math.PI);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = '#fff';
+      ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Labels
+      ctx.fillStyle = '#ffd700';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('入射光线', s.x + 30, s.y + 25);
+
+      ctx.fillStyle = '#ff6b35';
+      ctx.textAlign = 'left';
+      ctx.fillText('反射光线', r.x - 30, r.y + 25);
+
+      // Formula
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = 'bold 18px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('θᵢ = θᵣ  →  ' + angleDeg + '° = ' + angleDeg + '°', W / 2, mirrorY + 40);
+
+      // Particles
+      for (var i = particles.length - 1; i >= 0; i--) {
+        var p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.life -= 0.015;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.sz || 2, 0, 2 * Math.PI);
+        ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',' + (p.life * 0.8) + ')';
+        ctx.fill();
+      }
+
+      // Spawn particles
+      if (Math.random() < 0.4) {
+        var t = Math.random();
+        particles.push({
+          x: s.x + (hitX - s.x) * t, y: s.y + (mirrorY - s.y) * t,
+          vx: (hitX - s.x) * 0.004, vy: (mirrorY - s.y) * 0.004,
+          life: 1, r: 255, g: 215, b: 0, sz: 2.5
+        });
+      }
+      if (Math.random() < 0.4) {
+        var t = Math.random();
+        particles.push({
+          x: hitX + (r.x - hitX) * t, y: mirrorY + (r.y - mirrorY) * t,
+          vx: (r.x - hitX) * 0.004, vy: (r.y - mirrorY) * 0.004,
+          life: 1, r: 255, g: 107, b: 53, sz: 2.5
+        });
+      }
+
+      document.getElementById('law-text').textContent =
+        '入射角 θᵢ = ' + angleDeg + '°  =  反射角 θᵣ = ' + angleDeg + '°  ✅ 反射定律成立！';
+
+      requestAnimationFrame(draw);
+    }
+
+    // Interaction
+    function getPos(e) {
+      var rect = canvas.getBoundingClientRect();
+      var sx = W / rect.width, sy = H / rect.height;
+      var cx = e.touches ? e.touches[0].clientX : e.clientX;
+      var cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (cx - rect.left) * sx, y: (cy - rect.top) * sy };
+    }
+    canvas.addEventListener('mousedown', function(e) {
+      var p = getPos(e), s = src();
+      if ((p.x - s.x) * (p.x - s.x) + (p.y - s.y) * (p.y - s.y) < 1200) dragging = true;
+    });
+    canvas.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      var p = getPos(e), s = src();
+      if ((p.x - s.x) * (p.x - s.x) + (p.y - s.y) * (p.y - s.y) < 1800) dragging = true;
+    }, { passive: false });
+    function onMove(e) {
+      if (!dragging) return; e.preventDefault();
+      var p = getPos(e);
+      var dx = p.x - hitX, dy = mirrorY - p.y;
+      if (dy < 15) dy = 15;
+      var a = Math.atan2(Math.abs(dx), dy);
+      lightAngle = Math.max(3 * Math.PI / 180, Math.min(85 * Math.PI / 180, a));
+    }
+    canvas.addEventListener('mousemove', onMove);
+    canvas.addEventListener('touchmove', onMove, { passive: false });
+    function onUp() { dragging = false; }
+    canvas.addEventListener('mouseup', onUp);
+    canvas.addEventListener('touchend', onUp);
+    canvas.addEventListener('mouseleave', onUp);
+
+    draw();
+  })();
+  </script>
+</div>
+<span class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</span>
+
+<h2>四、整齐划一 vs 四散逃开 ✦ 镜面反射与漫反射</h2>
+<p>反射有两种截然不同的"画风"：</p>
+
+<p><strong>镜面反射</strong>（Specular Reflection）：当反射面非常光滑（比如镜子、平静的水面），一束平行光射上去，反射光也是<strong>平行</strong>射出来的——整齐划一，像训练有素的军队。</p>
+
+<p><strong>漫反射</strong>（Diffuse Reflection）：当反射面粗糙不平（比如白纸、墙壁、衣服），一束平行光射上去，反射光会<strong>四散</strong>开来——因为表面上每个点的法线方向不同，所以反射光的方向也各不相同。</p>
+
+<div class="example">
+  <strong>黑板上的反光是怎么回事？</strong><br>
+  坐在教室侧面时，黑板某个区域可能特别亮，甚至看不清上面的字——这就是镜面反射！光滑的黑板表面把你这个方向来的反射光集中"弹"到了你眼里。但换个角度坐，同一块黑板上的字你又能看清了——那是因为漫反射把光散向了各个方向，让你从任何角度都能接收一部分光。
+</div>
+
+<p>拖动滑块，观察镜面和粗糙表面在放大镜下的区别：</p>
+
+<div class="animation-container" id="anim-specular-diffuse">
+  <style>
+    #anim-specular-diffuse { background: #0f0f1a; border-radius: 12px; padding: 16px; position: relative; overflow: hidden; }
+    #anim-specular-diffuse .sd-container { display: flex; gap: 12px; }
+    #anim-specular-diffuse .sd-panel { flex: 1; background: rgba(255,255,255,0.03); border-radius: 10px; padding: 12px; position: relative; }
+    #anim-specular-diffuse .sd-panel h3 { color: #e0e0e0; font-size: 14px; margin: 0 0 8px 0; text-align: center; }
+    #anim-specular-diffuse .sd-panel canvas { display: block; width: 100%; height: 180px; border-radius: 6px; }
+    #anim-specular-diffuse .sd-label { color: #aaa; font-size: 11px; text-align: center; margin-top: 6px; }
+    #anim-specular-diffuse .slider-row { margin-top: 12px; text-align: center; }
+    #anim-specular-diffuse .slider-row label { color: #ccc; font-size: 13px; }
+    #anim-specular-diffuse .slider-row input[type=range] { width: 80%; margin: 6px auto; accent-color: #7ec8e3; }
+    #anim-specular-diffuse .zoom-label { color: #7ec8e3; font-size: 12px; font-weight: bold; }
+  </style>
+  <div class="sd-container">
+    <div class="sd-panel">
+      <h3>🪞 镜面反射</h3>
+      <canvas id="specular-canvas" width="320" height="180"></canvas>
+      <div class="sd-label">表面光滑 → 反射光平行射出</div>
+    </div>
+    <div class="sd-panel">
+      <h3>🧱 漫反射</h3>
+      <canvas id="diffuse-canvas" width="320" height="180"></canvas>
+      <div class="sd-label">表面粗糙 → 反射光四散开来</div>
+    </div>
+  </div>
+  <div class="slider-row">
+    <label>🔍 放大倍率：</label><br>
+    <input type="range" id="zoom-slider" min="1" max="5" step="0.1" value="1">
+    <span class="zoom-label" id="zoom-val">1.0x</span>
+  </div>
+  <script>
+  (function() {
+    var specCanvas = document.querySelector('#specular-canvas');
+    var diffCanvas = document.querySelector('#diffuse-canvas');
+    var specCtx = specCanvas.getContext('2d');
+    var diffCtx = diffCanvas.getContext('2d');
+    var SW = specCanvas.width, SH = specCanvas.height;
+    var DW = diffCanvas.width, DH = diffCanvas.height;
+    var slider = document.querySelector('#zoom-slider');
+    var zoomLabel = document.querySelector('#zoom-val');
+    var zoom = 1;
+    var time = 0;
+
+    slider.addEventListener('input', function() {
+      zoom = parseFloat(this.value);
+      zoomLabel.textContent = zoom.toFixed(1) + 'x';
+    });
+
+    // Smooth surface bumps (none for specular)
+    // Rough surface bumps
+    var bumps = [];
+    for (var i = 0; i < DW; i += 8) {
+      bumps.push(Math.sin(i * 0.08) * 6 + Math.cos(i * 0.15) * 4 + Math.sin(i * 0.3) * 2);
+    }
+
+    function drawSpecular() {
+      specCtx.clearRect(0, 0, SW, SH);
+      var surfY = SH - 30;
+
+      // Background
+      specCtx.fillStyle = '#12122a';
+      specCtx.fillRect(0, 0, SW, SH);
+
+      // Smooth mirror surface
+      var grad = specCtx.createLinearGradient(0, surfY - 3, 0, surfY + 3);
+      grad.addColorStop(0, '#a8d8ea');
+      grad.addColorStop(1, '#5ba3c9');
+      specCtx.fillStyle = grad;
+
+      // When zoomed, show even smoother
+      specCtx.fillRect(0, surfY - 2 / zoom, SW, 4 / zoom);
+
+      // Parallel incoming rays
+      var numRays = 5;
+      var raySpacing = 40;
+      var startX = SW / 2 - (numRays - 1) * raySpacing / 2;
+      for (var i = 0; i < numRays; i++) {
+        var rx = startX + i * raySpacing;
+        var angle = 30 * Math.PI / 180;
+
+        // Incident ray
+        specCtx.strokeStyle = '#ffd700';
+        specCtx.lineWidth = 2;
+        specCtx.shadowColor = '#ffd700';
+        specCtx.shadowBlur = 6;
+        specCtx.beginPath();
+        specCtx.moveTo(rx - 60 * Math.sin(angle), surfY - 60 * Math.cos(angle));
+        specCtx.lineTo(rx, surfY);
+        specCtx.stroke();
+
+        // Reflected ray (parallel for specular)
+        specCtx.strokeStyle = '#ff6b35';
+        specCtx.shadowColor = '#ff6b35';
+        specCtx.beginPath();
+        specCtx.moveTo(rx, surfY);
+        specCtx.lineTo(rx + 60 * Math.sin(angle), surfY - 60 * Math.cos(angle));
+        specCtx.stroke();
+        specCtx.shadowBlur = 0;
+
+        // Animated particle along rays
+        var t = (time * 2 + i * 0.3) % 1;
+        if (t < 0.5) {
+          var p = t * 2;
+          specCtx.beginPath();
+          specCtx.arc(rx - 60 * Math.sin(angle) * (1 - p), surfY - 60 * Math.cos(angle) * (1 - p), 3, 0, 2 * Math.PI);
+          specCtx.fillStyle = '#ffd700';
+          specCtx.fill();
+        } else {
+          var p = (t - 0.5) * 2;
+          specCtx.beginPath();
+          specCtx.arc(rx + 60 * Math.sin(angle) * p, surfY - 60 * Math.cos(angle) * p, 3, 0, 2 * Math.PI);
+          specCtx.fillStyle = '#ff6b35';
+          specCtx.fill();
+        }
+      }
+
+      // Surface detail (zoom shows it stays smooth)
+      if (zoom > 1.5) {
+        specCtx.fillStyle = 'rgba(168,216,234,0.15)';
+        specCtx.fillRect(0, surfY - zoom * 1, SW, zoom * 2);
+        specCtx.fillStyle = 'rgba(255,255,255,0.4)';
+        specCtx.font = '11px sans-serif';
+        specCtx.textAlign = 'center';
+        specCtx.fillText('🔍 放大后依然光滑如镜', SW / 2, surfY + 18);
+      }
+    }
+
+    function drawDiffuse() {
+      diffCtx.clearRect(0, 0, DW, DH);
+
+      // Background
+      diffCtx.fillStyle = '#12122a';
+      diffCtx.fillRect(0, 0, DW, DH);
+
+      var baseY = DH - 30;
+
+      // Rough surface with bumps
+      diffCtx.strokeStyle = '#8b7355';
+      diffCtx.lineWidth = 2;
+      diffCtx.beginPath();
+      for (var x = 0; x < bumps.length; x++) {
+        var bx = x * 8;
+        var by = baseY + bumps[x] * (zoom > 1 ? zoom * 0.5 : 1);
+        if (x === 0) diffCtx.moveTo(bx, by);
+        else diffCtx.lineTo(bx, by);
+      }
+      diffCtx.stroke();
+
+      // Fill below surface
+      diffCtx.lineTo(DW, DH);
+      diffCtx.lineTo(0, DH);
+      diffCtx.closePath();
+      diffCtx.fillStyle = 'rgba(139,115,85,0.3)';
+      diffCtx.fill();
+
+      // Parallel incoming rays, scattered reflection
+      var numRays = 5;
+      var raySpacing = 40;
+      var startX = DW / 2 - (numRays - 1) * raySpacing / 2;
+      var reflectAngles = [60, 20, -10, 45, -35]; // scattered directions in degrees
+
+      for (var i = 0; i < numRays; i++) {
+        var rx = startX + i * raySpacing;
+        var inAngle = 30 * Math.PI / 180;
+
+        // Find surface height at this x
+        var bIdx = Math.floor(rx / 8);
+        if (bIdx >= bumps.length) bIdx = bumps.length - 1;
+        var localY = baseY + bumps[bIdx] * (zoom > 1 ? zoom * 0.5 : 1);
+
+        // Incident ray
+        diffCtx.strokeStyle = '#ffd700';
+        diffCtx.lineWidth = 2;
+        diffCtx.shadowColor = '#ffd700';
+        diffCtx.shadowBlur = 6;
+        diffCtx.beginPath();
+        diffCtx.moveTo(rx - 60 * Math.sin(inAngle), localY - 60 * Math.cos(inAngle));
+        diffCtx.lineTo(rx, localY);
+        diffCtx.stroke();
+
+        // Reflected ray (scattered)
+        var rAngle = reflectAngles[i] * Math.PI / 180;
+        diffCtx.strokeStyle = '#ff6b35';
+        diffCtx.shadowColor = '#ff6b35';
+        diffCtx.beginPath();
+        diffCtx.moveTo(rx, localY);
+        diffCtx.lineTo(rx + 55 * Math.sin(rAngle), localY - 55 * Math.cos(rAngle));
+        diffCtx.stroke();
+        diffCtx.shadowBlur = 0;
+
+        // Animated particle
+        var t = (time * 1.8 + i * 0.4) % 1;
+        if (t < 0.5) {
+          var p = t * 2;
+          diffCtx.beginPath();
+          diffCtx.arc(rx - 60 * Math.sin(inAngle) * (1 - p), localY - 60 * Math.cos(inAngle) * (1 - p), 3, 0, 2 * Math.PI);
+          diffCtx.fillStyle = '#ffd700';
+          diffCtx.fill();
+        } else {
+          var p = (t - 0.5) * 2;
+          diffCtx.beginPath();
+          diffCtx.arc(rx + 55 * Math.sin(rAngle) * p, localY - 55 * Math.cos(rAngle) * p, 3, 0, 2 * Math.PI);
+          diffCtx.fillStyle = '#ff6b35';
+          diffCtx.fill();
+        }
+      }
+
+      // Zoom detail
+      if (zoom > 1.5) {
+        diffCtx.fillStyle = 'rgba(255,255,255,0.4)';
+        diffCtx.font = '11px sans-serif';
+        diffCtx.textAlign = 'center';
+        diffCtx.fillText('🔍 放大后看到凹凸不平', DW / 2, baseY + 25);
+      }
+    }
+
+    function animate() {
+      time += 0.008;
+      drawSpecular();
+      drawDiffuse();
+      requestAnimationFrame(animate);
+    }
+    animate();
+  })();
+  </script>
+</div>
+<span class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</span>
+
+<h2>五、打破思维定势！ ✦ 漫反射也守规矩吗？</h2>
+<p>看到漫反射的光四散开来，你可能会想：这些乱跑的光肯定不遵守反射定律吧？</p>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 别被它乱跑的样子骗了！</strong><br><br>
+  漫反射中的<strong>每一束光线都严格遵守反射定律</strong>！入射角等于反射角，三线共面，分居两侧——一条都没少！<br><br>
+  那为什么反射光会乱跑呢？因为<strong>粗糙表面每个点的法线方向不同</strong>！光滑表面上所有点的法线都是同一个方向，所以平行光射上去，反射光也是平行的。但粗糙表面上，有的地方法线朝左，有的朝右，有的朝上——虽然每条光线都遵循"入射角=反射角"，但它们各自的"裁判"站的方向不同，所以反射光才散向了四面八方。<br><br>
+  简单来说：<strong>不是光不守规矩，而是它们脚下的"地面"（法线）是歪的！</strong>
+</div>
+
+<p>点击下面的任意一条散射光线，放大看看——入射角和反射角是不是真的相等？</p>
+
+<div class="animation-container" id="anim-diffuse-detail">
+  <style>
+    #anim-diffuse-detail { background: #0d1117; border-radius: 12px; padding: 16px; position: relative; overflow: hidden; }
+    #anim-diffuse-detail canvas { display: block; width: 100%; height: 360px; border-radius: 8px; cursor: pointer; }
+    #anim-diffuse-detail .detail-hint { color: #ffd700; font-size: 12px; text-align: center; margin-top: 8px; }
+    #anim-diffuse-detail .detail-info { color: #e0e0e0; font-size: 13px; text-align: center; margin-top: 6px; min-height: 20px; }
+  </style>
+  <canvas id="detail-canvas" width="700" height="360"></canvas>
+  <div class="detail-hint">🖱️ 点击任意一条光线，放大查看它的入射角和反射角</div>
+  <div class="detail-info" id="detail-text">每一条光线都遵循反射定律！点击看看吧~</div>
+  <script>
+  (function() {
+    var canvas = document.querySelector('#detail-canvas');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    var time = 0;
+    var selectedRay = -1;
+    var zoomAnim = 0;
+
+    // Define rough surface bumps (each bump at x-positions every 3px)
+    var surfBumps = [];
+    for (var x = 0; x < W; x += 3) {
+      surfBumps.push(Math.sin(x * 0.04) * 12 + Math.cos(x * 0.09) * 7 + Math.sin(x * 0.17) * 4);
+    }
+    var baseY = H - 70;
+
+    // Incoming beam: all parallel, 30 degrees from vertical
+    var inAngle = 30 * Math.PI / 180;
+
+    // Define ray hit X positions
+    var rayHitXs = [120, 200, 280, 360, 440, 520, 600];
+
+    // Calculate reflected rays using actual reflection law from surface normal
+    var rays = [];
+    rayHitXs.forEach(function(inX) {
+      var bIdx = Math.floor(inX / 3);
+      var hitY = baseY + surfBumps[Math.min(bIdx, surfBumps.length - 1)];
+
+      // Calculate local surface slope from nearby bumps
+      var bIdx1 = Math.max(0, bIdx - 3);
+      var bIdx2 = Math.min(surfBumps.length - 1, bIdx + 3);
+      var slope = (surfBumps[bIdx2] - surfBumps[bIdx1]) / (3 * (bIdx2 - bIdx1));
+      var surfAngle = Math.atan(slope);
+
+      // Surface tangent direction in canvas coords: (cos(surfAngle), sin(surfAngle))
+      // Normal perpendicular to surface, pointing "up" (negative y mostly):
+      // Two options: (-sin(surfAngle), cos(surfAngle)) or (sin(surfAngle), -cos(surfAngle))
+      // Choose the one with negative y component (pointing up in canvas = away from surface)
+      var nx = -Math.sin(surfAngle);
+      var ny = Math.cos(surfAngle);
+      if (ny > 0) { nx = -nx; ny = -ny; } // flip to ensure pointing upward
+
+      // Normalize
+      var nLen = Math.sqrt(nx * nx + ny * ny);
+      nx = nx / nLen; ny = ny / nLen;
+
+      // Incident direction vector (pointing toward surface, in canvas coords)
+      var dx = Math.sin(inAngle);  // positive = rightward
+      var dy = Math.cos(inAngle);   // positive = downward in canvas
+
+      // Reflection law: r = d - 2(d·n)n
+      var dot = dx * nx + dy * ny;
+      var rx = dx - 2 * dot * nx;
+      var ry = dy - 2 * dot * ny;
+
+      // Incident angle from normal (for display)
+      var incAngleDeg = Math.round(Math.acos(Math.abs(dot)) * 180 / Math.PI);
+      var normAngle = Math.atan2(ny, nx); // normal direction as angle from positive x-axis
+
+      rays.push({
+        inX: inX,
+        hitY: hitY,
+        surfAngle: surfAngle,
+        nx: nx, ny: ny,           // unit normal vector
+        refDx: rx, refDy: ry,     // reflected direction vector (pointing away from surface)
+        normAngle: normAngle,     // normal angle from +x axis
+        angleDeg: incAngleDeg     // incident angle = reflected angle from normal
+      });
+    });
+
+    function getHitY(x) {
+      var idx = Math.floor(x / 3);
+      idx = Math.max(0, Math.min(idx, surfBumps.length - 1));
+      return baseY + surfBumps[idx];
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      time += 0.016;
+
+      if (zoomAnim > 0 && selectedRay < 0) zoomAnim = 0;
+
+      // Background
+      ctx.fillStyle = '#0d1117';
+      ctx.fillRect(0, 0, W, H);
+
+      // Draw surface
+      ctx.strokeStyle = '#8b7355';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (var x = 0; x < W; x += 3) {
+        var idx = Math.floor(x / 3);
+        var sy = baseY + surfBumps[Math.min(idx, surfBumps.length - 1)];
+        if (x === 0) ctx.moveTo(x, sy);
+        else ctx.lineTo(x, sy);
+      }
+      ctx.stroke();
+
+      // Fill below surface
+      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+      ctx.fillStyle = 'rgba(139,115,85,0.2)';
+      ctx.fill();
+
+      // Draw all rays
+      var rayLen = 100;
+      rays.forEach(function(ray, idx) {
+        var hitY = ray.hitY;
+        var alpha = (selectedRay >= 0 && idx !== selectedRay) ? 0.15 : 0.9;
+
+        // Incident ray: comes from upper-left
+        var srcX = ray.inX - rayLen * Math.sin(inAngle);
+        var srcY = hitY - rayLen * Math.cos(inAngle);
+
+        ctx.strokeStyle = 'rgba(255,215,0,' + alpha + ')';
+        ctx.lineWidth = (selectedRay === idx) ? 3 : 2;
+        ctx.beginPath();
+        ctx.moveTo(srcX, srcY);
+        ctx.lineTo(ray.inX, hitY);
+        ctx.stroke();
+
+        // Reflected ray: goes in direction (refDx, refDy)
+        // We need to draw it going AWAY from surface, so we negate dy since canvas y is down
+        var refEndX = ray.inX + rayLen * ray.refDx;
+        var refEndY = hitY + rayLen * ray.refDy;
+
+        ctx.strokeStyle = 'rgba(255,107,53,' + alpha + ')';
+        ctx.beginPath();
+        ctx.moveTo(ray.inX, hitY);
+        ctx.lineTo(refEndX, refEndY);
+        ctx.stroke();
+
+        // Click zone indicator
+        if (selectedRay < 0) {
+          var midX = (ray.inX + refEndX) / 2;
+          var midY = (hitY + refEndY) / 2;
+          ctx.beginPath();
+          ctx.arc(midX, midY, 10, 0, 2 * Math.PI);
+          ctx.fillStyle = 'rgba(255,107,53,0.15)';
+          ctx.fill();
+        }
+
+        // Animated particles
+        if (selectedRay < 0 || idx === selectedRay) {
+          var t = (time * 1.5 + idx * 0.2) % 1;
+          if (t < 0.5) {
+            var p = t * 2;
+            ctx.beginPath();
+            ctx.arc(srcX + (ray.inX - srcX) * p, srcY + (hitY - srcY) * p,
+                    2.5, 0, 2 * Math.PI);
+            ctx.fillStyle = 'rgba(255,215,0,' + alpha + ')';
+            ctx.fill();
+          } else {
+            var p = (t - 0.5) * 2;
+            ctx.beginPath();
+            ctx.arc(ray.inX + (refEndX - ray.inX) * p, hitY + (refEndY - hitY) * p,
+                    2.5, 0, 2 * Math.PI);
+            ctx.fillStyle = 'rgba(255,107,53,' + alpha + ')';
+            ctx.fill();
+          }
+        }
+      });
+
+      // Zoom detail when a ray is selected
+      if (selectedRay >= 0) {
+        zoomAnim = Math.min(1, zoomAnim + 0.04);
+        var ray = rays[selectedRay];
+        var hitY = ray.hitY;
+
+        // Zoom circle
+        var zoomR = 80 + 60 * zoomAnim;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ray.inX, hitY, zoomR, 0, 2 * Math.PI);
+        ctx.clip();
+
+        // Brighter background in zoom area
+        ctx.fillStyle = 'rgba(22,33,62,0.95)';
+        ctx.fillRect(ray.inX - zoomR, hitY - zoomR, zoomR * 2, zoomR * 2);
+
+        // Draw local surface tangent line
+        var tLen = 55 * zoomAnim;
+        var sa = ray.surfAngle;
+        ctx.strokeStyle = 'rgba(139,115,85,0.9)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ray.inX - tLen * Math.cos(sa), hitY - tLen * Math.sin(sa));
+        ctx.lineTo(ray.inX + tLen * Math.cos(sa), hitY + tLen * Math.sin(sa));
+        ctx.stroke();
+
+        // Draw normal line (dashed) - properly perpendicular to surface
+        var nDrawLen = 75 * zoomAnim;
+        ctx.setLineDash([5, 3]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ray.inX, hitY);
+        ctx.lineTo(ray.inX + ray.nx * nDrawLen, hitY + ray.ny * nDrawLen);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // "法线N" label at the tip of normal
+        var labelX = ray.inX + (nDrawLen + 14) * ray.nx;
+        var labelY = hitY + (nDrawLen + 14) * ray.ny;
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('法线N', labelX, labelY);
+
+        // Draw incident ray in zoom
+        var zrLen = 65 * zoomAnim;
+        var incSrcX = ray.inX - zrLen * Math.sin(inAngle);
+        var incSrcY = hitY - zrLen * Math.cos(inAngle);
+        ctx.strokeStyle = '#ffd700';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = '#ffd700';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(incSrcX, incSrcY);
+        ctx.lineTo(ray.inX, hitY);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Draw reflected ray in zoom
+        var refEndX = ray.inX + zrLen * ray.refDx;
+        var refEndY = hitY + zrLen * ray.refDy;
+        ctx.strokeStyle = '#ff6b35';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = '#ff6b35';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(ray.inX, hitY);
+        ctx.lineTo(refEndX, refEndY);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Draw angle arcs relative to normal when zoom animation is far enough
+        if (zoomAnim > 0.7) {
+          var fadeAlpha = (zoomAnim - 0.7) / 0.3;
+          ctx.globalAlpha = fadeAlpha;
+
+          // Normal direction angle from +x axis
+          var normAng = ray.normAngle;
+
+          // Incident ray direction (pointing toward surface): angle from +x axis
+          var incDirAng = Math.atan2(Math.cos(inAngle), -Math.sin(inAngle));
+          // Wait: the incident ray goes from (incSrcX, incSrcY) to (hitX, hitY)
+          // Direction = (hitX - incSrcX, hitY - incSrcY) = (sin(inAngle)*zrLen, cos(inAngle)*zrLen)
+          // But that's pointing toward surface. The "incoming" direction for angle measurement
+          // should be the ray approaching the surface, so the direction toward surface:
+          var incToSurfAng = Math.atan2(Math.cos(inAngle), Math.sin(inAngle));
+          // Actually, let me think about this differently.
+          // The incident ray arrives AT the surface. The direction it comes FROM:
+          // It comes from upper-left: direction vector is (sin(inAngle), cos(inAngle)) in canvas
+          // The angle of this vector from +x axis: atan2(cos(inAngle), sin(inAngle))
+          // But for angle arcs, we want to draw from normal direction to incident ray direction
+          // The incident ray "arrival" direction (from source to hit point):
+          var incArrivalAng = Math.atan2(Math.cos(inAngle), Math.sin(inAngle));
+
+          // The reflected ray departure direction:
+          var refDepartAng = Math.atan2(ray.refDy, ray.refDx);
+
+          // Draw incident angle arc (from normal to incident arrival direction)
+          var arcR1 = 32;
+          ctx.strokeStyle = '#ffd700';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          // Determine sweep direction
+          var sweep1 = incArrivalAng - normAng;
+          // Normalize to [-PI, PI]
+          while (sweep1 > Math.PI) sweep1 -= 2 * Math.PI;
+          while (sweep1 < -Math.PI) sweep1 += 2 * Math.PI;
+          if (sweep1 > 0) {
+            ctx.arc(ray.inX, hitY, arcR1, normAng, incArrivalAng, false);
+          } else {
+            ctx.arc(ray.inX, hitY, arcR1, incArrivalAng, normAng, false);
+          }
+          ctx.stroke();
+
+          // Draw reflected angle arc (from normal to reflected departure direction)
+          var arcR2 = 38;
+          ctx.strokeStyle = '#ff6b35';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          var sweep2 = refDepartAng - normAng;
+          while (sweep2 > Math.PI) sweep2 -= 2 * Math.PI;
+          while (sweep2 < -Math.PI) sweep2 += 2 * Math.PI;
+          if (sweep2 > 0) {
+            ctx.arc(ray.inX, hitY, arcR2, normAng, refDepartAng, false);
+          } else {
+            ctx.arc(ray.inX, hitY, arcR2, refDepartAng, normAng, false);
+          }
+          ctx.stroke();
+
+          // Angle value labels
+          var angleDeg = ray.angleDeg;
+          // Place θᵢ label between normal and incident ray
+          var midAng1 = (normAng + incArrivalAng) / 2;
+          // Handle wrapping
+          if (Math.abs(incArrivalAng - normAng) > Math.PI) {
+            midAng1 = midAng1 + Math.PI;
+          }
+          ctx.fillStyle = '#ffd700';
+          ctx.font = 'bold 14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('θᵢ=' + angleDeg + '°',
+            ray.inX + (arcR1 + 22) * Math.cos(midAng1),
+            hitY + (arcR1 + 22) * Math.sin(midAng1));
+
+          // Place θᵣ label between normal and reflected ray
+          var midAng2 = (normAng + refDepartAng) / 2;
+          if (Math.abs(refDepartAng - normAng) > Math.PI) {
+            midAng2 = midAng2 + Math.PI;
+          }
+          ctx.fillStyle = '#ff6b35';
+          ctx.fillText('θᵣ=' + angleDeg + '°',
+            ray.inX + (arcR2 + 22) * Math.cos(midAng2),
+            hitY + (arcR2 + 22) * Math.sin(midAng2));
+
+          ctx.textBaseline = 'alphabetic';
+
+          // Equal sign below
+          ctx.fillStyle = '#2ecc71';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('θᵢ = θᵣ  ✓  入射角 = 反射角', ray.inX, hitY + zoomR + 20);
+
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.restore();
+
+        // Zoom border circle
+        ctx.strokeStyle = 'rgba(126,200,227,0.5)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ray.inX, hitY, zoomR, 0, 2 * Math.PI);
+        ctx.stroke();
+
+        // Click elsewhere hint
+        if (zoomAnim > 0.8) {
+          ctx.fillStyle = 'rgba(255,255,255,0.4)';
+          ctx.font = '11px sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('点击其他位置返回全览 →', W - 10, 20);
+        }
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    // Click interaction
+    function getPos(e) {
+      var rect = canvas.getBoundingClientRect();
+      var sx = W / rect.width, sy = H / rect.height;
+      var cx = e.touches ? e.touches[0].clientX : e.clientX;
+      var cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (cx - rect.left) * sx, y: (cy - rect.top) * sy };
+    }
+
+    canvas.addEventListener('click', function(e) {
+      var pos = getPos(e);
+
+      if (selectedRay >= 0 && zoomAnim > 0.5) {
+        var ray = rays[selectedRay];
+        var dx = pos.x - ray.inX, dy = pos.y - ray.hitY;
+        if (dx * dx + dy * dy > 140 * 140) {
+          selectedRay = -1;
+          zoomAnim = 0;
+          document.getElementById('detail-text').textContent = '每一条光线都遵循反射定律！点击看看吧~';
+        }
+        return;
+      }
+
+      // Try to select a ray by clicking near it
+      var rayLen = 100;
+      for (var i = 0; i < rays.length; i++) {
+        var r = rays[i];
+        // Check near the reflected ray
+        var refEndX = r.inX + rayLen * r.refDx;
+        var refEndY = r.hitY + rayLen * r.refDy;
+        var midRefX = (r.inX + refEndX) / 2;
+        var midRefY = (r.hitY + refEndY) / 2;
+        var dx = pos.x - midRefX, dy = pos.y - midRefY;
+        if (dx * dx + dy * dy < 600) {
+          selectedRay = i;
+          zoomAnim = 0;
+          document.getElementById('detail-text').textContent =
+            '看到没？θᵢ = θᵣ = ' + r.angleDeg + '°，法线正正当当在中间！仍然遵守反射定律！ ✅';
+          break;
+        }
+        // Also check near hit point
+        var dx2 = pos.x - r.inX, dy2 = pos.y - r.hitY;
+        if (dx2 * dx2 + dy2 * dy2 < 500) {
+          selectedRay = i;
+          zoomAnim = 0;
+          document.getElementById('detail-text').textContent =
+            '看到没？θᵢ = θᵣ = ' + r.angleDeg + '°，法线正正当当在中间！仍然遵守反射定律！ ✅';
+          break;
+        }
+        // Also check near incident ray
+        var incMidX = r.inX - rayLen * 0.5 * Math.sin(inAngle);
+        var incMidY = r.hitY - rayLen * 0.5 * Math.cos(inAngle);
+        var dx3 = pos.x - incMidX, dy3 = pos.y - incMidY;
+        if (dx3 * dx3 + dy3 * dy3 < 600) {
+          selectedRay = i;
+          zoomAnim = 0;
+          document.getElementById('detail-text').textContent =
+            '看到没？θᵢ = θᵣ = ' + r.angleDeg + '°，法线正正当当在中间！仍然遵守反射定律！ ✅';
+          break;
+        }
+      }
+    });
+
+    canvas.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      var pos = getPos(e);
+      // Same logic as click
+      if (selectedRay >= 0 && zoomAnim > 0.5) {
+        var ray = rays[selectedRay];
+        var dx = pos.x - ray.inX, dy = pos.y - ray.hitY;
+        if (dx * dx + dy * dy > 140 * 140) {
+          selectedRay = -1;
+          zoomAnim = 0;
+          document.getElementById('detail-text').textContent = '每一条光线都遵循反射定律！点击看看吧~';
+        }
+        return;
+      }
+      var rayLen = 100;
+      for (var i = 0; i < rays.length; i++) {
+        var r = rays[i];
+        var refEndX = r.inX + rayLen * r.refDx;
+        var refEndY = r.hitY + rayLen * r.refDy;
+        var midRefX = (r.inX + refEndX) / 2;
+        var midRefY = (r.hitY + refEndY) / 2;
+        var dx = pos.x - midRefX, dy = pos.y - midRefY;
+        if (dx * dx + dy * dy < 900) {
+          selectedRay = i;
+          zoomAnim = 0;
+          document.getElementById('detail-text').textContent =
+            '看到没？θᵢ = θᵣ = ' + r.angleDeg + '°，法线正正当当在中间！仍然遵守反射定律！ ✅';
+          break;
+        }
+        var dx2 = pos.x - r.inX, dy2 = pos.y - r.hitY;
+        if (dx2 * dx2 + dy2 * dy2 < 700) {
+          selectedRay = i;
+          zoomAnim = 0;
+          document.getElementById('detail-text').textContent =
+            '看到没？θᵢ = θᵣ = ' + r.angleDeg + '°，法线正正当当在中间！仍然遵守反射定律！ ✅';
+          break;
+        }
+      }
+    }, { passive: false });
+
+    draw();
+  })();
+  </script>
+</div>
+<span class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</span>
+
+<h2>六、生活中的反射魔法 ✦ 现实联系</h2>
+<p>反射定律可不是只存在于课本里的理论，它在生活中无处不在！来看看这些神奇的反射现象：</p>
+
+<div class="real-world">
+  <div class="interactive" style="padding:16px;margin:8px 0;border:1px solid #ddd;border-radius:8px;cursor:pointer;transition:transform 0.2s;">
+    <strong>🪞 镜子照人</strong><br>
+    <span>平面镜成的是正立、等大的虚像，像和物关于镜面对称。你举右手，镜中的"你"举左手——这就是"分居两侧"的完美体现！</span>
+  </div>
+  <div class="interactive" style="padding:16px;margin:8px 0;border:1px solid #ddd;border-radius:8px;cursor:pointer;transition:transform 0.2s;">
+    <strong>🌊 水面倒影</strong><br>
+    <span>平静的水面就像一面巨大的平面镜，岸边景物在水面形成倒影。水面越平静（越光滑），倒影越清晰；水面有波纹时，倒影就碎成一片——因为波纹使法线方向不断变化，镜面反射变成了漫反射。</span>
+  </div>
+  <div class="interactive" style="padding:16px;margin:8px 0;border:1px solid #ddd;border-radius:8px;cursor:pointer;transition:transform 0.2s;">
+    <strong>🔭 潜望镜</strong><br>
+    <span>潜艇在水下怎么看到海面上的情况？用潜望镜！两面镜子成 $45^\circ$ 角放置，光线经过两次反射后方向偏转 $90^\circ \times 2 = 180^\circ$，把海面的景象"转"到了水下观察员的眼睛里。</span>
+  </div>
+  <div class="interactive" style="padding:16px;margin:8px 0;border:1px solid #ddd;border-radius:8px;cursor:pointer;transition:transform 0.2s;">
+    <strong>🚲 自行车尾灯</strong><br>
+    <span>自行车后面那个红色小灯没有电池却能在夜间发亮？它是靠反射！尾灯内部有许多小"角反射器"（互相垂直的镜面），无论光从哪个角度射入，经过三次反射后都会<strong>原路返回</strong>，这就是为什么汽车灯光照到自行车时，尾灯特别亮！</span>
+  </div>
+</div>
+
+<div class="tip">
+  <strong>💡 一句话总结反射定律：</strong><br>
+  入射光线、反射光线、法线三线共面；入射光和反射光分居法线两侧；入射角等于反射角。记住口诀：<strong>"共面、两侧、角相等"</strong>！
+</div></body>
+</html>

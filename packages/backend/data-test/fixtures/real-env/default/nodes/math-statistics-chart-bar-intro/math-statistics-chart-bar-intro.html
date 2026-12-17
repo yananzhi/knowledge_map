@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>条形统计图·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>📊 条形统计图——数据比大小的"超级放大镜"</h1>
+
+<h2>一、出发前的准备清单 🎒</h2>
+<p>学习条形统计图之前，我们需要先掌握这些基础知识：</p>
+<ul class="prerequisites">
+  <li><strong>数据的收集与整理</strong>——统计图的数据不是凭空来的，需要先收集和分类</li>
+  <li><strong>频数与频率</strong>——频数是"出现了几次"，频率是"占总数的百分之几"</li>
+  <li><strong>坐标系初步</strong>——横轴和纵轴就像地图的东西方向和南北方向</li>
+</ul>
+
+<h2>二、什么是条形统计图？ 🏢</h2>
+<p>想象你站在城市里，看到一排高低不同的楼房——最高的楼说明那家公司人最多，最矮的说明人最少。<strong>条形统计图</strong>就是这样：用<strong>宽度相同</strong>的条形的<strong>高低（或长短）</strong>来表示数据的大小，让我们一眼就能比出谁多谁少。</p>
+
+<div class="real-world">
+  <strong>🌍 生活中的条形图：</strong><br>
+  班级选"最喜欢的运动"，语文老师会把每个运动得票数画成条形图贴在墙上；天气预报里各城市的气温对比也是条形图；超市里"本周销量排行"也是条形图——它们无处不在！
+</div>
+
+<div class="example">
+  <strong>📝 举个例子：</strong><br>
+  五年级一班同学最喜欢的课外活动调查结果：<br>
+  🏀 篮球：12人 | 📚 阅读：8人 | 🎵 音乐：15人 | 🎨 画画：6人<br>
+  把这些数据画成条形图，"音乐"的条最高，"画画"的条最矮——一眼就知道音乐最受欢迎！
+</div>
+
+<h2>三、条形统计图的"五脏六腑" 🔧</h2>
+<p>就像人体有心脏、肺、胃一样，条形统计图也有5个必不可少的"器官"。缺了任何一个，图表就"生病"了！</p>
+
+<div class="animation-container" id="anim-organ-parts">
+  <style>
+    #anim-organ-parts { background: #1a1a2e; border-radius: 12px; padding: 16px; position: relative; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-organ-parts .chart-area { position: relative; width: 100%; height: 300px; }
+    #anim-organ-parts .bar { fill: #4fc3f7; transition: opacity 0.3s; }
+    #anim-organ-parts .bar.highlight { fill: #ffee58; }
+    #anim-organ-parts .axis-line { stroke: #aaa; stroke-width: 2; }
+    #anim-organ-parts .grid-line { stroke: #333; stroke-dasharray: 4 4; }
+    #anim-organ-parts .axis-label { fill: #ccc; font-size: 13px; }
+    #anim-organ-parts .bar-label { fill: #fff; font-size: 14px; font-weight: bold; }
+    #anim-organ-parts .title-text { fill: #fff; font-size: 16px; font-weight: bold; }
+    #anim-organ-parts .legend-item { fill: #ccc; font-size: 12px; }
+    #anim-organ-parts .bubble { position: absolute; background: #2d2d5e; border: 2px solid #4fc3f7; border-radius: 12px; padding: 10px 14px; color: #fff; font-size: 13px; max-width: 220px; display: none; z-index: 10; box-shadow: 0 4px 15px rgba(79,195,247,0.3); pointer-events: none; }
+    #anim-organ-parts .bubble::after { content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 8px solid #4fc3f7; }
+    #anim-organ-parts .btn-row { display: flex; gap: 8px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+    #anim-organ-parts .part-btn { background: #2d2d5e; color: #4fc3f7; border: 1px solid #4fc3f7; border-radius: 20px; padding: 6px 14px; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+    #anim-organ-parts .part-btn:hover, #anim-organ-parts .part-btn.active { background: #4fc3f7; color: #1a1a2e; }
+  </style>
+  <svg class="chart-area" viewBox="0 0 400 300">
+    <line class="grid-line" x1="60" y1="50" x2="60" y2="230"/>
+    <line class="grid-line" x1="60" y1="50" x2="380" y2="50"/>
+    <line class="grid-line" x1="60" y1="95" x2="380" y2="95"/>
+    <line class="grid-line" x1="60" y1="140" x2="380" y2="140"/>
+    <line class="grid-line" x1="60" y1="185" x2="380" y2="185"/>
+    <line class="axis-line" x1="60" y1="45" x2="60" y2="240"/>
+    <line class="axis-line" x1="55" y1="230" x2="385" y2="230"/>
+    <text class="axis-label" x="48" y="54" text-anchor="end">20</text>
+    <text class="axis-label" x="48" y="99" text-anchor="end">15</text>
+    <text class="axis-label" x="48" y="144" text-anchor="end">10</text>
+    <text class="axis-label" x="48" y="189" text-anchor="end">5</text>
+    <text class="axis-label" x="48" y="234" text-anchor="end">0</text>
+    <rect class="bar" id="anim-organ-parts-bar1" x="90" y="95" width="45" height="135" rx="4"/>
+    <rect class="bar" id="anim-organ-parts-bar2" x="160" y="149" width="45" height="81" rx="4"/>
+    <rect class="bar" id="anim-organ-parts-bar3" x="230" y="68" width="45" height="162" rx="4"/>
+    <rect class="bar" id="anim-organ-parts-bar4" x="300" y="176" width="45" height="54" rx="4"/>
+    <text class="bar-label" x="112" y="87" text-anchor="middle">15</text>
+    <text class="bar-label" x="182" y="141" text-anchor="middle">9</text>
+    <text class="bar-label" x="252" y="60" text-anchor="middle">18</text>
+    <text class="bar-label" x="322" y="168" text-anchor="middle">6</text>
+    <text class="axis-label" x="112" y="250" text-anchor="middle">🏀篮球</text>
+    <text class="axis-label" x="182" y="250" text-anchor="middle">📚阅读</text>
+    <text class="axis-label" x="252" y="250" text-anchor="middle">🎵音乐</text>
+    <text class="axis-label" x="322" y="250" text-anchor="middle">🎨画画</text>
+    <text class="title-text" x="220" y="30" text-anchor="middle">全班同学最喜欢的课外活动</text>
+    <rect x="320" y="10" width="12" height="12" fill="#4fc3f7" rx="2"/>
+    <text class="legend-item" x="336" y="21">人数（人）</text>
+  </svg>
+  <div class="bubble" id="anim-organ-parts-bubble"></div>
+  <div class="btn-row">
+    <button class="part-btn" data-part="title">📌 标题</button>
+    <button class="part-btn" data-part="yaxis">📏 纵轴</button>
+    <button class="part-btn" data-part="xaxis">📐 横轴</button>
+    <button class="part-btn" data-part="bars">📊 条形</button>
+    <button class="part-btn" data-part="legend">🔑 图例</button>
+  </div>
+  <script>
+  (function() {
+    var container = document.getElementById('anim-organ-parts');
+    var bubble = document.getElementById('anim-organ-parts-bubble');
+    var svg = container.querySelector('svg');
+    var bars = container.querySelectorAll('.bar');
+    var btns = container.querySelectorAll('.part-btn');
+    var activePart = null;
+    var info = {
+      title: { text: '📌 我是标题，告诉你这张图在说什么！没有我，别人根本不知道图是关于什么的~', x: '50%', top: '-10px' },
+      yaxis: { text: '📏 我是纵轴，负责告诉你数据有多大！我上面的刻度就是"尺子"，条形有多高，对着我一看便知~', x: '-60px', top: '50%' },
+      xaxis: { text: '📐 我是横轴，负责告诉你类别是什么！每个条形代表一个类别，都站在我的"地盘"上~', x: '50%', top: '260px' },
+      bars: { text: '📊 我是条形，这张图的主角！我的高低代表数据的大小——越高说明数值越大，越矮说明数值越小~', x: '50%', top: '120px' },
+      legend: { text: '🔑 我是图例，帮你读懂图里不同颜色/图案代表什么意思，就像地图上的小标识~', x: '90%', top: '-5px' }
+    };
+    var highlightParts = {
+      title: function(on) {
+        var t = svg.querySelector('.title-text');
+        t.style.fill = on ? '#ffee58' : '#fff';
+        t.style.fontSize = on ? '19px' : '16px';
+      },
+      yaxis: function(on) {
+        var lines = svg.querySelectorAll('.axis-line');
+        if(lines[0]) { lines[0].style.stroke = on ? '#ffee58' : '#aaa'; lines[0].style.strokeWidth = on ? '4' : '2'; }
+        bars.forEach(function(b){ b.style.opacity = on ? '0.4' : '1'; });
+      },
+      xaxis: function(on) {
+        var lines = svg.querySelectorAll('.axis-line');
+        if(lines[1]) { lines[1].style.stroke = on ? '#ffee58' : '#aaa'; lines[1].style.strokeWidth = on ? '4' : '2'; }
+        var xlabels = svg.querySelectorAll('.axis-label');
+        for(var i=4;i<xlabels.length;i++){ xlabels[i].style.fill = on ? '#ffee58' : '#ccc'; }
+      },
+      bars: function(on) {
+        bars.forEach(function(b){ b.classList.toggle('highlight', on); });
+      },
+      legend: function(on) {
+        var l = svg.querySelector('.legend-item');
+        var r = svg.querySelector('rect[fill="#4fc3f7"]');
+        if(l) l.style.fill = on ? '#ffee58' : '#ccc';
+        if(r) r.setAttribute('fill', on ? '#ffee58' : '#4fc3f7');
+      }
+    };
+    btns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var part = btn.getAttribute('data-part');
+        if(activePart === part) {
+          highlightParts[part](false);
+          btn.classList.remove('active');
+          bubble.style.display = 'none';
+          activePart = null;
+          return;
+        }
+        if(activePart) { highlightParts[activePart](false); btns.forEach(function(b){b.classList.remove('active');}); }
+        activePart = part;
+        btn.classList.add('active');
+        highlightParts[part](true);
+        bubble.textContent = info[part].text;
+        bubble.style.left = info[part].x;
+        bubble.style.top = info[part].top;
+        bubble.style.display = 'block';
+      });
+    });
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>四、亲手召唤一张条形统计图！ ✨</h2>
+<p>画条形统计图就像搭积木，一步一步来：</p>
+<p><strong>第一步：收集数据</strong> — 先把调查的结果整理成表格</p>
+<p><strong>第二步：确定横轴和纵轴</strong> — 横轴放类别（如运动名称），纵轴放数值（如人数）</p>
+<p><strong>第三步：画条形</strong> — 每个类别画一个条，高度对准纵轴刻度</p>
+<p><strong>第四步：标注数值</strong> — 在每个条形顶部写上具体数字</p>
+
+<div class="tip">
+  💡 <strong>画图小贴士：</strong>条形的宽度要一样！间距要均匀！就像排队一样，不能有的胖有的瘦，有的挤有的松。
+</div>
+
+<div class="animation-container" id="anim-draw-steps">
+  <style>
+    #anim-draw-steps { background: #1a1a2e; border-radius: 12px; padding: 16px; font-family: 'Microsoft YaHei', sans-serif; color: #fff; }
+    #anim-draw-steps .step-indicator { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+    #anim-draw-steps .step-dot { width: 36px; height: 36px; border-radius: 50%; background: #2d2d5e; color: #4fc3f7; border: 2px solid #4fc3f7; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+    #anim-draw-steps .step-dot.active { background: #4fc3f7; color: #1a1a2e; transform: scale(1.15); }
+    #anim-draw-steps .step-dot.done { background: #66bb6a; color: #fff; border-color: #66bb6a; }
+    #anim-draw-steps .canvas { position: relative; width: 100%; height: 260px; border: 1px solid #333; border-radius: 8px; background: #0d0d1a; overflow: hidden; }
+    #anim-draw-steps .data-cards { display: flex; gap: 8px; justify-content: center; margin: 14px 0; flex-wrap: wrap; }
+    #anim-draw-steps .data-card { background: #2d2d5e; border: 2px dashed #4fc3f7; border-radius: 8px; padding: 8px 14px; color: #4fc3f7; font-size: 13px; cursor: default; transition: all 0.5s; }
+    #anim-draw-steps .data-card.sorted { border-style: solid; border-color: #66bb6a; color: #66bb6a; }
+    #anim-draw-steps .action-btn { display: block; margin: 10px auto; background: linear-gradient(135deg, #4fc3f7, #0288d1); color: #fff; border: none; border-radius: 20px; padding: 8px 28px; font-size: 14px; cursor: pointer; transition: transform 0.2s; }
+    #anim-draw-steps .action-btn:hover { transform: scale(1.05); }
+    #anim-draw-steps .action-btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+    #anim-draw-steps .bar-grow { transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), y 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    #anim-draw-steps .value-pop { opacity: 0; transition: opacity 0.4s; }
+    #anim-draw-steps .value-pop.show { opacity: 1; }
+    #anim-draw-steps .firework { position: absolute; width: 4px; height: 4px; border-radius: 50%; animation: fw-fly 0.8s ease-out forwards; }
+    @keyframes fw-fly { 0% { opacity:1; transform: translate(0,0) scale(1); } 100% { opacity:0; transform: translate(var(--dx), var(--dy)) scale(0); } }
+  </style>
+  <div class="step-indicator">
+    <div class="step-dot" data-step="1">1</div>
+    <div class="step-dot" data-step="2">2</div>
+    <div class="step-dot" data-step="3">3</div>
+    <div class="step-dot" data-step="4">4</div>
+  </div>
+  <div class="data-cards" id="anim-draw-steps-cards"></div>
+  <div class="canvas" id="anim-draw-steps-canvas"></div>
+  <button class="action-btn" id="anim-draw-steps-btn">下一步</button>
+  <script>
+  (function() {
+    var data = [
+      { name: '🏀篮球', value: 12 },
+      { name: '📚阅读', value: 8 },
+      { name: '🎵音乐', value: 15 },
+      { name: '🎨画画', value: 6 }
+    ];
+    var container = document.getElementById('anim-draw-steps');
+    var cardsArea = document.getElementById('anim-draw-steps-cards');
+    var canvas = document.getElementById('anim-draw-steps-canvas');
+    var btn = document.getElementById('anim-draw-steps-btn');
+    var dots = container.querySelectorAll('.step-dot');
+    var step = 0;
+    var maxVal = 15;
+    var barH = 200;
+    var chartLeft = 70;
+    var barW = 50;
+    var barGap = 25;
+    function updateDots() {
+      dots.forEach(function(d, i) {
+        var s = i + 1;
+        d.classList.remove('active', 'done');
+        if(s < step) d.classList.add('done');
+        else if(s === step) d.classList.add('active');
+      });
+    }
+    function step1() {
+      step = 1; updateDots();
+      canvas.innerHTML = '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#666;font-size:16px;text-align:center;">📊 数据就在上面，先看看吧~</div>';
+      cardsArea.innerHTML = '';
+      data.forEach(function(d) {
+        cardsArea.innerHTML += '<div class="data-card">' + d.name + '：' + d.value + '人</div>';
+      });
+      btn.textContent = '第二步：确定横纵轴';
+      btn.disabled = false;
+    }
+    function step2() {
+      step = 2; updateDots();
+      var cards = cardsArea.querySelectorAll('.data-card');
+      cards.forEach(function(c){ c.classList.add('sorted'); });
+      var html = '<svg width="100%" height="260" viewBox="0 0 400 260">';
+      html += '<line x1="' + chartLeft + '" y1="10" x2="' + chartLeft + '" y2="220" stroke="#aaa" stroke-width="2"/>';
+      html += '<line x1="' + (chartLeft-5) + '" y1="220" x2="390" y2="220" stroke="#aaa" stroke-width="2"/>';
+      for(var i=0;i<=maxVal;i+=5){
+        var yy = 220 - (i/maxVal)*barH;
+        html += '<text x="' + (chartLeft-10) + '" y="' + (yy+4) + '" fill="#ccc" font-size="11" text-anchor="end">' + i + '</text>';
+        html += '<line x1="' + chartLeft + '" y1="' + yy + '" x2="390" y2="' + yy + '" stroke="#333" stroke-dasharray="3 3"/>';
+      }
+      data.forEach(function(d, idx) {
+        html += '<text x="' + (chartLeft + idx*(barW+barGap) + barW/2) + '" y="245" fill="#ccc" font-size="12" text-anchor="middle">' + d.name + '</text>';
+      });
+      html += '<text x="20" y="120" fill="#ffee58" font-size="12" transform="rotate(-90,20,120)" text-anchor="middle">人数（人）</text>';
+      html += '</svg>';
+      canvas.innerHTML = html;
+      btn.textContent = '第三步：画条形！';
+    }
+    function step3() {
+      step = 3; updateDots();
+      var html = '<svg width="100%" height="260" viewBox="0 0 400 260">';
+      html += '<line x1="' + chartLeft + '" y1="10" x2="' + chartLeft + '" y2="220" stroke="#aaa" stroke-width="2"/>';
+      html += '<line x1="' + (chartLeft-5) + '" y1="220" x2="390" y2="220" stroke="#aaa" stroke-width="2"/>';
+      for(var i=0;i<=maxVal;i+=5){
+        var yy = 220 - (i/maxVal)*barH;
+        html += '<text x="' + (chartLeft-10) + '" y="' + (yy+4) + '" fill="#ccc" font-size="11" text-anchor="end">' + i + '</text>';
+        html += '<line x1="' + chartLeft + '" y1="' + yy + '" x2="390" y2="' + yy + '" stroke="#333" stroke-dasharray="3 3"/>';
+      }
+      data.forEach(function(d, idx) {
+        var bx = chartLeft + idx*(barW+barGap);
+        var bh = (d.value/maxVal)*barH;
+        var by = 220 - bh;
+        html += '<rect class="bar-grow" x="' + bx + '" y="220" width="' + barW + '" height="0" fill="#4fc3f7" rx="4" data-target-y="' + by + '" data-target-h="' + bh + '"/>';
+        html += '<text x="' + (bx + barW/2) + '" y="245" fill="#ccc" font-size="12" text-anchor="middle">' + d.name + '</text>';
+      });
+      html += '</svg>';
+      canvas.innerHTML = html;
+      setTimeout(function() {
+        var barEls = canvas.querySelectorAll('.bar-grow');
+        barEls.forEach(function(b) {
+          b.setAttribute('y', b.getAttribute('data-target-y'));
+          b.setAttribute('height', b.getAttribute('data-target-h'));
+        });
+      }, 50);
+      btn.textContent = '第四步：标注数值';
+    }
+    function step4() {
+      step = 4; updateDots();
+      var html = '<svg width="100%" height="260" viewBox="0 0 400 260">';
+      html += '<line x1="' + chartLeft + '" y1="10" x2="' + chartLeft + '" y2="220" stroke="#aaa" stroke-width="2"/>';
+      html += '<line x1="' + (chartLeft-5) + '" y1="220" x2="390" y2="220" stroke="#aaa" stroke-width="2"/>';
+      for(var i=0;i<=maxVal;i+=5){
+        var yy = 220 - (i/maxVal)*barH;
+        html += '<text x="' + (chartLeft-10) + '" y="' + (yy+4) + '" fill="#ccc" font-size="11" text-anchor="end">' + i + '</text>';
+        html += '<line x1="' + chartLeft + '" y1="' + yy + '" x2="390" y2="' + yy + '" stroke="#333" stroke-dasharray="3 3"/>';
+      }
+      data.forEach(function(d, idx) {
+        var bx = chartLeft + idx*(barW+barGap);
+        var bh = (d.value/maxVal)*barH;
+        var by = 220 - bh;
+        html += '<rect x="' + bx + '" y="' + by + '" width="' + barW + '" height="' + bh + '" fill="#4fc3f7" rx="4"/>';
+        html += '<text class="value-pop" x="' + (bx + barW/2) + '" y="' + (by - 6) + '" fill="#ffee58" font-size="14" font-weight="bold" text-anchor="middle">' + d.value + '</text>';
+        html += '<text x="' + (bx + barW/2) + '" y="245" fill="#ccc" font-size="12" text-anchor="middle">' + d.name + '</text>';
+      });
+      html += '</svg>';
+      canvas.innerHTML = html;
+      setTimeout(function() {
+        canvas.querySelectorAll('.value-pop').forEach(function(v){ v.classList.add('show'); });
+        for(var f=0;f<20;f++){
+          var fw = document.createElement('div');
+          fw.className = 'firework';
+          fw.style.left = (150 + Math.random()*100) + 'px';
+          fw.style.top = (80 + Math.random()*60) + 'px';
+          fw.style.background = ['#4fc3f7','#ffee58','#66bb6a','#ff7043','#ab47bc'][Math.floor(Math.random()*5)];
+          fw.style.setProperty('--dx', (Math.random()*60-30)+'px');
+          fw.style.setProperty('--dy', (Math.random()*60-30)+'px');
+          canvas.appendChild(fw);
+          setTimeout(function(el){ el.remove(); }, 900, fw);
+        }
+      }, 100);
+      btn.textContent = '🎉 完成！再来一次';
+    }
+    btn.addEventListener('click', function() {
+      if(step === 0 || step === 4) step1();
+      else if(step === 1) step2();
+      else if(step === 2) step3();
+      else if(step === 3) step4();
+    });
+    dots.forEach(function(d) {
+      d.addEventListener('click', function() {
+        var s = parseInt(d.getAttribute('data-step'));
+        if(s === 1) step1();
+        else if(s === 2) step2();
+        else if(s === 3) step3();
+        else if(s === 4) step4();
+      });
+    });
+    step1();
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>五、图表侦探：读出条形图里的秘密 🔍</h2>
+<p>会画图只是第一步，更重要的能力是<strong>从图中读取信息</strong>——就像侦探破案，线索都藏在图里！</p>
+<p>你需要学会这几种"读图术"：</p>
+<p>🔹 <strong>比大小</strong>：哪个条最高？哪个条最矮？差距有多大？</p>
+<p>🔹 <strong>算总数</strong>：把所有条形的数值加起来</p>
+<p>🔹 <strong>找规律</strong>：数据有没有递增/递减的趋势？有没有异常值？</p>
+
+<div class="animation-container" id="anim-detective">
+  <style>
+    #anim-detective { background: #1a1a2e; border-radius: 12px; padding: 16px; font-family: 'Microsoft YaHei', sans-serif; color: #fff; }
+    #anim-detective .q-area { background: #2d2d5e; border-radius: 10px; padding: 14px; margin: 12px 0; }
+    #anim-detective .q-text { font-size: 15px; margin-bottom: 10px; color: #e0e0e0; }
+    #anim-detective .opt-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    #anim-detective .opt-btn { background: #1a1a2e; border: 2px solid #4fc3f7; border-radius: 16px; padding: 6px 18px; color: #4fc3f7; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+    #anim-detective .opt-btn:hover { background: #4fc3f7; color: #1a1a2e; }
+    #anim-detective .opt-btn.correct { background: #66bb6a; color: #fff; border-color: #66bb6a; animation: pop 0.3s; }
+    #anim-detective .opt-btn.wrong { background: #ef5350; color: #fff; border-color: #ef5350; animation: shake 0.3s; }
+    #anim-detective .opt-btn:disabled { cursor: default; opacity: 0.7; }
+    #anim-detective .result-msg { font-size: 14px; margin-top: 8px; min-height: 20px; }
+    #anim-detective .score-bar { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 15px; }
+    #anim-detective .score-stars { color: #ffee58; font-size: 18px; letter-spacing: 2px; }
+    #anim-detective .progress-text { color: #aaa; font-size: 13px; }
+    @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.15)} 100%{transform:scale(1)} }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  </style>
+  <svg width="100%" height="240" viewBox="0 0 420 240" style="display:block;">
+    <line x1="60" y1="20" x2="60" y2="200" stroke="#aaa" stroke-width="2"/>
+    <line x1="55" y1="200" x2="400" y2="200" stroke="#aaa" stroke-width="2"/>
+    <text x="18" y="115" fill="#ffee58" font-size="11" transform="rotate(-90,18,115)" text-anchor="middle">数量（个）</text>
+    <text x="220" y="14" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">五种水果销量统计</text>
+    <text x="48" y="24" fill="#ccc" font-size="10" text-anchor="end">20</text>
+    <text x="48" y="69" fill="#ccc" font-size="10" text-anchor="end">15</text>
+    <text x="48" y="114" fill="#ccc" font-size="10" text-anchor="end">10</text>
+    <text x="48" y="159" fill="#ccc" font-size="10" text-anchor="end">5</text>
+    <text x="48" y="204" fill="#ccc" font-size="10" text-anchor="end">0</text>
+    <line x1="60" y1="20" x2="400" y2="20" stroke="#333" stroke-dasharray="3 3"/>
+    <line x1="60" y1="65" x2="400" y2="65" stroke="#333" stroke-dasharray="3 3"/>
+    <line x1="60" y1="110" x2="400" y2="110" stroke="#333" stroke-dasharray="3 3"/>
+    <line x1="60" y1="155" x2="400" y2="155" stroke="#333" stroke-dasharray="3 3"/>
+    <rect x="80" y="47" width="42" height="153" fill="#ff7043" rx="4"/>
+    <rect x="148" y="83" width="42" height="117" fill="#66bb6a" rx="4"/>
+    <rect x="216" y="155" width="42" height="45" fill="#ffee58" rx="4"/>
+    <rect x="284" y="29" width="42" height="171" fill="#ab47bc" rx="4"/>
+    <rect x="352" y="110" width="42" height="90" fill="#4fc3f7" rx="4"/>
+    <text x="101" y="41" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">18</text>
+    <text x="169" y="77" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">14</text>
+    <text x="237" y="149" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">5</text>
+    <text x="305" y="23" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">20</text>
+    <text x="373" y="104" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">10</text>
+    <text x="101" y="218" fill="#ccc" font-size="11" text-anchor="middle">🍎苹果</text>
+    <text x="169" y="218" fill="#ccc" font-size="11" text-anchor="middle">🍌香蕉</text>
+    <text x="237" y="218" fill="#ccc" font-size="11" text-anchor="middle">🍋柠檬</text>
+    <text x="305" y="218" fill="#ccc" font-size="11" text-anchor="middle">🍇葡萄</text>
+    <text x="373" y="218" fill="#ccc" font-size="11" text-anchor="middle">🍊橘子</text>
+  </svg>
+  <div class="score-bar">
+    <span>🕵️ 得分：</span>
+    <span class="score-stars" id="anim-detective-stars"></span>
+    <span class="progress-text" id="anim-detective-progress">0 / 4</span>
+  </div>
+  <div class="q-area" id="anim-detective-q"></div>
+  <script>
+  (function() {
+    var qArea = document.getElementById('anim-detective-q');
+    var starsEl = document.getElementById('anim-detective-stars');
+    var progressEl = document.getElementById('anim-detective-progress');
+    var score = 0;
+    var qIdx = 0;
+    var questions = [
+      { text: '🔍 问题1：哪种水果销量最高？', opts: ['🍎苹果','🍌香蕉','🍋柠檬','🍇葡萄','🍊橘子'], ans: 3, hint: '🍇葡萄的条最高，数值是20，是最多的！' },
+      { text: '🔍 问题2：哪种水果销量最低？', opts: ['🍎苹果','🍌香蕉','🍋柠檬','🍇葡萄','🍊橘子'], ans: 2, hint: '🍋柠檬的条最矮，数值只有5，是最少的！' },
+      { text: '🔍 问题3：苹果和橘子一共多少？', opts: ['23','28','15','33'], ans: 1, hint: '苹果18 + 橘子10 = 28，读出两个数值加起来！' },
+      { text: '🔍 问题4：五种水果总销量是多少？', opts: ['47','57','67','77'], ans: 2, hint: '18+14+5+20+10 = 67，把所有数值加起来！' }
+    ];
+    function showQ() {
+      if(qIdx >= questions.length) {
+        qArea.innerHTML = '<div style="text-align:center;font-size:16px;">🎉 全部答完！你是真正的图表侦探！<br>得分：' + score + '/' + questions.length + '</div>';
+        return;
+      }
+      var q = questions[qIdx];
+      var html = '<div class="q-text">' + q.text + '</div><div class="opt-row">';
+      q.opts.forEach(function(o, i) {
+        html += '<button class="opt-btn" data-i="' + i + '">' + o + '</button>';
+      });
+      html += '</div><div class="result-msg" id="anim-detective-msg"></div>';
+      qArea.innerHTML = html;
+      qArea.querySelectorAll('.opt-btn').forEach(function(b) {
+        b.addEventListener('click', function() {
+          var chosen = parseInt(b.getAttribute('data-i'));
+          var btns = qArea.querySelectorAll('.opt-btn');
+          btns.forEach(function(x){ x.disabled = true; });
+          if(chosen === q.ans) {
+            b.classList.add('correct');
+            document.getElementById('anim-detective-msg').innerHTML = '✅ ' + q.hint;
+            score++;
+          } else {
+            b.classList.add('wrong');
+            btns[q.ans].classList.add('correct');
+            document.getElementById('anim-detective-msg').innerHTML = '❌ ' + q.hint;
+          }
+          starsEl.textContent = '⭐'.repeat(score);
+          progressEl.textContent = (qIdx + 1) + ' / ' + questions.length;
+          setTimeout(function() { qIdx++; showQ(); }, 1800);
+        });
+      });
+    }
+    showQ();
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>六、小心！条形图的"视觉陷阱" ⚠️</h2>
+<p>条形图看起来很诚实，但其实它也可能"骗"你的眼睛！最常见的陷阱就是——<strong>纵轴不从0开始</strong>。</p>
+
+<div class="counter-intuitive">
+  ⚠️ <strong>反直觉警告：纵轴不从0开始，会"骗"你的眼睛！</strong><br><br>
+  如果纵轴从50开始而不是从0开始，原本差距很小的数据条，看起来差距会变得<strong>巨大</strong>！比如两个数据分别是58和62，如果纵轴从0开始，两个条差不多高；但如果纵轴从50开始，62的条会比58的条高<strong>一倍还多</strong>！其实它们只差4而已！<br><br>
+  所以：看图一定要先看<strong>纵轴的起点</strong>！
+</div>
+
+<div class="real-world">
+  <strong>🌍 广告里的陷阱：</strong><br>
+  某饮料广告说"我们的销量比对手高50%！"，但一看纵轴——从90开始！实际上只多卖了2瓶，$2 \div 98 \approx 2\%$，根本不是50%。广告用的是<strong>看起来</strong>的差距，而不是<strong>真实的</strong>比例。
+</div>
+
+<div class="tip">
+  💡 <strong>间距也有标准：</strong>条形之间的间距通常是条形宽度的<strong>一半</strong>，这是国际规范。太挤显得像直方图，太松显得松散不美观。
+</div>
+
+<div class="animation-container" id="anim-trap">
+  <style>
+    #anim-trap { background: #1a1a2e; border-radius: 12px; padding: 16px; font-family: 'Microsoft YaHei', sans-serif; color: #fff; }
+    #anim-trap .chart-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    #anim-trap .chart-box { background: #0d0d1a; border: 1px solid #333; border-radius: 8px; padding: 10px; text-align: center; min-width: 200px; flex: 1; max-width: 280px; }
+    #anim-trap .chart-box h4 { margin: 0 0 6px; font-size: 14px; color: #4fc3f7; }
+    #anim-trap .slider-area { margin: 14px 0; text-align: center; }
+    #anim-trap .slider-area label { font-size: 14px; color: #ccc; }
+    #anim-trap .slider-area input[type=range] { width: 80%; max-width: 400px; margin: 6px auto; display: block; accent-color: #4fc3f7; }
+    #anim-trap .slider-val { font-size: 18px; font-weight: bold; color: #ffee58; margin-top: 4px; }
+    #anim-trap .warning { background: #2d1a1a; border: 2px solid #ef5350; border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 14px; color: #ef5350; text-align: center; transition: opacity 0.3s; }
+    #anim-trap .safe { background: #1a2d1a; border: 2px solid #66bb6a; border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 14px; color: #66bb6a; text-align: center; transition: opacity 0.3s; }
+  </style>
+  <div class="chart-row" id="anim-trap-charts"></div>
+  <div class="slider-area">
+    <label>调整纵轴起始值：</label>
+    <input type="range" id="anim-trap-slider" min="0" max="90" step="5" value="0"/>
+    <div class="slider-val" id="anim-trap-val">纵轴从 0 开始</div>
+  </div>
+  <div id="anim-trap-msg" class="safe">✅ 纵轴从0开始，柱子高度真实反映数据差异</div>
+  <script>
+  (function() {
+    var slider = document.getElementById('anim-trap-slider');
+    var chartsArea = document.getElementById('anim-trap-charts');
+    var valEl = document.getElementById('anim-trap-val');
+    var msgEl = document.getElementById('anim-trap-msg');
+    var dataA = 58, dataB = 62, maxData = 80;
+    function drawChart(startY) {
+      var range = maxData - startY;
+      if(range <= 0) range = 1;
+      var html = '';
+      ['A品牌','B品牌'].forEach(function(label, idx) {
+        var val = idx === 0 ? dataA : dataB;
+        var barH = Math.max(2, ((val - startY) / range) * 150);
+        var topY = 170 - barH;
+        html += '<div class="chart-box"><h4>' + label + '：' + val + '瓶</h4>';
+        html += '<svg width="100%" height="190" viewBox="0 0 200 190">';
+        html += '<line x1="30" y1="10" x2="30" y2="170" stroke="#aaa" stroke-width="2"/>';
+        html += '<line x1="25" y1="170" x2="180" y2="170" stroke="#aaa" stroke-width="2"/>';
+        var steps = 5;
+        for(var i=0;i<=steps;i++){
+          var v = startY + (range/steps)*i;
+          var yy = 170 - (i/steps)*160;
+          html += '<text x="25" y="' + (yy+4) + '" fill="#ccc" font-size="10" text-anchor="end">' + Math.round(v) + '</text>';
+          html += '<line x1="30" y1="' + yy + '" x2="175" y2="' + yy + '" stroke="#333" stroke-dasharray="3 3"/>';
+        }
+        var color = idx === 0 ? '#4fc3f7' : '#ff7043';
+        html += '<rect x="60" y="' + topY + '" width="50" height="' + barH + '" fill="' + color + '" rx="4"/>';
+        html += '<text x="85" y="' + (topY - 6) + '" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">' + val + '</text>';
+        html += '<text x="85" y="185" fill="#ccc" font-size="11" text-anchor="middle">' + label + '</text>';
+        html += '</svg></div>';
+      });
+      chartsArea.innerHTML = html;
+    }
+    slider.addEventListener('input', function() {
+      var v = parseInt(slider.value);
+      drawChart(v);
+      valEl.textContent = '纵轴从 ' + v + ' 开始';
+      if(v === 0) {
+        msgEl.className = 'safe';
+        msgEl.innerHTML = '✅ 纵轴从0开始，柱子高度真实反映数据差异';
+      } else if(v < 40) {
+        msgEl.className = 'safe';
+        msgEl.innerHTML = '⚠️ 纵轴从' + v + '开始，差异开始被轻微放大';
+      } else {
+        msgEl.className = 'warning';
+        var diff = dataB - dataA;
+        var visualRatio = (((dataB - v) - (dataA - v)) / Math.max(1, dataA - v) * 100).toFixed(0);
+        msgEl.innerHTML = '🚨 纵轴从' + v + '开始！看起来B比A高了' + visualRatio + '%！但实际只差' + diff + '瓶（' + (diff/dataA*100).toFixed(1) + '%）';
+      }
+    });
+    drawChart(0);
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>七、图表大比拼：谁更合适？ 🏆</h2>
+<p>统计图家族有三个好朋友：<strong>条形图</strong>、<strong>折线图</strong>和<strong>扇形图</strong>。它们各有绝招，但谁都替代不了谁！</p>
+<p>🔹 <strong>条形图</strong>——擅长"比多少"：直观比较各数据大小<br>
+🔹 <strong>折线图</strong>——擅长"看变化"：反映数据增减趋势<br>
+🔹 <strong>扇形图</strong>——擅长"看比例"：显示各部分占总体的百分比</p>
+
+<div class="example">
+  <strong>📝 选图场景：</strong><br>
+  • "小明1~6月的身高变化" → 📈 折线图（看趋势）<br>
+  • "全班同学最喜欢的颜色" → 📊 条形图（比多少）<br>
+  • "一天24小时的时间分配" → 🥧 扇形图（看比例）
+</div>
+
+<div class="tip">
+  💡 <strong>选择口诀</strong>：比大小选条形，看趋势选折线，看整体选扇形！
+</div>
+
+<div class="animation-container" id="anim-chart-compare">
+  <style>
+    #anim-chart-compare { background: #1a1a2e; border-radius: 12px; padding: 16px; font-family: 'Microsoft YaHei', sans-serif; color: #fff; }
+    #anim-chart-compare .btn-row { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
+    #anim-chart-compare .chart-btn { background: #2d2d5e; border: 2px solid #4fc3f7; border-radius: 20px; padding: 8px 20px; color: #4fc3f7; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+    #anim-chart-compare .chart-btn:hover, #anim-chart-compare .chart-btn.active { background: #4fc3f7; color: #1a1a2e; }
+    #anim-chart-compare .chart-display { background: #0d0d1a; border: 1px solid #333; border-radius: 8px; padding: 10px; min-height: 220px; }
+    #anim-chart-compare .insight { background: #2d2d5e; border-radius: 8px; padding: 10px 14px; margin-top: 12px; font-size: 14px; color: #e0e0e0; border-left: 4px solid #4fc3f7; }
+  </style>
+  <div class="btn-row">
+    <button class="chart-btn active" data-type="bar">📊 条形图</button>
+    <button class="chart-btn" data-type="line">📈 折线图</button>
+    <button class="chart-btn" data-type="pie">🥧 扇形图</button>
+  </div>
+  <div class="chart-display" id="anim-chart-compare-display"></div>
+  <div class="insight" id="anim-chart-compare-insight">📊 条形图最擅长"比大小"——一眼就能看出谁多谁少！</div>
+  <script>
+  (function() {
+    var display = document.getElementById('anim-chart-compare-display');
+    var insight = document.getElementById('anim-chart-compare-insight');
+    var btns = document.querySelectorAll('#anim-chart-compare .chart-btn');
+    var data = [
+      { name: '1月', value: 30 },
+      { name: '2月', value: 45 },
+      { name: '3月', value: 38 },
+      { name: '4月', value: 55 },
+      { name: '5月', value: 62 }
+    ];
+    var total = 0;
+    data.forEach(function(d){ total += d.value; });
+    var colors = ['#4fc3f7','#66bb6a','#ffee58','#ff7043','#ab47bc'];
+    function drawBar() {
+      var html = '<svg width="100%" height="210" viewBox="0 0 420 210">';
+      html += '<line x1="50" y1="10" x2="50" y2="180" stroke="#aaa" stroke-width="2"/>';
+      html += '<line x1="45" y1="180" x2="400" y2="180" stroke="#aaa" stroke-width="2"/>';
+      html += '<text x="210" y="10" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">小明月零花钱统计</text>';
+      for(var i=0;i<=60;i+=15){
+        var yy = 180 - (i/65)*160;
+        html += '<text x="40" y="' + (yy+4) + '" fill="#ccc" font-size="10" text-anchor="end">' + i + '</text>';
+        html += '<line x1="50" y1="' + yy + '" x2="400" y2="' + yy + '" stroke="#333" stroke-dasharray="3 3"/>';
+      }
+      data.forEach(function(d, idx) {
+        var bx = 65 + idx * 70;
+        var bh = (d.value/65)*160;
+        var by = 180 - bh;
+        html += '<rect x="' + bx + '" y="' + by + '" width="40" height="' + bh + '" fill="' + colors[idx] + '" rx="4"/>';
+        html += '<text x="' + (bx+20) + '" y="' + (by-6) + '" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">' + d.value + '</text>';
+        html += '<text x="' + (bx+20) + '" y="198" fill="#ccc" font-size="11" text-anchor="middle">' + d.name + '</text>';
+      });
+      html += '</svg>';
+      display.innerHTML = html;
+      insight.textContent = '📊 条形图最擅长"比大小"——一眼就能看出5月零花钱最多（62元），1月最少（30元）！';
+    }
+    function drawLine() {
+      var html = '<svg width="100%" height="210" viewBox="0 0 420 210">';
+      html += '<line x1="50" y1="10" x2="50" y2="180" stroke="#aaa" stroke-width="2"/>';
+      html += '<line x1="45" y1="180" x2="400" y2="180" stroke="#aaa" stroke-width="2"/>';
+      html += '<text x="210" y="10" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">小明月零花钱统计</text>';
+      for(var i=0;i<=60;i+=15){
+        var yy = 180 - (i/65)*160;
+        html += '<text x="40" y="' + (yy+4) + '" fill="#ccc" font-size="10" text-anchor="end">' + i + '</text>';
+        html += '<line x1="50" y1="' + yy + '" x2="400" y2="' + yy + '" stroke="#333" stroke-dasharray="3 3"/>';
+      }
+      var points = '';
+      data.forEach(function(d, idx) {
+        var px = 85 + idx * 70;
+        var py = 180 - (d.value/65)*160;
+        html += '<circle cx="' + px + '" cy="' + py + '" r="5" fill="' + colors[idx] + '" stroke="#fff" stroke-width="1"/>';
+        html += '<text x="' + px + '" y="' + (py-10) + '" fill="#fff" font-size="11" text-anchor="middle">' + d.value + '</text>';
+        html += '<text x="' + px + '" y="198" fill="#ccc" font-size="11" text-anchor="middle">' + d.name + '</text>';
+        points += (idx === 0 ? 'M' : 'L') + px + ',' + py + ' ';
+      });
+      html += '<path d="' + points + '" fill="none" stroke="#4fc3f7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
+      html += '</svg>';
+      display.innerHTML = html;
+      insight.textContent = '📈 折线图最擅长"看变化"——能看出零花钱先升后降再升的趋势！2月到3月还"跌"了一波~';
+    }
+    function drawPie() {
+      var html = '<svg width="100%" height="210" viewBox="0 0 300 210">';
+      html += '<text x="150" y="14" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">小明月零花钱占比</text>';
+      var cx = 120, cy = 115, r = 80;
+      var startAngle = -90;
+      data.forEach(function(d, idx) {
+        var pct = d.value / total;
+        var angle = pct * 360;
+        var endAngle = startAngle + angle;
+        var rad1 = startAngle * Math.PI / 180;
+        var rad2 = endAngle * Math.PI / 180;
+        var x1 = cx + r * Math.cos(rad1);
+        var y1 = cy + r * Math.sin(rad1);
+        var x2 = cx + r * Math.cos(rad2);
+        var y2 = cy + r * Math.sin(rad2);
+        var largeArc = angle > 180 ? 1 : 0;
+        html += '<path d="M' + cx + ',' + cy + ' L' + x1 + ',' + y1 + ' A' + r + ',' + r + ' 0 ' + largeArc + ',1 ' + x2 + ',' + y2 + ' Z" fill="' + colors[idx] + '" stroke="#1a1a2e" stroke-width="2"/>';
+        var midAngle = (startAngle + endAngle) / 2;
+        var midRad = midAngle * Math.PI / 180;
+        var lx = cx + (r*0.65) * Math.cos(midRad);
+        var ly = cy + (r*0.65) * Math.sin(midRad);
+        html += '<text x="' + lx + '" y="' + (ly+4) + '" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">' + d.name + '</text>';
+        startAngle = endAngle;
+      });
+      html += '<circle cx="' + cx + '" cy="' + cy + '" r="3" fill="#fff"/>';
+      var legendX = 220;
+      data.forEach(function(d, idx) {
+        html += '<rect x="' + legendX + '" y="' + (35 + idx*28) + '" width="12" height="12" fill="' + colors[idx] + '" rx="2"/>';
+        html += '<text x="' + (legendX+18) + '" y="' + (45 + idx*28) + '" fill="#ccc" font-size="11">' + d.name + ': ' + d.value + '元 (' + (d.value/total*100).toFixed(0) + '%)</text>';
+      });
+      html += '</svg>';
+      display.innerHTML = html;
+      insight.textContent = '🥧 扇形图最擅长"看比例"——能看出5月零花钱占总数的' + (data[4].value/total*100).toFixed(0) + '%，1月只占' + (data[0].value/total*100).toFixed(0) + '%！';
+    }
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        btns.forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        var type = btn.getAttribute('data-type');
+        if(type === 'bar') drawBar();
+        else if(type === 'line') drawLine();
+        else if(type === 'pie') drawPie();
+      });
+    });
+    drawBar();
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+</body>
+</html>

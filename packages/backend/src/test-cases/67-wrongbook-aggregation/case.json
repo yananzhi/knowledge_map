@@ -1,0 +1,102 @@
+{
+  "id": "67-wrongbook-aggregation",
+  "name": "用户提交有错题的测验 → Agent评估并生成wrongbook.json",
+  "description": "User submits quiz answers with wrong answers, agent evaluates and writes wrongbook.json with wrong concept entries",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "need_review"
+    },
+    {
+      "id": "math-algebra",
+      "label": "代数",
+      "parent": "math",
+      "status": "unvisited"
+    },
+    {
+      "id": "math-fraction-quiz",
+      "label": "分数测验",
+      "parent": "math-fraction",
+      "status": "unvisited",
+      "node_type": "page:quiz",
+      "html": "<h1>分数测验</h1><div class=\"question\" data-q-id=\"Q1\" data-concepts=\"通分\"><h3>Q1. 1/2 + 1/3 = ?</h3><label><input type=\"radio\" name=\"Q1\" value=\"A\"> A. 2/5</label><br><label><input type=\"radio\" name=\"Q1\" value=\"B\"> B. 5/6</label><br><label><input type=\"radio\" name=\"Q1\" value=\"C\"> C. 3/5</label></div><div class=\"question\" data-q-id=\"Q2\" data-concepts=\"分子定义\"><h3>Q2. 分数3/5中，哪个是分子？</h3><label><input type=\"radio\" name=\"Q2\" value=\"A\"> A. 3</label><br><label><input type=\"radio\" name=\"Q2\" value=\"B\"> B. 5</label></div>",
+      "html_filename": "math-fraction-quiz"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "请评估我的考试答案：\n来源节点：math-fraction-quiz\n页面文件：math-fraction-quiz.html\n我的答案：{\n  \"Q1\": \"A\",\n  \"Q2\": \"A\"\n}",
+      "selected_node_id": "math-fraction-quiz"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "quiz",
+                "reason": "用户交卷需判分评估"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单，转交测验评估。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "evaluate_quiz_answers",
+              "args": {
+                "node_id": "math-fraction-quiz",
+                "html_file": "math-fraction-quiz.html",
+                "user_answers": {
+                  "Q1": "A",
+                  "Q2": "A"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "text": "你的测验评估已完成！得分50/100，正确率1/2。\n\n❌ Q1：1/2 + 1/3应该先通分为3/6和2/6，相加得5/6，你选了A(2/5)。\n✅ Q2：3/5中分子是3，你选了A，正确！\n\n你在通分方面需要加强练习。"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      {
+        "tool_name": "activate_skill",
+        "result": "success"
+      },
+      {
+        "tool_name": "evaluate_quiz_answers",
+        "result": "success"
+      }
+    ],
+    "data": {
+      "nodes/math-fraction-quiz/quiz-evaluation.json": {
+        "exists": true,
+        "fields": {
+          "_version": 1,
+          "attempt_count": 1,
+          "parent_node_id": "math-fraction"
+        }
+      },
+      "nodes/math-wrongbook/wrongbook.json": {
+        "exists": true,
+        "fields": {
+          "_version": 1,
+          "parent_node_id": "math"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+P1-2 第六件（最后一件）：E09 大规模读图（perf harness + 真模型读已迁页）· 证据归档
+日期：2026-12-09 04:1x–04:3x（GMT+8）
+主树：dev@8b5f3300 + 未提交改动（至 E07 + 本轮 perf-split/E09）
+环境：node v20.19.1，CODEBUDDY_SAFE_DELETE_ENABLED=0，真机 LLM 同前；Win32 本机。
+
+[1] 落盘
+  M  fixtures.ts：createPerfSplit()（V0 直写 2210 节点 A → 真迁移 → 建 B →
+     transfer-service 真复制 subject-0 子树 221 节点；指纹节点 id 固定）。
+  M  run-case.ts：V1 seed 名 += "perf-split"。
+  A  test-cases/mm-e09-big-read/（case.json + 录制 + 双 sidecar）
+  A  test-real/mm-e09-big-read-real.test.ts：B 内按 id 开已迁指纹页；断 aiText +
+     B 树下落盘 + raw-log。
+  A  frontend/e2e/multi-map-e09-perf.spec.ts（2 例，5 次测量）
+  A  frontend/perf.config.ts（专属配置；主配置 testIgnore 排除，不进 release 门禁）
+  M  frontend/playwright.config.ts：+testIgnore 一行。
+  A  scripts/perf-multi-map.mjs（ wrapper：后端复用/自起 → perf config → JSON 落盘；
+     含 Node 版本告警与端口补杀）。
+
+[2] 真机录制与回放
+  · force-real-and-record：1/1 PASS（首跑即过；种子 36s）。
+  · only-cached + mixed：1/1 PASS（0 token）。
+
+[3] perf 测量（node scripts/perf-multi-map.mjs；scoped 后端；2.4m；2 passed）
+  样本：A=2210 节点，B=221 节点（复制耗时 11382ms）；Chromium vendor 版；同条件 5 次。
+  · 打开 A 中位数：ms=2245（样本 3860/3381/2068/2009/2245），首可见节点 root，
+    /api 字节 1715589，地图响应字节 1503108，请求 40。
+  · 切换 A→B 中位数：1613ms（样本 1384/1870/1340/2570/1613）。
+  · 切图后 8s 窗口：A 地址请求 0（旧图停轮询 ✓），B 地址请求 2。
+  · 迁移前后对照：V0/V1 节点数与根 children 一致 ✓。
+  · JSON：plan/tmp/perf-e09-1796761533767.json（全样本）。
+  · 途中修 2 处（非产品 bug）：① operations/preview 返回 201（spec 误断 200）；
+    ② wrapper finally 未 await 清理致 scoped 后端孤儿（已手动 taskkill 回收端口，
+    wrapper 已加固：await + 验活 + 按端口补杀）。
+
+[4] 口径
+  · E09 本轮 = 测量 harness（中位数证据，非阈值门禁）+ 真模型读已迁页 +
+    旧图停轮询 + 迁移对照；数字仅属本样本（机器/版本/数据量）。
+  · 渲染抽查 = 首可见节点 + 全量 SVG 渲染完成（toBeVisible 即断言）；慢速盘 iops
+    干预按钮不在本轮产品范围内（无此按钮；如需纳入另立 F）。
+  · P1-2 至此全部关单（E01/R01/E06/E02/R03/E07/E09）。
+
+[5] 文档回填
+  doc 树（本地提交不 push）：04 §4 新增 E09 行 + §5 进度节。

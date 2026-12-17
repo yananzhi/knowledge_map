@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光的直线传播</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "high-optics-geometric-propagation", htmlFile: "high-optics-geometric-propagation-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "high-optics-geometric-propagation", htmlFile: "high-optics-geometric-propagation-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🔦 光的直线传播</h1>
+
+<p>你有没有玩过手影游戏？在灯光下，手一变，墙上的影子就跟着变——兔子、老鹰、小狗……可是你有没有想过：为什么影子能跟手的形状一模一样？光为什么不"绕"过去？答案就在今天我们要学的知识里——<strong>光在均匀介质中沿直线传播</strong>！</p>
+
+<h2>一、手影魔术师——光是怎么跑的？</h2>
+
+<p>想象一下，你站在一面墙前面，打开手电筒照向手掌。光从手电筒出发，像无数条看不见的小箭矢，笔直地朝前飞。当这些"小箭矢"撞上你的手掌，它们就被挡住了，不能再往前飞。于是，手掌后面的那片墙壁就没有光到达——这就是<strong>影子</strong>！</p>
+
+<p>关键问题是：为什么光不绕过去？就像水绕过石头一样？因为<strong>光在同一个均匀介质（比如空气）里，只会走直线</strong>，它不会拐弯、不会绕路，就像一辆在笔直高速公路上飞驰的小汽车，前面有堵墙就停下来，不会拐弯绕过去。</p>
+
+<div class="animation-container" id="anim-viz-1"><div class="viz-toolbar">
+<button class="expand-btn" onclick="toggleExpand('anim-viz-1')" title="展开">↕</button>
+<button class="fullscreen-btn" onclick="goFullscreen('anim-viz-1')" title="全屏">⛶</button>
+</div>
+<iframe src="/api/pages/default/high-optics-geometric-propagation/viz/viz-1.html" class="viz-iframe" id="viz-viz-1" sandbox="allow-scripts allow-same-origin allow-fullscreen" loading="lazy" style="width:100%;border:none;border-radius:8px;height:400px;"></iframe>
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div></div>
+
+<div class="example">
+<strong>想一想：</strong>夏天的树荫下，地上为什么会有圆圆的光斑？因为树叶之间的缝隙就像一个个"小窗户"，太阳光穿过缝隙，沿直线照到地面形成圆形光斑——这就是太阳的小孔成像！
+</div>
+
+<h2>二、直线冲刺！光的"超能力"</h2>
+
+<p>我们已经知道光走直线，那它跑得有多快呢？答案是：<strong>超级超级快！</strong></p>
+
+<p>在真空中，光的速度是 $c = 3 \times 10^8$ m/s，也就是每秒钟跑 30 万公里！这个数字太大了，很难想象对吧？换个说法：光一秒钟可以绕地球跑 7 圈半！如果你坐飞机绕地球一圈需要大概两天，而光只要 0.13 秒！</p>
+
+<p>让我们先认识三个核心概念：</p>
+<ul>
+<li><strong>光源</strong>：能自己发光的物体，就像光的"总司令部"。太阳、灯泡、蜡烛火焰都是光源。而月亮不是光源——它自己不发光，只是反射太阳光。</li>
+<li><strong>光线</strong>：我们用一条带箭头的直线来表示光传播的路径和方向。注意，光线是一个物理模型，不是真实存在的线——就像地图上的路不是真的马路一样。</li>
+<li><strong>光速</strong>：光在真空中跑得最快，速度为 $c = 3 \times 10^8$ m/s。在空气中也差不多，但在水和玻璃里会变慢（水中的光速大约是真空的 3/4）。</li>
+</ul>
+
+<p>还有一个重要的概念叫<strong>"均匀介质"</strong>——就是到处都一样的环境。比如一缸平静清澈的水，从头到尾都一样透明，光在其中就老老实实走直线。但如果水一边冷一边热，密度不一样了，光就会微微偏弯——这就不属于"均匀介质"了。</p>
+
+<div class="animation-container" id="anim-viz-2"><div class="viz-toolbar">
+<button class="expand-btn" onclick="toggleExpand('anim-viz-2')" title="展开">↕</button>
+<button class="fullscreen-btn" onclick="goFullscreen('anim-viz-2')" title="全屏">⛶</button>
+</div>
+<iframe src="/api/pages/default/high-optics-geometric-propagation/viz/viz-2.html" class="viz-iframe" id="viz-viz-2" sandbox="allow-scripts allow-same-origin allow-fullscreen" loading="lazy" style="width:100%;border:none;border-radius:8px;height:400px;"></iframe>
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div></div>
+
+<div class="tip">
+<strong>小知识：</strong>我们平时说的"光线"是一个理想化的模型，就像几何里的"点"没有大小、"线"没有粗细一样。真实的光是有宽度的光束，但为了方便研究，我们把它简化成一条线。
+</div>
+
+<h2>三、魔法小孔——倒立的蜡烛</h2>
+
+<p>光的直线传播有一个非常有趣的证明——<strong>小孔成像</strong>。</p>
+
+<p>想象你在黑暗的房间里，墙上有一个小针孔。针孔对面放一支点燃的蜡烛，你再在针孔这边放一张白纸。你猜会看到什么？纸上居然出现了一个<strong>倒过来</strong>的蜡烛像！火焰朝下！</p>
+
+<p>为什么会倒过来呢？因为光走直线！蜡烛火焰上端发出的光，沿直线穿过小孔，只能照到纸的下方；蜡烛底部发出的光，沿直线穿过小孔，只能照到纸的上方。就像排队过独木桥——最前面的人过去后变成了最后面，上下颠倒了！</p>
+
+<div class="animation-container" id="anim-pinhole">
+  <style>
+    #anim-pinhole { position: relative; background: #1a1a2e; border-radius: 8px; overflow: hidden; min-height: 400px; }
+    #anim-pinhole canvas { display: block; width: 100%; height: 400px; cursor: grab; }
+    #anim-pinhole canvas:active { cursor: grabbing; }
+    #anim-pinhole .controls { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 10; }
+    #anim-pinhole .controls button { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; }
+    #anim-pinhole .controls button:hover { background: rgba(255,255,255,0.3); }
+    #anim-pinhole .info { position: absolute; top: 8px; left: 10px; color: #aaa; font-size: 12px; z-index: 10; }
+    #anim-pinhole .legend { position: absolute; top: 8px; right: 10px; color: #ccc; font-size: 11px; z-index: 10; text-align: right; line-height: 1.6; }
+    #anim-pinhole .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  </style>
+  <canvas id="pinhole-canvas"></canvas>
+  <div class="info">← 拖动蜡烛左右移动 →</div>
+  <div class="legend">
+    <span style="background:#FF6B35;"></span>蜡烛顶端光线 → 屏幕下方<br>
+    <span style="background:#4ECDC4;"></span>蜡烛底端光线 → 屏幕上方
+  </div>
+  <div class="controls">
+    <button onclick="(function(){var c=document.getElementById('pinhole-canvas');c._showAllRays=!c._showAllRays;})()">切换光线数量</button>
+  </div>
+  <script>
+  (function() {
+    var canvas = document.getElementById('pinhole-canvas');
+    var ctx = canvas.getContext('2d');
+    var dpr = window.devicePixelRatio || 1;
+    var W, H;
+
+    function resize() {
+      var rect = canvas.getBoundingClientRect();
+      W = rect.width;
+      H = rect.height;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Layout constants (relative to canvas)
+    var pinholeX = 0.5;   // 小孔 x 位置（比例）
+    var screenX = 0.82;   // 屏幕 x 位置（比例）
+    var candleX = 0.2;    // 蜡烛默认 x 位置（比例）
+    var candleCenterY = 0.55; // 蜡烛中心 y（比例）
+    var candleH = 0.28;   // 蜡烛高度（比例）
+    var pinholeY = candleCenterY; // 小孔 y 与蜡烛中心对齐
+
+    var dragCandleX = candleX;
+    var dragging = false;
+    canvas._showAllRays = false;
+
+    // Mouse/touch drag
+    function getPos(e) {
+      var rect = canvas.getBoundingClientRect();
+      var t = e.touches ? e.touches[0] : e;
+      return { x: (t.clientX - rect.left) / W, y: (t.clientY - rect.top) / H };
+    }
+    canvas.addEventListener('mousedown', function(e) {
+      var p = getPos(e);
+      if (Math.abs(p.x - dragCandleX) < 0.08) dragging = true;
+    });
+    canvas.addEventListener('touchstart', function(e) {
+      var p = getPos(e);
+      if (Math.abs(p.x - dragCandleX) < 0.08) { dragging = true; e.preventDefault(); }
+    }, {passive: false});
+    canvas.addEventListener('mousemove', function(e) {
+      if (!dragging) return;
+      var p = getPos(e);
+      dragCandleX = Math.max(0.08, Math.min(pinholeX - 0.06, p.x));
+    });
+    canvas.addEventListener('touchmove', function(e) {
+      if (!dragging) return;
+      var p = getPos(e);
+      dragCandleX = Math.max(0.08, Math.min(pinholeX - 0.06, p.x));
+      e.preventDefault();
+    }, {passive: false});
+    canvas.addEventListener('mouseup', function() { dragging = false; });
+    canvas.addEventListener('touchend', function() { dragging = false; });
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      var cx = dragCandleX * W;
+      var cy = candleCenterY * H;
+      var ch = candleH * H;
+      var px = pinholeX * W;
+      var py = pinholeY * H;
+      var sx = screenX * W;
+
+      // 蜡烛顶端和底端
+      var candleTop = cy - ch / 2;    // 火焰顶端
+      var candleBot = cy + ch / 2;    // 蜡烛底端
+
+      // 画挡板（带小孔）
+      ctx.fillStyle = '#444';
+      ctx.fillRect(px - 4, 0, 8, py - 4);
+      ctx.fillRect(px - 4, py + 4, 8, H - py - 4);
+      // 小孔标记
+      ctx.fillStyle = '#FFD700';
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 画屏幕
+      ctx.fillStyle = '#eee';
+      ctx.fillRect(sx - 3, 0, 6, H);
+      ctx.fillStyle = '#ccc';
+      ctx.fillRect(sx - 3, 0, 6, H);
+
+      // 画蜡烛
+      // 蜡烛身体
+      ctx.fillStyle = '#F5E6CA';
+      ctx.fillRect(cx - 8, candleBot - ch * 0.6, 16, ch * 0.6);
+      // 火焰
+      var flameH = ch * 0.4;
+      var flameBot = candleBot - ch * 0.6;
+      var gradient = ctx.createRadialGradient(cx, flameBot - flameH * 0.4, 2, cx, flameBot - flameH * 0.3, flameH * 0.6);
+      gradient.addColorStop(0, '#FFF7AE');
+      gradient.addColorStop(0.4, '#FF9D00');
+      gradient.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.moveTo(cx - 6, flameBot);
+      ctx.quadraticCurveTo(cx - 8, flameBot - flameH * 0.5, cx, candleTop);
+      ctx.quadraticCurveTo(cx + 8, flameBot - flameH * 0.5, cx + 6, flameBot);
+      ctx.closePath();
+      ctx.fill();
+
+      // 标注蜡烛顶端和底端
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = '#FF6B35';
+      ctx.fillText('顶端(火焰)', cx - 50, candleTop - 5);
+      ctx.fillStyle = '#4ECDC4';
+      ctx.fillText('底端', cx - 25, candleBot + 15);
+
+      // 计算像的位置（相似三角形）
+      // 物距 = pinholeX - candleX
+      var u = (pinholeX - dragCandleX) * W;
+      // 像距 = screenX - pinholeX
+      var v = (screenX - pinholeX) * W;
+      // 像高 = 物高 * v/u
+      var imageH = ch * v / u;
+
+      // 关键：像的映射
+      // 蜡烛顶端(candleTop) → 过小孔 → 屏幕下方 (py + (py - candleTop) * v/u)
+      // 蜡烛底端(candleBot) → 过小孔 → 屏幕上方 (py + (py - candleBot) * v/u)
+      var imageTop = py + (py - candleBot) * v / u;  // 底端光线到达屏幕上方
+      var imageBot = py + (py - candleTop) * v / u;  // 顶端光线到达屏幕下方
+
+      // 画光线
+      var numRays = canvas._showAllRays ? 7 : 3;
+      var rayColors = ['#FF6B35', '#FFD700', '#4ECDC4', '#FF6B9D', '#C7F464', '#FF6B35', '#4ECDC4'];
+
+      for (var i = 0; i < numRays; i++) {
+        // 在蜡烛上均匀取点
+        var t = numRays === 1 ? 0.5 : i / (numRays - 1);
+        var sourceY = candleTop + t * ch;  // 从顶端到底端
+
+        // 光线：从蜡烛上的点 → 穿过小孔 → 到达屏幕
+        // 穿过小孔后，y坐标 = py + (py - sourceY) * v/u
+        var hitY = py + (py - sourceY) * v / u;
+
+        // 判断颜色：靠近顶端用橙色，靠近底端用青色
+        var r = Math.round(255 * (1 - t) + 78 * t);
+        var g = Math.round(107 * (1 - t) + 205 * t);
+        var b = Math.round(53 * (1 - t) + 196 * t);
+        var color = 'rgb(' + r + ',' + g + ',' + b + ')';
+
+        // 画光线：蜡烛 → 小孔
+        ctx.beginPath();
+        ctx.moveTo(cx, sourceY);
+        ctx.lineTo(px, py);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.7;
+        ctx.stroke();
+
+        // 画光线：小孔 → 屏幕
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(sx, hitY);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // 在屏幕上画小点
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(sx, hitY, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 画倒立的蜡烛像（有身体和火焰，火焰朝下）
+      var imgH = imageBot - imageTop;
+      var mag = v / u;
+      var imgBodyW = Math.min(16 * mag, 30);
+      var imgFlameW = Math.min(12 * mag, 24);
+      var imgBodyH = imgH * 0.6;   // 身体占60%
+      var imgFlameH = imgH * 0.4;  // 火焰占40%
+      var imgBodyTop = imageTop;           // 身体在最上方（原底端成像）
+      var imgFlameBase = imageTop + imgBodyH; // 火焰底部
+      var imgFlameTip = imageBot;            // 火焰尖端朝下（原顶端成像）
+
+      // 蜡烛身体（倒立：底端朝上）
+      ctx.fillStyle = 'rgba(245,230,202,0.55)';
+      ctx.fillRect(sx - imgBodyW/2, imgBodyTop, imgBodyW, imgBodyH);
+      ctx.strokeStyle = 'rgba(200,180,140,0.3)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(sx - imgBodyW/2, imgBodyTop, imgBodyW, imgBodyH);
+
+      // 火焰（倒立：尖端朝下）
+      var fGrad = ctx.createRadialGradient(sx, imgFlameTip - imgFlameH * 0.6, Math.max(1, imgFlameH * 0.05), sx, imgFlameTip - imgFlameH * 0.3, imgFlameH * 0.6);
+      fGrad.addColorStop(0, 'rgba(255,247,174,0.65)');
+      fGrad.addColorStop(0.4, 'rgba(255,157,0,0.5)');
+      fGrad.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = fGrad;
+      ctx.beginPath();
+      ctx.moveTo(sx - imgFlameW * 0.5, imgFlameBase);
+      ctx.quadraticCurveTo(sx - imgFlameW * 0.65, imgFlameBase + imgFlameH * 0.5, sx, imgFlameTip);
+      ctx.quadraticCurveTo(sx + imgFlameW * 0.65, imgFlameBase + imgFlameH * 0.5, sx + imgFlameW * 0.5, imgFlameBase);
+      ctx.closePath();
+      ctx.fill();
+
+      // 像的标注
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = '#4ECDC4';
+      ctx.fillText('底端成像(上方)', sx + imgBodyW/2 + 8, imageTop + 12);
+      ctx.fillStyle = '#FF6B35';
+      ctx.fillText('顶端成像(下方)', sx + imgFlameW/2 + 8, imageBot - 5);
+
+      // 标注"倒立像"
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillStyle = '#FFD700';
+      ctx.fillText('倒立像', sx - 25, imageTop - 10);
+
+      // 标注物距和像距
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = '#aaa';
+      var arrowY = H - 25;
+      // 物距
+      ctx.beginPath();
+      ctx.moveTo(cx, arrowY);
+      ctx.lineTo(px, arrowY);
+      ctx.strokeStyle = '#888';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#aaa';
+      ctx.fillText('物距 u', (cx + px) / 2 - 20, arrowY - 5);
+      // 像距
+      ctx.beginPath();
+      ctx.moveTo(px, arrowY);
+      ctx.lineTo(sx, arrowY);
+      ctx.stroke();
+      ctx.fillText('像距 v', (px + sx) / 2 - 20, arrowY - 5);
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+  })();
+  </script>
+</div>
+
+<p>拖动上面的蜡烛试试看！当你把蜡烛靠近小孔，倒立的像会变大；远离小孔，像会变小。这个规律可以用相似三角形来推导：</p>
+
+$$\frac{\text{像高}}{\text{物高}} = \frac{\text{像距}}{\text{物距}}$$
+
+<div class="example">
+<strong>生活中的小孔成像：</strong>① 树荫下的圆形光斑就是太阳的小孔像；② 古代墨子在《墨经》中最早记录了小孔成像现象，比西方早了约2000年！③ 针孔照相机就是利用小孔成像原理制作的，不需要镜头就能拍照。
+</div>
+
+<h2>四、太阳、地球和月亮的捉迷藏</h2>
+
+<p>把光的直线传播放大到宇宙尺度，就能解释两种壮观的天文现象：<strong>日食</strong>和<strong>月食</strong>。</p>
+
+<p><strong>日食</strong>的原理：太阳发光，光线直线传播。当月亮恰好跑到太阳和地球中间时，月亮挡住了太阳射向地球的光，月亮的"影子"落在地球上，地球上的人就看到太阳被遮住了——这就是日食！</p>
+
+<p><strong>月食</strong>的原理：当地球跑到太阳和月亮中间时，地球挡住了太阳射向月亮的光，月亮走进了地球的"影子"里，没有太阳光照射，月亮就变暗了——这就是月食！</p>
+
+<div class="animation-container" id="anim-viz-4"><div class="viz-toolbar">
+<button class="expand-btn" onclick="toggleExpand('anim-viz-4')" title="展开">↕</button>
+<button class="fullscreen-btn" onclick="goFullscreen('anim-viz-4')" title="全屏">⛶</button>
+</div>
+<iframe src="/api/pages/default/high-optics-geometric-propagation/viz/viz-4.html" class="viz-iframe" id="viz-viz-4" sandbox="allow-scripts allow-same-origin allow-fullscreen" loading="lazy" style="width:100%;border:none;border-radius:8px;height:400px;"></iframe>
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div></div>
+
+<p>注意到日食和月食的共同点了吗？它们本质上都是<strong>影子问题</strong>——都是因为光沿直线传播，中间的天体挡住了光路，后面的天体就进入了影子区域。</p>
+
+<div class="tip">
+<strong>你知道吗？</strong>为什么日食很少见？因为月亮很小，它投在地球上的影子也很小（全食带只有约270公里宽），而且月亮绕地球的轨道面和地球绕太阳的轨道面有一个约5°的夹角，所以三个天体不是每个月都能精确对齐的。
+</div>
+
+<h2>五、光也会"拐弯"吗？</h2>
+
+<p>等等，前面说了半天光走直线，那光真的永远不会拐弯吗？</p>
+
+<p><strong>不是的！</strong>光只在<strong>同一均匀介质</strong>中沿直线传播。以下两种情况，光会"拐弯"：</p>
+
+<ul>
+<li><strong>折射</strong>：当光从一种介质进入另一种介质时（比如从空气进入水），光在界面处会改变方向，发生偏折。这就是为什么插在水里的筷子看起来"断"了——因为光在水里走的方向和空气里不一样！</li>
+<li><strong>衍射</strong>：当光遇到非常非常小的障碍物或狭缝（尺寸接近光的波长）时，光会"绕弯"过去。这就是为什么光有时候不是完全直线传播的。</li>
+</ul>
+
+<p>还有一个很常见的<strong>错觉</strong>需要澄清：我们在电影里或舞台上看到一束手电筒的光柱，觉得"光就是那样一条线飞过去的"。但其实，你之所以能<em>看到</em>光柱，是因为空气中有灰尘、水雾等小微粒，光打在这些微粒上发生了<strong>散射</strong>，其中一部分光跑进了你的眼睛。如果空气绝对干净，你根本看不到光柱——只能看到光射出去那一端的亮点，和对面墙上被照亮的光斑！</p>
+
+<div class="animation-container" id="anim-viz-5"><div class="viz-toolbar">
+<button class="expand-btn" onclick="toggleExpand('anim-viz-5')" title="展开">↕</button>
+<button class="fullscreen-btn" onclick="goFullscreen('anim-viz-5')" title="全屏">⛶</button>
+</div>
+<iframe src="/api/pages/default/high-optics-geometric-propagation/viz/viz-5.html" class="viz-iframe" id="viz-viz-5" sandbox="allow-scripts allow-same-origin allow-fullscreen" loading="lazy" style="width:100%;border:none;border-radius:8px;height:400px;"></iframe>
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div></div>
+
+<div class="counter-intuitive">
+<strong>⚠️ 反直觉提醒：</strong>
+<p><strong>你看到的"光柱"≠光的传播路径！</strong></p>
+<p>我们的直觉告诉我们：看到一条亮亮的光柱，那就是光在走直线。但实际上，光柱中每一点的光都在往四面八方散射。你能看到它，是因为一些散射光碰巧飞进了你的眼睛。就像你在雾天开车，雾灯的光柱非常明显——是因为无数小水滴在帮你"转播"光线，而不是光自己选择让你看到。</p>
+<p>所以，光沿直线传播是没错的，但<strong>我们能"看到"光路，恰恰是因为一部分光离开了直线方向</strong>，是不是很有趣的矛盾？</p>
+</div>
+
+<div class="real-world">
+<strong>🌍 现实中的直线传播：</strong>
+<ul>
+<li>🎯 <strong>射击瞄准</strong>：射击时通过准星和缺口对准目标，就是利用光直线传播的原理——如果光走弯路，你瞄准的地方和子弹打中的地方就会不一样！</li>
+<li>🏗️ <strong>激光准直</strong>：盖大楼、修隧道时，用激光打一条直线作为参考线，因为光走直线最可靠。</li>
+<li>🌌 <strong>太阳影子计时</strong>：古人的日晷，就是根据太阳光直线传播形成的影子方向来测定时间的。</li>
+<li>📷 <strong>针孔相机</strong>：不需要镜头，一个小孔就能拍出清晰的照片，原理就是小孔成像。</li>
+</ul>
+</div>
+
+<h2>学习本节前，你需要先了解：</h2>
+<ul class="prerequisites">
+<li><strong>光的初步认识</strong>（初中物理）：知道光是什么、能举出光源的例子——这是理解光传播行为的起点。</li>
+<li><strong>均匀介质的概念</strong>：理解"到处都一样"的环境（如均匀的水、均匀的空气）——因为光的直线传播前提就是"均匀"。</li>
+<li><strong>影子的形成</strong>（日常生活经验）：知道不透明的物体会挡住光形成影子——这是直线传播最直观的证明。</li>
+</ul>
+
+<h2>本节要点总结</h2>
+<table style="width:100%;border-collapse:collapse;">
+<tr style="background:#f0f0f0;"><th style="padding:8px;border:1px solid #ddd;">要点</th><th style="padding:8px;border:1px solid #ddd;">内容</th></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;">核心定律</td><td style="padding:8px;border:1px solid #ddd;">光在同一均匀介质中沿直线传播</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;">光线模型</td><td style="padding:8px;border:1px solid #ddd;">用带箭头的直线表示光的传播路径和方向</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;">光速</td><td style="padding:8px;border:1px solid #ddd;">真空中 $c = 3 \times 10^8$ m/s</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;">现象1：影子</td><td style="padding:8px;border:1px solid #ddd;">光被不透明物体挡住后形成暗区</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;">现象2：小孔成像</td><td style="padding:8px;border:1px solid #ddd;">像倒立，像高/物高 = 像距/物距</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;">现象3：日食月食</td><td style="padding:8px;border:1px solid #ddd;">天体遮挡光线形成的影子现象</td></tr>
+<tr><td style="padding:8px;border:1px solid #ddd;">注意</td><td style="padding:8px;border:1px solid #ddd;">光只在均匀介质中走直线；折射、衍射时光会"拐弯"</td></tr>
+</table>
+
+<p style="margin-top:16px;color:#888;">如果上面的动画显示异常，可以在聊天框告诉我，我会帮你修复！</p><script>
+function toggleExpand(containerId) {
+  var c = document.getElementById(containerId);
+  var iframe = c.querySelector('.viz-iframe');
+  var btn = c.querySelector('.expand-btn');
+  if (c.classList.contains('expanded')) {
+    c.classList.remove('expanded');
+    iframe.style.height = '400px';
+    btn.textContent = '↕';
+    btn.title = '展开';
+  } else {
+    c.classList.add('expanded');
+    iframe.style.height = '90vh';
+    btn.textContent = '↕';
+    btn.title = '收起';
+  }
+}
+function goFullscreen(containerId) {
+  var c = document.getElementById(containerId);
+  if (c.requestFullscreen) c.requestFullscreen().catch(function(){});
+  else if (c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+}
+document.addEventListener('fullscreenchange', function() {
+  document.querySelectorAll('.animation-container').forEach(function(c) {
+    var iframe = c.querySelector('.viz-iframe');
+    if (document.fullscreenElement === c) {
+      c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+      c.classList.remove('expanded');
+      iframe.style.height = '100%';
+    } else if (c.dataset.wasExpanded !== undefined) {
+      if (c.dataset.wasExpanded === '1') {
+        c.classList.add('expanded');
+        iframe.style.height = '90vh';
+      } else {
+        iframe.style.height = '400px';
+      }
+      delete c.dataset.wasExpanded;
+    }
+  });
+});
+</script></body>
+</html>

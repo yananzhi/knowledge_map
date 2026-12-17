@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>三体文明等级介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🚀 欢迎来到宇宙文明俱乐部！</h1>
+
+<p>你玩过游戏吗？游戏里有等级——新手、青铜、白银、黄金……宇宙里的文明也有等级！只不过差距可不是一点半点，而是像蚂蚁和巨龙的区别！</p>
+
+<p>在刘慈欣的《三体》里，宇宙中的文明被分成了好几个等级。等级越高，能力越恐怖。让我们一起来认识它们吧！</p>
+
+<ul class="prerequisites">
+  <li><strong>恒星</strong>——像太阳一样发光的大火球，文明等级就是按能利用多少恒星能量来划分的</li>
+  <li><strong>星系</strong>——由几十亿颗恒星组成的大集体，我们的银河系就是一个星系</li>
+  <li><strong>维度</strong>——我们生活在3维世界（有长宽高），画画是2维的（只有长宽）</li>
+</ul>
+
+<div class="real-world">
+  <p>🌍 <strong>你知道吗？</strong>我们地球目前的文明等级大约只有 <strong>0.73级</strong>！连1级都不到！我们只能利用母星上的一小部分资源，连恒星的能量都没法完全使用。在宇宙文明俱乐部里，地球就是个"小萌新"！</p>
+</div>
+
+<h2>🏆 宇宙文明等级大排名</h2>
+
+<p>宇宙中的文明按照能掌控的能量范围，从低到高可以分为5个等级。每个等级之间的差距大得惊人——就像蚂蚁和恐龙的区别！</p>
+
+<div class="animation-container" id="anim-civilization-level">
+  <style>
+    #anim-civilization-level { background: #0a0a2e; color: #fff; padding: 20px; border-radius: 12px; text-align: center; position: relative; overflow: hidden; min-height: 360px; }
+    #anim-civilization-level .scene { width: 100%; height: 240px; position: relative; margin: 0 auto; }
+    #anim-civilization-level .planet { width: 40px; height: 40px; background: radial-gradient(circle at 35% 35%, #4fc3f7, #1565c0); border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); transition: all 0.8s ease; box-shadow: 0 0 15px rgba(79,195,247,0.5); }
+    #anim-civilization-level .star-ring { width: 0; height: 0; border: 3px solid #FFD700; border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); transition: all 0.8s ease; opacity: 0; box-shadow: 0 0 20px rgba(255,215,0,0.4); }
+    #anim-civilization-level .galaxy-spiral { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 0; height: 0; transition: all 0.8s ease; opacity: 0; }
+    #anim-civilization-level .galaxy-arm { position: absolute; width: 200px; height: 120px; border: 2px solid rgba(147,197,253,0.5); border-radius: 50%; top: 50%; left: 50%; transform-origin: 0 0; }
+    #anim-civilization-level .dimension-crack { position: absolute; width: 0; height: 2px; background: linear-gradient(90deg, transparent, #ff4081, transparent); transition: all 0.6s ease; opacity: 0; }
+    #anim-civilization-level .singularity { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 0; height: 0; background: radial-gradient(circle, #fff, #e040fb, transparent); border-radius: 50%; transition: all 1s ease; opacity: 0; }
+    #anim-civilization-level .particles { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    #anim-civilization-level .particle { position: absolute; width: 3px; height: 3px; background: #fff; border-radius: 50%; opacity: 0.6; }
+    #anim-civilization-level .level-display { font-size: 18px; font-weight: bold; margin: 10px 0 8px; transition: all 0.3s; }
+    #anim-civilization-level .level-desc { font-size: 13px; color: #90caf9; margin-bottom: 15px; min-height: 40px; transition: all 0.3s; }
+    #anim-civilization-level .btn-row { display: flex; justify-content: center; gap: 15px; }
+    #anim-civilization-level .ctrl-btn { padding: 8px 24px; border: 2px solid #4fc3f7; background: transparent; color: #4fc3f7; border-radius: 20px; cursor: pointer; font-size: 15px; transition: all 0.2s; }
+    #anim-civilization-level .ctrl-btn:hover { background: #4fc3f7; color: #0a0a2e; }
+    #anim-civilization-level .ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    #anim-civilization-level .energy-label { position: absolute; font-size: 11px; color: rgba(255,255,255,0.5); border: 1px dashed rgba(255,255,255,0.2); border-radius: 50%; transition: all 0.8s ease; }
+    #anim-civilization-level .bg-stars { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    #anim-civilization-level .bg-star { position: absolute; background: #fff; border-radius: 50%; }
+    @keyframes twinkle { 0%,100%{ opacity:0.3; } 50%{ opacity:1; } }
+    @keyframes pulse-ring { 0%{ transform: translate(-50%,-50%) scale(1); opacity:0.7; } 100%{ transform: translate(-50%,-50%) scale(1.3); opacity:0; } }
+    @keyframes crack-anim { 0%{ opacity:0.8; } 100%{ opacity:0; } }
+  </style>
+  <div class="bg-stars" id="acl-stars"></div>
+  <div class="scene" id="acl-scene">
+    <div class="planet" id="acl-planet"></div>
+    <div class="star-ring" id="acl-ring"></div>
+    <div class="energy-label" id="acl-label1" style="display:none;"></div>
+    <div class="energy-label" id="acl-label2" style="display:none;"></div>
+    <svg class="galaxy-spiral" id="acl-galaxy" viewBox="0 0 300 300" style="opacity:0;width:0;height:0;">
+      <ellipse cx="150" cy="150" rx="80" ry="40" fill="none" stroke="rgba(147,197,253,0.4)" stroke-width="2"/>
+      <ellipse cx="150" cy="150" rx="60" ry="30" fill="none" stroke="rgba(147,197,253,0.5)" stroke-width="1.5" transform="rotate(30 150 150)"/>
+      <ellipse cx="150" cy="150" rx="40" ry="20" fill="none" stroke="rgba(147,197,253,0.6)" stroke-width="1" transform="rotate(60 150 150)"/>
+      <circle cx="150" cy="150" r="8" fill="#FFD700"/>
+    </svg>
+    <div class="dimension-crack" id="acl-crack1"></div>
+    <div class="dimension-crack" id="acl-crack2"></div>
+    <div class="dimension-crack" id="acl-crack3"></div>
+    <div class="singularity" id="acl-singularity"></div>
+  </div>
+  <div class="level-display" id="acl-level">🪨 1级 · 行星文明</div>
+  <div class="level-desc" id="acl-desc">只能利用母星上的资源，像地球和三体星</div>
+  <div class="btn-row">
+    <button class="ctrl-btn interactive" id="acl-down" onclick="aclChangeLevel(-1)" disabled>⬇ 降级</button>
+    <button class="ctrl-btn interactive" id="acl-up" onclick="aclChangeLevel(1)">⬆ 升级</button>
+  </div>
+  <script>
+  (function() {
+    var level = 1;
+    var names = ['', '🪨 1级 · 行星文明', '⭐ 2级 · 恒星文明', '🌀 3级 · 星系文明', '🌌 4级 · 宇宙文明', '💥 5级 · 归零者'];
+    var descs = ['', '只能利用母星上的资源，像地球和三体星', '能利用整颗恒星的能量，建造戴森球', '掌控整个星系的能量，像银河系那么大', '能改变物理规律！扔二向箔、降维打击', '让整个宇宙重启，回到大爆炸的起点'];
+    var starEls = [];
+    var scene = document.querySelector('#anim-civilization-level .scene');
+    // generate bg stars
+    var starsDiv = document.getElementById('acl-stars');
+    for(var i=0;i<40;i++){
+      var s=document.createElement('div');
+      s.className='bg-star';
+      s.style.cssText='width:'+(1+Math.random()*2)+'px;height:'+(1+Math.random()*2)+'px;left:'+(Math.random()*100)+'%;top:'+(Math.random()*100)+'%;animation:twinkle '+(1+Math.random()*2)+'s '+(Math.random()*2)+'s infinite;';
+      starsDiv.appendChild(s);
+    }
+    function updateScene(){
+      var planet=document.getElementById('acl-planet');
+      var ring=document.getElementById('acl-ring');
+      var galaxy=document.getElementById('acl-galaxy');
+      var crack1=document.getElementById('acl-crack1');
+      var crack2=document.getElementById('acl-crack2');
+      var crack3=document.getElementById('acl-crack3');
+      var singularity=document.getElementById('acl-singularity');
+      var label1=document.getElementById('acl-label1');
+      var label2=document.getElementById('acl-label2');
+      // reset all
+      ring.style.opacity='0'; ring.style.width='0'; ring.style.height='0';
+      galaxy.style.opacity='0'; galaxy.style.width='0'; galaxy.style.height='0';
+      crack1.style.opacity='0'; crack1.style.width='0';
+      crack2.style.opacity='0'; crack2.style.width='0';
+      crack3.style.opacity='0'; crack3.style.width='0';
+      singularity.style.opacity='0'; singularity.style.width='0'; singularity.style.height='0';
+      label1.style.display='none'; label2.style.display='none';
+      if(level===1){
+        planet.style.width='50px';planet.style.height='50px';planet.style.background='radial-gradient(circle at 35% 35%, #4fc3f7, #1565c0)';
+      } else if(level===2){
+        planet.style.width='35px';planet.style.height='35px';planet.style.background='radial-gradient(circle at 35% 35%, #4fc3f7, #1565c0)';
+        ring.style.opacity='1';ring.style.width='160px';ring.style.height='160px';ring.style.borderColor='#FFD700';
+        label1.style.display='block';label1.style.cssText='display:block;width:180px;height:180px;top:50%;left:50%;transform:translate(-50%,-50%);';
+        label1.textContent='恒星能量';
+      } else if(level===3){
+        planet.style.width='20px';planet.style.height='20px';
+        ring.style.opacity='1';ring.style.width='120px';ring.style.height='120px';ring.style.borderColor='rgba(147,197,253,0.5)';
+        galaxy.style.opacity='1';galaxy.style.width='240px';galaxy.style.height='240px';
+        label1.style.display='block';label1.style.cssText='display:block;width:220px;height:220px;top:50%;left:50%;transform:translate(-50%,-50%);';
+        label1.textContent='星系能量';
+      } else if(level===4){
+        planet.style.width='10px';planet.style.height='10px';
+        galaxy.style.opacity='1';galaxy.style.width='280px';galaxy.style.height='280px';
+        crack1.style.opacity='1';crack1.style.width='200px';crack1.style.top='30%';crack1.style.left='10%';crack1.style.transform='rotate(15deg)';crack1.style.background='linear-gradient(90deg, transparent, #ff4081, transparent)';
+        crack2.style.opacity='1';crack2.style.width='150px';crack2.style.top='60%';crack2.style.left='40%';crack2.style.transform='rotate(-20deg)';crack2.style.background='linear-gradient(90deg, transparent, #e040fb, transparent)';
+        crack3.style.opacity='1';crack3.style.width='180px';crack3.style.top='45%';crack3.style.left='25%';crack3.style.transform='rotate(40deg)';crack3.style.background='linear-gradient(90deg, transparent, #ff6e40, transparent)';
+        label1.style.display='block';label1.style.cssText='display:block;width:280px;height:280px;top:50%;left:50%;transform:translate(-50%,-50%);';
+        label1.textContent='改写物理规律';
+      } else if(level===5){
+        planet.style.width='0';planet.style.height='0';
+        galaxy.style.opacity='0';
+        singularity.style.opacity='1';singularity.style.width='80px';singularity.style.height='80px';
+        label1.style.display='block';label1.style.cssText='display:block;width:300px;height:300px;top:50%;left:50%;transform:translate(-50%,-50%);';
+        label1.textContent='重启宇宙';
+      }
+      document.getElementById('acl-level').textContent=names[level];
+      document.getElementById('acl-desc').textContent=descs[level];
+      document.getElementById('acl-down').disabled=(level===1);
+      document.getElementById('acl-up').disabled=(level===5);
+    }
+    window.aclChangeLevel=function(d){
+      var newL=level+d;
+      if(newL<1||newL>5)return;
+      level=newL;
+      updateScene();
+    };
+    updateScene();
+  })();
+  </script>
+</div>
+
+<div class="example">
+  <p><strong>📋 等级对照表：</strong></p>
+  <p>🪨 <strong>1级 行星文明</strong>——能利用母星全部资源。代表：地球、三体星</p>
+  <p>⭐ <strong>2级 恒星文明</strong>——能利用整颗恒星的能量（戴森球）。代表：三体文明后期</p>
+  <p>🌀 <strong>3级 星系文明</strong>——能利用整个星系的能量。代表：魔戒文明</p>
+  <p>🌌 <strong>4级 宇宙文明</strong>——能改变物理规律！代表：歌者文明（扔二向箔的那个）</p>
+  <p>💥 <strong>5级 归零者</strong>——能让整个宇宙重启！代表：归零者</p>
+</div>
+
+<div class="counter-intuitive">
+  <p><strong>🤯 等级越高，越不像"人"！</strong></p>
+  <p>你可能以为高级文明就是"超级厉害的人类"——错！等级越高的文明，可能越没有实体形态。4级文明可能只是一团"信息"，甚至就是宇宙规律本身！就像游戏里，最高级别的Boss可能不是一个人，而是一个规则。我们无法理解高级文明长什么样，就像蚂蚁无法理解人类在想什么。</p>
+</div>
+
+<h2>🌲 宇宙捉迷藏：黑暗森林法则</h2>
+
+<p>想象一片漆黑的森林，里面有无数个猎人。每个人手里都拿着枪，小心翼翼地在黑暗中走。如果你点了一把火……</p>
+
+<p><strong>砰！</strong>所有猎人都会朝你开枪！</p>
+
+<p>这就是《三体》里最出名的<strong>黑暗森林法则</strong>。宇宙就是这片黑森林，每个文明都是猎人。为什么？因为宇宙有两条铁律：</p>
+
+<div class="example">
+  <p><strong>📖 宇宙社会学公理：</strong></p>
+  <p>1️⃣ <strong>生存是文明的第一需要</strong>——所有文明都想活下去</p>
+  <p>2️⃣ <strong>文明不断增长，但宇宙资源有限</strong>——资源不够分！</p>
+  <p>再加上<strong>猜疑链</strong>（你不知道对方是善是恶，对方也不知道你怎么想，永远猜不透），<strong>技术爆炸</strong>（弱小文明可能突然变强），结果就是——<strong>发现就打，绝不冒险！</strong></p>
+</div>
+
+<div class="counter-intuitive">
+  <p><strong>🤯 在宇宙里大喊不是交朋友，是找死！</strong></p>
+  <p>我们的常识是：主动打招呼表示友好。但在宇宙里，主动暴露自己的位置，就像在黑森林里点篝火——不是在说"你好"，而是在说"我在这里，快来打我"！三体人之所以要锁死地球科技，就是因为害怕地球的技术爆炸超过他们。这就是为什么书里说：<em>"不要回答！不要回答！不要回答！"</em></p>
+</div>
+
+<div class="animation-container" id="anim-dark-forest">
+  <style>
+    #anim-dark-forest { background: #050520; color: #fff; padding: 20px; border-radius: 12px; text-align: center; position: relative; overflow: hidden; min-height: 360px; }
+    #anim-dark-forest .sky { width: 100%; height: 220px; position: relative; border-radius: 8px; background: radial-gradient(ellipse at center, #0d0d3d 0%, #050520 70%); overflow: hidden; }
+    #anim-dark-forest .earth { width: 22px; height: 22px; background: radial-gradient(circle at 35% 35%, #4fc3f7, #0d47a1); border-radius: 50%; position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); box-shadow: 0 0 12px rgba(79,195,247,0.6); cursor: default; }
+    #anim-dark-forest .earth-label { position: absolute; bottom: 38px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #4fc3f7; white-space: nowrap; }
+    #anim-dark-forest .signal-wave { position: absolute; bottom: 71px; left: 50%; width: 20px; height: 20px; border: 2px solid rgba(255,255,100,0.6); border-radius: 50%; transform: translate(-50%,50%) scale(0); opacity: 0; pointer-events: none; }
+    #anim-dark-forest .hunter { position: absolute; width: 6px; height: 6px; background: #f44336; border-radius: 50%; opacity: 0; transition: opacity 0.3s; box-shadow: 0 0 8px #f44336; }
+    #anim-dark-forest .beam { position: absolute; height: 3px; background: linear-gradient(90deg, #f44336, transparent); transform-origin: left center; opacity: 0; pointer-events: none; }
+    #anim-dark-forest .tree { position: absolute; bottom: 0; }
+    #anim-dark-forest .tree-trunk { background: #1a237e; margin: 0 auto; }
+    #anim-dark-forest .tree-top { background: #1a237e; border-radius: 50% 50% 5px 5px; }
+    #anim-dark-forest .hint-text { font-size: 14px; color: #90caf9; margin: 8px 0; min-height: 24px; transition: all 0.3s; }
+    #anim-dark-forest .fire-btn { padding: 10px 28px; background: #c62828; color: #fff; border: none; border-radius: 20px; cursor: pointer; font-size: 15px; font-weight: bold; transition: all 0.2s; box-shadow: 0 0 15px rgba(198,40,40,0.4); }
+    #anim-dark-forest .fire-btn:hover { background: #f44336; transform: scale(1.05); box-shadow: 0 0 25px rgba(244,67,54,0.6); }
+    #anim-dark-forest .fire-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    #anim-dark-forest .reset-btn { padding: 8px 20px; background: transparent; color: #90caf9; border: 1px solid #90caf9; border-radius: 16px; cursor: pointer; font-size: 13px; margin-left: 10px; }
+    #anim-dark-forest .btn-row { margin-top: 12px; display: flex; justify-content: center; align-items: center; }
+    #anim-dark-forest .bg-star { position: absolute; background: #fff; border-radius: 50%; }
+    #anim-dark-forest .destroyed-earth { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); opacity: 0; pointer-events: none; }
+    @keyframes wave-expand { 0%{ transform:translate(-50%,50%) scale(0); opacity:0.8; } 100%{ transform:translate(-50%,50%) scale(8); opacity:0; } }
+    @keyframes hunter-glow { 0%{ opacity:0; } 30%{ opacity:1; } 100%{ opacity:1; } }
+    @keyframes beam-shoot { 0%{ width:0; opacity:1; } 60%{ width:200px; opacity:1; } 100%{ width:200px; opacity:0; } }
+    @keyframes earth-explode { 0%{ transform:translateX(-50%) scale(1); opacity:1; } 50%{ transform:translateX(-50%) scale(1.8); opacity:0.6; box-shadow:0 0 40px #f44336; } 100%{ transform:translateX(-50%) scale(0); opacity:0; } }
+    @keyframes debris { 0%{ transform:translate(0,0) scale(1); opacity:1; } 100%{ opacity:0; } }
+  </style>
+  <div class="sky" id="adf-sky">
+    <div class="bg-star" style="width:2px;height:2px;left:10%;top:15%;opacity:0.4;"></div>
+    <div class="bg-star" style="width:1px;height:1px;left:25%;top:8%;opacity:0.3;"></div>
+    <div class="bg-star" style="width:2px;height:2px;left:75%;top:20%;opacity:0.5;"></div>
+    <div class="bg-star" style="width:1px;height:1px;left:88%;top:12%;opacity:0.3;"></div>
+    <div class="bg-star" style="width:1px;height:1px;left:55%;top:5%;opacity:0.4;"></div>
+    <div class="bg-star" style="width:2px;height:2px;left:35%;top:30%;opacity:0.3;"></div>
+    <!-- trees -->
+    <div class="tree" style="left:5%;"><div class="tree-top" style="width:30px;height:40px;"></div><div class="tree-trunk" style="width:8px;height:20px;"></div></div>
+    <div class="tree" style="left:15%;"><div class="tree-top" style="width:25px;height:35px;"></div><div class="tree-trunk" style="width:6px;height:16px;"></div></div>
+    <div class="tree" style="right:8%;"><div class="tree-top" style="width:32px;height:42px;"></div><div class="tree-trunk" style="width:8px;height:22px;"></div></div>
+    <div class="tree" style="right:20%;"><div class="tree-top" style="width:20px;height:30px;"></div><div class="tree-trunk" style="width:6px;height:14px;"></div></div>
+    <!-- hunters -->
+    <div class="hunter" id="adf-h1" style="left:15%;top:25%;"></div>
+    <div class="hunter" id="adf-h2" style="left:82%;top:18%;"></div>
+    <div class="hunter" id="adf-h3" style="left:48%;top:10%;"></div>
+    <!-- earth -->
+    <div class="earth" id="adf-earth"></div>
+    <div class="earth-label" id="adf-earth-label">🌍 地球</div>
+    <!-- beams -->
+    <div class="beam" id="adf-beam1" style="left:15%;top:25%;"></div>
+    <div class="beam" id="adf-beam2" style="left:82%;top:18%;"></div>
+    <div class="beam" id="adf-beam3" style="left:48%;top:10%;"></div>
+    <!-- debris particles -->
+    <div id="adf-debris" style="position:absolute;bottom:71px;left:50%;pointer-events:none;"></div>
+  </div>
+  <div class="hint-text" id="adf-hint">在黑暗森林里，你觉得安全吗？</div>
+  <div class="btn-row">
+    <button class="fire-btn interactive" id="adf-fire" onclick="adfFire()">📡 发射信号！</button>
+    <button class="reset-btn" id="adf-reset" onclick="adfReset()" style="display:none;">🔄 重来</button>
+  </div>
+  <script>
+  (function(){
+    var fired=false;
+    function adfFire(){
+      if(fired)return;fired=true;
+      document.getElementById('adf-fire').disabled=true;
+      document.getElementById('adf-hint').textContent='信号波扩散中……';
+      var earth=document.getElementById('adf-earth');
+      // create wave circles
+      for(var i=0;i<3;i++){
+        var wave=document.createElement('div');
+        wave.className='signal-wave';
+        wave.style.animation='wave-expand 2s '+(i*0.6)+'s forwards';
+        document.getElementById('adf-sky').appendChild(wave);
+      }
+      // after 1.5s, show hunters
+      setTimeout(function(){
+        document.getElementById('adf-h1').style.animation='hunter-glow 0.5s forwards';
+        document.getElementById('adf-h2').style.animation='hunter-glow 0.5s 0.1s forwards';
+        document.getElementById('adf-h3').style.animation='hunter-glow 0.5s 0.2s forwards';
+        document.getElementById('adf-hint').textContent='⚠️ 猎手发现了你的信号！';
+      },1500);
+      // after 2.5s, fire beams
+      setTimeout(function(){
+        var b1=document.getElementById('adf-beam1');
+        var b2=document.getElementById('adf-beam2');
+        var b3=document.getElementById('adf-beam3');
+        // calculate beam angles
+        var skyRect=document.getElementById('adf-sky').getBoundingClientRect();
+        var earthX=skyRect.width/2;
+        var earthY=skyRect.height-60;
+        function setBeam(beam,hx,hy){
+          var dx=earthX-hx, dy=earthY-hy;
+          var angle=Math.atan2(dy,dx)*180/Math.PI;
+          beam.style.transform='rotate('+angle+'deg)';
+          beam.style.animation='beam-shoot 0.8s forwards';
+        }
+        setBeam(b1,skyRect.width*0.15,skyRect.height*0.25);
+        setBeam(b2,skyRect.width*0.82,skyRect.height*0.18);
+        setBeam(b3,skyRect.width*0.48,skyRect.height*0.10);
+        document.getElementById('adf-hint').textContent='💥 光速打击来了！';
+      },2500);
+      // after 3.5s, destroy earth
+      setTimeout(function(){
+        var earth=document.getElementById('adf-earth');
+        earth.style.animation='earth-explode 1s forwards';
+        document.getElementById('adf-earth-label').style.opacity='0';
+        // debris
+        for(var i=0;i<12;i++){
+          var d=document.createElement('div');
+          var angle=Math.random()*360;
+          var dist=30+Math.random()*60;
+          d.style.cssText='position:absolute;width:'+(2+Math.random()*4)+'px;height:'+(2+Math.random()*4)+'px;background:'+(Math.random()>0.5?'#f44336':'#ff9800')+';border-radius:50%;animation:debris 1s forwards;transform:translate('+Math.cos(angle*Math.PI/180)*dist+'px,'+Math.sin(angle*Math.PI/180)*dist+'px) scale(0.3);';
+          document.getElementById('adf-debris').appendChild(d);
+        }
+        document.getElementById('adf-hint').textContent='💀 在黑暗森林里点灯，就会被消灭……';
+        document.getElementById('adf-reset').style.display='inline-block';
+      },3500);
+    }
+    window.adfFire=adfFire;
+    function adfReset(){
+      fired=false;
+      document.getElementById('adf-fire').disabled=false;
+      document.getElementById('adf-reset').style.display='none';
+      document.getElementById('adf-earth').style.animation='';
+      document.getElementById('adf-earth').style.opacity='1';
+      document.getElementById('adf-earth').style.transform='translateX(-50%)';
+      document.getElementById('adf-earth-label').style.opacity='1';
+      document.getElementById('adf-hint').textContent='在黑暗森林里，你觉得安全吗？';
+      ['adf-h1','adf-h2','adf-h3'].forEach(function(id){
+        document.getElementById(id).style.animation='';document.getElementById(id).style.opacity='0';
+      });
+      ['adf-beam1','adf-beam2','adf-beam3'].forEach(function(id){
+        var b=document.getElementById(id);b.style.animation='';b.style.opacity='0';b.style.width='0';
+      });
+      // remove waves and debris
+      var sky=document.getElementById('adf-sky');
+      sky.querySelectorAll('.signal-wave').forEach(function(w){w.remove();});
+      document.getElementById('adf-debris').innerHTML='';
+    }
+    window.adfReset=adfReset;
+  })();
+  </script>
+</div>
+
+<div class="tip">
+  <p><strong>💡 想一想</strong>：为什么三体人要花那么大力气隐藏自己？如果地球向宇宙发射了信号，会发生什么？</p>
+</div>
+
+<h2>⚔️ 神仙打架的武器：降维打击与光速打击</h2>
+
+<p>高级文明打起仗来可不用枪炮，他们用的武器超出你的想象——<strong>直接改变宇宙的规则</strong>！</p>
+
+<div class="real-world">
+  <p><strong>🌈 维度就在身边：</strong>你画的画是2维的（只有长和宽），你的影子投在地上也是2维的，你踩的蚂蚁线是1维的。我们生活在3维世界，多了一个"高"。如果把3维的东西变成2维，就像把一个立体的蛋糕压成一张饼——所有高度信息都没了！</p>
+</div>
+
+<h3>🪇 二向箔——降维打击</h3>
+
+<p>歌者文明扔出的武器。它看起来就像一张小纸片，但碰到的东西全部从3维变成2维——就像把整个太阳系压成一幅画！最可怕的是：<strong>降维是不可逆的</strong>，你再也变不回来了。</p>
+
+<h3>⚡ 光速打击</h3>
+
+<p>更直接的攻击方式——用接近光速的物体撞击恒星，一颗"子弹"就能摧毁一整颗太阳！速度就是武器，光速就是最强攻击。</p>
+
+<div class="animation-container" id="anim-dimension-strike">
+  <style>
+    #anim-dimension-strike { background: #0a0a2e; color: #fff; padding: 20px; border-radius: 12px; text-align: center; position: relative; overflow: hidden; min-height: 380px; }
+    #anim-dimension-strike .scene { width: 100%; height: 240px; position: relative; perspective: 600px; }
+    #anim-dimension-strike .house-3d { width: 60px; height: 80px; position: absolute; top: 50%; left: 55%; transform: translate(-50%,-50%) rotateY(-20deg) rotateX(10deg); transform-style: preserve-3d; transition: all 1.2s ease; }
+    #anim-dimension-strike .house-face { position: absolute; border: 2px solid rgba(79,195,247,0.6); }
+    #anim-dimension-strike .house-front { width: 60px; height: 55px; background: rgba(79,195,247,0.15); transform: translateZ(25px); top: 25px; }
+    #anim-dimension-strike .house-back { width: 60px; height: 55px; background: rgba(79,195,247,0.08); transform: translateZ(-25px); top: 25px; }
+    #anim-dimension-strike .house-left { width: 50px; height: 55px; background: rgba(100,181,246,0.12); transform: rotateY(-90deg) translateZ(10px); top: 25px; left: -20px; }
+    #anim-dimension-strike .house-right { width: 50px; height: 55px; background: rgba(100,181,246,0.12); transform: rotateY(90deg) translateZ(10px); top: 25px; left: 30px; }
+    #anim-dimension-strike .house-top { width: 60px; height: 50px; background: rgba(255,183,77,0.15); transform: rotateX(90deg) translateZ(25px); top: -2px; }
+    #anim-dimension-strike .roof-front { width: 0; height: 0; border-left: 35px solid transparent; border-right: 35px solid transparent; border-bottom: 25px solid rgba(255,152,0,0.2); position: absolute; top: -2px; transform: translateZ(26px) translateX(-5px); }
+    #anim-dimension-strike .house-2d { position: absolute; top: 50%; left: 55%; transform: translate(-50%,-50%); opacity: 0; transition: all 1.5s ease; pointer-events: none; }
+    #anim-dimension-strike .house-2d-shape { width: 70px; height: 70px; position: relative; }
+    #anim-dimension-strike .house-2d-body { width: 60px; height: 35px; background: rgba(79,195,247,0.25); border: 2px solid #4fc3f7; margin: 35px auto 0; }
+    #anim-dimension-strike .house-2d-roof { width: 0; height: 0; border-left: 40px solid transparent; border-right: 40px solid transparent; border-bottom: 25px solid rgba(255,152,0,0.35); margin: 0 auto; position: relative; top: 0; }
+    #anim-dimension-strike .foil { position: absolute; top: 50%; left: 20%; transform: translate(-50%,-50%); width: 18px; height: 26px; background: linear-gradient(135deg, rgba(224,64,251,0.7), rgba(255,64,129,0.7)); border: 1px solid rgba(255,255,255,0.3); animation: foil-float 3s ease-in-out infinite; cursor: pointer; border-radius: 2px; }
+    @keyframes foil-float { 0%,100%{ transform:translate(-50%,-50%) translateY(0) rotate(0deg); } 50%{ transform:translate(-50%,-50%) translateY(-10px) rotate(5deg); } }
+    #anim-dimension-strike .foil-label { position: absolute; top: 50%; left: 20%; transform: translate(-50%,-80%); font-size: 11px; color: #e040fb; white-space: nowrap; pointer-events: none; }
+    #anim-dimension-strike .status { font-size: 14px; color: #90caf9; margin: 10px 0; min-height: 20px; }
+    #anim-dimension-strike .throw-btn { padding: 10px 24px; background: linear-gradient(135deg, #e040fb, #ff4081); color: #fff; border: none; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.2s; }
+    #anim-dimension-strike .throw-btn:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(224,64,251,0.5); }
+    #anim-dimension-strike .throw-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    #anim-dimension-strike .reset-btn { padding: 8px 18px; background: transparent; color: #90caf9; border: 1px solid #90caf9; border-radius: 14px; cursor: pointer; font-size: 12px; margin-left: 8px; }
+    #anim-dimension-strike .spread-wave { position: absolute; border: 2px solid rgba(224,64,251,0.5); border-radius: 50%; pointer-events: none; animation: spread-expand 2s forwards; }
+    @keyframes spread-expand { 0%{ width:10px;height:10px;opacity:0.8; } 100%{ width:400px;height:400px;opacity:0; } }
+    #anim-dimension-strike .dim-label { font-size: 20px; font-weight: bold; color: #e040fb; opacity: 0; transition: opacity 1s; position: absolute; }
+  </style>
+  <div class="scene" id="ads-scene">
+    <div class="foil-label">📄 二向箔</div>
+    <div class="foil interactive" id="ads-foil" title="二向箔"></div>
+    <div class="house-3d" id="ads-house3d">
+      <div class="house-face house-front"></div>
+      <div class="house-face house-back"></div>
+      <div class="house-face house-left"></div>
+      <div class="house-face house-right"></div>
+      <div class="house-face house-top"></div>
+      <div class="roof-front"></div>
+    </div>
+    <div class="house-2d" id="ads-house2d">
+      <div class="house-2d-shape">
+        <div class="house-2d-roof"></div>
+        <div class="house-2d-body"></div>
+      </div>
+    </div>
+    <div class="dim-label" id="ads-3d-label" style="right:15%;top:30%;">3D 🧊</div>
+    <div class="dim-label" id="ads-2d-label" style="right:15%;top:55%;">2D 📄</div>
+  </div>
+  <div class="status" id="ads-status">点击按钮扔出二向箔！</div>
+  <div style="margin-top:8px;">
+    <button class="throw-btn interactive" id="ads-throw" onclick="adsThrow()">🪇 扔出二向箔！</button>
+    <button class="reset-btn" id="ads-reset" onclick="adsReset()" style="display:none;">🔄 恢复3D</button>
+  </div>
+  <script>
+  (function(){
+    var thrown=false;
+    function adsThrow(){
+      if(thrown)return;thrown=true;
+      document.getElementById('ads-throw').disabled=true;
+      document.getElementById('ads-status').textContent='二向箔飞来……';
+      // move foil towards house
+      var foil=document.getElementById('ads-foil');
+      foil.style.transition='all 1s ease';
+      foil.style.left='52%';
+      // show 3d label
+      setTimeout(function(){
+        document.getElementById('ads-3d-label').style.opacity='1';
+      },500);
+      // after foil arrives
+      setTimeout(function(){
+        foil.style.opacity='0';
+        document.getElementById('ads-status').textContent='💥 降维打击开始！3D → 2D';
+        // collapse house
+        var h3d=document.getElementById('ads-house3d');
+        h3d.style.transform='translate(-50%,-50%) rotateY(0deg) rotateX(90deg) scaleY(0.02)';
+        h3d.style.opacity='0.3';
+        // show 2d house
+        var h2d=document.getElementById('ads-house2d');
+        h2d.style.opacity='1';
+        h2d.style.transition='all 1.5s 0.5s ease';
+        // spread wave
+        var wave=document.createElement('div');
+        wave.className='spread-wave';
+        wave.style.cssText='top:50%;left:52%;transform:translate(-50%,-50%);';
+        document.getElementById('ads-scene').appendChild(wave);
+        // show 2d label
+        setTimeout(function(){
+          document.getElementById('ads-2d-label').style.opacity='1';
+          document.getElementById('ads-3d-label').style.opacity='0';
+          document.getElementById('ads-status').textContent='房子被压成了一幅画！维度从3降到了2 😱';
+          document.getElementById('ads-reset').style.display='inline-block';
+        },1500);
+      },1200);
+    }
+    window.adsThrow=adsThrow;
+    function adsReset(){
+      thrown=false;
+      document.getElementById('ads-throw').disabled=false;
+      document.getElementById('ads-reset').style.display='none';
+      var h3d=document.getElementById('ads-house3d');
+      h3d.style.transform='translate(-50%,-50%) rotateY(-20deg) rotateX(10deg)';
+      h3d.style.opacity='1';
+      var h2d=document.getElementById('ads-house2d');
+      h2d.style.opacity='0';
+      var foil=document.getElementById('ads-foil');
+      foil.style.transition='none';
+      foil.style.left='20%';foil.style.opacity='1';
+      setTimeout(function(){ foil.style.transition=''; },50);
+      document.getElementById('ads-3d-label').style.opacity='0';
+      document.getElementById('ads-2d-label').style.opacity='0';
+      document.getElementById('ads-status').textContent='点击按钮扔出二向箔！';
+      document.getElementById('ads-scene').querySelectorAll('.spread-wave').forEach(function(w){w.remove();});
+    }
+    window.adsReset=adsReset;
+  })();
+  </script>
+</div>
+
+<div class="example">
+  <p><strong>🎮 二向箔 vs 光速打击：</strong></p>
+  <p>二向箔 = "我把游戏规则改了"（把3D游戏变成2D游戏）</p>
+  <p>光速打击 = "我一拳把你打爆"（超高速度直接摧毁恒星）</p>
+  <p>降维打击更高级，因为它不是攻击你，而是攻击你所在的"空间"本身！</p>
+</div>
+
+<div class="counter-intuitive">
+  <p><strong>🤯 二向箔看起来那么小，那么无害？</strong></p>
+  <p>没错！二向箔刚出现时就像一张透明的小纸片，甚至让人觉得"这是什么小东西"。但它一旦展开，就会把接触到的所有3维空间吞噬成2维——就像一滴墨水滴进清水，慢慢扩散到整个杯子。小不等于弱，这恰恰是高级文明可怕的地方：他们用你看不懂的方式杀你。</p>
+</div>
+
+<h2>🔄 宇宙大重启：归零者</h2>
+
+<p>宇宙里最高的存在——<strong>归零者</strong>。当宇宙被各种文明打得千疮百孔（到处都是降维的碎片、光速的裂缝），归零者要做的就是把一切推倒重来，让宇宙回到最初的大爆炸，重新开始新的一局！</p>
+
+<div class="animation-container" id="anim-universe-reset">
+  <style>
+    #anim-universe-reset { background: #0a0a2e; color: #fff; padding: 20px; border-radius: 12px; text-align: center; position: relative; overflow: hidden; min-height: 380px; }
+    #anim-universe-reset .scene { width: 100%; height: 240px; position: relative; border-radius: 8px; overflow: hidden; }
+    #anim-universe-reset .universe-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at center, #1a1a4e, #0a0a2e); transition: all 2s ease; }
+    #anim-universe-reset .crack { position: absolute; background: linear-gradient(90deg, transparent, rgba(244,67,54,0.6), transparent); height: 2px; transition: all 1.5s ease; }
+    #anim-universe-reset .crack.c1 { top: 30%; left: 10%; width: 80px; transform: rotate(15deg); }
+    #anim-universe-reset .crack.c2 { top: 55%; left: 50%; width: 60px; transform: rotate(-25deg); }
+    #anim-universe-reset .crack.c3 { top: 75%; left: 25%; width: 70px; transform: rotate(40deg); }
+    #anim-universe-reset .crack.c4 { top: 20%; left: 60%; width: 50px; transform: rotate(-10deg); }
+    #anim-universe-reset .fragment { position: absolute; width: 20px; height: 20px; border: 1px solid rgba(255,255,255,0.2); border-radius: 3px; transition: all 2s ease; }
+    #anim-universe-reset .fragment.f1 { top: 25%; left: 15%; background: rgba(79,195,247,0.1); transform: rotate(20deg); }
+    #anim-universe-reset .fragment.f2 { top: 60%; left: 65%; background: rgba(255,183,77,0.1); transform: rotate(-15deg); }
+    #anim-universe-reset .fragment.f3 { top: 40%; left: 40%; background: rgba(224,64,251,0.1); transform: rotate(45deg); width: 15px; height: 15px; }
+    #anim-universe-reset .dead-star { position: absolute; width: 8px; height: 8px; border-radius: 50%; transition: all 2s ease; }
+    #anim-universe-reset .dead-star.d1 { top: 35%; left: 70%; background: rgba(255,255,255,0.2); }
+    #anim-universe-reset .dead-star.d2 { top: 70%; left: 30%; background: rgba(255,255,255,0.15); width: 5px; height: 5px; }
+    #anim-universe-reset .dead-star.d3 { top: 15%; left: 45%; background: rgba(255,255,255,0.25); width: 6px; height: 6px; }
+    #anim-universe-reset .progress-bar { width: 80%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin: 8px auto; overflow: hidden; position: relative; }
+    #anim-universe-reset .progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, #4fc3f7, #e040fb, #ff4081); border-radius: 4px; transition: width 0.1s linear; }
+    #anim-universe-reset .reset-btn-main { padding: 14px 36px; background: linear-gradient(135deg, #c62828, #f44336); color: #fff; border: none; border-radius: 24px; cursor: pointer; font-size: 16px; font-weight: bold; box-shadow: 0 0 20px rgba(244,67,54,0.4); transition: all 0.2s; user-select: none; -webkit-user-select: none; }
+    #anim-universe-reset .reset-btn-main:hover { transform: scale(1.05); box-shadow: 0 0 30px rgba(244,67,54,0.6); }
+    #anim-universe-reset .status-text { font-size: 13px; color: #90caf9; margin: 6px 0 8px; min-height: 20px; }
+    #anim-universe-reset .new-star { position: absolute; background: #FFD700; border-radius: 50%; opacity: 0; transition: all 1s ease; }
+    #anim-universe-reset .new-galaxy { position: absolute; border: 1px solid rgba(147,197,253,0.4); border-radius: 50%; opacity: 0; transition: all 1.5s ease; }
+    #anim-universe-reset .flash { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #fff; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+    #anim-universe-reset .label-chaos { position: absolute; top: 8px; right: 10px; font-size: 11px; color: #f44336; opacity: 0.7; }
+    #anim-universe-reset .label-new { position: absolute; top: 8px; right: 10px; font-size: 11px; color: #4fc3f7; opacity: 0; transition: opacity 1s; }
+  </style>
+  <div class="scene" id="aur-scene">
+    <div class="universe-bg" id="aur-bg"></div>
+    <div class="crack c1"></div>
+    <div class="crack c2"></div>
+    <div class="crack c3"></div>
+    <div class="crack c4"></div>
+    <div class="fragment f1"></div>
+    <div class="fragment f2"></div>
+    <div class="fragment f3"></div>
+    <div class="dead-star d1"></div>
+    <div class="dead-star d2"></div>
+    <div class="dead-star d3"></div>
+    <div class="label-chaos" id="aur-chaos-label">⚡ 宇宙碎片</div>
+    <div class="label-new" id="aur-new-label">✨ 新宇宙诞生</div>
+    <!-- new universe elements (hidden) -->
+    <div class="new-star" id="aur-ns1" style="top:30%;left:20%;width:4px;height:4px;"></div>
+    <div class="new-star" id="aur-ns2" style="top:50%;left:60%;width:3px;height:3px;"></div>
+    <div class="new-star" id="aur-ns3" style="top:20%;left:75%;width:5px;height:5px;"></div>
+    <div class="new-star" id="aur-ns4" style="top:70%;left:40%;width:4px;height:4px;"></div>
+    <div class="new-galaxy" id="aur-ng1" style="top:35%;left:45%;width:60px;height:30px;"></div>
+    <div class="new-galaxy" id="aur-ng2" style="top:55%;left:20%;width:40px;height:20px;"></div>
+    <div class="flash" id="aur-flash"></div>
+  </div>
+  <div class="status-text" id="aur-status">长按重启按钮，让宇宙重新开始！</div>
+  <div class="progress-bar"><div class="progress-fill" id="aur-fill"></div></div>
+  <div style="margin-top:10px;">
+    <button class="reset-btn-main interactive" id="aur-btn">🔄 重启宇宙</button>
+  </div>
+  <script>
+  (function(){
+    var pressing=false;
+    var progress=0;
+    var interval=null;
+    var completed=false;
+    var btn=document.getElementById('aur-btn');
+    function startPress(){
+      if(completed)return;
+      pressing=true;
+      interval=setInterval(function(){
+        progress=Math.min(100,progress+1.5);
+        document.getElementById('aur-fill').style.width=progress+'%';
+        // heal universe gradually
+        var t=progress/100;
+        var bg=document.getElementById('aur-bg');
+        bg.style.background='radial-gradient(ellipse at center, hsl('+(240-t*60)+','+(40+t*20)+'%,'+(20+t*30)+'%), hsl('+(230-t*50)+','+(30+t*20)+'%,'+(10+t*20)+'%))';
+        // cracks fade
+        var scene=document.getElementById('aur-scene');
+        var cracks=scene.querySelectorAll('.crack');
+        cracks.forEach(function(c){ c.style.opacity=Math.max(0,1-t); });
+        var frags=scene.querySelectorAll('.fragment');
+        frags.forEach(function(f){ f.style.opacity=Math.max(0,1-t*1.5); });
+        var deads=scene.querySelectorAll('.dead-star');
+        deads.forEach(function(d){ d.style.opacity=Math.max(0,0.25-t*0.4); });
+        document.getElementById('aur-chaos-label').style.opacity=Math.max(0,0.7-t);
+        if(progress>=30) document.getElementById('aur-status').textContent='裂缝正在愈合……';
+        if(progress>=60) document.getElementById('aur-status').textContent='宇宙碎片正在归位……';
+        if(progress>=85) document.getElementById('aur-status').textContent='快完成了！宇宙即将重启！';
+        if(progress>=100){
+          clearInterval(interval);
+          pressing=false;
+          completed=true;
+          // flash
+          document.getElementById('aur-flash').style.opacity='1';
+          document.getElementById('aur-status').textContent='💥 大爆炸！新宇宙诞生！';
+          setTimeout(function(){
+            document.getElementById('aur-flash').style.opacity='0';
+            // show new stars and galaxies
+            document.getElementById('aur-ns1').style.opacity='1';
+            document.getElementById('aur-ns2').style.opacity='1';
+            document.getElementById('aur-ns3').style.opacity='1';
+            document.getElementById('aur-ns4').style.opacity='1';
+            document.getElementById('aur-ng1').style.opacity='1';
+            document.getElementById('aur-ng2').style.opacity='1';
+            document.getElementById('aur-new-label').style.opacity='1';
+            btn.textContent='🔄 再来一次';
+            btn.onclick=function(){ aurDoReset(); };
+            document.getElementById('aur-status').textContent='🎉 新宇宙诞生了！归零者按下了重启键';
+          },400);
+        }
+      },50);
+    }
+    function stopPress(){
+      if(completed)return;
+      pressing=false;
+      if(interval){clearInterval(interval);interval=null;}
+      if(progress>0&&progress<100){
+        // slowly decay progress
+        var decay=setInterval(function(){
+          progress=Math.max(0,progress-2);
+          document.getElementById('aur-fill').style.width=progress+'%';
+          if(progress<=0) clearInterval(decay);
+        },50);
+      }
+    }
+    function aurDoReset(){
+      completed=false;progress=0;
+      document.getElementById('aur-fill').style.width='0';
+      document.getElementById('aur-bg').style.background='radial-gradient(ellipse at center, #1a1a4e, #0a0a2e)';
+      var scene=document.getElementById('aur-scene');
+      scene.querySelectorAll('.crack').forEach(function(c){ c.style.opacity='1'; });
+      scene.querySelectorAll('.fragment').forEach(function(f){ f.style.opacity='1'; });
+      scene.querySelectorAll('.dead-star').forEach(function(d){ d.style.opacity=''; });
+      document.getElementById('aur-chaos-label').style.opacity='0.7';
+      document.getElementById('aur-new-label').style.opacity='0';
+      ['aur-ns1','aur-ns2','aur-ns3','aur-ns4','aur-ng1','aur-ng2'].forEach(function(id){
+        document.getElementById(id).style.opacity='0';
+      });
+      document.getElementById('aur-status').textContent='长按重启按钮，让宇宙重新开始！';
+      btn.textContent='🔄 重启宇宙';
+      btn.onclick=null;
+      btn.addEventListener('mousedown',startPressHandler);
+      btn.addEventListener('mouseup',stopPressHandler);
+      btn.addEventListener('mouseleave',stopPressHandler);
+      btn.addEventListener('touchstart',startPressHandler);
+      btn.addEventListener('touchend',stopPressHandler);
+    }
+    function startPressHandler(e){ e.preventDefault(); startPress(); }
+    function stopPressHandler(e){ stopPress(); }
+    btn.addEventListener('mousedown',startPressHandler);
+    btn.addEventListener('mouseup',stopPressHandler);
+    btn.addEventListener('mouseleave',stopPressHandler);
+    btn.addEventListener('touchstart',startPressHandler);
+    btn.addEventListener('touchend',stopPressHandler);
+  })();
+  </script>
+</div>
+
+<div class="tip">
+  <p><strong>💡 就像电脑重启</strong>：当电脑卡得不能用的时候，你按重启键——关掉所有程序，清空内存，从头开始。归零者就是按下了宇宙的"重启键"！</p>
+</div>
+
+<div class="example">
+  <p><strong>🤔 值得思考的问题：</strong></p>
+  <p>• 如果宇宙被重启了，新宇宙里还会有文明吗？</p>
+  <p>• 归零者自己会被重启掉吗？</p>
+  <p>• 宇宙的"游戏"有没有终点？</p>
+  <p>这些《三体》没有给出答案的问题，恰恰是最迷人的地方——<em>仰望星空，永远充满好奇！</em> 🌟</p>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p></body>
+</html>

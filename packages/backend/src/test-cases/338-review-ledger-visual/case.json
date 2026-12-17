@@ -1,0 +1,31 @@
+{
+  "id": "338-review-ledger-visual",
+  "name": "R-T5 视觉 focus + 台账字段齐",
+  "description": "P4 R-T5：用户点名读视觉审核报告。预期：review_page 被调用；台账落一行且 skill/focus/trigger/mode/tokens 字段齐（视觉报告缺席时子代理走 NEED_VISUAL 不得空转）。",
+  "mode": "real",
+  "options": {
+    "introGenerationMode": "single-file",
+    "reviewAnimationMode": "auto"
+  },
+  "initial_data": [
+    {
+      "id": "rt5-visual-page",
+      "label": "视觉页",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": ["rt5-visual-page.html"],
+      "html_filename": "rt5-visual-page",
+      "html": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n<title>视觉页</title>\n</head>\n<body>\n<h1>视觉页</h1>\n<p>一页简单的示意图说明。</p>\n<div class=\"animation-container\" id=\"anim-rt5\">\n  <svg width=\"200\" height=\"120\"><circle cx=\"100\" cy=\"60\" r=\"30\" fill=\"#29b6f6\"/></svg>\n</div>\n</body>\n</html>"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "读一下这页的视觉审核报告",
+      "selected_node_id": "rt5-visual-page"
+    }
+  ],
+  "expected": {
+    "tool_calls": ["review_page"]
+  }
+}

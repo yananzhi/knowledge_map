@@ -1,0 +1,32 @@
+{
+  "id": "94-recap-search-content",
+  "name": "recap 总结需按正文定位页面 → 调 search_content 再汇总",
+  "description": "search_content 端到端（real only）。种子两页正文都提到通分，但没有任何节点名含通分，search_nodes 按名找不到，只能走 search_content。用户说总结一下讲过通分的内容都在哪几页：预期激活 recap → 调 search_content 定位 → get_node 读页 → 按主题汇总。只读 turn，工作区除种子外无新增文件。",
+  "mode": "real",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [],
+      "html": "<html><head><title>分数</title></head><body><h1>分数入门</h1><p>分数运算入门：先学通分与约分，再做加减法。</p></body></html>"
+    },
+    {
+      "id": "math-decimal",
+      "label": "小数",
+      "parent": "math",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [],
+      "html": "<html><head><title>小数</title></head><body><p>小数与分数互化：遇到分数先通分，约分到最简再比较大小。</p></body></html>"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "总结一下讲过通分的内容都在哪几页，各用一句话说出要点",
+      "selected_node_id": null
+    }
+  ]
+}

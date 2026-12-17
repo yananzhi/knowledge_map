@@ -1,0 +1,107 @@
+﻿a9514c88 chore(audit): 补导出函数返回类型 + 空 catch 块加日志
+37802869 build(electron): node_modules 白名单改造 + 打包泄露审计固化
+19040f4c chore(audit): 空 catch 块补日志 + CLAUDE.md 白名单红线 + 返回类型补全
+dc683f8c docs: backend bundle 重度加固方案 (javascript-obfuscator)
+6a846a2e fix(llm): 讯飞 Coding Plan 503 (code 10310) fetch 层透明重试
+19147783 feat(obfuscation): backend bundle 接入 javascript-obfuscator 4 档混淆，发版脚本默认 heavy
+60b73e77 docs: 提交流程改为 commit→rebase→[smoke]→amend→push，纯文档跳过 smoke
+71d12cc0 docs: 提交流程补 stash 步骤，rebase 前隔离工作树无关改动
+1a1250cd fix(test): 修复 4 处 flaky 测试 + 抽共享 removeDirWithRetry helper
+9356b83a test: 全量迁移 fse.remove(TEST_DIR) → removeDirWithRetry，消除 Windows 并发清理 flaky
+2f0dd6fc fix(obfuscation): backend heavy 混淆加重试，修 Mac 打包 tsc 阻塞 + 加混淆产物断言
+7733f0bb feat: 打包注入 git commit ID 并暴露 /api/commit-id 接口 + 修复脚本跨平台启动
+816a5c2c fix(scripts): release_script 修复 macOS 无 .env 时静默退出
+e497d3b6 docs(claude): 新增 Bash 脚本跨平台规范 (macOS + Linux)
+83552b74 临时保存 2026年7月9日 10:17:59。
+1254e6bd test(packaged-e2e): 修复连续跑 flaky——userData 隔离 + e2e 稳定性 [测试:smoke:passed]
+78fc7fb0 feat(search): 新增节点正文内容搜索功能
+70dd32cb test(real): 修复 7 个 real 用例不读 TEST_REAL_MODE 环境变量 + 录制驱动器
+d03822ca test(real): 录制文件纳入 git 跟踪
+4e367eb7 feat(i18n): 前端国际化 + seed 多语言 + 无障碍审计
+554c1382 fix(i18n): 补全 aegis i18n 产物两个缺陷——seed 随语言切换 + 说明书三语言
+95a899a8 test(real): 补提 51/52/53 multistep 用例的录制文件
+81d29152 feat(concurrency): 方案B粗粒度并发控制——turn写锁+git回退互斥+乐观revision校验
+8340981c fix(concurrency): 对抗审查修复BUG-BB——chat turn内任意错误都发终止事件+排队状态清理
+5349a675 fix(build-info): 网页版部署注入真实版本信息 + 构建时间本地化展示
+1131dfca feat(map): Insert键插入子节点 + 双击节点文字原地编辑
+caa824fe 实现插入子节点的功能，但是还有bug
+f6f1620e fix(map): 修复插入节点编辑被poller覆盖、双击语义冲突、新旧名并存闪烁
+1595f078 fix(concurrency): 并发互斥异常场景分析与锁保障——状态机/C2流截断/C3死后端提示/C9致命handler/日志埋点/BUG-7
+8308262c  补充提交一个以前search的plan
+d2a0d96d fix(map): 编辑模式下点击节点label区域无法选中节点
+03fe7f5b feat(debug): 后端调试页面 —— 运行中 turn/锁队列/进程/版本实时快照
+25eb2644 docs(debug): 修正调试页访问端口说明 —— 开发模式用 5173
+68d9578b docs(debug): how_to_debug 新增第 0 节「实时调试面板」并链接调试页文档
+85350426 feat(timing): turn 耗时细分度量--并入turnRegistry，定位长turn时间花在哪
+4cd474e2 feat(debug): turn 阶段时间线 + review_animation 子代理内部分解
+51a05204 feat: Node ID 放宽允许数字 + thinking_mode 配置 + subagent LLM 时间拆分
+2dc9d7b0 feat: Node ID 放宽允许数字 + thinking_mode 配置 + subagent LLM 时间拆分 [测试:smoke:passed(c9-flake)]
+35cd6908 initial: repo initialized
+76324f8e 大重构完成，提交一次。
+958b3fe6 test: 修复 e2e/real 测试并重录（mac 跨平台验证）
+6f8c5f53 feat: 设置页「关于」三连击打开 Debug 页 + 配置 DEBUG_TOKEN
+9aaef67b docs: 提交规范补充 rebase 无变动时跳过 smoke/amend 的快路径
+21906e33 docs: 长程任务编排 + 通用子 agent 框架详细设计
+506562cf feat: review_animation 可观测性 + LLM 交互并行度限制
+e0021e78 docs: 提示词性能优化流程固化 + 页面生成风格设置实现计划
+89b1c2aa chore: 强制全项目 LF 行尾 + .gitattributes 规则
+5150f0d0 feat: 页面生成风格设置（示意图为主/动图为主）+ 永久移除「3倍以上」要求
+863599f5 docs: 长程任务编排 14 步逐步实现拆分定稿
+8cd50b28 feat: trace 嵌套 span 基础设施（S0）
+6934c033 feat: SubAgentRunner 类型层 + 注册表空壳（S1）
+fd8a3133 feat: SubAgentRunner 核心循环实现（S2）
+96d0c560 feat: 收编 explore-html-agent 进通用 SubAgentRunner 框架（S3）
+31974b16 feat: 收编 review-animation-agent 进通用 SubAgentRunner 框架（S4）
+a5ff0562 feat: TaskBatch schema + service（S5）
+bd276d76 feat: Orchestrator 状态机 + 串行派发（S6）
+0abfc13a feat: selfCheckMode config 字段 + 数据版本 v8→v9 升级（S7a）
+ff8275da feat: self_check 工具（Playwright 校验薄封装）（S7b）
+7b9e84e9 feat: page-gen spec 骨架 + 注册（S7c）
+d62a93c5 feat: page-gen 薄壳 + 端到端单测 + Orchestrator 接入 page-gen（S7d，完成 S7）
+1f4a9564 feat: TaskBatchService 加 per-batch 写锁（S8a）
+31f8a71d feat: Orchestrator 并发池（S8b）
+5117ca1e test: S8c 并发池 mock 验证（onBeforeStream 钩子 + 峰值/无重复/无丢失/写串行） [测试:smoke:passed]
+a51ecac9 feat: animation-gen spec + 薄壳（S9a）
+ab867567 feat: dispatch_child 嵌套工具 + max_nesting_depth 配置 + animation-gen 自举（S9b-1）
+16ee89c0 feat: page-gen 接入 dispatch_child 派 animation-gen（S9b-2）
+e0bf7177 feat: dispatch_child 端到端单测 + orchestrator 注册 animation-gen spec（S9c）
+dabd9c72 feat: Orchestrator resume 模式 + resume 入口（S10a）
+f548b8af feat: app.ready hook 接入 resumeAllBatches（S10b）
+18c729f4 test: resume 场景 spec-hash 缓存复用端到端（S10c T4）
+ed41f4cc feat: S11a 后端批次进度 SSE 通道（batch_mode 配置 + onProgress 回调 + agent-flow batchMode 入口分支）
+1d22db98 feat: S11b 前端批次进度 SSE 消费（reducer + dispatchSSEEvent + ChatPanel 上传）
+3151c24b feat: S11c 前端批次进度组件（BatchProgressPanel + 双布局挂载 + 组件测试）
+097d719a feat: S11d 批次进度 SSE 端到端验收（e2e + MobileLayout 回归修复）
+fbfad290 feat: S12 Debug 工具（批次可观测性 + 控制能力）
+4044e76c docs: CLAUDE.md 加 dev-with-tdd-review Skill 指引 + todo 记录 BatchProgressPanel 位置优化待办
+ba42330e fix: 长程任务节点位置乱 + 页面风格不一（A2/A3/A1+B2/B3）
+012cf75f feat: 长程进度面板下沉进聊天消息流 + 设置页加长程模式开关
+149dd007 feat: 统一 LLM 错误容忍模块 + 修复 planner-turn 吞异常致批次卡死
+09fddc4e fix: write_subtask_spec 顶层任务 parentId=null 致批次不收敛（显示一直执行中）
+49caec28 fix(page-gen): prompt 禁止生成跨节点 hash 链接按钮（点了打不开）
+1ca7f636 fix(orchestrator): 拒绝伪 null 字符串 parentId + page-gen inputs.parentId 工具层 fail-fast
+0f52872f fix(page-gen): 提示词加固禁止自造跨节点跳转函数 + 新增5个大规模用例 长程任务暴露：LLM 自造 navigateTo('tang-dynasty') 跳转函数（自造 postMessage type:'navigate'），但宿主 PageViewer 只处理 open_help_page/navigate_back/ submit_answers/evaluate_answers 四个 action，自造的被静默丢弃，生成坏按钮。 根因：page-gen-spec:83-88 只点名禁 <a href="#xxx"> 形式，没禁 onclick+ postMessage 自造函数；且 planner-turn:57 引导"相邻导航"，acceptanceCriteria 要求"跳转链接"，与 page-gen 禁令冲突，LLM 钻空子自造 navigateTo。 修复（禁止路线，不实现 open_node 通道）： 1. page-gen-spec 禁止规则从"形式"升级到"行为"：点名禁 navigateTo/openNode/    jumpTo 等自造函数、禁自造 postMessage navigate action、禁 role=button+    tabindex 伪装可点击、声明规则优先级高于 description/acceptanceCriteria    的跳转要求、给纯文本卡片正例。 2. planner-turn:57 "相邻导航"→"相邻纯文本提示"，加 acceptanceCriteria 措辞    约束段：不要写"跳转链接/可点击跳转"，改写"纯文本提示相关节点"。 3. evaluator.mjs 加 invalidCrossNodeLinks 检测维度（TDD：先跑 lt-03 复现    navigateTo，5 处违规被检测到）。 4. 新增 lt-21~lt-25 五个大规模用例（≥10 页面，minNodeCount:11），主题    自然产生"索引页→子页"结构考验跳转按键违规：朝代/太阳系/化学元素/    英语词类/生物分类。 验证：smoke 全绿（shared+backend+frontend+electron+audit PASS）。待跑 lt-03 + lt-21~25 真实 LLM 确认提示词修复生效。 Co-Authored-By: Claude <noreply@anthropic.com>
+f29a0705 鼠标右键菜单增加进入页面的选项
+ff89fd3f fix(KnowledgeMap): 修复换行节点点击📄图标打不开页面（D3 update 重建 label 打乱 SVG z-order）
+c7f809a9 feat(chat): 应用层中止通道——前端发 abort 后端必定停止任务
+ccabeeba feat(quiz-page): 测试页面答题状态持久化到 localStorage + 清除按钮
+a0f1ce19 feat(chat): 多页面聊天消息一致性——revision 轮询 + 消息状态持久化
+1c388b04 fix(DebugPage): 修复 debug 仪表盘无法滚动——Shell 增加视口滚动容器（height:100vh + overflowY:auto） [测试:smoke:passed]
+f6cea599 docs(profile): Profile 驱动的个性化学习架构 v2.1——ToDoList 归属模型（多 plan 并存、单文件 plans[]、plan 作为 session 上下文、粒度可大可小）
+69b71276 docs(profile): v2.3 Profile 详细设计评审并入 02/05/99——数据格式细化到可落代码精度（evidence/source/overridden + override 内联弱覆盖 TTL + recent_results 近五次窗口）、reconcile 详细算法（证据采集/派生规则/单飞幂等/精确触发点）、我的画像 UI 落为具体视图、Profile 进 per-user git 跟踪（回退保护 + 学习时间线后置 TODO）
+c72e883e feat(profile): Phase 0 数据层 — schema + ProfileService + 单测
+5ae79f15 feat(profile): §5.3 最小实验原型 — learning-planner + 21 单测 + 3 真实用例
+295e7640 feat(profile): 画像全链路接线——考试提交触发 reconcile + ProfilePanel UI（桌面左侧栏/移动端更多动作表入口，open-gated fetch，双模式共用）
+ce553f90 feat(llm): Google Gemini 适配器 + LLM 代理链路——thoughtSignature Part 级回填、proxy_url 配置、config/map schema 与数据迁移 V11、设置面板代理入口
+11cca55b initial: repo initialized
+8ce25424 chore(seed): sync seed _version 9→11 to CURRENT_DATA_VERSION
+af66233c fix(llm): openai/anthropic/openai-responses 透传 proxy_url 走 ProxyAgent
+d025fb7e docs: muse spark tool-call experiment + demo fixture
+a5df1a18 chore(deploy): switch to foreign server 43.128.68.89, keep old commented
+f696fe74 feat(profile): 学生画像可编辑（self_description 自由文本）+ AI推断（inferred_student 启发式，每次测验/reconcile 刷新）+ 上下文/HTML 个性化注入 + ProfilePanel 编辑态
+383551fb fix(WrongbookViewer): LaTeX 感知渲染——错题本 question_text/options/analysis 用 remarkMath+rehypeKatex 行内渲染，避免 $..$ 原样透出
+f7abbd3c feat(settings): 模型选择改为自定义下拉 + 输入排序不过滤
+f9efc5ef docs(profile): 09-学习意图入口与前置诊断设计 v1.1（G0-G6 入口段 + 诊断问卷 + probe 证据回写 + 外部评审修订）
+e6004f27 feat(profile): probe 证据底座——EvidenceRef/KnowledgePointNode source 枚举加 probe、recordProbeEvidence、merge 与 markHistory 条件降级（09 增量1）
+b35d228a feat(planner): decompose goal_scope 入口范围判定——too_broad 一等结果 + narrowing_suggestions + studentLevel（09 增量2）
+1f058420 feat(learning-plan): LearningPlanService——多 plan 持久化/同goal复用保进度/防环降级/阶段序推进（09 增量3）

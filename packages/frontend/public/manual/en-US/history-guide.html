@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>History & Versions - KnowledgeWorld User Manual</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← Back to contents</a>
+
+    <h1><span class="h1-icon">🕐</span>History & Versions</h1>
+    <p class="subtitle">Every action is recorded — travel back in time anytime</p>
+
+    <h2>What is history management?</h2>
+    <p>KnowledgeWorld automatically records every important action you take (creating nodes, generating pages, deleting, etc.) into a version history. You can view history, preview past states, and even revert to a historical version.</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ Prerequisite</div>
+      <p>The history management feature relies on <strong>Git</strong> being installed locally. Make sure Git is installed on your system and available on the command line. If Git is not installed, history management is unavailable.</p>
+    </div>
+
+    <h2>Open history management</h2>
+    <p>Click the clock icon in the left sidebar to open the history management panel. The panel's top-right corner has a 📌 pin button — pin it to review history alongside the map.</p>
+
+    <img src="../img/v2-history-panel.png" alt="History management panel" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>Version list</h2>
+    <p>The history panel shows all version records. Each record includes:</p>
+    <ul>
+      <li><strong>Action description</strong>: e.g. "Create node: Fractions", "Generate learning page"</li>
+      <li><strong>Time</strong>: when the action happened</li>
+      <li><strong>"Current Version" marker</strong>: marks the version you're currently on</li>
+    </ul>
+
+    <p>The list loads more history automatically — scroll down to see earlier versions.</p>
+
+    <h2>Preview a historical version</h2>
+    <p>You can preview the knowledge map at any historical version without affecting your current data:</p>
+    <ol class="step-list">
+      <li><strong>Click a historical version</strong></li>
+      <li><strong>View the preview</strong> The system opens that version's knowledge map in a new tab (marked as "Preview")</li>
+      <li><strong>Browse the preview map</strong> You can view nodes and open the archived learning pages from that time, but cannot edit</li>
+    </ol>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ Previews are read-only</div>
+      <p>Previewing a historical version does not change your current data. Browse freely — close the preview tab to return to the current state. The page archiving mechanism keeps page links in historical versions working.</p>
+    </div>
+
+    <h2>Revert to a historical version</h2>
+    <p>If you don't like the current state, you can revert to a previous version:</p>
+    <ol class="step-list">
+      <li><strong>Open the history panel</strong></li>
+      <li><strong>Find the version you want to revert to</strong></li>
+      <li><strong>Click the revert button</strong></li>
+      <li><strong>Confirm the revert</strong> The system prompts you to confirm</li>
+    </ol>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ About reverting</div>
+      <ul>
+        <li>Reverting creates a new version record (it doesn't actually "delete" later actions)</li>
+        <li>After reverting, you can still return to any version via history management</li>
+        <li>Reverting may leave some nodes "orphaned" (parent node no longer exists); the system will warn you</li>
+        <li>You can't revert while an AI conversation is running (you'll be told it's queued — wait for it to finish), so data being written isn't scrambled</li>
+      </ul>
+    </div>
+
+    <h2>Automatic snapshots</h2>
+    <p>The system automatically creates a snapshot (Git commit) before the following operations, so you can safely revert:</p>
+    <ul>
+      <li>Before bulk deleting nodes</li>
+      <li>Before moving nodes</li>
+      <li>Before cloning nodes</li>
+      <li>Before and after each AI conversation</li>
+      <li>Before importing knowledge/pages</li>
+      <li>When saving dependency-graph edits</li>
+    </ul>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+{
+  "id": "71-quiz-answer-fidelity",
+  "name": "验证 LLM 评估时 user_answer 是否忠实抄录学生原始答案",
+  "description": "Quiz with text input questions where LLM might rephrase user answers (e.g., 0.5 vs 1/2). Verifies LLM copies user_answer verbatim from input.",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-decimal",
+      "label": "小数与分数",
+      "parent": "math",
+      "status": "need_review"
+    },
+    {
+      "id": "math-decimal-quiz",
+      "label": "小数与分数测验",
+      "parent": "math-decimal",
+      "status": "unvisited",
+      "node_type": "page:quiz",
+      "html": "<h1>小数与分数测验</h1><div class=\"question\" data-q-id=\"Q1\" data-answer=\"A\" data-explanation=\"0.5就是一半，等于1/2\" data-concepts=\"小数转分数\"><h3>Q1. 0.5 等于哪个分数？</h3><label><input type=\"radio\" name=\"Q1\" value=\"A\"> A. 1/2</label><br><label><input type=\"radio\" name=\"Q1\" value=\"B\"> B. 1/3</label><br><label><input type=\"radio\" name=\"Q1\" value=\"C\"> C. 2/3</label></div><div class=\"question\" data-q-id=\"Q2\" data-answer=\"0.25\" data-explanation=\"0.25=25/100=1/4\" data-concepts=\"小数转分数\"><h3>Q2. 1/4 化成小数是多少？</h3><input type=\"text\" name=\"Q2\" placeholder=\"请输入小数\"></div><div class=\"question\" data-q-id=\"Q3\" data-answer=\"0.75\" data-explanation=\"3/4=0.75\" data-concepts=\"小数转分数\"><h3>Q3. 3/4 化成小数是多少？</h3><input type=\"text\" name=\"Q3\" placeholder=\"请输入小数\"></div><div class=\"question\" data-q-id=\"Q4\" data-answer=\"C\" data-explanation=\"0.333...约等于1/3\" data-concepts=\"循环小数\"><h3>Q4. 0.333... 等于哪个分数？</h3><label><input type=\"radio\" name=\"Q4\" value=\"A\"> A. 1/2</label><br><label><input type=\"radio\" name=\"Q4\" value=\"B\"> B. 2/3</label><br><label><input type=\"radio\" name=\"Q4\" value=\"C\"> C. 1/3</label></div><div class=\"question\" data-q-id=\"Q5\" data-answer=\"0.125\" data-explanation=\"1/8=0.125\" data-concepts=\"小数转分数\"><h3>Q5. 1/8 化成小数是多少？</h3><input type=\"text\" name=\"Q5\" placeholder=\"请输入小数\"></div><button class=\"submit-btn\" onclick=\"checkAnswers()\">提交答案</button><button id=\"evaluate-btn\" class=\"evaluate-btn\" style=\"display:none\" onclick=\"evaluateAnswers()\">评估答案</button>",
+      "html_filename": "math-decimal-quiz"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "请评估我的考试答案：\n来源节点：math-decimal-quiz\n页面文件：math-decimal-quiz.html\n我的答案：{\n  \"Q1\": \"A\",\n  \"Q2\": \"0.25\",\n  \"Q3\": \"0.75\",\n  \"Q4\": \"C\",\n  \"Q5\": \"0.125\"\n}",
+      "selected_node_id": "math-decimal-quiz"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "quiz",
+                "reason": "用户交卷需判分评估"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单，转交测验评估。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "evaluate_quiz_answers",
+              "args": {
+                "node_id": "math-decimal-quiz",
+                "html_file": "math-decimal-quiz.html",
+                "user_answers": {
+                  "Q1": "A",
+                  "Q2": "0.25",
+                  "Q3": "0.75",
+                  "Q4": "C",
+                  "Q5": "0.125"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "text": "评估完成！满分！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      {
+        "tool_name": "activate_skill",
+        "result": "success"
+      },
+      {
+        "tool_name": "evaluate_quiz_answers",
+        "result": "success"
+      }
+    ],
+    "data": {
+      "nodes/math-decimal-quiz/quiz-evaluation.json": {
+        "exists": true,
+        "fields": {
+          "_version": 1,
+          "attempt_count": 1,
+          "parent_node_id": "math-decimal"
+        }
+      }
+    }
+  }
+}

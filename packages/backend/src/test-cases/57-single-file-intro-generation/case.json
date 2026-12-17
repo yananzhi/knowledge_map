@@ -1,0 +1,147 @@
+{
+  "id": "57-single-file-intro-generation",
+  "name": "单文件介绍页生成：create_node 骨架 + edit_html 填充动画",
+  "description": "Verify the single-file intro generation flow: create_node produces text skeleton with animation-container placeholders, then edit_html fills each animation.",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "initial_data": [
+    {
+      "id": "science",
+      "label": "科学",
+      "parent": "root",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": ["physics-optics"]
+    },
+    {
+      "id": "physics-optics",
+      "label": "光学",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": []
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "学习光的直线传播",
+      "selected_node_id": "physics-light-rectilinear"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "html-authoring",
+                "reason": "需要生成单文件介绍页并填充交互动画，先激活 HTML 创作能力"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {
+                "node_id": "physics-light-rectilinear",
+                "knowledge_desc": "光在同种均匀介质中沿直线传播"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "physics-light-rectilinear",
+                "node_label": "光的直线传播",
+                "parent_id": "physics-optics",
+                "node_type": "page:intro",
+                "html": "<h1>光的直线传播</h1><p>光在同种均匀介质中沿直线传播。</p><div class=\"real-world\">影子的形成、日食月食</div><div class=\"animation-container\" id=\"anim-light-source\">加载中...</div><p>点击上方动画探索光源概念。</p><div class=\"animation-container\" id=\"anim-light-ray\">加载中...</div><div class=\"counter-intuitive\">光在真空中的速度约 $3 \\times 10^8$ m/s</div>",
+                "html_filename": "physics-light-rectilinear-intro"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "search_html",
+              "args": {
+                "node_id": "physics-light-rectilinear",
+                "query": "animation-container",
+                "filename": "physics-light-rectilinear-intro.html"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "physics-light-rectilinear",
+                "filename": "physics-light-rectilinear-intro.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-light-source\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-light-source\">\n  <style>#anim-light-source .moon { fill: #ccc; } #anim-light-source .sun { fill: #FFD700; }</style>\n  <div class=\"anim-scene\"><svg><!-- 光源动画 --></svg></div>\n  <script>(function() { var animate = function() { /* 光源逻辑 */ }; animate(); })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "physics-light-rectilinear",
+                "filename": "physics-light-rectilinear-intro.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-light-ray\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-light-ray\">\n  <style>#anim-light-ray .ray { stroke: #FFD700; }</style>\n  <div class=\"anim-scene\"><svg><!-- 光线动画 --></svg></div>\n  <script>(function() { var animate = function() { /* 光线逻辑 */ }; animate(); })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已生成光的直线传播介绍页，包含 2 个交互动画！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "activate_skill", "result": "success" },
+      { "tool_name": "plan_intro_page", "result": "success" },
+      { "tool_name": "create_node", "result": "success" },
+      { "tool_name": "edit_html", "result": "success" },
+      { "tool_name": "edit_html", "result": "success" }
+    ],
+    "data": {
+      "nodes/physics-light-rectilinear/node.json": {
+        "fields": {
+          "node_type": "page:intro",
+          "html_files": "*non-empty"
+        }
+      },
+      "nodes/physics-light-rectilinear/physics-light-rectilinear-intro.html": {
+        "contains": [
+          "<h1>光的直线传播</h1>",
+          "animation-container",
+          "#anim-light-source",
+          "#anim-light-ray",
+          "(function()",
+          "})();"
+        ]
+      }
+    }
+  }
+}

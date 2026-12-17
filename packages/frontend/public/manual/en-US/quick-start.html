@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quick Start - KnowledgeWorld User Manual</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← Back to contents</a>
+
+    <h1><span class="h1-icon">🚀</span>Quick Start</h1>
+    <p class="subtitle">From zero to up and running with KnowledgeWorld in five minutes</p>
+
+    <h2>Step 1: Configure an AI model</h2>
+    <p>KnowledgeWorld needs an AI large language model to work. Just pick a provider and enter an API Key (think of it as the "key" to the AI service) — the endpoint and protocol are filled in automatically.</p>
+
+    <ol class="step-list">
+      <li>
+        <strong>Click the ⚙️ Settings icon in the left sidebar</strong>
+        to open the settings panel
+        <img src="../img/v2-sidebar-settings.png" alt="Settings icon location in the left sidebar" style="width:72px;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+      </li>
+      <li>
+        <strong>Click "Add LLM Configuration" and pick a provider</strong>
+        In the LLM section of the settings panel, click "Add LLM Configuration", then click a provider card.
+        There are 5 built-in providers: DeepSeek, Ark (Volcengine), OpenCode Go, Command Go, Google Gemini;
+        for other providers compatible with the OpenAI / Anthropic protocols, choose "Custom Configuration".
+        <img src="../img/v2-preset-picker.png" alt="Selecting an LLM provider" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+      </li>
+      <li>
+        <strong>Enter the API key and pick a model</strong>
+        The provider's API endpoint, protocol, and Provider are pre-filled automatically. You only need to:
+        (1) paste your API Key; (2) choose from the "Model" dropdown (click "Fetch" to pull the latest model list from the provider).
+        <img src="../img/v2-preset-form.png" alt="Preset config form (OpenCode Go shown as an example)" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+      </li>
+      <li>
+        <strong>Test connectivity</strong>
+        Click "Test Connectivity". A success message means the Key, endpoint, protocol, and model are all correct.
+      </li>
+      <li>
+        <strong>Save and set as current</strong>
+        Click "Save", then back in the list click "Set as active" on that configuration. All new conversations will use this model.
+      </li>
+    </ol>
+
+    <div class="info-box info">
+      <div class="box-title">🔑 How do I get an API Key?</div>
+      <ul>
+        <li><strong>DeepSeek</strong>: Visit <a href="https://platform.deepseek.com" target="_blank">platform.deepseek.com</a> to register and create an API Key (recommended model: deepseek-v4-pro)</li>
+        <li><strong>Ark (Volcengine)</strong>: Visit <a href="https://volcengine.com/L/fKUMsM0kWyg/" target="_blank">volcengine.com</a> to register and create an API Key (recommended model: GLM-5.2)</li>
+        <li><strong>OpenCode Go</strong>: Visit <a href="https://opencode.ai/go?ref=YZTBRADXNY" target="_blank">opencode.ai/go</a> to subscribe to Go ($10/month) and create an API Key</li>
+        <li><strong>Command Go</strong>: Enter your Key and pick a model in the CommandCode model service, and you're ready to go</li>
+        <li><strong>Google Gemini</strong>: Native Gemini integration with reasoning (thinking) support</li>
+      </ul>
+      <p>Any other service compatible with the OpenAI API or Anthropic protocol can be connected via "Custom Configuration". For advanced options such as proxy endpoint, stateless mode, and image-input declaration, see <a data-page="settings-guide" style="cursor:pointer;color:var(--kw-primary)">Settings</a>.</p>
+    </div>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 Recommended models</div>
+      <p>The following models perform well in KnowledgeWorld — try them first:</p>
+      <ul>
+        <li><strong>GLM-5.2</strong> (Ark (Volcengine)) / <strong>GLM-5.1</strong></li>
+        <li><strong>DeepSeek Pro</strong> (deepseek-v4-pro)</li>
+      </ul>
+    </div>
+
+    <h2>Step 2: Start chatting</h2>
+    <ol class="step-list">
+      <li>
+        <strong>Type what you want to learn in the chat box on the right</strong>
+        For example: "I want to learn fractions" or "Help me understand photosynthesis".
+        Simple one-sentence requests are solved by the AI with a single page; for bigger, systematic learning goals, the AI will build you a learning plan (see <a data-page="learning-plan" style="cursor:pointer;color:var(--kw-primary)">Learning Plan</a>).
+        <img src="../img/v2-chat-panel.png" alt="Chat box and send button" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+      </li>
+      <li>
+        <strong>Wait for the AI's reply</strong>
+        The AI analyzes your request, creates nodes in the knowledge map, and generates learning content. The chat shows cards for the AI's actions (e.g. "Create knowledge node", "Generate learning page"), plus this round's elapsed time and token stats.
+      </li>
+      <li>
+        <strong>Answer the AI's questions (if any)</strong>
+        When your goal is unclear, the AI pops up an option card to confirm. Just click an option, or type your own thoughts and send.
+        If you don't answer for a long time, the AI automatically continues with the best option instead of getting stuck forever.
+      </li>
+    </ol>
+
+    <h2>Step 3: View the knowledge map</h2>
+    <ol class="step-list">
+      <li>
+        <strong>Look at the map on the left</strong>
+        The knowledge nodes created by the AI appear on the map automatically, arranged as a tree
+      </li>
+      <li>
+        <strong>Click a node for details</strong>
+        Click a node in the map to select it; if a 💡 icon appears next to the node, click it to see the AI's recommended topics — click one to start chatting about it
+      </li>
+      <li>
+        <strong>Drag and zoom</strong>
+        Drag the map with the mouse to pan, and use the scroll wheel to zoom; you can also press <kbd>Insert</kbd> to quickly insert a child node under the selected node, or double-click a node's text to rename it directly
+      </li>
+    </ol>
+
+    <h2>Step 4: Open a learning page</h2>
+    <ol class="step-list">
+      <li>
+        <strong>Click the 📄 icon at the node's top-right corner</strong>
+        Nodes with a 📄 icon have learning content — click the icon to open it in a new tab (or right-click the node → "Click to view learning page")
+      </li>
+      <li>
+        <strong>Read and interact</strong>
+        Learning pages contain text explanations, images, formulas, and more. If a page contains a quiz, you can answer questions directly; your answer progress is saved automatically
+      </li>
+    </ol>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 Tip</div>
+      <p>If the AI updates a learning page, a refresh hint appears on the corresponding tab — click it to see the latest content. Answers you're filling in won't be lost.</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

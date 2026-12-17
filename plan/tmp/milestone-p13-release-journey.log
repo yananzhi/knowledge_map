@@ -1,0 +1,34 @@
+P1-3：发布组合旅程 spec（04 §3 全链路冒烟）· 证据归档
+日期：2026-12-09 04:3x–05:0x（GMT+8）
+主树：dev@8b5f3300 + 未提交改动（至 E09 + 本轮 release spec）
+环境：node v20.19.1，CODEBUDDY_SAFE_DELETE_ENABLED=0；scoped 后端（跑完即停）。
+
+[1] 落盘
+  A  frontend/e2e/multi-map-release.spec.ts（1 用例 10 步，24.7s，进默认 e2e 门禁）
+     1. 首次升级（migration/retry → v1）+ 旧目录 map.json 可读
+     2. 无 ?map 默认落原图（select 值为 compat）+ 开旧页见 KW_REL_A
+     3. API 建 B → 切图往返 → A 标签恢复（tab-item 轻断言）
+     4. UI 弹窗复制 A/function → B（得 function-n2）
+     5. ZIP：HTTP 导出 B/function-n2 → 预览+导入 A 根 → A 内见 function-n2
+     6. UI 弹窗移入 A/algebra → B（A 摘除）
+     7. 老入口找回：直链 compat id 开原图旧页
+     8. HTTP move-undo：A/algebra 回来
+     9. API 归档 B → 原地址 blocked → 点恢复 → active
+     10. 旧盘接入（浏览器 prompt 分支 f05 同款双对话框）→ 自动切副本 →
+         开页见 KW_REL_EXT → 源 map.json 仍在 → 归档/恢复副本
+  playwright --list：57 tests in 25 files（含本文件）。
+
+[2] 执行结果
+  · 1 passed（24.7s，PW_EXIT=0）。
+  · 途中修 4 个用例 bug（非产品 bug）：① B 建于页载后选择器过期 → 重载再切；
+    ② active tab 恢复致画布 hidden → openMapCanvas 清恢复直达（3 处）；
+    ③ 右键菜单文本抄错（正解“复制/移入到知识地图…”，截图破案）；
+    ④ 双对话框竞态 → f05 同款持久处理器。
+
+[3] 口径
+  · 本 spec = 04 §3 的自动化部分（跨功能闭环，每步关键落点；深度归各专项）。
+  · E01-UI（默认进原图、旧书签/直链打开）已由本旅程步骤 2/7 覆盖，
+    f01-upgrade.spec 不再单独立项（E01 行边界已更新）。
+  · 仍属手动发布步骤：旧应用启动老底座（需旧版二进制）；R02 进程级注入；
+    Electron 壳（packaged-e2e）；2000 节点性能（E09 专场）。
+  · 下一步：P2 分诊与收尾（见 04 §4 未覆盖边界列汇总）。

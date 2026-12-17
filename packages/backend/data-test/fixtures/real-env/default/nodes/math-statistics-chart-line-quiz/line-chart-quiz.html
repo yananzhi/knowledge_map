@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>折线统计图·测验</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-statistics-chart-line-quiz", htmlFile: "line-chart-quiz.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-statistics-chart-line-quiz", htmlFile: "line-chart-quiz.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+<h1>📈 折线统计图测验</h1>
+<p>共 <strong>20 题</strong>，分为<strong>基础题</strong>（第1-10题）和<strong>易错题</strong>（第11-20题）。加油！💪</p>
+
+<h2>🟢 基础题（第1-10题）</h2>
+
+<div class="question" data-q-id="Q1" data-answer="B" data-explanation="折线统计图通过折线的起伏来表示数据随时间的变化趋势，看折线往上走还是往下走就知道趋势了。" data-concepts="折线统计图定义">
+  <h3>Q1. 折线统计图最主要的作用是什么？</h3>
+  <label><input type="radio" name="Q1" value="A"> A. 比较不同类别的数量多少</label><br>
+  <label><input type="radio" name="Q1" value="B"> B. 表示数据随时间的变化趋势</label><br>
+  <label><input type="radio" name="Q1" value="C"> C. 表示各部分占总体的比例</label><br>
+  <label><input type="radio" name="Q1" value="D"> D. 计算数据的中位数</label>
+</div>
+
+<div class="question" data-q-id="Q2" data-answer="A" data-explanation="折线统计图是通过描点然后连线来绘制的，先描出每个数据对应的点，再用线段依次连起来。" data-concepts="折线统计图绘制方法">
+  <h3>Q2. 折线统计图是怎么画出来的？</h3>
+  <label><input type="radio" name="Q2" value="A"> A. 先描点，再依次连线</label><br>
+  <label><input type="radio" name="Q2" value="B"> B. 直接画折线</label><br>
+  <label><input type="radio" name="Q2" value="C"> C. 先画直条，再连线</label><br>
+  <label><input type="radio" name="Q2" value="D"> D. 画曲线</label>
+</div>
+
+<div class="question" data-q-id="Q3" data-answer="A" data-explanation="折线往上走表示数据在增大（上升趋势），折线往下走表示数据在减小（下降趋势）。" data-concepts="折线上升下降含义">
+  <h3>Q3. 折线统计图中，折线往上走（向右上方倾斜）表示什么？</h3>
+  <label><input type="radio" name="Q3" value="A"> A. 数据在增大（上升趋势）</label><br>
+  <label><input type="radio" name="Q3" value="B"> B. 数据在减小（下降趋势）</label><br>
+  <label><input type="radio" name="Q3" value="C"> C. 数据没有变化</label><br>
+  <label><input type="radio" name="Q3" value="D"> D. 数据忽大忽小</label>
+</div>
+
+<div class="question" data-q-id="Q4" data-answer="C" data-explanation="折线统计图的横轴通常标注时间（如月份、年份、星期等），因为折线图用来表示随时间变化的情况。" data-concepts="折线统计图坐标轴">
+  <h3>Q4. 折线统计图中，横轴通常标注什么？</h3>
+  <label><input type="radio" name="Q4" value="A"> A. 数量</label><br>
+  <label><input type="radio" name="Q4" value="B"> B. 百分比</label><br>
+  <label><input type="radio" name="Q4" value="C"> C. 时间（如月份、年份等）</label><br>
+  <label><input type="radio" name="Q4" value="D"> D. 名称</label>
+</div>
+
+<div class="question" data-q-id="Q5" data-answer="B" data-explanation="折线呈水平方向（与横轴平行）说明数据不变，保持稳定。" data-concepts="折线水平含义">
+  <h3>Q5. 折线统计图中，如果某段折线是水平的（和横轴平行），说明什么？</h3>
+  <label><input type="radio" name="Q5" value="A"> A. 数据在快速增大</label><br>
+  <label><input type="radio" name="Q5" value="B"> B. 数据保持不变</label><br>
+  <label><input type="radio" name="Q5" value="C"> C. 数据在快速减小</label><br>
+  <label><input type="radio" name="Q5" value="D"> D. 数据出现了错误</label>
+</div>
+
+<div class="question" data-q-id="Q6" data-answer="C" data-explanation="折线越陡（倾斜角度越大），说明数据变化越快；折线越平缓，说明变化越慢。" data-concepts="折线陡缓含义">
+  <h3>Q6. 折线统计图中，折线越陡（倾斜越厉害），说明什么？</h3>
+  <label><input type="radio" name="Q6" value="A"> A. 数据总量越大</label><br>
+  <label><input type="radio" name="Q6" value="B"> B. 数据总量越小</label><br>
+  <label><input type="radio" name="Q6" value="C"> C. 数据变化越快</label><br>
+  <label><input type="radio" name="Q6" value="D"> D. 数据变化越慢</label>
+</div>
+
+<div class="question" data-q-id="Q7" data-answer="A" data-explanation="折线统计图是依次连线，点与点之间用线段连接，不是画曲线，也不是只描点不连线。" data-concepts="折线统计图连线方式">
+  <h3>Q7. 折线统计图中，各个数据点之间应该怎样连接？</h3>
+  <label><input type="radio" name="Q7" value="A"> A. 用线段依次连接</label><br>
+  <label><input type="radio" name="Q7" value="B"> B. 用曲线连接</label><br>
+  <label><input type="radio" name="Q7" value="C"> C. 只描点不连线</label><br>
+  <label><input type="radio" name="Q7" value="D"> D. 用虚线连接</label>
+</div>
+
+<div class="question" data-q-id="Q8" data-answer="B" data-explanation="折线图的每个点代表某个时间点的数据值，读图时要找准时间和数值对应的点。" data-concepts="折线统计图读点">
+  <h3>Q8. 折线统计图上，每个点表示什么？</h3>
+  <label><input type="radio" name="Q8" value="A"> A. 数据的平均值</label><br>
+  <label><input type="radio" name="Q8" value="B"> B. 某个时间点对应的数值</label><br>
+  <label><input type="radio" name="Q8" value="C"> C. 数据的最大值</label><br>
+  <label><input type="radio" name="Q8" value="D"> D. 数据的最小值</label>
+</div>
+
+<div class="question" data-q-id="Q9" data-answer="C" data-explanation="折线统计图可以清楚地看出增减变化，也能看出变化的速度（陡缓），但不像条形图那样直观比较各类数量多少。" data-concepts="折线统计图特点">
+  <h3>Q9. 折线统计图能清楚地看出什么？</h3>
+  <label><input type="radio" name="Q9" value="A"> A. 各类数量的多少</label><br>
+  <label><input type="radio" name="Q9" value="B"> B. 各部分占总体的比例</label><br>
+  <label><input type="radio" name="Q9" value="C"> C. 数据的增减变化趋势和变化速度</label><br>
+  <label><input type="radio" name="Q9" value="D"> D. 所有数据的总和</label>
+</div>
+
+<div class="question" data-q-id="Q10" data-answer="A" data-explanation="找最高点：在折线上找到位置最高的那个点，它对应的纵轴数值就是最大值。" data-concepts="折线统计图找最值">
+  <h3>Q10. 在折线统计图中，怎么找出最大值？</h3>
+  <label><input type="radio" name="Q10" value="A"> A. 找折线上最高的点，看它对应的纵轴数值</label><br>
+  <label><input type="radio" name="Q10" value="B"> B. 找折线上最低的点</label><br>
+  <label><input type="radio" name="Q10" value="C"> C. 找折线最陡的地方</label><br>
+  <label><input type="radio" name="Q10" value="D"> D. 找折线最平缓的地方</label>
+</div>
+
+<h2>🔴 易错题（第11-20题）</h2>
+
+<div class="question" data-q-id="Q11" data-answer="B" data-explanation="折线统计图最适合表示随时间连续变化的数据，如气温变化、身高增长等。不同类别的数量比较应该用条形统计图！" data-concepts="选图类型易错">
+  <h3>Q11. 下列哪个问题最适合用折线统计图来表示？</h3>
+  <label><input type="radio" name="Q11" value="A"> A. 各类运动项目喜欢人数的比较</label><br>
+  <label><input type="radio" name="Q11" value="B"> B. 小明6-12岁每年身高的变化</label><br>
+  <label><input type="radio" name="Q11" value="C"> C. 班级同学零花钱的分配比例</label><br>
+  <label><input type="radio" name="Q11" value="D"> D. 各个小组的人数统计</label>
+</div>
+
+<div class="question" data-q-id="Q12" data-answer="A" data-explanation="折线图中相邻两点之间的线段只是表示变化趋势，不代表中间时刻的数据！比如1月到2月之间画了线，并不表示1月15日那天一定在折线上那个位置。" data-concepts="折线两点间含义">
+  <h3>Q12. 关于折线统计图中两点之间的连线，下列说法正确的是？</h3>
+  <label><input type="radio" name="Q12" value="A"> A. 连线只表示变化趋势，不代表中间时刻的实际数据</label><br>
+  <label><input type="radio" name="Q12" value="B"> B. 连线上的每个点都是真实数据</label><br>
+  <label><input type="radio" name="Q12" value="C"> C. 连线越短说明数据变化越大</label><br>
+  <label><input type="radio" name="Q12" value="D"> D. 连线的长度表示时间的长短</label>
+</div>
+
+<div class="question" data-q-id="Q13" data-answer="B" data-explanation="折线下降表示数据在减少，上升表示在增大，水平表示不变。三段加在一起才是完整的变化情况，不能只看一段！" data-concepts="折线多段综合判断">
+  <h3>Q13. 一幅折线统计图中，1月到3月折线上升，3月到5月折线下降，5月到7月折线水平。以下说法正确的是？</h3>
+  <label><input type="radio" name="Q13" value="A"> A. 整体趋势是上升的</label><br>
+  <label><input type="radio" name="Q13" value="B"> B. 数据先增大后减小，最后保持不变</label><br>
+  <label><input type="radio" name="Q13" value="C"> C. 7月的数据一定比1月大</label><br>
+  <label><input type="radio" name="Q13" value="D"> D. 数据一直在减小</label>
+</div>
+
+<div class="question" data-q-id="Q14" data-answer="C" data-explanation="这是最经典的易错点！折线图的纵轴起点不一定是0，它可以是任意合适的数。而条形统计图的纵轴通常应该从0开始。" data-concepts="折线图纵轴起点">
+  <h3>Q14. 关于折线统计图的纵轴起点，下列说法正确的是？</h3>
+  <label><input type="radio" name="Q14" value="A"> A. 纵轴必须从0开始</label><br>
+  <label><input type="radio" name="Q14" value="B"> B. 纵轴必须从1开始</label><br>
+  <label><input type="radio" name="Q14" value="C"> C. 纵轴可以从任何合适的数开始，不必从0开始</label><br>
+  <label><input type="radio" name="Q14" value="D"> D. 纵轴的起点和条形统计图要求一样</label>
+</div>
+
+<div class="question" data-q-id="Q15" data-answer="C" data-explanation="点A到点B上升了，点B到点C下降了，点C到点D也下降了。B是最高点，所以A→B上升，之后B→C→D下降。" data-concepts="折线图综合读图">
+  <h3>Q15. 折线统计图上四个点A、B、C、D，A的值是20，B的值是35，C的值是28，D的值是15。下列说法正确的是？</h3>
+  <label><input type="radio" name="Q15" value="A"> A. 数据一直在上升</label><br>
+  <label><input type="radio" name="Q15" value="B"> B. B到C这段折线是上升的</label><br>
+  <label><input type="radio" name="Q15" value="C"> C. B是最高点，C到D这段下降最快</label><br>
+  <label><input type="radio" name="Q15" value="D"> D. A到B这段折线比C到D更陡</label>
+</div>
+
+<div class="question" data-q-id="Q16" data-answer="B" data-explanation="折线下降幅度最大说明从该点到下一点数值差最大。从40降到28，下降了12，是最大的降幅。" data-concepts="折线降幅判断">
+  <h3>Q16. 折线统计图上五个时间点数据依次为：15、22、40、28、25。哪段折线下降幅度最大？</h3>
+  <label><input type="radio" name="Q16" value="A"> A. 第1到第2段</label><br>
+  <label><input type="radio" name="Q16" value="B"> B. 第3到第4段（从40降到28）</label><br>
+  <label><input type="radio" name="Q16" value="C"> C. 第4到第5段</label><br>
+  <label><input type="radio" name="Q16" value="D"> D. 第2到第3段</label>
+</div>
+
+<div class="question" data-q-id="Q17" data-answer="A" data-explanation="复式折线统计图用不同颜色或线型的折线表示两组数据，便于在同一图中对比变化趋势。如果只画一条线就看不出两组数据的对比了。" data-concepts="复式折线统计图">
+  <h3>Q17. 什么是复式折线统计图？</h3>
+  <label><input type="radio" name="Q17" value="A"> A. 在同一幅图中用不同的折线表示两组或多组数据</label><br>
+  <label><input type="radio" name="Q17" value="B"> B. 画了两幅折线统计图</label><br>
+  <label><input type="radio" name="Q17" value="C"> C. 用不同颜色的点表示同一组数据</label><br>
+  <label><input type="radio" name="Q17" value="D"> D. 折线超过5段的统计图</label>
+</div>
+
+<div class="question" data-q-id="Q18" data-answer="D" data-explanation="折线统计图不仅要写标题、标注坐标轴，还必须有图例（说明每条线代表什么），否则看图的人不知道哪条线是什么意思！" data-concepts="折线统计图要素">
+  <h3>Q18. 画复式折线统计图时，除了标题和坐标轴标注，还必须有？</h3>
+  <label><input type="radio" name="Q18" value="A"> A. 不同颜色的点</label><br>
+  <label><input type="radio" name="Q18" value="B"> B. 网格线</label><br>
+  <label><input type="radio" name="Q18" value="C"> C. 数据表格</label><br>
+  <label><input type="radio" name="Q18" value="D"> D. 图例（说明每条折线代表什么）</label>
+</div>
+
+<div class="question" data-q-id="Q19" data-answer="C" data-explanation="两条折线交叉，表示此时两组数据相等！交叉之前一条线在上方，交叉之后可能另一条线在上方，说明数量关系发生了变化。" data-concepts="复式折线交叉含义">
+  <h3>Q19. 复式折线统计图中，两条折线交叉了，这表示什么？</h3>
+  <label><input type="radio" name="Q19" value="A"> A. 数据出错了</label><br>
+  <label><input type="radio" name="Q19" value="B"> B. 两条线表示的数据变化速度一样</label><br>
+  <label><input type="radio" name="Q19" value="C"> C. 交叉处两组数据相等，之后大小关系可能反转</label><br>
+  <label><input type="radio" name="Q19" value="D"> D. 一组数据开始下降</label>
+</div>
+
+<div class="question" data-q-id="Q20" data-answer="B" data-explanation="条形图和折线图是不同类型的统计图，各有优势：条形图看数量多少，折线图看变化趋势。折线图不能替代条形图的功能！" data-concepts="条形图与折线图综合比较">
+  <h3>Q20. 小华说："折线统计图比条形统计图更好，因为折线图既有数量又有趋势。"这句话对吗？</h3>
+  <label><input type="radio" name="Q20" value="A"> A. 对，折线图功能更多</label><br>
+  <label><input type="radio" name="Q20" value="B"> B. 不对，两种图各有优势，条形图比数量多少更直观</label><br>
+  <label><input type="radio" name="Q20" value="C"> C. 对，折线图完全可以替代条形图</label><br>
+  <label><input type="radio" name="Q20" value="D"> D. 不对，折线图什么也看不出来</label>
+</div>
+
+<button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+<button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()">评估答案</button>
+</body>
+</html>

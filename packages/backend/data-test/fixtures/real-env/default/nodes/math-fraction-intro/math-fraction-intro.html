@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>分数介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-fraction-intro", htmlFile: "math-fraction-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-fraction-intro", htmlFile: "math-fraction-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>认识分数 🍕</h1>
+
+<p>你有没有遇到过这样的情况：一块蛋糕，你想和好朋友分着吃？一个人吃一半，另一个人也吃一半——这就是<strong>分数</strong>！分数就是用来表示"一部分"的数学工具。</p>
+
+<ul class="prerequisites">
+  <li><strong>整体</strong>：分数说的是"从一整个东西里拿走多少"，所以得先理解什么是"一整个"。</li>
+  <li><strong>平均分</strong>：分数要求每一份都一样大，不能大的大小的小，这叫"平均分"。</li>
+</ul>
+
+<h2>一、分数长什么样？</h2>
+
+<p>分数由三部分组成：</p>
+
+<div class="example">
+  <p>拿 $\dfrac{1}{2}$ 来说：</p>
+  <ul>
+    <li><strong>1</strong> 在上面，叫<strong>分子</strong>——表示"你拿了几份"</li>
+    <li><strong>那条横线</strong>，叫<strong>分数线</strong>——表示"分"的意思</li>
+    <li><strong>2</strong> 在下面，叫<strong>分母</strong>——表示"总共平均分成了几份"</li>
+  </ul>
+  <p>连起来读：二分之一，意思就是"把一个东西平均分成2份，取其中的1份"。</p>
+</div>
+
+<p>记住小口诀：<strong>分子在上，分母在下；分子是你拿的，分母是总共的</strong>！</p>
+
+<div class="animation-container" id="anim-pizza">
+  <style>
+    #anim-pizza { text-align: center; padding: 20px; background: #FFF8F0; border-radius: 16px; }
+    #anim-pizza .pizza-area { position: relative; width: 260px; height: 260px; margin: 0 auto 16px; }
+    #anim-pizza svg { width: 260px; height: 260px; }
+    #anim-pizza .slice { cursor: pointer; transition: opacity 0.2s, filter 0.2s; }
+    #anim-pizza .slice:hover { filter: brightness(1.1); }
+    #anim-pizza .slice.selected { opacity: 1; filter: brightness(1.2) drop-shadow(0 0 6px #FF6B00); }
+    #anim-pizza .slice.unselected { opacity: 0.35; }
+    #anim-pizza .btn-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+    #anim-pizza .cut-btn { padding: 8px 18px; border: 2px solid #E8A040; border-radius: 20px; background: #FFF3D6; font-size: 15px; cursor: pointer; transition: all 0.2s; font-weight: bold; color: #8B5E00; }
+    #anim-pizza .cut-btn:hover { background: #FFD666; transform: scale(1.05); }
+    #anim-pizza .cut-btn.active { background: #FFB347; color: #fff; border-color: #FF8C00; }
+    #anim-pizza .fraction-display { font-size: 28px; font-weight: bold; color: #D35400; margin: 12px 0; min-height: 40px; }
+    #anim-pizza .fraction-display .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 4px; }
+    #anim-pizza .fraction-display .frac-num { border-bottom: 3px solid #D35400; padding: 0 8px 4px; }
+    #anim-pizza .fraction-display .frac-den { padding: 4px 8px 0; }
+    #anim-pizza .label-row { display: flex; justify-content: center; gap: 20px; font-size: 13px; color: #888; margin-top: 4px; }
+    #anim-pizza .label-row span { display: flex; align-items: center; gap: 4px; }
+    #anim-pizza .arrow-up { color: #E74C3C; font-weight: bold; }
+    #anim-pizza .arrow-down { color: #3498DB; font-weight: bold; }
+    #anim-pizza .hint { font-size: 13px; color: #999; margin-top: 8px; }
+  </style>
+  <div class="anim-scene">
+    <div class="btn-row">
+      <button class="cut-btn" data-slices="2">切成 2 份</button>
+      <button class="cut-btn" data-slices="4">切成 4 份</button>
+      <button class="cut-btn" data-slices="8">切成 8 份</button>
+    </div>
+    <div class="pizza-area">
+      <svg id="pizza-svg" viewBox="0 0 260 260"></svg>
+    </div>
+    <div class="fraction-display" id="pizza-fraction"></div>
+    <div class="label-row" id="pizza-labels"></div>
+    <div class="hint">👆 点击披萨块来"拿走"它们</div>
+  </div>
+  <script>
+  (function() {
+    var slices = 0;
+    var selected = {};
+    var cx = 130, cy = 130, r = 120;
+    var svg = document.querySelector('#anim-pizza #pizza-svg');
+    var fracDisplay = document.querySelector('#anim-pizza #pizza-fraction');
+    var labelsDiv = document.querySelector('#anim-pizza #pizza-labels');
+    var colors = ['#FF6B35','#FFD700','#FF4444','#FF8C00','#FFA07A','#E8A040','#FF7F50','#FFB347'];
+
+    function drawPizza() {
+      svg.innerHTML = '';
+      if (slices === 0) {
+        var circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        circle.setAttribute('cx', cx);
+        circle.setAttribute('cy', cy);
+        circle.setAttribute('r', r);
+        circle.setAttribute('fill', '#FFD700');
+        circle.setAttribute('stroke', '#CC8800');
+        circle.setAttribute('stroke-width', '3');
+        svg.appendChild(circle);
+        var inner = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        inner.setAttribute('cx', cx);
+        inner.setAttribute('cy', cy);
+        inner.setAttribute('r', r * 0.15);
+        inner.setAttribute('fill', '#CC6600');
+        svg.appendChild(inner);
+        fracDisplay.innerHTML = '请选择切几份 →';
+        labelsDiv.innerHTML = '';
+        return;
+      }
+      var angleStep = 360 / slices;
+      for (var i = 0; i < slices; i++) {
+        var a1 = (i * angleStep - 90) * Math.PI / 180;
+        var a2 = ((i + 1) * angleStep - 90) * Math.PI / 180;
+        var x1 = cx + r * Math.cos(a1);
+        var y1 = cy + r * Math.sin(a1);
+        var x2 = cx + r * Math.cos(a2);
+        var y2 = cy + r * Math.sin(a2);
+        var d = 'M ' + cx + ' ' + cy + ' L ' + x1 + ' ' + y1 + ' A ' + r + ' ' + r + ' 0 0 1 ' + x2 + ' ' + y2 + ' Z';
+        var path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', colors[i % colors.length]);
+        path.setAttribute('stroke', '#CC8800');
+        path.setAttribute('stroke-width', '2');
+        path.setAttribute('class', 'slice' + (selected[i] ? ' selected' : ' unselected'));
+        path.setAttribute('data-index', i);
+        path.addEventListener('click', (function(idx) {
+          return function() {
+            selected[idx] = !selected[idx];
+            drawPizza();
+          };
+        })(i));
+        svg.appendChild(path);
+      }
+      var inner = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      inner.setAttribute('cx', cx);
+      inner.setAttribute('cy', cy);
+      inner.setAttribute('r', r * 0.12);
+      inner.setAttribute('fill', '#CC6600');
+      svg.appendChild(inner);
+      updateFraction();
+    }
+
+    function updateFraction() {
+      var count = 0;
+      for (var k in selected) { if (selected[k]) count++; }
+      fracDisplay.innerHTML = '<span class="frac"><span class="frac-num">' + count + '</span><span class="frac-den">' + slices + '</span></span>';
+      labelsDiv.innerHTML = '<span><span class="arrow-up">↑</span> 分子：你拿了 ' + count + ' 份</span><span><span class="arrow-down">↑</span> 分母：总共 ' + slices + ' 份</span>';
+    }
+
+    var btns = document.querySelectorAll('#anim-pizza .cut-btn');
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        slices = parseInt(btn.getAttribute('data-slices'));
+        selected = {};
+        drawPizza();
+      });
+    });
+
+    drawPizza();
+  })();
+  </script>
+</div>
+
+<h2>二、分数的几条重要规则</h2>
+
+<p>学分数有几条"铁律"，一定要记住：</p>
+
+<div class="tip">
+  <p><strong>规则一：分母不能为 0！</strong></p>
+  <p>想象一下，把蛋糕分给 0 个人？这根本说不通嘛！所以分母永远不能是 0。$\dfrac{3}{0}$ 这种写法是<strong>不存在的</strong>！</p>
+</div>
+
+<div class="example">
+  <p><strong>规则二：分子可以是 0</strong></p>
+  <p>如果你一块蛋糕都没拿，那你拿的就是 $\dfrac{0}{5} = 0$。没错，什么都没拿，当然就是 0 啦！</p>
+</div>
+
+<div class="real-world">
+  <p><strong>规则三：同分母的分数才能直接加减</strong></p>
+  <p>就像苹果和苹果可以放一起数，但苹果和橘子不能直接加。$\dfrac{1}{4} + \dfrac{2}{4} = \dfrac{3}{4}$，因为分母一样（都是4份）。但 $\dfrac{1}{3} + \dfrac{1}{4}$ 就得先把分母变成一样的才行——这叫"通分"，以后会学！</p>
+</div>
+
+<p>还有一个重要的关系：<strong>分数其实就是除法！</strong></p>
+
+<div class="example">
+  <p>$\dfrac{1}{2} = 1 \div 2 = 0.5$</p>
+  <p>$\dfrac{3}{4} = 3 \div 4 = 0.75$</p>
+  <p>分数线就相当于"$\div$"号！分子是被除数，分母是除数。</p>
+</div>
+
+<div class="animation-container" id="anim-balance">
+  <style>
+    #anim-balance { text-align: center; padding: 20px; background: #F0F8FF; border-radius: 16px; }
+    #anim-balance .balance-scene { position: relative; width: 360px; height: 220px; margin: 0 auto 20px; }
+    #anim-balance .fulcrum { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent; border-bottom: 30px solid #8B7355; }
+    #anim-balance .beam { position: absolute; bottom: 30px; left: 50%; width: 300px; height: 8px; background: linear-gradient(to right, #A0522D, #8B4513, #A0522D); border-radius: 4px; transform-origin: center center; transition: transform 0.6s ease; }
+    #anim-balance .pan { position: absolute; bottom: 38px; width: 90px; height: 50px; border-radius: 0 0 45px 45px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; transition: all 0.6s ease; }
+    #anim-balance .pan-left { left: 30px; background: #FFE4B5; border: 2px solid #DEB887; color: #D35400; }
+    #anim-balance .pan-right { right: 30px; background: #B5E8FF; border: 2px solid #87CEEB; color: #2471A3; }
+    #anim-balance .result-msg { font-size: 20px; font-weight: bold; min-height: 30px; margin: 8px 0; }
+    #anim-balance .result-msg.equal { color: #27AE60; }
+    #anim-balance .result-msg.zero { color: #95A5A6; }
+    #anim-balance .result-msg.error { color: #E74C3C; }
+    #anim-balance .slider-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; flex-wrap: wrap; }
+    #anim-balance .slider-label { font-size: 14px; font-weight: bold; min-width: 40px; }
+    #anim-balance input[type="range"] { width: 120px; accent-color: #3498DB; }
+    #anim-balance .slider-val { font-size: 18px; font-weight: bold; color: #2C3E50; min-width: 24px; }
+    #anim-balance .warning { display: none; background: #FDEDEC; border: 2px solid #E74C3C; border-radius: 12px; padding: 10px 16px; color: #C0392B; font-weight: bold; font-size: 15px; animation: shake 0.4s ease; margin: 8px auto; max-width: 280px; }
+    #anim-balance .warning.show { display: block; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+    #anim-balance .sparkle { position: absolute; font-size: 20px; animation: sparkleAnim 0.8s ease forwards; pointer-events: none; }
+    @keyframes sparkleAnim { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-30px) scale(0.5)} }
+  </style>
+  <div class="anim-scene">
+    <div class="slider-row">
+      <span class="slider-label" style="color:#D35400;">分子</span>
+      <input type="range" id="bal-numerator" min="0" max="10" value="1">
+      <span class="slider-val" id="bal-num-val">1</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label" style="color:#2471A3;">分母</span>
+      <input type="range" id="bal-denominator" min="1" max="10" value="2">
+      <span class="slider-val" id="bal-den-val">2</span>
+    </div>
+    <div class="balance-scene" id="bal-scene">
+      <div class="beam" id="bal-beam"></div>
+      <div class="pan pan-left" id="bal-pan-left"></div>
+      <div class="pan pan-right" id="bal-pan-right"></div>
+      <div class="fulcrum"></div>
+    </div>
+    <div class="result-msg" id="bal-result"></div>
+    <div class="warning" id="bal-warning">🚫 分母不能为 0 哦！</div>
+  </div>
+  <script>
+  (function() {
+    var nSlider = document.querySelector('#anim-balance #bal-numerator');
+    var dSlider = document.querySelector('#anim-balance #bal-denominator');
+    var nVal = document.querySelector('#anim-balance #bal-num-val');
+    var dVal = document.querySelector('#anim-balance #bal-den-val');
+    var beam = document.querySelector('#anim-balance #bal-beam');
+    var panL = document.querySelector('#anim-balance #bal-pan-left');
+    var panR = document.querySelector('#anim-balance #bal-pan-right');
+    var result = document.querySelector('#anim-balance #bal-result');
+    var warning = document.querySelector('#anim-balance #bal-warning');
+    var scene = document.querySelector('#anim-balance #bal-scene');
+
+    function update() {
+      var n = parseInt(nSlider.value);
+      var d = parseInt(dSlider.value);
+      nVal.textContent = n;
+      dVal.textContent = d;
+
+      if (d === 0) {
+        warning.classList.add('show');
+        beam.style.transform = 'rotate(0deg)';
+        panL.innerHTML = '?';
+        panR.innerHTML = '?';
+        result.textContent = '分母为0，无意义！';
+        result.className = 'result-msg error';
+        return;
+      }
+      warning.classList.remove('show');
+
+      var fracVal = n / d;
+      panL.innerHTML = '<span style="font-size:14px">$' + n + ' \\div ' + d + '$</span>';
+      panR.innerHTML = '<span style="font-size:16px">' + fracVal.toFixed(2) + '</span>';
+
+      if (n === 0) {
+        result.textContent = '分子为0 → 结果就是 0！';
+        result.className = 'result-msg zero';
+        beam.style.transform = 'rotate(-12deg)';
+      } else {
+        result.innerHTML = fracVal.toFixed(4) + ' = $' + n + ' \\div ' + d + '$ ✅ 完全相等！';
+        result.className = 'result-msg equal';
+        beam.style.transform = 'rotate(0deg)';
+        if (typeof renderMath === 'function') renderMath(result);
+        if (typeof renderMath === 'function') renderMath(panL);
+        if (Math.random() > 0.5) addSparkle();
+      }
+    }
+
+    function addSparkle() {
+      var sp = document.createElement('div');
+      sp.className = 'sparkle';
+      sp.textContent = '⭐';
+      sp.style.left = (140 + Math.random() * 80) + 'px';
+      sp.style.top = (20 + Math.random() * 40) + 'px';
+      scene.appendChild(sp);
+      setTimeout(function() { sp.remove(); }, 800);
+    }
+
+    nSlider.addEventListener('input', update);
+    dSlider.addEventListener('input', update);
+    update();
+  })();
+  </script>
+</div>
+
+<h2>三、等等！分子一样，分母越大反而越小？</h2>
+
+<div class="counter-intuitive">
+  <p><strong>⚠️ 超级反直觉：</strong> $\dfrac{1}{10}$ 居然比 $\dfrac{1}{2}$ 小！</p>
+  <p>很多同学第一次看到会觉得：10 比 2 大，所以 $\dfrac{1}{10}$ 应该更大吧？错！</p>
+  <p>想想看：把一块巧克力平均分给 2 个人，每人能分到一大块；但如果分给 10 个人呢？每人只能分到一小口！<strong>分的人越多（分母越大），每人分到的就越少。</strong></p>
+  <p>所以：$\dfrac{1}{2} > \dfrac{1}{4} > \dfrac{1}{8} > \dfrac{1}{10}$——分母越大，分数越小！</p>
+</div>
+
+<p>换个角度理解：分母就像切蛋糕的刀数——切的刀越多，每块就越小。同样是拿1块，从切成2块的蛋糕里拿1块，肯定比从切成10块的蛋糕里拿1块要大得多！</p>
+
+<div class="animation-container" id="anim-chocolate">
+  <style>
+    #anim-chocolate { text-align: center; padding: 20px; background: #FFF5EE; border-radius: 16px; }
+    #anim-chocolate .compare-area { display: flex; align-items: flex-start; justify-content: center; gap: 16px; margin: 16px 0; flex-wrap: wrap; }
+    #anim-chocolate .choco-panel { text-align: center; min-width: 160px; }
+    #anim-chocolate .choco-label { font-size: 14px; font-weight: bold; margin-bottom: 6px; }
+    #anim-chocolate .choco-bar { position: relative; width: 160px; height: 40px; background: #8B4513; border-radius: 8px; border: 2px solid #5D2E0C; overflow: hidden; }
+    #anim-chocolate .choco-segment { position: absolute; top: 0; height: 100%; background: #FFD700; border-right: 1px dashed rgba(255,255,255,0.4); transition: all 0.3s ease; }
+    #anim-chocolate .choco-segment:last-child { border-right: none; }
+    #anim-chocolate .choco-controls { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; }
+    #anim-chocolate .ctrl-btn { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #8B4513; background: #DEB887; font-size: 18px; cursor: pointer; line-height: 26px; text-align: center; color: #5D2E0C; font-weight: bold; transition: all 0.15s; }
+    #anim-chocolate .ctrl-btn:hover { background: #FFD700; transform: scale(1.1); }
+    #anim-chocolate .ctrl-val { font-size: 18px; font-weight: bold; color: #5D2E0C; min-width: 50px; }
+    #anim-chocolate .vs-btn { padding: 10px 28px; border: 3px solid #E74C3C; border-radius: 25px; background: #FF6B6B; color: #fff; font-size: 18px; font-weight: bold; cursor: pointer; transition: all 0.2s; margin: 10px 0; }
+    #anim-chocolate .vs-btn:hover { background: #E74C3C; transform: scale(1.08); }
+    #anim-chocolate .result-area { min-height: 50px; margin: 10px 0; font-size: 18px; font-weight: bold; }
+    #anim-chocolate .winner { color: #27AE60; animation: bounce 0.5s ease; }
+    #anim-chocolate .loser { color: #BDC3C7; }
+    @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+    #anim-chocolate .ruler { width: 80%; max-width: 340px; height: 20px; background: #ECF0F1; border-radius: 10px; margin: 10px auto; position: relative; overflow: hidden; }
+    #anim-chocolate .ruler-fill-left { position: absolute; top: 0; left: 0; height: 100%; background: #FF6B35; border-radius: 10px 0 0 10px; transition: width 0.6s ease; }
+    #anim-chocolate .ruler-fill-right { position: absolute; top: 0; left: 0; height: 100%; background: #3498DB; border-radius: 10px 0 0 10px; transition: width 0.6s ease; opacity: 0.7; }
+    #anim-chocolate .ruler-legend { display: flex; justify-content: center; gap: 20px; font-size: 13px; margin-top: 4px; }
+  </style>
+  <div class="anim-scene">
+    <div class="compare-area">
+      <div class="choco-panel" id="choco-left">
+        <div class="choco-label" style="color:#FF6B35;">🧡 左边巧克力</div>
+        <div class="choco-bar" id="bar-left"></div>
+        <div class="choco-controls">
+          <button class="ctrl-btn" data-side="left" data-dir="dn">−</button>
+          <span class="ctrl-val" id="val-left">$\dfrac{1}{2}$</span>
+          <button class="ctrl-btn" data-side="left" data-dir="up">+</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;font-size:28px;font-weight:bold;color:#E74C3C;padding-top:20px;">VS</div>
+      <div class="choco-panel" id="choco-right">
+        <div class="choco-label" style="color:#3498DB;">💙 右边巧克力</div>
+        <div class="choco-bar" id="bar-right"></div>
+        <div class="choco-controls">
+          <button class="ctrl-btn" data-side="right" data-dir="dn">−</button>
+          <span class="ctrl-val" id="val-right">$\dfrac{1}{10}$</span>
+          <button class="ctrl-btn" data-side="right" data-dir="up">+</button>
+        </div>
+      </div>
+    </div>
+    <button class="vs-btn" id="vs-compare">⚔️ 比一比！</button>
+    <div class="result-area" id="choco-result"></div>
+    <div class="ruler" id="choco-ruler" style="display:none;">
+      <div class="ruler-fill-left" id="ruler-left"></div>
+      <div class="ruler-fill-right" id="ruler-right"></div>
+    </div>
+    <div class="ruler-legend" id="ruler-legend" style="display:none;">
+      <span style="color:#FF6B35;">■ 左边</span>
+      <span style="color:#3498DB;">■ 右边</span>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var leftD = 2, rightD = 10;
+    var leftN = 1, rightN = 1;
+    var barL = document.querySelector('#anim-chocolate #bar-left');
+    var barR = document.querySelector('#anim-chocolate #bar-right');
+    var valL = document.querySelector('#anim-chocolate #val-left');
+    var valR = document.querySelector('#anim-chocolate #val-right');
+    var resultDiv = document.querySelector('#anim-chocolate #choco-result');
+    var rulerDiv = document.querySelector('#anim-chocolate #choco-ruler');
+    var rulerL = document.querySelector('#anim-chocolate #ruler-left');
+    var rulerR = document.querySelector('#anim-chocolate #ruler-right');
+    var rulerLegend = document.querySelector('#anim-chocolate #ruler-legend');
+
+    function renderBar(bar, n, d) {
+      bar.innerHTML = '';
+      var segW = 100 / d;
+      for (var i = 0; i < d; i++) {
+        var seg = document.createElement('div');
+        seg.className = 'choco-segment';
+        seg.style.left = (i * segW) + '%';
+        seg.style.width = segW + '%';
+        if (i < n) {
+          seg.style.background = '#FFD700';
+        } else {
+          seg.style.background = 'transparent';
+        }
+        bar.appendChild(seg);
+      }
+    }
+
+    function updateDisplay() {
+      renderBar(barL, leftN, leftD);
+      renderBar(barR, rightN, rightD);
+      valL.innerHTML = '$\\dfrac{' + leftN + '}{' + leftD + '}$';
+      valR.innerHTML = '$\\dfrac{' + rightN + '}{' + rightD + '}$';
+      if (typeof renderMath === 'function') { renderMath(valL); renderMath(valR); }
+      resultDiv.innerHTML = '';
+      rulerDiv.style.display = 'none';
+      rulerLegend.style.display = 'none';
+    }
+
+    document.querySelectorAll('#anim-chocolate .ctrl-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var side = btn.getAttribute('data-side');
+        var dir = btn.getAttribute('data-dir');
+        if (side === 'left') {
+          if (dir === 'up' && leftD < 12) leftD++;
+          if (dir === 'dn' && leftD > 2) leftD--;
+          leftN = Math.min(leftN, leftD);
+        } else {
+          if (dir === 'up' && rightD < 12) rightD++;
+          if (dir === 'dn' && rightD > 2) rightD--;
+          rightN = Math.min(rightN, rightD);
+        }
+        updateDisplay();
+      });
+    });
+
+    document.querySelector('#anim-chocolate #vs-compare').addEventListener('click', function() {
+      var lv = leftN / leftD;
+      var rv = rightN / rightD;
+      rulerDiv.style.display = 'block';
+      rulerLegend.style.display = 'flex';
+      var maxV = Math.max(lv, rv, 0.01);
+      rulerL.style.width = (lv / maxV * 100) + '%';
+      rulerR.style.width = (rv / maxV * 100) + '%';
+      if (lv > rv) {
+        resultDiv.innerHTML = '<span class="winner">🎉 左边 $\\dfrac{' + leftN + '}{' + leftD + '}$ 更大！</span> <span class="loser">右边 $\\dfrac{' + rightN + '}{' + rightD + '}$ 比较小</span>';
+      } else if (rv > lv) {
+        resultDiv.innerHTML = '<span class="loser">左边 $\\dfrac{' + leftN + '}{' + leftD + '}$ 比较小</span> <span class="winner">🎉 右边 $\\dfrac{' + rightN + '}{' + rightD + '}$ 更大！</span>';
+      } else {
+        resultDiv.innerHTML = '<span class="winner">🤝 两边一样大！</span>';
+      }
+      if (typeof renderMath === 'function') renderMath(resultDiv);
+    });
+
+    updateDisplay();
+  })();
+  </script>
+</div>
+
+<h2>四、生活中的分数大搜索 🔍</h2>
+
+<p>分数可不只是课本上的东西，生活中到处都是！</p>
+
+<div class="real-world">
+  <p><strong>你在生活中见过的分数：</strong></p>
+  <ul>
+    <li>🕐 <strong>半小时</strong> = $\dfrac{1}{2}$ 小时（1小时平均分成2份，取1份）</li>
+    <li>🥤 <strong>半杯水</strong> = 杯子容量的 $\dfrac{1}{2}$</li>
+    <li>🏀 <strong>篮球赛半场</strong> = 比赛的 $\dfrac{1}{2}$</li>
+    <li>🏷️ <strong>半价出售</strong> = 原价的 $\dfrac{1}{2}$</li>
+    <li>📐 <strong>直角</strong> = 整个圆的 $\dfrac{1}{4}$</li>
+  </ul>
+  <p>看到没？分数就在你身边！下次吃披萨、看时间、买打折商品的时候，试着用分数来描述吧！</p>
+</div>
+
+<div class="tip">
+  <p><strong>💡 小挑战：</strong>今天回家找找看，家里还有哪些地方藏着分数？倒牛奶的时候、切水果的时候、看电视的时候……找到了就告诉我吧！</p>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</p></body>
+</html>

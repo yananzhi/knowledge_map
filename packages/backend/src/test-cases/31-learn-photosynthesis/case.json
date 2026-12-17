@@ -1,0 +1,62 @@
+{
+  "id": "31-learn-photosynthesis",
+  "name": "在已有科学子节点的情况下学习光合作用",
+  "description": "User wants to learn photosynthesis on a science map with existing nodes",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "science-physics",
+      "label": "物理",
+      "parent": "science",
+      "status": "unvisited"
+    },
+    {
+      "id": "science-chemistry",
+      "label": "化学",
+      "parent": "science",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "我想了解光合作用",
+      "selected_node_id": "science"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "science-photosynthesis",
+                "node_label": "光合作用",
+                "parent_id": "science",
+                "html": "<h1>光合作用</h1><p>植物利用光能合成有机物...</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "光合作用节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/science-photosynthesis/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "science",
+          "status": "unvisited"
+        }
+      },
+      "nodes/science-photosynthesis/science-photosynthesis.html": {
+        "exists": true
+      }
+    }
+  }
+}

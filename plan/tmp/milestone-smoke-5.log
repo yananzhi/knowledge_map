@@ -1,0 +1,27 @@
+# Milestone 5 Smoke 证据 — 入口 prompt 接线 + plans 注入
+
+> 执行时间：2026-08-23（~508s 全量）；增量 5 的 Step 7 存档
+
+## 结果总表
+
+| 套件 | 状态 | 备注 |
+|---|---|---|
+| shared | PASS | |
+| backend | FAIL（仅预存环境失败） | 唯一失败 createLoggingFetch×4（沙箱网络，见 milestone-smoke-1.log） |
+| frontend | PASS（729/2 skipped） | |
+| electron | PASS | |
+
+## 增量 5 验证明细
+
+- `context.test.ts` **44/44**（39 原有+新增，含评审 REVIEW 5）；`npx tsc --noEmit` 0 错
+- 回归：`tools.test.ts + learning-tools.test.ts` 112/112；`generate-chat-guidance` 21/21、`profile-review-tdd` 15/15
+- **真实 agent flow**：`learning-entry-guidance` 录制回放 1/1——真实 LLM（ox-alpha-free）对"我想学数学"正确执行 decompose_learning_goal → too_broad → 引导细化（回复含 6 个候选方向），**未调 create_learning_plan、未写 learning-plan.json**
+
+## 子 agent TDD Code Review（agent_9140f2e2）
+
+- 6 类审查：修 1 缺陷（>5 plan 溢出无"还有 N 个"提示）；5 条 REVIEW 回归；LEARNING_WRITE_TOOLS 集合与实际写 plan 工具核对一致；BASE_SYSTEM_PROMPT 字面碰撞逐断言核对通过
+- 报告不改（超范围，已记录跟进）：agent-flow.ts 两处 refreshAgentContext 传 toolName=undefined 且仅 mapDirty 步刷新 → LEARNING_WRITE_TOOLS 分支产线暂不可达（影响小：工具返回自带状态 + 跨 turn buildAgentContext 兜底）
+
+## Gate 判定
+
+除预存 llm-logging-fetch 外全绿 → **增量 5 通过 Step 6 验证**

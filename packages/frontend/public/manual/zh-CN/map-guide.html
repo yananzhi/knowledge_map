@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>知识地图 - KnowledgeWorld 使用说明书</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目录</a>
+
+    <h1><span class="h1-icon">🗺️</span>知识地图</h1>
+    <p class="subtitle">你的学习全景图 — 看见知识的结构</p>
+
+    <h2>什么是知识地图？</h2>
+    <p>知识地图是 KnowledgeWorld 的核心视图。它用树状图展示你正在学习的所有知识点，以及它们之间的关系。AI 会根据你的对话自动构建和更新地图。</p>
+
+    <img src="../img/v2-map-overview.png" alt="知识地图整体视图" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>节点类型</h2>
+    <p>地图上的每个圆圈代表一个“知识节点”，不同类型的节点有不同的用途：</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>类型</th><th>图标/颜色</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>学科节点</td><td>较大圆圈</td><td>顶层分类，如“数学”、“语文”</td></tr>
+        <tr><td>知识节点</td><td>中等圆圈</td><td>具体知识点，如“分数”、“加法”</td></tr>
+        <tr><td>介绍页</td><td>带 📄 图标</td><td>AI 生成的知识介绍页面，点击图标打开</td></tr>
+        <tr><td>练习页</td><td>带 📄 图标</td><td>互动练习页面（新版学习计划不再单独建练习页，练习并入测验页）</td></tr>
+        <tr><td>考试页</td><td>带 📄 图标</td><td>考试/测验页面</td></tr>
+        <tr><td>复习页</td><td>带 📄 图标</td><td>复习回顾页面</td></tr>
+        <tr><td>错题本</td><td>带 📕 图标</td><td>收集做错的题目，点击图标打开错题本</td></tr>
+      </tbody>
+    </table>
+
+    <h2>节点状态</h2>
+    <p>每个知识节点有三种状态，用不同颜色表示你的学习进度：</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>状态</th><th>颜色</th><th>含义</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="status-badge unvisited">未访问</span></td>
+          <td>灰色</td>
+          <td>你还没有学习这个知识点</td>
+        </tr>
+        <tr>
+          <td><span class="status-badge mastered">已掌握</span></td>
+          <td>绿色</td>
+          <td>你已经掌握了这个知识点</td>
+        </tr>
+        <tr>
+          <td><span class="status-badge need-review">需复习</span></td>
+          <td>橙色</td>
+          <td>这个知识点需要复习了</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ 状态如何变化？</div>
+      <p>AI 会根据你的学习情况自动更新节点状态。你也可以在对话中告诉 AI：“我已经掌握了分数”，AI 会相应更新。</p>
+    </div>
+
+    <h2>地图操作</h2>
+
+    <h3>基本操作</h3>
+    <table class="manual-table">
+      <thead>
+        <tr><th>操作</th><th>桌面端</th><th>手机端</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>平移地图</td><td>鼠标拖拽空白区域</td><td>单指拖拽</td></tr>
+        <tr><td>缩放地图</td><td>鼠标滚轮</td><td>双指捏合</td></tr>
+        <tr><td>选中节点</td><td>点击节点</td><td>点击节点</td></tr>
+        <tr><td>展开/折叠子节点</td><td>点击节点旁的 ＋/－</td><td>点击节点旁的 ＋/－</td></tr>
+        <tr><td>打开学习页面</td><td>点击节点右上角的 📄/📕 图标</td><td>点击节点右上角的 📄/📕 图标</td></tr>
+        <tr><td>插入子节点</td><td>选中节点后按 <kbd>Insert</kbd></td><td>长按节点 → 插入子节点</td></tr>
+        <tr><td>重命名节点</td><td>双击节点文字，直接改名</td><td>长按节点 → 相关操作</td></tr>
+        <tr><td>查看 AI 引导</td><td>点击选中节点旁的 💡 图标</td><td>点击选中节点旁的 💡 图标</td></tr>
+        <tr><td>搜索节点</td><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>点击搜索图标</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 跨端同步</div>
+      <p>你在看的节点、折叠状态、当前会话、最后打开的页面都会在手机和电脑之间同步。刷新页面后也会自动回到之前选中的节点并居中，不会迷路。</p>
+    </div>
+
+    <h3>节点右键菜单</h3>
+    <p>在桌面端，右键点击节点（手机端长按）可以：</p>
+    <ul>
+      <li><strong>点击查看学习页面 / 错题本</strong>：打开该节点的页面（仅有页面的节点显示）</li>
+      <li><strong>在浏览器中打开</strong>：把学习页面用系统浏览器打开一个新窗口，方便投屏或打印</li>
+      <li><strong>设为焦点</strong>：以该节点为中心重新布局，屏蔽其他分支的干扰</li>
+      <li><strong>插入子节点</strong>：为该节点手动加一个子节点</li>
+      <li><strong>导出子树 / 导出全部</strong>：把该节点（含子孙）或整张地图导出为 ZIP 文件分享（根节点上显示“导出全部”）</li>
+      <li><strong>导入子树 / 导入 HTML</strong>：把分享来的 ZIP 包或单个 HTML 页面挂到该节点下</li>
+    </ul>
+
+    <img src="../img/v2-node-menu.png" alt="知识节点的右键菜单" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+    <img src="../img/v2-root-menu.png" alt="根节点的右键菜单（导出全部）" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>搜索功能</h2>
+    <p>使用快捷键 <kbd>Ctrl</kbd>+<kbd>K</kbd>（Mac 上是 <kbd>Cmd</kbd>+<kbd>K</kbd>）或点击左侧栏的搜索图标，可以搜索节点。搜索分两部分：<strong>节点标题</strong>（按名字找）和<strong>正文命中</strong>（按页面内容找，附带内容片段）。点标题结果会定位到地图上的节点；点正文命中会直接打开命中的文件页面。</p>
+
+    <img src="../img/v2-map-search.png" alt="搜索：节点标题与正文命中" style="width:80%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>编辑模式</h2>
+    <p>点击左侧栏的编辑图标（剪刀图标），进入编辑模式。在编辑模式下，你可以：</p>
+    <ul>
+      <li><strong>选择多个节点</strong>：点击节点进行选择/取消选择（点文字区域也能选中），支持 Ctrl 多选、Shift 连选</li>
+      <li><strong>批量删除</strong>：选中多个节点后，点击“确认删除”</li>
+      <li><strong>撤销操作</strong>：点击撤销按钮恢复上一步操作</li>
+    </ul>
+
+    <div class="info-box danger">
+      <div class="box-title">⚠️ 删除不可恢复</div>
+      <p>批量删除是永久删除，会连同子节点一起删除。虽然系统会在删除前创建 Git 快照（可在历史管理里回退），但建议谨慎操作。</p>
+    </div>
+
+    <h2>导出地图</h2>
+    <p>你可以导出整个知识地图或单个节点，分享给其他 KnowledgeWorld 用户导入。详见<a data-page="import-export" style="cursor:pointer;color:var(--kw-primary)">导入与导出</a>章节。</p>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

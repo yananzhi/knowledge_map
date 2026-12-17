@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>排列组合介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🔢 排列组合——数数的超级魔法</h1>
+
+<p>你有没有想过：从3个朋友里选2个人当组长，有多少种选法？4个人排成一队拍照，有多少种站法？这些问题看起来简单，但数着数着就容易乱！今天我们要学一种<strong>"超级数数法"</strong>——排列组合，它能帮你又快又准地数清楚所有可能的情况！</p>
+
+<ul class="prerequisites">
+<li><strong>乘法运算</strong>：排列组合的公式要用到乘法，你得会算几个数连乘</li>
+<li><strong>分类数数</strong>：你已经会按步骤、按类别数东西了，排列组合是升级版</li>
+<li><strong>分数化简</strong>：组合公式里有分数，需要知道怎么约分</li>
+</ul>
+
+<div class="example">
+<h3>🤔 同样是"选2个"，答案居然不一样？</h3>
+<p>想象一下：</p>
+<p><strong>场景A</strong>：从3种口味的冰淇淋（草莓🍓、巧克力🍫、香草🍦）里选2种装进碗里——你只会关心碗里有什么口味，不在乎哪个先舀。答案是 <strong>3种</strong>。</p>
+<p><strong>场景B</strong>：从3个同学（小明、小红、小刚）里选2个人，一个当班长、一个当副班长——谁当班长谁当副班长完全不同！答案是 <strong>6种</strong>。</p>
+<p>同样是"选2个"，为什么答案差了一倍？秘密就在<strong>"顺序"</strong>！</p>
+</div>
+
+<h2>🎪 排队有讲究——认识"排列"</h2>
+
+<p><strong>排列</strong>就是从一堆东西里挑出几个，然后<strong>按顺序排好</strong>。关键特点：<strong>谁在前谁在后，结果不同！</strong></p>
+
+<p>举个例子：从3个小动物（🐱小猫、🐶小狗、🐰小兔）里选2个站在1号和2号领奖台上。试试拖拽它们，看看能排几种？</p>
+
+<div class="animation-container" id="anim-permutation">
+  <style>
+    #anim-permutation { background: linear-gradient(135deg, #e8f5e9, #fff8e1); border-radius: 16px; padding: 20px; text-align: center; }
+    #anim-permutation .hint-bar { font-size: 13px; color: #666; margin-bottom: 10px; background: rgba(255,255,255,0.7); padding: 6px 14px; border-radius: 12px; display: inline-block; }
+    #anim-permutation .scene { display: flex; justify-content: center; align-items: flex-end; gap: 20px; margin: 20px 0; min-height: 240px; position: relative; }
+    #anim-permutation .podium { width: 100px; display: flex; flex-direction: column; align-items: center; position: relative; }
+    #anim-permutation .podium-base { width: 80px; border-radius: 8px 8px 0 0; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 20px; }
+    #anim-permutation .podium-1 .podium-base { height: 80px; background: linear-gradient(180deg, #FFD700, #FFA000); }
+    #anim-permutation .podium-2 .podium-base { height: 55px; background: linear-gradient(180deg, #C0C0C0, #9E9E9E); }
+    #anim-permutation .podium-label { font-size: 13px; color: #555; margin-top: 4px; font-weight: bold; }
+    #anim-permutation .animal { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; user-select: none; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    #anim-permutation .animal:hover { transform: scale(1.1); box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
+    #anim-permutation .animal.selected { border-color: #2E7D32; transform: scale(1.15); box-shadow: 0 0 0 3px rgba(76,175,80,0.3), 0 4px 16px rgba(0,0,0,0.2); }
+    #anim-permutation .animal.used { opacity: 0.35; transform: scale(0.9); pointer-events: none; }
+    #anim-permutation .animals-row { display: flex; justify-content: center; gap: 16px; margin-bottom: 14px; }
+    #anim-permutation .bulbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 15px; }
+    #anim-permutation .bulb { width: 40px; height: 40px; border-radius: 50%; background: #e0e0e0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #999; transition: all 0.4s; border: 2px solid #bdbdbd; }
+    #anim-permutation .bulb.lit { border-color: #FF9800; box-shadow: 0 0 12px rgba(255,193,7,0.6); color: #fff; font-weight: bold; }
+    #anim-permutation .score { font-size: 18px; font-weight: bold; color: #333; margin-top: 10px; }
+    #anim-permutation .reset-btn { margin-top: 12px; padding: 8px 24px; border-radius: 20px; border: 2px solid #4CAF50; background: #E8F5E9; cursor: pointer; font-size: 14px; color: #388E3C; transition: all 0.2s; }
+    #anim-permutation .reset-btn:hover { background: #4CAF50; color: white; }
+    #anim-permutation .podium-slot { width: 64px; height: 64px; border-radius: 50%; border: 3px dashed #bdbdbd; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.25s; font-size: 14px; color: #aaa; margin-bottom: 6px; background: rgba(255,255,255,0.6); }
+    #anim-permutation .podium-slot:hover { border-color: #4CAF50; background: rgba(76,175,80,0.08); }
+    #anim-permutation .podium-slot.highlight { border-color: #2E7D32; background: rgba(76,175,80,0.15); box-shadow: 0 0 0 3px rgba(76,175,80,0.2); }
+    #anim-permutation .podium-slot.occupied { border-style: solid; border-color: #4CAF50; background: rgba(255,255,255,0.9); font-size: 30px; color: #333; box-shadow: 0 2px 10px rgba(76,175,80,0.3); }
+    #anim-permutation .title-bar { font-size: 16px; font-weight: bold; color: #388E3C; margin-bottom: 6px; }
+    @keyframes bounceIn { 0% { transform: scale(0.3); opacity: 0; } 50% { transform: scale(1.15); } 70% { transform: scale(0.95); } 100% { transform: scale(1); opacity: 1; } }
+    #anim-permutation .bounce-in { animation: bounceIn 0.4s ease; }
+  </style>
+  <div class="title-bar">🎪 排列实验：点选小动物放到领奖台</div>
+  <div class="hint-bar" id="perm-hint">👇 先点一个动物选中，再点领奖台放入</div>
+  <div class="animals-row">
+    <div class="animal" data-animal="cat" style="background: #FFE0B2;">🐱</div>
+    <div class="animal" data-animal="dog" style="background: #BBDEFB;">🐶</div>
+    <div class="animal" data-animal="rabbit" style="background: #F8BBD0;">🐰</div>
+  </div>
+  <div class="scene">
+    <div class="podium podium-1">
+      <div class="podium-slot" data-slot="1">?</div>
+      <div class="podium-base">🥇</div>
+      <div class="podium-label">1号位</div>
+    </div>
+    <div class="podium podium-2">
+      <div class="podium-slot" data-slot="2">?</div>
+      <div class="podium-base">🥈</div>
+      <div class="podium-label">2号位</div>
+    </div>
+  </div>
+  <div class="bulbs" id="perm-bulbs"></div>
+  <div class="score" id="perm-score">已发现 0 / 6 种排列</div>
+  <button class="reset-btn" onclick="resetPermutation()">🔄 重新开始</button>
+
+  <script>
+  (function() {
+    var arrangements = {};
+    var found = 0;
+    var total = 6;
+    var animals = { cat: '🐱', dog: '🐶', rabbit: '🐰' };
+    var animalNames = { cat: '小猫', dog: '小狗', rabbit: '小兔' };
+    var bulbColors = ['#FF5252','#E040FB','#536DFE','#00BCD4','#4CAF50','#FF9800'];
+    var selectedAnimal = null;
+    var container = document.querySelector('#anim-permutation');
+
+    // Build bulbs
+    var bulbsEl = container.querySelector('#perm-bulbs');
+    for (var i = 0; i < total; i++) {
+      var b = document.createElement('div');
+      b.className = 'bulb';
+      b.textContent = '?';
+      bulbsEl.appendChild(b);
+    }
+
+    function getSlot(slotNum) {
+      return container.querySelector('.podium-' + slotNum + ' .podium-slot');
+    }
+
+    function getAnimalEls() {
+      return container.querySelectorAll('.animals-row .animal');
+    }
+
+    function updateHint(msg) {
+      container.querySelector('#perm-hint').textContent = msg;
+    }
+
+    function updateAnimalStates() {
+      var animalEls = getAnimalEls();
+      var s1 = getSlot(1).dataset.occupied;
+      var s2 = getSlot(2).dataset.occupied;
+      animalEls.forEach(function(el) {
+        var a = el.dataset.animal;
+        if (a === s1 || a === s2) {
+          el.classList.add('used');
+          el.classList.remove('selected');
+        } else {
+          el.classList.remove('used');
+          if (a === selectedAnimal) {
+            el.classList.add('selected');
+          } else {
+            el.classList.remove('selected');
+          }
+        }
+      });
+    }
+
+    function updateSlotHighlights() {
+      var slot1 = getSlot(1);
+      var slot2 = getSlot(2);
+      if (selectedAnimal) {
+        if (!slot1.dataset.occupied) slot1.classList.add('highlight');
+        else slot1.classList.remove('highlight');
+        if (!slot2.dataset.occupied) slot2.classList.add('highlight');
+        else slot2.classList.remove('highlight');
+      } else {
+        slot1.classList.remove('highlight');
+        slot2.classList.remove('highlight');
+      }
+    }
+
+    function updateScore() {
+      var scoreEl = container.querySelector('#perm-score');
+      if (found === total) {
+        scoreEl.textContent = '🎉 太棒了！全部6种排列都找到了！P(3,2) = 6';
+      } else {
+        scoreEl.textContent = '已发现 ' + found + ' / ' + total + ' 种排列';
+      }
+    }
+
+    function lightUpBulb(key) {
+      var keys = Object.keys(arrangements);
+      var idx = keys.indexOf(key);
+      if (idx >= 0) {
+        var bulbs = bulbsEl.querySelectorAll('.bulb');
+        bulbs[idx].classList.add('lit');
+        var names = key.split(',');
+        bulbs[idx].textContent = animalNames[names[0]][0] + animalNames[names[1]][0];
+        bulbs[idx].style.background = 'linear-gradient(135deg, ' + bulbColors[idx] + ', ' + bulbColors[idx] + '88)';
+        bulbs[idx].style.borderColor = bulbColors[idx];
+      }
+    }
+
+    function checkArrangement() {
+      var s1 = getSlot(1).dataset.occupied;
+      var s2 = getSlot(2).dataset.occupied;
+      if (s1 && s2) {
+        var key = s1 + ',' + s2;
+        if (!arrangements[key]) {
+          arrangements[key] = true;
+          found++;
+          lightUpBulb(key);
+          updateScore();
+        }
+      }
+    }
+
+    function placeAnimal(slotNum, animal) {
+      var slot = getSlot(slotNum);
+      var emoji = animals[animal];
+      slot.textContent = emoji;
+      slot.dataset.occupied = animal;
+      slot.classList.add('occupied');
+      slot.classList.remove('highlight');
+      slot.classList.add('bounce-in');
+      setTimeout(function() { slot.classList.remove('bounce-in'); }, 400);
+      selectedAnimal = null;
+      updateAnimalStates();
+      updateSlotHighlights();
+      updateHint('👇 先点一个动物选中，再点领奖台放入');
+      checkArrangement();
+    }
+
+    function removeAnimalFromSlot(slotNum) {
+      var slot = getSlot(slotNum);
+      var oldAnimal = slot.dataset.occupied;
+      slot.textContent = '?';
+      slot.dataset.occupied = '';
+      slot.classList.remove('occupied');
+      updateAnimalStates();
+      updateSlotHighlights();
+    }
+
+    // Click handler for the whole container
+    container.addEventListener('click', function(e) {
+      // Click on an animal in the row
+      var animalEl = e.target.closest('.animals-row .animal');
+      if (animalEl && !animalEl.classList.contains('used')) {
+        var animal = animalEl.dataset.animal;
+        if (selectedAnimal === animal) {
+          // Deselect
+          selectedAnimal = null;
+          updateAnimalStates();
+          updateSlotHighlights();
+          updateHint('👇 先点一个动物选中，再点领奖台放入');
+        } else {
+          // Select this animal
+          selectedAnimal = animal;
+          updateAnimalStates();
+          updateSlotHighlights();
+          updateHint('✅ 已选中' + animalNames[animal] + '！点领奖台放入，或点其他动物换选');
+        }
+        return;
+      }
+
+      // Click on a podium slot
+      var slotEl = e.target.closest('.podium-slot');
+      if (slotEl) {
+        var slotNum = parseInt(slotEl.dataset.slot);
+        if (slotEl.dataset.occupied) {
+          // Remove animal from slot
+          removeAnimalFromSlot(slotNum);
+          return;
+        }
+        if (selectedAnimal) {
+          placeAnimal(slotNum, selectedAnimal);
+        }
+        return;
+      }
+    });
+
+    window.resetPermutation = function() {
+      arrangements = {};
+      found = 0;
+      selectedAnimal = null;
+      [1, 2].forEach(function(n) {
+        var slot = getSlot(n);
+        slot.textContent = '?';
+        slot.dataset.occupied = '';
+        slot.classList.remove('occupied', 'highlight', 'bounce-in');
+      });
+      getAnimalEls().forEach(function(a) {
+        a.classList.remove('used', 'selected');
+      });
+      var bulbs = bulbsEl.querySelectorAll('.bulb');
+      bulbs.forEach(function(b) {
+        b.className = 'bulb';
+        b.textContent = '?';
+        b.style.background = '';
+        b.style.borderColor = '';
+      });
+      updateHint('👇 先点一个动物选中，再点领奖台放入');
+      updateScore();
+    };
+  })();
+  </script>
+</div>
+
+<p>我们来算一算：选第1个位置有3种选择，选第2个位置有2种选择（因为第1个已经用掉了1个），所以总共有 $3 \times 2 = 6$ 种。</p>
+
+<p>写成排列公式：从 $n$ 个不同元素中取出 $m$ 个排列，记作 $P(n,m)$ 或 $A_n^m$：</p>
+
+$$P(n,m) = \frac{n!}{(n-m)!}$$
+
+<p>其中 $n!$（读作"n的阶乘"）就是从1乘到n：</p>
+
+$$n! = 1 \times 2 \times 3 \times \cdots \times n$$
+
+<div class="example">
+<h3>📝 阶乘速查</h3>
+<p>$1! = 1$</p>
+<p>$2! = 1 \times 2 = 2$</p>
+<p>$3! = 1 \times 2 \times 3 = 6$</p>
+<p>$4! = 1 \times 2 \times 3 \times 4 = 24$</p>
+<p>$5! = 1 \times 2 \times 3 \times 4 \times 5 = 120$</p>
+<p>特别规定：$0! = 1$（这是为了让公式好用）</p>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉：同样的两个人，换了位置就是全新的排法！</h3>
+<p>小明当班长+小红当副班长，和小红当班长+小明当副班长，这是<strong>两种不同的排列</strong>！明明选的是同样两个人，只是站的位置不同，就产生了新的情况。这和我们日常感觉"选了谁才重要"不一样——排列告诉你，在需要区分位置的场景里，顺序也是本质区别！</p>
+</div>
+
+<div class="tip">
+<strong>💡 识别排列题的小窍门</strong>：题目里出现"排第几""谁先谁后""谁是第一个""坐哪个座位"这类词，往往就是排列问题！
+</div>
+
+<h2>🎈 选人不排队——认识"组合"</h2>
+
+<p><strong>组合</strong>就是从一堆东西里挑出几个，<strong>不管顺序</strong>。关键特点：<strong>只要选的东西一样，就算同一种选法！</strong></p>
+
+<p>还是那3个小动物（🐱小猫、🐶小狗、🐰小兔），这次选2个一起坐热气球，不分前后座位。点击选选看！</p>
+
+<div class="animation-container" id="anim-combination">
+  <style>
+    #anim-combination { background: linear-gradient(135deg, #e3f2fd, #fce4ec); border-radius: 16px; padding: 20px; text-align: center; touch-action: manipulation; }
+    #anim-combination .title-bar { font-size: 16px; font-weight: bold; color: #1565C0; margin-bottom: 6px; }
+    #anim-combination .hint-bar { font-size: 13px; color: #666; margin-bottom: 10px; background: rgba(255,255,255,0.7); padding: 6px 14px; border-radius: 12px; display: inline-block; }
+    #anim-combination .animals-row { display: flex; justify-content: center; gap: 20px; margin-bottom: 14px; }
+    #anim-combination .animal-btn { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.15); transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; position: relative; }
+    #anim-combination .animal-btn:hover { transform: scale(1.1); box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
+    #anim-combination .animal-btn.selected { border-color: #1565C0; box-shadow: 0 0 0 3px rgba(21,101,192,0.3), 0 4px 16px rgba(0,0,0,0.2); transform: scale(1.1); }
+    #anim-combination .animal-btn.selected::after { content: '✓'; position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: #1565C0; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+    #anim-combination .animal-name { font-size: 12px; color: #555; margin-top: 4px; }
+    #anim-combination .balloon-scene { display: flex; justify-content: center; align-items: flex-end; margin: 16px 0; min-height: 180px; position: relative; }
+    #anim-combination .basket-wrap { display: flex; flex-direction: column; align-items: center; }
+    #anim-combination .basket { width: 130px; height: 80px; border: 3px dashed #90CAF9; border-radius: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 36px; background: linear-gradient(180deg, #E3F2FD, #BBDEFB); position: relative; transition: border-color 0.3s, box-shadow 0.3s; }
+    #anim-combination .basket.has-animals { border-style: solid; border-color: #1976D2; box-shadow: 0 4px 20px rgba(25,118,210,0.3); }
+    #anim-combination .basket-placeholder { color: #aaa; font-size: 14px; }
+    #anim-combination .basket-label { font-size: 12px; color: #666; margin-top: 6px; }
+    #anim-combination .balloon-svg { position: absolute; top: 0; left: 50%; transform: translateX(-50%); }
+    #anim-combination .bulbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 15px; }
+    #anim-combination .bulb { width: 44px; height: 44px; border-radius: 50%; background: #e0e0e0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #999; transition: all 0.4s; border: 2px solid #bdbdbd; }
+    #anim-combination .bulb.lit { border-color: #FF9800; box-shadow: 0 0 12px rgba(255,152,0,0.6); color: #fff; font-weight: bold; }
+    #anim-combination .score { font-size: 18px; font-weight: bold; color: #333; margin-top: 10px; }
+    #anim-combination .reset-btn { margin-top: 12px; padding: 8px 24px; border-radius: 20px; border: 2px solid #1565C0; background: #E3F2FD; cursor: pointer; font-size: 14px; color: #1565C0; transition: all 0.2s; touch-action: manipulation; }
+    #anim-combination .reset-btn:hover { background: #1565C0; color: white; }
+    @keyframes dropIn { 0% { transform: translateY(-40px) scale(0.5); opacity: 0; } 60% { transform: translateY(5px) scale(1.1); } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+    #anim-combination .drop-in { animation: dropIn 0.4s ease; }
+  </style>
+  <div class="title-bar">🎈 组合实验：点选2个小动物坐热气球</div>
+  <div class="hint-bar" id="comb-hint">👇 点一下小动物就选中，再点一下取消</div>
+  <div class="animals-row">
+    <div style="text-align: center;">
+      <div class="animal-btn" data-animal="cat" style="background: #FFE0B2;">🐱</div>
+      <div class="animal-name">小猫</div>
+    </div>
+    <div style="text-align: center;">
+      <div class="animal-btn" data-animal="dog" style="background: #BBDEFB;">🐶</div>
+      <div class="animal-name">小狗</div>
+    </div>
+    <div style="text-align: center;">
+      <div class="animal-btn" data-animal="rabbit" style="background: #F8BBD0;">🐰</div>
+      <div class="animal-name">小兔</div>
+    </div>
+  </div>
+  <div class="balloon-scene">
+    <svg class="balloon-svg" width="90" height="70" viewBox="0 0 90 70">
+      <ellipse cx="45" cy="28" rx="35" ry="28" fill="#42A5F5" opacity="0.7"/>
+      <ellipse cx="45" cy="28" rx="32" ry="25" fill="#64B5F6" opacity="0.5"/>
+      <line x1="45" y1="56" x2="45" y2="72" stroke="#666" stroke-width="1.5" stroke-dasharray="3,2"/>
+    </svg>
+    <div class="basket-wrap">
+      <div class="basket" id="comb-basket">
+        <span class="basket-placeholder">点选2个</span>
+      </div>
+      <div class="basket-label">热气球吊篮（不分前后）</div>
+    </div>
+  </div>
+  <div class="bulbs" id="comb-bulbs"></div>
+  <div class="score" id="comb-score">已发现 0 / 3 种组合</div>
+  <button class="reset-btn" id="comb-reset-btn">🔄 重新开始</button>
+
+  <script>
+  (function() {
+    var selected = [];
+    var combinations = {};
+    var found = 0;
+    var total = 3;
+    var animals = { cat: '🐱', dog: '🐶', rabbit: '🐰' };
+    var animalNames = { cat: '小猫', dog: '小狗', rabbit: '小兔' };
+    var bulbColors = ['#FF5252','#4CAF50','#536DFE'];
+    var container = document.querySelector('#anim-combination');
+
+    // Build bulbs
+    var bulbsEl = container.querySelector('#comb-bulbs');
+    for (var i = 0; i < total; i++) {
+      var b = document.createElement('div');
+      b.className = 'bulb';
+      b.textContent = '?';
+      bulbsEl.appendChild(b);
+    }
+
+    function getHintEl() { return container.querySelector('#comb-hint'); }
+    function updateHint(msg) { getHintEl().textContent = msg; }
+
+    function getAnimalBtns() { return container.querySelectorAll('.animal-btn'); }
+
+    function updateScore() {
+      var scoreEl = container.querySelector('#comb-score');
+      if (found === total) {
+        scoreEl.textContent = '🎉 太棒了！全部3种组合都找到了！C(3,2) = 3';
+      } else {
+        scoreEl.textContent = '已发现 ' + found + ' / ' + total + ' 种组合';
+      }
+    }
+
+    function lightUpBulb(key) {
+      var keys = Object.keys(combinations);
+      var idx = keys.indexOf(key);
+      if (idx >= 0) {
+        var bulbs = bulbsEl.querySelectorAll('.bulb');
+        bulbs[idx].classList.add('lit');
+        var names = key.split(',');
+        bulbs[idx].textContent = animalNames[names[0]][0] + animalNames[names[1]][0];
+        bulbs[idx].style.background = 'linear-gradient(135deg, ' + bulbColors[idx] + ', ' + bulbColors[idx] + '88)';
+        bulbs[idx].style.borderColor = bulbColors[idx];
+      }
+    }
+
+    function updateBasket() {
+      var basket = container.querySelector('#comb-basket');
+      if (selected.length === 0) {
+        basket.innerHTML = '<span class="basket-placeholder">点选2个</span>';
+        basket.classList.remove('has-animals');
+      } else {
+        var html = '';
+        selected.forEach(function(a) {
+          html += '<span class="drop-in">' + animals[a] + '</span>';
+        });
+        basket.innerHTML = html;
+        if (selected.length === 2) {
+          basket.classList.add('has-animals');
+        } else {
+          basket.classList.remove('has-animals');
+        }
+      }
+    }
+
+    function updateBtnStates() {
+      var btns = getAnimalBtns();
+      btns.forEach(function(btn) {
+        var a = btn.dataset.animal;
+        if (selected.indexOf(a) >= 0) {
+          btn.classList.add('selected');
+        } else {
+          btn.classList.remove('selected');
+        }
+      });
+    }
+
+    function updateHintByState() {
+      if (selected.length === 0) {
+        updateHint('👇 点一下小动物就选中，再点一下取消');
+      } else if (selected.length === 1) {
+        updateHint('✅ 已选中' + animalNames[selected[0]] + '！再选1个凑满2只');
+      } else {
+        var sorted = selected.slice().sort();
+        var key = sorted.join(',');
+        if (combinations[key]) {
+          updateHint('🔄 这对组合已发现过了，点已选动物取消再试别的');
+        } else {
+          updateHint('🎉 新组合！' + animalNames[selected[0]] + '+' + animalNames[selected[1]] + ' 记录成功');
+        }
+      }
+    }
+
+    function checkCombination() {
+      if (selected.length === 2) {
+        var sorted = selected.slice().sort();
+        var key = sorted.join(',');
+        if (!combinations[key]) {
+          combinations[key] = true;
+          found++;
+          lightUpBulb(key);
+          updateScore();
+        }
+        updateHintByState();
+      }
+    }
+
+    // Use both click and touchend for maximum compatibility
+    function handleAnimalClick(animal) {
+      var idx = selected.indexOf(animal);
+      if (idx >= 0) {
+        // Deselect
+        selected.splice(idx, 1);
+      } else {
+        if (selected.length >= 2) {
+          // Replace the oldest selection
+          var oldAnimal = selected.shift();
+          var oldBtn = container.querySelector('.animal-btn[data-animal="' + oldAnimal + '"]');
+          if (oldBtn) oldBtn.classList.remove('selected');
+        }
+        selected.push(animal);
+      }
+      updateBtnStates();
+      updateBasket();
+      checkCombination();
+      updateHintByState();
+    }
+
+    // Bind click on each animal button directly
+    getAnimalBtns().forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var animal = btn.dataset.animal;
+        handleAnimalClick(animal);
+      });
+    });
+
+    // Reset button
+    var resetBtn = container.querySelector('#comb-reset-btn');
+    resetBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      selected = [];
+      combinations = {};
+      found = 0;
+      updateBtnStates();
+      updateBasket();
+      bulbsEl.querySelectorAll('.bulb').forEach(function(b) {
+        b.className = 'bulb';
+        b.textContent = '?';
+        b.style.background = '';
+        b.style.borderColor = '';
+      });
+      updateHint('👇 点一下小动物就选中，再点一下取消');
+      updateScore();
+    });
+  })();
+  </script>
+</div>
+
+<p>这次只有 <strong>3种</strong>选法：{小猫,小狗}、{小猫,小兔}、{小狗,小兔}。因为先选小猫再选小狗，和先选小狗再选小猫，坐进同一个吊篮里完全一样！</p>
+
+<p>组合公式：从 $n$ 个不同元素中取出 $m$ 个组合，记作 $C(n,m)$ 或 $\binom{n}{m}$：</p>
+
+$$C(n,m) = \frac{n!}{m!(n-m)!}$$
+
+<p>为什么分母多了个 $m!$？因为 $m$ 个元素的排列数是 $m!$，在组合里这些排列都算同一种，所以要除掉重复的！</p>
+
+<div class="example">
+<h3>📝 快速验证 C(3,2)</h3>
+<p>$C(3,2) = \frac{3!}{2! \times 1!} = \frac{6}{2 \times 1} = 3$ ✅</p>
+<p>确实只有3种选法，和动画里灯泡数量一致！</p>
+</div>
+
+<div class="tip">
+<strong>💡 识别组合题的小窍门</strong>：记住"组队"的"组"就是"组合"！题目里出现"选出""任取""抽几个人"而不涉及排序，往往就是组合问题！
+</div>
+
+<h2>⚔️ 大PK！排列和组合到底哪里不一样？</h2>
+
+<p>排列和组合的核心区别就一句话：<strong>排列关心顺序，组合不关心顺序</strong>。</p>
+
+<div class="animation-container" id="anim-pk">
+  <style>
+    #anim-pk { background: linear-gradient(135deg, #f3e5f5, #e8eaf6); border-radius: 16px; padding: 20px; text-align: center; }
+    #anim-pk .title-bar { font-size: 18px; font-weight: bold; color: #6A1B9A; margin-bottom: 15px; }
+    #anim-pk .pk-scene { display: flex; justify-content: center; align-items: stretch; gap: 0; margin: 15px 0; }
+    #anim-pk .pk-side { flex: 1; padding: 15px; border-radius: 12px; min-height: 200px; }
+    #anim-pk .pk-left { background: linear-gradient(180deg, #E8F5E9, #C8E6C9); border: 2px solid #4CAF50; border-radius: 12px 0 0 12px; }
+    #anim-pk .pk-right { background: linear-gradient(180deg, #E3F2FD, #BBDEFB); border: 2px solid #1976D2; border-radius: 0 12px 12px 0; }
+    #anim-pk .pk-label { font-size: 14px; font-weight: bold; margin-bottom: 8px; }
+    #anim-pk .pk-left .pk-label { color: #2E7D32; }
+    #anim-pk .pk-right .pk-label { color: #1565C0; }
+    #anim-pk .pk-count { font-size: 36px; font-weight: bold; margin: 8px 0; }
+    #anim-pk .pk-left .pk-count { color: #4CAF50; }
+    #anim-pk .pk-right .pk-count { color: #1976D2; }
+    #anim-pk .pk-display { display: flex; justify-content: center; gap: 6px; margin: 10px 0; min-height: 50px; align-items: center; }
+    #anim-pk .pk-item { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; transition: all 0.3s; }
+    #anim-pk .shuffle-btn { margin: 15px auto; padding: 12px 32px; border-radius: 24px; border: none; background: linear-gradient(135deg, #7B1FA2, #9C27B0); color: white; font-size: 18px; cursor: pointer; box-shadow: 0 4px 12px rgba(123,31,162,0.4); transition: all 0.2s; display: block; }
+    #anim-pk .shuffle-btn:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(123,31,162,0.5); }
+    #anim-pk .shuffle-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    #anim-pk .pk-arrow { font-size: 28px; color: #7B1FA2; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+    #anim-pk .perm-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0; min-height: 60px; }
+    #anim-pk .perm-card { padding: 6px 10px; border-radius: 8px; background: rgba(76,175,80,0.2); border: 1px solid #4CAF50; font-size: 18px; opacity: 0; transform: scale(0.5); transition: all 0.3s; }
+    #anim-pk .perm-card.show { opacity: 1; transform: scale(1); }
+    #anim-pk .formula-bar { margin-top: 12px; padding: 10px; background: rgba(255,255,255,0.7); border-radius: 8px; font-size: 14px; color: #333; }
+  </style>
+  <div class="title-bar">⚔️ 排列 vs 组合 大PK</div>
+  <div class="pk-scene">
+    <div class="pk-side pk-left">
+      <div class="pk-label">🎯 排列（领奖台）</div>
+      <div class="pk-display" id="pk-perm-display">
+        <span style="color: #999;">点击「洗牌」演示</span>
+      </div>
+      <div class="perm-items" id="pk-perm-items"></div>
+      <div class="pk-count" id="pk-perm-count">0</div>
+      <div style="font-size:12px; color:#666;">种排法</div>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: center; padding: 10px;">
+      <span class="pk-arrow">⇄</span>
+    </div>
+    <div class="pk-side pk-right">
+      <div class="pk-label">🎈 组合（热气球）</div>
+      <div class="pk-display" id="pk-comb-display">
+        <span style="color: #999;">点击「洗牌」演示</span>
+      </div>
+      <div class="pk-count" id="pk-comb-count">0</div>
+      <div style="font-size:12px; color:#666;">种选法</div>
+    </div>
+  </div>
+  <button class="shuffle-btn" onclick="pkShuffle()">🃏 洗牌演示</button>
+  <div class="formula-bar" id="pk-formula"></div>
+
+  <script>
+  (function() {
+    var container = document.querySelector('#anim-pk');
+    var animals = ['cat', 'dog', 'rabbit'];
+    var emojis = { cat: '🐱', dog: '🐶', rabbit: '🐰' };
+    var names = { cat: '猫', dog: '狗', rabbit: '兔' };
+    var combIndex = 0;
+    var allCombs = [
+      ['cat','dog'], ['cat','rabbit'], ['dog','rabbit']
+    ];
+    var allPerms = {};
+    allCombs.forEach(function(c) {
+      allPerms[c.join(',')] = [
+        [c[0], c[1]],
+        [c[1], c[0]]
+      ];
+    });
+
+    window.pkShuffle = function() {
+      var btn = container.querySelector('.shuffle-btn');
+      btn.disabled = true;
+
+      // Pick a combination
+      var comb = allCombs[combIndex % allCombs.length];
+      combIndex++;
+      var combKey = comb.join(',');
+
+      // Show combination
+      var combDisplay = container.querySelector('#pk-comb-display');
+      combDisplay.innerHTML = '';
+      comb.forEach(function(a) {
+        var span = document.createElement('span');
+        span.className = 'pk-item';
+        span.style.background = '#E3F2FD';
+        span.textContent = emojis[a];
+        combDisplay.appendChild(span);
+      });
+
+      var combCount = container.querySelector('#pk-comb-count');
+      combCount.textContent = '1';
+      combCount.style.transition = 'none';
+      combCount.style.transform = 'scale(1.3)';
+      setTimeout(function() { combCount.style.transition = 'transform 0.3s'; combCount.style.transform = 'scale(1)'; }, 50);
+
+      // Show permutations one by one
+      var permItems = container.querySelector('#pk-perm-items');
+      permItems.innerHTML = '';
+      var permDisplay = container.querySelector('#pk-perm-display');
+      permDisplay.innerHTML = '<span style="color:#999; font-size:12px;">生成中...</span>';
+      var permCount = container.querySelector('#pk-perm-count');
+      permCount.textContent = '0';
+
+      var perms = allPerms[combKey];
+      var permIdx = 0;
+
+      function showNextPerm() {
+        if (permIdx >= perms.length) {
+          // All done for this combination
+          btn.disabled = false;
+          // Update formula
+          var formula = container.querySelector('#pk-formula');
+          formula.innerHTML = '1种组合 [' + names[comb[0]] + names[comb[1]] + '] → 产生了 ' + perms.length + ' 种排列 → ' + perms.length + ' = 2! = m!';
+          return;
+        }
+
+        var perm = perms[permIdx];
+        permDisplay.innerHTML = '';
+        perm.forEach(function(a, i) {
+          var span = document.createElement('span');
+          span.className = 'pk-item';
+          span.style.background = '#E8F5E9';
+          span.textContent = emojis[a];
+          span.style.position = 'relative';
+          var label = document.createElement('span');
+          label.style.cssText = 'position:absolute; bottom:-14px; left:50%; transform:translateX(-50%); font-size:10px; color:#4CAF50; font-weight:bold;';
+          label.textContent = (i+1) + '号';
+          span.appendChild(label);
+          permDisplay.appendChild(span);
+        });
+
+        // Add a perm card
+        var card = document.createElement('span');
+        card.className = 'perm-card';
+        card.textContent = names[perm[0]] + names[perm[1]];
+        permItems.appendChild(card);
+        setTimeout(function() { card.classList.add('show'); }, 30);
+
+        permIdx++;
+        permCount.textContent = permIdx;
+        permCount.style.transform = 'scale(1.3)';
+        setTimeout(function() { permCount.style.transition = 'transform 0.3s'; permCount.style.transform = 'scale(1)'; }, 50);
+
+        setTimeout(showNextPerm, 800);
+      }
+
+      setTimeout(showNextPerm, 400);
+    };
+  })();
+  </script>
+</div>
+
+<p>我们来总结它们的关系：</p>
+
+$$P(n,m) = C(n,m) \times m!$$
+
+<p>意思就是：<strong>每一种组合，把里面元素重新排列，就能得到 $m!$ 种排列</strong>。所以排列的数量总是比组合多！</p>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉：排列总是比组合"多"？</h3>
+<p>对！因为组合里的一种情况，到了排列里会因为"换座位"变成好几种。比如从5个人里选3个，组合只有 $C(5,3)=10$ 种，但排列有 $P(5,3)=60$ 种——整整多了6倍！就是 $3!=6$ 倍。</p>
+<p>所以记住：排列数 = 组合数 $\times$ 排列顺序数</p>
+</div>
+
+<h2>🌍 生活中的排列组合</h2>
+
+<div class="real-world">
+<h3>生活中处处是排列组合</h3>
+<p><strong>📱 手机密码是排列</strong>：密码1234和4321完全不同，顺序变了就打不开手机！4位数字密码有 $P(10,4) = 5040$ 种（10个数字选4个排列），这就是为什么密码不容易被猜到。</p>
+<p><strong>🎰 买彩票选号是组合</strong>：双色球选6个红球，不管你按什么顺序选，只要号码一样就算同一注。这就是组合！$C(33,6)=1107568$，难怪中奖难！</p>
+<p><strong>🎬 排队买电影票是排列</strong>：4个朋友排成一队，谁站第1谁站第4，这可是4个位置的全排列，共 $P(4,4)=4!=24$ 种排法。</p>
+<p><strong>🎯 抽签分组是组合</strong>：从10个人里抽3个人去参加比赛，谁先抽到谁后抽到不影响结果，这是组合 $C(10,3)=120$。</p>
+</div>
+
+<div class="example">
+<h3>📝 更多应用题举例</h3>
+
+<p><strong>例1：车牌号</strong><br>
+某市车牌号后5位中前2位是字母（26个字母选），后3位是数字。后3位数字有几种可能？<br>
+→ 每个位置0-9有10种选择，可以重复，所以是 $10 \times 10 \times 10 = 1000$ 种。<br>
+（注意：这是<strong>可重复排列</strong>，和上面学的"取出来不重复"的排列不同哦！）</p>
+
+<p><strong>例2：班级选代表</strong><br>
+从40个同学中选3人参加数学竞赛，有多少种选法？<br>
+→ 选代表不分顺序，用组合：$C(40,3) = \frac{40!}{3! \times 37!} = \frac{40 \times 39 \times 38}{3 \times 2 \times 1} = 9880$ 种。</p>
+
+<p><strong>例3：排队照相</strong><br>
+5个好朋友排成一排照相，有多少种站法？<br>
+→ 排成一排要区分位置，用全排列：$P(5,5) = 5! = 120$ 种。</p>
+
+<p><strong>例4：穿衣服搭配</strong><br>
+小红有4件上衣、3条裤子、2双鞋子，每天一套（1上衣+1裤子+1鞋子），多少天能穿完所有搭配？<br>
+→ 每种选择独立，用乘法原理：$4 \times 3 \times 2 = 24$ 天。</p>
+
+<p><strong>例5：安排座位</strong><br>
+6个人坐圆桌吃饭，有多少种坐法？（圆排列）<br>
+→ 圆桌旋转后相同算一种，所以是 $\frac{P(6,6)}{6} = \frac{720}{6} = 120$ 种。</p>
+
+<p><strong>例6：分礼物</strong><br>
+把5本不同的书分给3个小朋友，每人至少1本，有多少种分法？<br>
+→ 先把5本书分成3组（1+1+3或1+2+2），再分配给3个人。<br>
+分法1（1+1+3）：$\frac{C(5,3) \times C(2,1) \times C(1,1)}{2!} \times P(3,3) = \frac{10 \times 2}{2} \times 6 = 60$ 种<br>
+分法2（1+2+2）：$\frac{C(5,1) \times C(4,2) \times C(2,2)}{2!} \times P(3,3) = \frac{5 \times 6}{2} \times 6 = 90$ 种<br>
+总共 $60 + 90 = 150$ 种。</p>
+</div>
+
+<h2>🧙 魔法大挑战</h2>
+
+<p>来做两道小测验，看看你有没有掌握排列和组合的区别！</p>
+
+<div class="interactive" id="quiz-container" style="padding: 20px; border: 2px solid #e0e0e0; border-radius: 12px; margin: 10px 0;">
+  <h3>题目1：从4个同学中选1个班长和1个副班长，这是排列问题还是组合问题？</h3>
+  <div style="display: flex; gap: 10px; margin-top: 10px;">
+    <button class="interactive" onclick="checkAnswer(1, 'permutation')" style="padding: 10px 20px; border: 2px solid #4CAF50; border-radius: 8px; background: #f0faf0; cursor: pointer; font-size: 16px;">🎯 排列</button>
+    <button class="interactive" onclick="checkAnswer(1, 'combination')" style="padding: 10px 20px; border: 2px solid #2196F3; border-radius: 8px; background: #f0f8ff; cursor: pointer; font-size: 16px;">🎈 组合</button>
+  </div>
+  <p id="feedback1" style="margin-top: 10px;"></p>
+</div>
+
+<div class="interactive" id="quiz-container-2" style="padding: 20px; border: 2px solid #e0e0e0; border-radius: 12px; margin: 10px 0;">
+  <h3>题目2：从4种菜中选2种搭配午餐，这是排列问题还是组合问题？</h3>
+  <div style="display: flex; gap: 10px; margin-top: 10px;">
+    <button class="interactive" onclick="checkAnswer(2, 'permutation')" style="padding: 10px 20px; border: 2px solid #4CAF50; border-radius: 8px; background: #f0faf0; cursor: pointer; font-size: 16px;">🎯 排列</button>
+    <button class="interactive" onclick="checkAnswer(2, 'combination')" style="padding: 10px 20px; border: 2px solid #2196F3; border-radius: 8px; background: #f0f8ff; cursor: pointer; font-size: 16px;">🎈 组合</button>
+  </div>
+  <p id="feedback2" style="margin-top: 10px;"></p>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</div>
+
+<script>
+(function() {
+  var answers = {
+    1: 'permutation',
+    2: 'combination'
+  };
+  var explanations = {
+    1: '✅ 正确！班长和副班长是不同的位置，谁当班长谁当副班长完全不同，所以是排列问题。答案有 P(4,2) = 12 种。',
+    2: '✅ 正确！选2种菜搭配午餐，不管先选哪道后选哪道，搭配结果一样，所以是组合问题。答案有 C(4,2) = 6 种。'
+  };
+  var wrongHints = {
+    1: '❌ 再想想～班长和副班长的位置能随便换吗？小明当班长和小明当副班长可不是一回事哦！这需要区分顺序，所以是排列！',
+    2: '❌ 再想想～午餐选了红烧肉+青菜，和选了青菜+红烧肉，端上桌不都一样吗？顺序无所谓，所以是组合！'
+  };
+  window.checkAnswer = function(q, choice) {
+    var fb = document.getElementById('feedback' + q);
+    if (choice === answers[q]) {
+      fb.innerHTML = explanations[q];
+      fb.style.color = '#4CAF50';
+      fb.style.fontSize = '15px';
+    } else {
+      fb.innerHTML = wrongHints[q];
+      fb.style.color = '#f44336';
+      fb.style.fontSize = '15px';
+    }
+  };
+})();
+</script></body>
+</html>

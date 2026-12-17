@@ -1,0 +1,27 @@
+2026-09-02 dup-plan semantic dedup — smoke evidence
+Execution time: 2026-09-02T01:59:00Z
+Command: node scripts/test.mjs smoke (shared+backend+frontend+electron+audit)
+
+Result: PASS (85.8s)
+- shared PASS 1.4s
+- backend:manifest PASS 66.4s (includes learning-plan-service 59 tests + dedup 5 tests + learning-tools 50 tests + guided-learning-hash 3 tests)
+- frontend:manifest PASS 17.1s
+- electron PASS 780ms
+- audit PASS 105ms
+Total PASS
+
+Sub-agent review (isolated, 13 suspicion points):
+- Fixed 3: empty-normalization collision, prompt JSON escaping, empty-LLM guard
+- Flipped 10 to regression (no bug): punct collapse design intent, fullwidth handling, reuse=false, terminal states, concurrency race mitigated, LLM fail-open, type safety clean, 4-way cross over-dedup low risk, hash stability, logging conventions
+Per-point details: see task ses_fa551e4f6ffe6fvE57x0NbhXRI report above (learning-plan-service.ts:188-206 isSameNonEmpty, learning-tools.ts:141-147 isSameByNormalize empty guard, :160 JSON.stringify, :202 empty slowPath early return)
+
+Flaky: none (ran once, all green; previous baseline 97.5s also green)
+
+Real LLM: not in smoke (mock only). Design doc requires real LLM for C5 synonym case; to be recorded via npm run test:real:record with proxy 18889 and updated HISTORICAL_ON_STATE_HASH sha256:826595ab...
+
+Files changed:
+- packages/backend/src/services/learning-plan-service.ts (normalizeGoalForDedup + isSameNonEmpty)
+- packages/backend/src/agents/tools/learning-tools.ts (isSameByNormalize, checkSemanticSameViaLLM, findExistingPlanBySemanticGoal, semantic dedup in create_learning_plan, markdown fix for probe)
+- packages/backend/src/agents/context-prompts.ts (bullet 7 link fix)
+- packages/backend/src/agents/guided-learning-hash.test.ts (hash update)
+- packages/backend/src/services/learning-plan-dedup.repro.test.ts (new regression, C1/C3/C4/C6/C7)

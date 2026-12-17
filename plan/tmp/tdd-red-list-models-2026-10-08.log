@@ -1,0 +1,374 @@
+﻿TAP version 13
+# Subtest: buildListModelsRequest
+    # Subtest: openai: GET {base}/models with Bearer auth
+    ok 1 - openai: GET {base}/models with Bearer auth
+      ---
+      duration_ms: 0.8226
+      ...
+    # Subtest: openai: strips trailing slashes from base_url
+    ok 2 - openai: strips trailing slashes from base_url
+      ---
+      duration_ms: 0.1506
+      ...
+    # Subtest: openai-responses: GET {base}/models with Bearer auth (same as openai)
+    ok 3 - openai-responses: GET {base}/models with Bearer auth (same as openai)
+      ---
+      duration_ms: 0.1751
+      ...
+    # Subtest: openai-responses: strips errantly-pasted trailing /responses before /models
+    ok 4 - openai-responses: strips errantly-pasted trailing /responses before /models
+      ---
+      duration_ms: 0.1107
+      ...
+    # Subtest: openai-responses: strips trailing slash + /responses combined
+    ok 5 - openai-responses: strips trailing slash + /responses combined
+      ---
+      duration_ms: 0.0789
+      ...
+    # Subtest: openai-responses: does not strip /responses when it is a real path segment after v1 (keeps path)
+    ok 6 - openai-responses: does not strip /responses when it is a real path segment after v1 (keeps path)
+      ---
+      duration_ms: 0.0708
+      ...
+    # Subtest: anthropic: auto-appends /v1
+    ok 7 - anthropic: auto-appends /v1
+      ---
+      duration_ms: 0.0963
+      ...
+    # Subtest: anthropic: does not duplicate /v1 when already present
+    ok 8 - anthropic: does not duplicate /v1 when already present
+      ---
+      duration_ms: 0.0782
+      ...
+    # Subtest: google: auto-appends /v1beta
+    ok 9 - google: auto-appends /v1beta
+      ---
+      duration_ms: 0.1591
+      ...
+    # Subtest: google: does not duplicate /v1beta when already present
+    ok 10 - google: does not duplicate /v1beta when already present
+      ---
+      duration_ms: 0.1478
+      ...
+    # Subtest: google: custom relay base_url with path prefix keeps prefix
+    ok 11 - google: custom relay base_url with path prefix keeps prefix
+      ---
+      duration_ms: 0.0967
+      ...
+    # Subtest: google: does not treat a path segment that merely contains /v1beta as suffixed
+    ok 12 - google: does not treat a path segment that merely contains /v1beta as suffixed
+      ---
+      duration_ms: 0.0865
+      ...
+    # Subtest: google: nested /v1beta segment is recognized (no duplicate)
+    ok 13 - google: nested /v1beta segment is recognized (no duplicate)
+      ---
+      duration_ms: 0.1258
+      ...
+    # Subtest: includes dispatcher when provided (proxy)
+    ok 14 - includes dispatcher when provided (proxy)
+      ---
+      duration_ms: 0.1456
+      ...
+    # Subtest: openai-responses: strips repeated /responses suffix (idempotent)
+    ok 15 - openai-responses: strips repeated /responses suffix (idempotent)
+      ---
+      duration_ms: 0.0826
+      ...
+    # Subtest: openai-responses: repeated suffix with trailing slash is fully stripped
+    ok 16 - openai-responses: repeated suffix with trailing slash is fully stripped
+      ---
+      duration_ms: 0.0696
+      ...
+    # Subtest: openai-responses: degenerate base_url inputs do not crash
+    ok 17 - openai-responses: degenerate base_url inputs do not crash
+      ---
+      duration_ms: 0.0765
+      ...
+    1..17
+ok 1 - buildListModelsRequest
+  ---
+  duration_ms: 3.5557
+  type: 'suite'
+  ...
+# Subtest: parseModelsBody
+    # Subtest: openai: extracts data[].id
+    ok 1 - openai: extracts data[].id
+      ---
+      duration_ms: 0.6582
+      ...
+    # Subtest: openai-responses: extracts data[].id (same shape as openai)
+    ok 2 - openai-responses: extracts data[].id (same shape as openai)
+      ---
+      duration_ms: 0.1115
+      ...
+    # Subtest: anthropic: extracts data[].id
+    ok 3 - anthropic: extracts data[].id
+      ---
+      duration_ms: 0.0883
+      ...
+    # Subtest: google: strips models/ prefix from name
+    ok 4 - google: strips models/ prefix from name
+      ---
+      duration_ms: 0.1076
+      ...
+    # Subtest: google: skips non-models/ names and empty data array
+    ok 5 - google: skips non-models/ names and empty data array
+      ---
+      duration_ms: 0.0824
+      ...
+    # Subtest: returns [] when data is missing or malformed
+    ok 6 - returns [] when data is missing or malformed
+      ---
+      duration_ms: 0.075
+      ...
+    # Subtest: returns [] when the JSON body is null (valid JSON, no payload)
+    ok 7 - returns [] when the JSON body is null (valid JSON, no payload)
+      ---
+      duration_ms: 0.0602
+      ...
+    # Subtest: throws on invalid JSON
+    ok 8 - throws on invalid JSON
+      ---
+      duration_ms: 0.1682
+      ...
+    1..8
+ok 2 - parseModelsBody
+  ---
+  duration_ms: 1.5336
+  type: 'suite'
+  ...
+# Subtest: listAvailableModels
+    # Subtest: openai success returns model ids
+    ok 1 - openai success returns model ids
+      ---
+      duration_ms: 2.6655
+      ...
+    # Subtest: 401 with structured error message is surfaced
+    ok 2 - 401 with structured error message is surfaced
+      ---
+      duration_ms: 0.317
+      ...
+    # Subtest: 500 without JSON body surfaces HTTP status
+    ok 3 - 500 without JSON body surfaces HTTP status
+      ---
+      duration_ms: 0.2966
+      ...
+    # Subtest: non-JSON 200 body → error, not crash
+    ok 4 - non-JSON 200 body → error, not crash
+      ---
+      duration_ms: 0.3063
+      ...
+    # Subtest: network failure surfaces message
+    ok 5 - network failure surfaces message
+      ---
+      duration_ms: 0.1646
+      ...
+    # Subtest: empty model list → ok:true with empty models array
+    ok 6 - empty model list → ok:true with empty models array
+      ---
+      duration_ms: 0.3776
+      ...
+    # Subtest: proxy_url present passes a dispatcher to fetch
+    ok 7 - proxy_url present passes a dispatcher to fetch
+      ---
+      duration_ms: 0.9622
+      ...
+    # Subtest: no proxy_url → no dispatcher in fetch init
+    ok 8 - no proxy_url → no dispatcher in fetch init
+      ---
+      duration_ms: 0.3139
+      ...
+    # Subtest: forwards an abort signal to fetch and surfaces abort as ok:false
+    ok 9 - forwards an abort signal to fetch and surfaces abort as ok:false
+      ---
+      duration_ms: 0.2229
+      ...
+    # Subtest: HTTP 200 with error body → surface the real error, not fake empty success
+    ok 10 - HTTP 200 with error body → surface the real error, not fake empty success
+      ---
+      duration_ms: 0.3808
+      ...
+    # Subtest: HTTP 200 with string error body → surfaced
+    ok 11 - HTTP 200 with string error body → surfaced
+      ---
+      duration_ms: 0.4507
+      ...
+    # Subtest: malformed proxy_url → surfaced as ok:false (not thrown)
+    ok 12 - malformed proxy_url → surfaced as ok:false (not thrown)
+      ---
+      duration_ms: 0.1381
+      ...
+    1..12
+ok 3 - listAvailableModels
+  ---
+  duration_ms: 6.8379
+  type: 'suite'
+  ...
+# Subtest: api_key 非 Latin-1 字符防护
+    # Subtest: BUG: openai + key 首字符中文「你」→ 抛可操作错误（指出字符+位置），不再泄漏 undici 原文
+    not ok 1 - BUG: openai + key 首字符中文「你」→ 抛可操作错误（指出字符+位置），不再泄漏 undici 原文
+      ---
+      duration_ms: 2.8057
+      location: 'D:\\work_dir\\kw_tmp_worktree\\packages\\backend\\src\\services\\llm\\list-models.test.ts:1:10956'
+      failureType: 'testCodeFailure'
+      error: 'Missing expected exception.'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      stack: |-
+        TestContext.<anonymous> (D:\work_dir\kw_tmp_worktree\packages\backend\src\services\llm\list-models.test.ts:302:12)
+        Test.runInAsyncScope (node:async_hooks:206:9)
+        Test.run (node:internal/test_runner/test:796:25)
+        Test.start (node:internal/test_runner/test:702:17)
+        node:internal/test_runner/test:1133:71
+        node:internal/per_context/primordials:482:82
+        new Promise (<anonymous>)
+        new SafePromise (node:internal/per_context/primordials:450:29)
+        node:internal/per_context/primordials:482:9
+        Array.map (<anonymous>)
+      ...
+    # Subtest: BUG: anthropic + key 中部中文 → 抛可操作错误（x-api-key 裸 key 路径）
+    not ok 2 - BUG: anthropic + key 中部中文 → 抛可操作错误（x-api-key 裸 key 路径）
+      ---
+      duration_ms: 0.2024
+      location: 'D:\\work_dir\\kw_tmp_worktree\\packages\\backend\\src\\services\\llm\\list-models.test.ts:1:11678'
+      failureType: 'testCodeFailure'
+      error: 'Missing expected exception.'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      stack: |-
+        TestContext.<anonymous> (D:\work_dir\kw_tmp_worktree\packages\backend\src\services\llm\list-models.test.ts:315:12)
+        Test.runInAsyncScope (node:async_hooks:206:9)
+        Test.run (node:internal/test_runner/test:796:25)
+        Suite.processPendingSubtests (node:internal/test_runner/test:526:18)
+        Test.postRun (node:internal/test_runner/test:889:19)
+        Test.run (node:internal/test_runner/test:835:12)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1135:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+      ...
+    # Subtest: BUG: google + key 中部中文 → 抛可操作错误（x-goog-api-key 路径）
+    not ok 3 - BUG: google + key 中部中文 → 抛可操作错误（x-goog-api-key 路径）
+      ---
+      duration_ms: 0.3832
+      location: 'D:\\work_dir\\kw_tmp_worktree\\packages\\backend\\src\\services\\llm\\list-models.test.ts:1:12212'
+      failureType: 'testCodeFailure'
+      error: 'Missing expected exception.'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      stack: |-
+        TestContext.<anonymous> (D:\work_dir\kw_tmp_worktree\packages\backend\src\services\llm\list-models.test.ts:327:12)
+        Test.runInAsyncScope (node:async_hooks:206:9)
+        Test.run (node:internal/test_runner/test:796:25)
+        Suite.processPendingSubtests (node:internal/test_runner/test:526:18)
+        Test.postRun (node:internal/test_runner/test:889:19)
+        Test.run (node:internal/test_runner/test:835:12)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+      ...
+    # Subtest: BUG: openai-responses + key 首字符中文 → 同样拦截（与 openai 共享 Bearer 路径）
+    not ok 4 - BUG: openai-responses + key 首字符中文 → 同样拦截（与 openai 共享 Bearer 路径）
+      ---
+      duration_ms: 0.2314
+      location: 'D:\\work_dir\\kw_tmp_worktree\\packages\\backend\\src\\services\\llm\\list-models.test.ts:1:12612'
+      failureType: 'testCodeFailure'
+      error: 'Missing expected exception.'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      stack: |-
+        TestContext.<anonymous> (D:\work_dir\kw_tmp_worktree\packages\backend\src\services\llm\list-models.test.ts:338:12)
+        Test.runInAsyncScope (node:async_hooks:206:9)
+        Test.run (node:internal/test_runner/test:796:25)
+        Suite.processPendingSubtests (node:internal/test_runner/test:526:18)
+        Test.postRun (node:internal/test_runner/test:889:19)
+        Test.run (node:internal/test_runner/test:835:12)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+      ...
+    # Subtest: BUG: emoji（UTF-16 代理对，两个码元均 >255）同样被拦截
+    not ok 5 - BUG: emoji（UTF-16 代理对，两个码元均 >255）同样被拦截
+      ---
+      duration_ms: 0.229
+      location: 'D:\\work_dir\\kw_tmp_worktree\\packages\\backend\\src\\services\\llm\\list-models.test.ts:1:13080'
+      failureType: 'testCodeFailure'
+      error: 'Missing expected exception.'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      stack: |-
+        TestContext.<anonymous> (D:\work_dir\kw_tmp_worktree\packages\backend\src\services\llm\list-models.test.ts:349:12)
+        Test.runInAsyncScope (node:async_hooks:206:9)
+        Test.run (node:internal/test_runner/test:796:25)
+        Suite.processPendingSubtests (node:internal/test_runner/test:526:18)
+        Test.postRun (node:internal/test_runner/test:889:19)
+        Test.run (node:internal/test_runner/test:835:12)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+      ...
+    # Subtest: BUG: 集成层返回 ok:false + 友好错误，且 fetch 不被调用（校验先于网络短路）
+    not ok 6 - BUG: 集成层返回 ok:false + 友好错误，且 fetch 不被调用（校验先于网络短路）
+      ---
+      duration_ms: 0.9385
+      location: 'D:\\work_dir\\kw_tmp_worktree\\packages\\backend\\src\\services\\llm\\list-models.test.ts:1:13538'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly equal:
+        
+        true !== false
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: false
+      actual: true
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (D:\work_dir\kw_tmp_worktree\packages\backend\src\services\llm\list-models.test.ts:367:12)
+        async Test.run (node:internal/test_runner/test:797:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+      ...
+    # Subtest: BUG: 集成层 anthropic 协议同样短路且不发请求
+    not ok 7 - BUG: 集成层 anthropic 协议同样短路且不发请求
+      ---
+      duration_ms: 0.5166
+      location: 'D:\\work_dir\\kw_tmp_worktree\\packages\\backend\\src\\services\\llm\\list-models.test.ts:1:14317'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly equal:
+        
+        true !== false
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: false
+      actual: true
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (D:\work_dir\kw_tmp_worktree\packages\backend\src\services\llm\list-models.test.ts:382:12)
+        async Test.run (node:internal/test_runner/test:797:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+      ...
+    # Subtest: Latin-1 补充字符（ä/à，charCode ≤255）是合法 ByteString，不得误伤
+    ok 8 - Latin-1 补充字符（ä/à，charCode ≤255）是合法 ByteString，不得误伤
+      ---
+      duration_ms: 0.4235
+      ...
+    # Subtest: api_key 缺席（undefined → apiKey=""）不触发校验，请求照常发出
+    ok 9 - api_key 缺席（undefined → apiKey=""）不触发校验，请求照常发出
+      ---
+      duration_ms: 0.3085
+      ...
+    1..9
+not ok 4 - api_key 非 Latin-1 字符防护
+  ---
+  duration_ms: 6.2898
+  type: 'suite'
+  location: 'D:\\work_dir\\kw_tmp_worktree\\packages\\backend\\src\\services\\llm\\list-models.test.ts:1:10892'
+  failureType: 'subtestsFailed'
+  error: '7 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..4
+# tests 46
+# suites 4
+# pass 39
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 343.7379

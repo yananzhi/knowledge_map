@@ -1,0 +1,48 @@
+{
+  "id": "18-learn-ratio",
+  "name": "用户说帮我学比例 → Agent创建节点带HTML",
+  "description": "User wants to learn ratio",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "帮我学比例",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-ratio",
+                "node_label": "比例",
+                "parent_id": "math",
+                "html": "<h1>比例</h1><p>比例表示两个量之间的关系...</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "比例节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/math-ratio/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "math",
+          "status": "unvisited"
+        }
+      },
+      "nodes/math-ratio/math-ratio.html": {
+        "exists": true
+      }
+    }
+  }
+}

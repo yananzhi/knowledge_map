@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>放屁科学解读</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "science-farting-intro", htmlFile: "science-farting-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "science-farting-intro", htmlFile: "science-farting-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🧪 从物理、化学、生物学解读"放屁"</h1>
+
+<p>放屁，听起来是个让人偷偷笑的话题，但其实它背后藏着物理、化学、生物三个学科的精彩知识！让我们用科学的眼光，好好研究一下这个"有味道"的现象吧！</p>
+
+<ul class="prerequisites">
+  <li><strong>消化系统</strong>：了解食物从嘴巴到肠道的旅行路线，才能理解屁从哪来</li>
+  <li><strong>细菌</strong>：知道什么是微生物和细菌，才能理解它们在肠道里干了什么</li>
+  <li><strong>气体的基本性质</strong>：气体有压力、会扩散、可以被点燃，这些是理解物理和化学维度的基础</li>
+</ul>
+
+<h2>🧫 一、屁从哪里来？——肚肚里的神奇小工厂</h2>
+
+<p>我们每天吃下去的食物，并不是全都被身体吸收了。有一部分食物残渣（比如膳食纤维）会一路"旅行"到大肠。在大肠里，住着数以万亿计的<strong>肠道细菌</strong>，它们就像一群勤劳的小工人，专门负责分解这些残渣。</p>
+
+<p>这些细菌分解食物残渣的过程，就像一个微型化工厂——它们把大块的食物"嚼碎"，消化成更小的分子，在这个过程中，会<strong>释放出大量气体</strong>。这些气体在肠道里越积越多，就像吹气球一样，最终需要找个出口排出去——这就是放屁！</p>
+
+<div class="real-world">
+  <strong>🍎 生活中的类比</strong>：你有没有注意到，吃了很多红薯或豆子之后，肚子会"咕噜咕噜"叫，然后特别想放屁？那是因为红薯和豆子含有大量的膳食纤维和寡糖，这些是肠道细菌最爱吃的"大餐"，细菌们拼命干活，自然就产出更多气体啦！
+</div>
+
+<p>放屁是<strong>每一个正常人都会有的生理现象</strong>，从不放屁反而说明肠道可能出了问题。所以，放屁不但不丢人，还是身体在告诉你："我的消化系统运转正常！"</p>
+
+<div class="animation-container" id="anim-gut-factory">
+  <style>
+    #anim-gut-factory { background: #fdf6e3; border-radius: 12px; padding: 12px; font-family: sans-serif; position: relative; overflow: hidden; }
+    #anim-gut-factory .scene { display: flex; flex-direction: column; align-items: center; min-height: 300px; }
+    #anim-gut-factory .food-tray { display: flex; gap: 10px; margin: 8px 0; flex-wrap: wrap; justify-content: center; }
+    #anim-gut-factory .food-item { width: 56px; height: 56px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; border: 2px solid #ddd; background: #fff; transition: transform .15s, box-shadow .15s; user-select: none; }
+    #anim-gut-factory .food-item:hover { transform: scale(1.15); box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+    #anim-gut-factory .food-item:active { transform: scale(0.95); }
+    #anim-gut-factory .food-item.used { opacity: 0.4; pointer-events: none; }
+    #anim-gut-factory .gut-pipe { width: 280px; height: 100px; background: linear-gradient(180deg, #f8c9c9 0%, #f4a0a0 100%); border-radius: 50px; position: relative; margin: 8px 0; border: 3px solid #e08080; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; }
+    #anim-gut-factory .gut-label { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); font-size: 13px; color: #b03030; font-weight: bold; }
+    #anim-gut-factory .bacteria { display: inline-flex; align-items: center; justify-content: center; font-size: 20px; margin: 0 2px; animation: wiggle 0.6s ease-in-out infinite alternate; }
+    @keyframes wiggle { 0% { transform: rotate(-8deg); } 100% { transform: rotate(8deg); } }
+    #anim-gut-factory .food-in-gut { font-size: 22px; position: absolute; transition: all .5s; }
+    #anim-gut-factory .bubble { position: absolute; border-radius: 50%; opacity: 0; animation: float-up 1.5s ease-out forwards; pointer-events: none; }
+    @keyframes float-up { 0% { opacity: 0; transform: translateY(0) scale(0.5); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-80px) scale(1.2); } }
+    #anim-gut-factory .counter-box { background: #fff; border: 2px solid #e08080; border-radius: 10px; padding: 6px 16px; margin-top: 6px; font-size: 16px; font-weight: bold; color: #b03030; }
+    #anim-gut-factory .reset-btn { margin-top: 8px; padding: 4px 14px; border-radius: 8px; border: 1px solid #ccc; background: #f9f9f9; cursor: pointer; font-size: 13px; }
+    #anim-gut-factory .reset-btn:hover { background: #eee; }
+    #anim-gut-factory .info-text { font-size: 12px; color: #888; margin-top: 4px; text-align: center; }
+  </style>
+  <div class="scene">
+    <div style="font-size:14px;color:#666;margin-bottom:4px;">👇 点击食物投入大肠</div>
+    <div class="food-tray">
+      <div class="food-item interactive" data-food="bean" data-gas="8" data-emoji="🫘" title="豆类">🫘</div>
+      <div class="food-item interactive" data-food="sweet-potato" data-gas="6" data-emoji="🍠" title="红薯">🍠</div>
+      <div class="food-item interactive" data-food="onion" data-gas="5" data-emoji="🧅" title="洋葱">🧅</div>
+      <div class="food-item interactive" data-food="cabbage" data-gas="5" data-emoji="🥬" title="卷心菜">🥬</div>
+      <div class="food-item interactive" data-food="rice" data-gas="1" data-emoji="🍚" title="米饭">🍚</div>
+      <div class="food-item interactive" data-food="meat" data-gas="2" data-emoji="🥩" title="肉类">🥩</div>
+    </div>
+    <div class="gut-pipe" id="gut-pipe-1">
+      <div class="gut-label">🦠 大肠（肠道菌群的家）</div>
+      <span class="bacteria" style="position:absolute;bottom:10px;left:20px;">🦠</span>
+      <span class="bacteria" style="position:absolute;bottom:18px;left:55px;">🦠</span>
+      <span class="bacteria" style="position:absolute;bottom:12px;left:90px;">🦠</span>
+      <span class="bacteria" style="position:absolute;bottom:20px;left:125px;">🦠</span>
+      <span class="bacteria" style="position:absolute;bottom:10px;left:160px;">🦠</span>
+      <span class="bacteria" style="position:absolute;bottom:16px;left:195px;">🦠</span>
+      <span class="bacteria" style="position:absolute;bottom:12px;left:230px;">🦠</span>
+    </div>
+    <div class="counter-box">💨 产气量：<span id="gas-counter">0</span></div>
+    <button class="reset-btn" id="gut-reset">重置</button>
+    <div class="info-text">不同食物 → 细菌分解 → 产生不同量的气体</div>
+  </div>
+  <script>
+  (function() {
+    var gasCount = 0;
+    var counter = document.querySelector('#anim-gut-factory #gas-counter');
+    var pipe = document.querySelector('#anim-gut-factory #gut-pipe-1');
+    var resetBtn = document.querySelector('#anim-gut-factory #gut-reset');
+    var foods = document.querySelectorAll('#anim-gut-factory .food-item');
+    var colors = ['#FF9800','#4CAF50','#2196F3','#9C27B0','#F44336','#00BCD4'];
+
+    foods.forEach(function(item) {
+      item.addEventListener('click', function() {
+        if (item.classList.contains('used')) return;
+        item.classList.add('used');
+        var gas = parseInt(item.getAttribute('data-gas'));
+        var emoji = item.getAttribute('data-emoji');
+        gasCount += gas;
+        counter.textContent = gasCount;
+
+        var foodEl = document.createElement('span');
+        foodEl.className = 'food-in-gut';
+        foodEl.textContent = emoji;
+        foodEl.style.left = (20 + Math.random() * 200) + 'px';
+        foodEl.style.bottom = '35px';
+        pipe.appendChild(foodEl);
+
+        setTimeout(function() {
+          foodEl.style.opacity = '0.3';
+          foodEl.style.transform = 'scale(0.4)';
+        }, 600);
+
+        for (var i = 0; i < gas; i++) {
+          (function(idx) {
+            setTimeout(function() {
+              var b = document.createElement('div');
+              b.className = 'bubble';
+              var size = 10 + Math.random() * 16;
+              b.style.width = size + 'px';
+              b.style.height = size + 'px';
+              b.style.background = colors[Math.floor(Math.random() * colors.length)];
+              b.style.left = (30 + Math.random() * 200) + 'px';
+              b.style.bottom = '50px';
+              pipe.appendChild(b);
+              setTimeout(function() { b.remove(); }, 1600);
+            }, idx * 180);
+          })(i);
+        }
+      });
+    });
+
+    resetBtn.addEventListener('click', function() {
+      gasCount = 0;
+      counter.textContent = '0';
+      foods.forEach(function(item) { item.classList.remove('used'); });
+      pipe.querySelectorAll('.food-in-gut, .bubble').forEach(function(el) { el.remove(); });
+    });
+  })();
+  </script>
+</div>
+
+<h2>⚗️ 二、屁里装了什么？——肠道里的化学魔法</h2>
+
+<p>肠道细菌分解食物的过程，在化学上叫做<strong>发酵反应</strong>。发酵是一种特殊的化学反应——不需要氧气，细菌就能把有机物分解成更简单的物质，并释放出气体。</p>
+
+<div class="example">
+  <strong>🍞 类比：酵母发酵做面包</strong><br>
+  做面包时，面团里的酵母菌会"吃掉"面粉里的糖分，产生二氧化碳气体。这些气体让面团膨胀变大，烤出来的面包才松软多孔。肠道细菌做的事情和酵母菌几乎一样，只不过它们产出的气体种类更多！
+</div>
+
+<p>屁的主要化学成分包括：</p>
+<ul>
+  <li><strong>氮气（$N_2$）</strong>——占约20%~90%，随吞咽空气量变化，无色无味</li>
+  <li><strong>氢气（$H_2$）</strong>——占约0~50%，由细菌发酵产生，无味但<strong>可燃</strong></li>
+  <li><strong>甲烷（$CH_4$）</strong>——占约0~30%，由产甲烷菌产生，无味但<strong>可燃</strong></li>
+  <li><strong>二氧化碳（$CO_2$）</strong>——占约10%~30%，发酵的副产物，无味</li>
+  <li><strong>氧气（$O_2$）</strong>——占约0~10%，来自吞咽的空气</li>
+  <li><strong>硫化氢（$H_2S$）</strong>——仅占约1%，但它是<strong>让屁变臭的罪魁祸首</strong>！浓度极低就能被鼻子捕捉到</li>
+</ul>
+
+<p>注意看，屁里面99%以上的气体都是<strong>无色无味</strong>的！真正让你闻到"臭味"的，其实是那不到1%的硫化氢以及其他含硫化合物（如甲硫醇）。硫化氢的臭味就像臭鸡蛋，人的鼻子对它极其敏感——即使浓度只有十亿分之几，我们也能闻出来！</p>
+
+<div class="tip">
+  <strong>💡 小知识</strong>：为什么有的屁臭有的屁不臭？这取决于你吃了什么。富含蛋白质的食物（肉、蛋、奶）含有较多的硫元素，细菌分解后会产生更多硫化氢，屁就更臭；而红薯、豆类虽然产气多，但产生的气体主要是二氧化碳和氢气，反而没那么臭——就是"响而不臭"！
+</div>
+
+<div class="animation-container" id="anim-chemistry-bubbles">
+  <style>
+    #anim-chemistry-bubbles { background: #1a1a2e; border-radius: 12px; padding: 12px; font-family: sans-serif; position: relative; overflow: hidden; min-height: 340px; color: #fff; }
+    #anim-chemistry-bubbles .scene { display: flex; flex-direction: column; align-items: center; }
+    #anim-chemistry-bubbles .bubble-field { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0; padding: 10px; }
+    #anim-chemistry-bubbles .gas-bubble { width: 72px; height: 72px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: transform .25s, box-shadow .25s; font-size: 11px; font-weight: bold; text-shadow: 0 1px 2px rgba(0,0,0,.5); user-select: none; position: relative; }
+    #anim-chemistry-bubbles .gas-bubble:hover { transform: scale(1.18); box-shadow: 0 0 18px rgba(255,255,255,.3); }
+    #anim-chemistry-bubbles .gas-bubble.expanded { transform: scale(1.6); z-index: 10; box-shadow: 0 0 24px rgba(255,255,255,.4); }
+    #anim-chemistry-bubbles .gas-bubble .icon { font-size: 18px; }
+    #anim-chemistry-bubbles .gas-bubble .name { font-size: 10px; margin-top: 2px; }
+    #anim-chemistry-bubbles .detail-panel { background: rgba(255,255,255,.12); border-radius: 10px; padding: 10px 14px; margin: 8px 0; min-height: 50px; text-align: center; font-size: 13px; max-width: 300px; backdrop-filter: blur(4px); }
+    #anim-chemistry-bubbles .microscope-btn { margin: 6px 0; padding: 6px 18px; border-radius: 20px; border: 2px solid #FFD700; background: rgba(255,215,0,.15); color: #FFD700; cursor: pointer; font-size: 13px; font-weight: bold; transition: background .2s; }
+    #anim-chemistry-bubbles .microscope-btn:hover { background: rgba(255,215,0,.3); }
+    #anim-chemistry-bubbles .microscope-btn.active { background: rgba(255,215,0,.35); border-color: #FFA000; }
+    #anim-chemistry-bubbles .micro-scene { width: 280px; height: 120px; background: rgba(0,0,0,.5); border-radius: 10px; margin: 8px auto; display: none; align-items: center; justify-content: center; position: relative; overflow: hidden; border: 2px solid #FFD700; }
+    #anim-chemistry-bubbles .micro-scene.visible { display: flex; }
+    #anim-chemistry-bubbles .micro-food { font-size: 28px; position: absolute; left: 30px; transition: all 2s; }
+    #anim-chemistry-bubbles .micro-bacteria { font-size: 22px; position: absolute; animation: wiggle2 .5s ease-in-out infinite alternate; }
+    @keyframes wiggle2 { 0% { transform: rotate(-10deg); } 100% { transform: rotate(10deg); } }
+    #anim-chemistry-bubbles .micro-gas { font-size: 16px; position: absolute; animation: pop-out 1.2s ease-out forwards; }
+    @keyframes pop-out { 0% { opacity: 0; transform: scale(0.3) translateX(0); } 30% { opacity: 1; } 100% { opacity: 0.6; transform: scale(1) translateX(40px); } }
+    #anim-chemistry-bubbles .reset-btn2 { margin-top: 6px; padding: 4px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #ccc; cursor: pointer; font-size: 12px; }
+    #anim-chemistry-bubbles .info-hint { font-size: 11px; color: #888; margin-top: 4px; }
+  </style>
+  <div class="scene">
+    <div style="font-size:14px;color:#aaa;margin-bottom:2px;">👆 点击气泡查看详情</div>
+    <div class="bubble-field">
+      <div class="gas-bubble interactive" data-gas="N2" style="background:radial-gradient(circle at 30% 30%,#607D8B,#37474F);" data-pct="50%">
+        <span class="icon">💨</span><span class="name">氮气</span>
+      </div>
+      <div class="gas-bubble interactive" data-gas="H2" style="background:radial-gradient(circle at 30% 30%,#E0E0E0,#9E9E9E);" data-pct="20%">
+        <span class="icon">🔥</span><span class="name">氢气</span>
+      </div>
+      <div class="gas-bubble interactive" data-gas="CH4" style="background:radial-gradient(circle at 30% 30%,#FF9800,#E65100);" data-pct="10%">
+        <span class="icon">🔥</span><span class="name">甲烷</span>
+      </div>
+      <div class="gas-bubble interactive" data-gas="CO2" style="background:radial-gradient(circle at 30% 30%,#8BC34A,#33691E);" data-pct="15%">
+        <span class="icon">🫧</span><span class="name">二氧化碳</span>
+      </div>
+      <div class="gas-bubble interactive" data-gas="H2S" style="background:radial-gradient(circle at 30% 30%,#FDD835,#F57F17);" data-pct="1%">
+        <span class="icon">🦨</span><span class="name">硫化氢</span>
+      </div>
+    </div>
+    <div class="detail-panel" id="chem-detail">点击上面的气泡，了解每种气体的秘密！</div>
+    <button class="microscope-btn" id="micro-btn">🔬 发酵显微镜</button>
+    <div class="micro-scene" id="micro-scene">
+      <span class="micro-food" id="micro-food">🫘</span>
+      <span class="micro-bacteria" style="left: 110px; top: 40px;">🦠</span>
+      <span class="micro-bacteria" style="left: 110px; top: 70px;">🦠</span>
+    </div>
+    <div class="info-hint">开启显微镜看细菌如何把食物变成气体</div>
+  </div>
+  <script>
+  (function() {
+    var details = {
+      'N2': '氮气（$N_2$）——占约50%，主要来自吞咽的空气。无色无味，是屁里含量最多的气体，但它啥味道也没有！',
+      'H2': '氢气（$H_2$）——占约20%，由肠道细菌发酵产生。无味，但它可是可燃气体！遇火会燃烧哦！',
+      'CH4': '甲烷（$CH_4$）——占约10%，由特殊的产甲烷菌产生。无味但可燃，是天然气的主要成分！',
+      'CO2': '二氧化碳（$CO_2$）——占约15%，发酵的副产物。无味，就是可乐里的气泡气！',
+      'H2S': '硫化氢（$H_2S$）——仅占约1%，但它是让屁变臭的罪魁祸首！闻起来像臭鸡蛋，人的鼻子对它超级敏感！'
+    };
+    var bubbles = document.querySelectorAll('#anim-chemistry-bubbles .gas-bubble');
+    var detailPanel = document.querySelector('#anim-chemistry-bubbles #chem-detail');
+    var expandedBubble = null;
+
+    bubbles.forEach(function(b) {
+      b.addEventListener('click', function() {
+        if (expandedBubble === b) {
+          b.classList.remove('expanded');
+          expandedBubble = null;
+          detailPanel.innerHTML = '点击上面的气泡，了解每种气体的秘密！';
+          return;
+        }
+        if (expandedBubble) expandedBubble.classList.remove('expanded');
+        b.classList.add('expanded');
+        expandedBubble = b;
+        var gas = b.getAttribute('data-gas');
+        var pct = b.getAttribute('data-pct');
+        detailPanel.innerHTML = details[gas] + '<br><span style="font-size:11px;color:#aaa;">含量约 ' + pct + '</span>';
+      });
+    });
+
+    var microBtn = document.querySelector('#anim-chemistry-bubbles #micro-btn');
+    var microScene = document.querySelector('#anim-chemistry-bubbles #micro-scene');
+    var microFood = document.querySelector('#anim-chemistry-bubbles #micro-food');
+    var running = false;
+
+    microBtn.addEventListener('click', function() {
+      if (microScene.classList.contains('visible')) {
+        microScene.classList.remove('visible');
+        microBtn.classList.remove('active');
+        microBtn.textContent = '🔬 发酵显微镜';
+        running = false;
+        return;
+      }
+      microScene.classList.add('visible');
+      microBtn.classList.add('active');
+      microBtn.textContent = '🔬 关闭显微镜';
+      running = true;
+      animateFermentation();
+    });
+
+    function animateFermentation() {
+      if (!running) return;
+      microFood.style.opacity = '1';
+      microFood.style.transform = 'scale(1)';
+      microFood.style.left = '30px';
+
+      var gasEmojis = ['🔥','🔥','🫧','🦨'];
+      var count = 0;
+      function popGas() {
+        if (!running) return;
+        if (count > 5) {
+          microFood.style.opacity = '0.3';
+          microFood.style.transform = 'scale(0.5)';
+          setTimeout(function() {
+            microFood.style.opacity = '1';
+            microFood.style.transform = 'scale(1)';
+            count = 0;
+            popGas();
+          }, 1000);
+          return;
+        }
+        var g = document.createElement('span');
+        g.className = 'micro-gas';
+        g.textContent = gasEmojis[Math.floor(Math.random() * gasEmojis.length)];
+        g.style.right = '10px';
+        g.style.top = (20 + Math.random() * 60) + 'px';
+        microScene.appendChild(g);
+        setTimeout(function() { g.remove(); }, 1300);
+        count++;
+        setTimeout(popGas, 500 + Math.random() * 400);
+      }
+      setTimeout(popGas, 300);
+    }
+  })();
+  </script>
+</div>
+
+<h2>🔊 三、噗噗噗！——声音与气味的物理大揭秘</h2>
+
+<p>放屁的声音是怎么产生的？这是一个经典的<strong>物理学问题</strong>，涉及到三个关键概念：</p>
+
+<h3>1. 气体压力</h3>
+<p>肠道里的气体越积越多，就会产生越来越大的<strong>气压</strong>。就像吹满的气球，里面的气体时刻想往外冲。当气压足够大时，气体就会冲向唯一的出口。</p>
+
+<h3>2. 振动产生声音</h3>
+<p>当气体从狭窄的通道高速冲出时，会引起<strong>臀部肌肉的振动</strong>，就像吹号角时嘴唇振动一样。振动越快、幅度越大，声音就越响亮、音调越高。具体来说：</p>
+<ul>
+  <li><strong>缝隙小 + 气压大</strong> → 气流速度极快 → 剧烈振动 → 声音<strong>响亮</strong>且<strong>高亢</strong>（"噗——！"）</li>
+  <li><strong>缝隙大 + 气压小</strong> → 气流缓慢 → 轻微振动 → 声音<strong>微弱</strong>甚至<strong>无声</strong>（悄悄地溜走…）</li>
+</ul>
+
+<h3>3. 扩散现象</h3>
+<p>屁的气味为什么很快就弥漫整个房间？因为<strong>气味分子在空气中做无规则运动</strong>，会从浓度高的地方（刚放屁的位置）向浓度低的地方（房间的角落）扩散。这就是物理学中的<strong>扩散现象</strong>——分子自发地从高浓度区域向低浓度区域运动，不需要外力推动！</p>
+
+<div class="tip">
+  <strong>💡 声音与缝隙的关系</strong>：你可以想想吹哨子和吹瓶口的区别——哨子的口很小，气流急速通过，声音尖锐响亮；瓶口比较大，气流轻松通过，声音低沉或没有。放屁的声音道理完全一样！
+</div>
+
+<div class="animation-container" id="anim-physics-sound">
+  <style>
+    #anim-physics-sound { background: #e3f2fd; border-radius: 12px; padding: 12px; font-family: sans-serif; position: relative; overflow: hidden; }
+    #anim-physics-sound .scene { display: flex; flex-direction: column; align-items: center; min-height: 320px; }
+    #anim-physics-sound .sim-title { font-size: 16px; font-weight: bold; color: #1565C0; margin-bottom: 6px; }
+    #anim-physics-sound .controls { display: flex; gap: 16px; margin: 6px 0; flex-wrap: wrap; justify-content: center; }
+    #anim-physics-sound .slider-group { display: flex; flex-direction: column; align-items: center; }
+    #anim-physics-sound .slider-label { font-size: 12px; color: #555; margin-bottom: 4px; }
+    #anim-physics-sound input[type=range] { width: 120px; accent-color: #1565C0; }
+    #anim-physics-sound .launch-btn { margin: 8px 0; padding: 8px 28px; border-radius: 20px; border: none; background: #1565C0; color: #fff; font-size: 15px; font-weight: bold; cursor: pointer; transition: background .2s; }
+    #anim-physics-sound .launch-btn:hover { background: #0D47A1; }
+    #anim-physics-sound .launch-btn:disabled { background: #90CAF9; cursor: default; }
+    #anim-physics-sound .nozzle-area { width: 300px; height: 140px; position: relative; margin: 6px 0; background: linear-gradient(180deg, #e3f2fd, #bbdefb); border-radius: 10px; overflow: hidden; }
+    #anim-physics-sound .nozzle { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #795548, #5D4037); border-radius: 4px 4px 0 0; }
+    #anim-physics-sound .gas-jet { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); opacity: 0; }
+    #anim-physics-sound .molecule { width: 8px; height: 8px; border-radius: 50%; position: absolute; pointer-events: none; }
+    #anim-physics-sound .result-box { background: #fff; border: 2px solid #1565C0; border-radius: 10px; padding: 8px 14px; font-size: 14px; text-align: center; color: #1565C0; font-weight: bold; min-height: 30px; margin-top: 4px; }
+    #anim-physics-sound .sound-bars { display: flex; align-items: flex-end; gap: 3px; height: 30px; margin-top: 2px; }
+    #anim-physics-sound .sound-bar { width: 6px; background: #1565C0; border-radius: 2px; transition: height .1s; }
+    #anim-physics-sound .diffuse-area { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+  </style>
+  <div class="scene">
+    <div class="sim-title">💨 放屁模拟器</div>
+    <div class="controls">
+      <div class="slider-group">
+        <span class="slider-label">气压大小</span>
+        <input type="range" id="pressure-slider" min="1" max="10" value="5">
+        <span style="font-size:11px;color:#888;" id="pressure-val">5</span>
+      </div>
+      <div class="slider-group">
+        <span class="slider-label">出口缝隙大小</span>
+        <input type="range" id="gap-slider" min="1" max="10" value="5">
+        <span style="font-size:11px;color:#888;" id="gap-val">5</span>
+      </div>
+    </div>
+    <div class="nozzle-area" id="nozzle-area">
+      <div class="nozzle" id="nozzle"></div>
+      <div class="diffuse-area" id="diffuse-area"></div>
+    </div>
+    <div class="sound-bars" id="sound-bars"></div>
+    <div class="result-box" id="sound-result">调好参数，点击发射！</div>
+    <button class="launch-btn" id="launch-btn">🚀 发射！</button>
+  </div>
+  <script>
+  (function() {
+    var pressureSlider = document.querySelector('#anim-physics-sound #pressure-slider');
+    var gapSlider = document.querySelector('#anim-physics-sound #gap-slider');
+    var pressureVal = document.querySelector('#anim-physics-sound #pressure-val');
+    var gapVal = document.querySelector('#anim-physics-sound #gap-val');
+    var launchBtn = document.querySelector('#anim-physics-sound #launch-btn');
+    var nozzle = document.querySelector('#anim-physics-sound #nozzle');
+    var nozzleArea = document.querySelector('#anim-physics-sound #nozzle-area');
+    var diffuseArea = document.querySelector('#anim-physics-sound #diffuse-area');
+    var resultBox = document.querySelector('#anim-physics-sound #sound-result');
+    var soundBars = document.querySelector('#anim-physics-sound #sound-bars');
+
+    var audioCtx = null;
+    function playFartSound(pressure, gap) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+      var now = audioCtx.currentTime;
+      var speed = pressure / Math.max(gap, 1);
+      var duration = 0.15 + pressure * 0.1 + (speed > 2 ? 0.2 : 0);
+      duration = Math.min(duration, 2.5);
+      var baseFreq = 38 + (11 - gap) * 22 + Math.random() * 15;
+      var flutterRate = 16 + (11 - gap) * 5.5 + Math.random() * 8;
+      var maxVol = Math.min(0.06 + pressure * 0.028 + speed * 0.012, 0.48);
+      maxVol = Math.max(maxVol, 0.03);
+      var isStaccato = (pressure >= 6 && gap >= 4 && gap <= 7);
+      var isTight = (gap <= 3);
+      var isLoose = (gap >= 8);
+
+      // ===== STACCATO: rapid separate bursts (motorboat) =====
+      if (isStaccato) {
+        var burstCount = 3 + Math.floor(pressure / 2);
+        var burstDur = 0.035 + Math.random() * 0.025;
+        var burstGap = 0.022 + Math.random() * 0.028;
+        for (var b = 0; b < burstCount; b++) {
+          (function(idx) {
+            var bNow = now + idx * (burstDur + burstGap);
+            var bFreq = baseFreq + Math.random() * 18 - 9;
+            var bVol = maxVol * Math.max(0.35, 1 - idx * 0.08) * (0.75 + Math.random() * 0.25);
+            var osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(bFreq * 1.3, bNow);
+            osc.frequency.linearRampToValueAtTime(bFreq, bNow + burstDur * 0.35);
+            var sub = audioCtx.createOscillator();
+            sub.type = 'square';
+            sub.frequency.value = bFreq * 0.48;
+            var lfo = audioCtx.createOscillator();
+            lfo.type = 'sine';
+            lfo.frequency.value = flutterRate + Math.random() * 10;
+            var lfoG = audioCtx.createGain();
+            lfoG.gain.value = bFreq * 0.26;
+            lfo.connect(lfoG);
+            lfoG.connect(osc.frequency);
+            var nLen = Math.floor(audioCtx.sampleRate * burstDur * 1.2);
+            var nBuf = audioCtx.createBuffer(1, nLen, audioCtx.sampleRate);
+            var nD = nBuf.getChannelData(0);
+            var pv = 0;
+            for (var j = 0; j < nLen; j++) { nD[j] = (Math.random() * 2 - 1) * 0.45 + pv * 0.55; pv = nD[j]; }
+            var nSrc = audioCtx.createBufferSource();
+            nSrc.buffer = nBuf;
+            var nFilt = audioCtx.createBiquadFilter();
+            nFilt.type = 'bandpass';
+            nFilt.frequency.value = bFreq * 1.5;
+            nFilt.Q.value = 1;
+            var nG = audioCtx.createGain();
+            nG.gain.value = 0.2;
+            nSrc.connect(nFilt);
+            nFilt.connect(nG);
+            var res = audioCtx.createBiquadFilter();
+            res.type = 'lowpass';
+            res.frequency.value = 150 + bFreq * 2.8;
+            res.Q.value = 2 + Math.random() * 2.5;
+            var bGain = audioCtx.createGain();
+            bGain.gain.setValueAtTime(0, bNow);
+            bGain.gain.linearRampToValueAtTime(bVol, bNow + 0.004);
+            bGain.gain.setValueAtTime(bVol * 0.6, bNow + burstDur * 0.45);
+            bGain.gain.linearRampToValueAtTime(0, bNow + burstDur);
+            var oG = audioCtx.createGain(); oG.gain.value = 0.5;
+            var sG = audioCtx.createGain(); sG.gain.value = 0.2;
+            osc.connect(oG); sub.connect(sG);
+            oG.connect(res); sG.connect(res); nG.connect(res);
+            res.connect(bGain);
+            bGain.connect(audioCtx.destination);
+            var st = bNow + burstDur + 0.03;
+            osc.start(bNow); sub.start(bNow); lfo.start(bNow); nSrc.start(bNow);
+            osc.stop(st); sub.stop(st); lfo.stop(st); nSrc.stop(st);
+          })(b);
+        }
+        return;
+      }
+
+      // ===== CONTINUOUS: smooth sustained buzz =====
+      // Main oscillator with pitch drop (pressure fading)
+      var osc1 = audioCtx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(baseFreq * (1.15 + Math.random() * 0.25), now);
+      osc1.frequency.linearRampToValueAtTime(baseFreq, now + 0.035);
+      osc1.frequency.linearRampToValueAtTime(baseFreq * 0.55, now + duration);
+      // Second harmonic for richness
+      var osc2 = audioCtx.createOscillator();
+      osc2.type = 'square';
+      osc2.frequency.setValueAtTime(baseFreq * 1.99, now);
+      osc2.frequency.linearRampToValueAtTime(baseFreq * 1.2, now + duration);
+      // Sub bass for body resonance
+      var osc3 = audioCtx.createOscillator();
+      osc3.type = 'sine';
+      osc3.frequency.value = baseFreq * 0.49;
+      // High whistle for tight type (simulates narrow jet)
+      var osc4 = null;
+      if (isTight) {
+        osc4 = audioCtx.createOscillator();
+        osc4.type = 'sine';
+        osc4.frequency.setValueAtTime(baseFreq * 3.5 + Math.random() * 100, now);
+        osc4.frequency.linearRampToValueAtTime(baseFreq * 2.5, now + duration);
+      }
+      // LFO 1: tissue flutter (primary vibration)
+      var lfo1 = audioCtx.createOscillator();
+      lfo1.type = 'sine';
+      lfo1.frequency.value = flutterRate;
+      var lfo1G = audioCtx.createGain();
+      lfo1G.gain.value = baseFreq * 0.26;
+      lfo1.connect(lfo1G);
+      lfo1G.connect(osc1.frequency);
+      // LFO 2: irregularity (real tissue doesn't vibrate perfectly)
+      var lfo2 = audioCtx.createOscillator();
+      lfo2.type = 'triangle';
+      lfo2.frequency.value = flutterRate * 0.41 + Math.random() * 5;
+      var lfo2G = audioCtx.createGain();
+      lfo2G.gain.value = baseFreq * 0.1;
+      lfo2.connect(lfo2G);
+      lfo2G.connect(osc1.frequency);
+      // Amplitude flutter LFO (volume wobble)
+      var ampLfo = audioCtx.createOscillator();
+      ampLfo.type = 'sine';
+      ampLfo.frequency.value = flutterRate * 1.02;
+      var ampLfoG = audioCtx.createGain();
+      ampLfoG.gain.value = maxVol * 0.35;
+      // Noise: pink-ish turbulent airflow
+      var nBufSz = Math.floor(audioCtx.sampleRate * duration * 1.3);
+      var nBuf = audioCtx.createBuffer(1, nBufSz, audioCtx.sampleRate);
+      var nD = nBuf.getChannelData(0);
+      var pv = 0;
+      for (var i = 0; i < nBufSz; i++) {
+        nD[i] = (Math.random() * 2 - 1) * 0.4 + pv * 0.6;
+        pv = nD[i];
+      }
+      var nSrc = audioCtx.createBufferSource();
+      nSrc.buffer = nBuf;
+      var nFilt1 = audioCtx.createBiquadFilter();
+      nFilt1.type = 'bandpass';
+      nFilt1.frequency.value = baseFreq * 1.6;
+      nFilt1.Q.value = 0.6;
+      var nFilt2 = audioCtx.createBiquadFilter();
+      nFilt2.type = 'lowpass';
+      nFilt2.frequency.value = baseFreq * (isLoose ? 2 : 4);
+      nFilt2.Q.value = 0.5;
+      // Body cavity resonance filter
+      var bodyRes = audioCtx.createBiquadFilter();
+      bodyRes.type = 'lowpass';
+      bodyRes.frequency.value = isLoose ? (70 + baseFreq * 0.8) : (160 + baseFreq * 2.5);
+      bodyRes.Q.value = 2.5 + Math.random() * 3;
+      // Master gain with realistic envelope
+      var masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0, now);
+      masterGain.gain.linearRampToValueAtTime(maxVol, now + 0.006);
+      // Tight type: "pop" attack then swell
+      if (isTight) {
+        masterGain.gain.setValueAtTime(maxVol * 0.25, now + 0.012);
+        masterGain.gain.linearRampToValueAtTime(maxVol, now + 0.035);
+      }
+      masterGain.gain.setValueAtTime(maxVol * 0.88, now + duration * 0.3);
+      masterGain.gain.linearRampToValueAtTime(maxVol * 0.65, now + duration * 0.6);
+      masterGain.gain.linearRampToValueAtTime(maxVol * 0.18, now + duration * 0.88);
+      masterGain.gain.linearRampToValueAtTime(0, now + duration);
+      ampLfo.connect(ampLfoG);
+      ampLfoG.connect(masterGain.gain);
+      // Mixer gains
+      var o1G = audioCtx.createGain(); o1G.gain.value = isLoose ? 0.25 : 0.5;
+      var o2G = audioCtx.createGain(); o2G.gain.value = isLoose ? 0.08 : 0.16;
+      var o3G = audioCtx.createGain(); o3G.gain.value = 0.22;
+      var nG = audioCtx.createGain(); nG.gain.value = isLoose ? 0.45 : 0.2;
+      var o4G = null;
+      if (osc4) { o4G = audioCtx.createGain(); o4G.gain.value = 0.07; }
+      // Connect signal chain
+      osc1.connect(o1G); o1G.connect(bodyRes);
+      osc2.connect(o2G); o2G.connect(bodyRes);
+      osc3.connect(o3G); o3G.connect(bodyRes);
+      if (osc4) { osc4.connect(o4G); o4G.connect(bodyRes); }
+      nSrc.connect(nFilt1); nFilt1.connect(nFilt2); nFilt2.connect(nG); nG.connect(bodyRes);
+      bodyRes.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+      // Start & stop all nodes
+      var st = now + duration + 0.06;
+      osc1.start(now); osc2.start(now); osc3.start(now);
+      if (osc4) osc4.start(now);
+      lfo1.start(now); lfo2.start(now); ampLfo.start(now);
+      nSrc.start(now);
+      osc1.stop(st); osc2.stop(st); osc3.stop(st);
+      if (osc4) osc4.stop(st);
+      lfo1.stop(st); lfo2.stop(st); ampLfo.stop(st);
+      nSrc.stop(st);
+    }
+
+    for (var i = 0; i < 12; i++) {
+      var bar = document.createElement('div');
+      bar.className = 'sound-bar';
+      bar.style.height = '2px';
+      soundBars.appendChild(bar);
+    }
+
+    pressureSlider.addEventListener('input', function() { pressureVal.textContent = this.value; updateNozzle(); });
+    gapSlider.addEventListener('input', function() { gapVal.textContent = this.value; updateNozzle(); });
+
+    function updateNozzle() {
+      var gap = parseInt(gapSlider.value);
+      nozzle.style.width = (4 + gap * 3) + 'px';
+      nozzle.style.height = '20px';
+    }
+    updateNozzle();
+
+    launchBtn.addEventListener('click', function() {
+      launchBtn.disabled = true;
+      var pressure = parseInt(pressureSlider.value);
+      var gap = parseInt(gapSlider.value);
+      var speed = pressure / Math.max(gap, 1);
+      var loudness = Math.min(speed * 15, 100);
+      var pitch = gap < 4 ? '高亢' : (gap < 7 ? '中等' : '低沉');
+      var volume = loudness > 50 ? '响亮' : (loudness > 20 ? '一般' : '微弱');
+
+      resultBox.innerHTML = '🔊 声音：' + volume + ' | 音调：' + pitch + ' | <span style="font-size:11px;">速度比 = 气压/缝隙 = ' + pressure + '/' + gap + '</span>';
+      playFartSound(pressure, gap);
+
+      var bars = soundBars.querySelectorAll('.sound-bar');
+      var animFrame = 0;
+      var maxFrames = 40;
+
+      function animateBars() {
+        if (animFrame >= maxFrames) {
+          bars.forEach(function(b) { b.style.height = '2px'; });
+          launchBtn.disabled = false;
+          return;
+        }
+        bars.forEach(function(b) {
+          var h = Math.random() * loudness * 0.4 + 2;
+          b.style.height = h + 'px';
+          b.style.background = loudness > 50 ? '#F44336' : (loudness > 20 ? '#FF9800' : '#4CAF50');
+        });
+        animFrame++;
+        requestAnimationFrame(animateBars);
+      }
+      animateBars();
+
+      var moleculeCount = pressure * 3;
+      for (var m = 0; m < moleculeCount; m++) {
+        (function(idx) {
+          setTimeout(function() {
+            var mol = document.createElement('div');
+            mol.className = 'molecule';
+            var stink = Math.random() > 0.7;
+            mol.style.background = stink ? '#8BC34A' : '#90CAF9';
+            mol.style.width = mol.style.height = (6 + Math.random() * 6) + 'px';
+            var startX = nozzleArea.offsetWidth / 2;
+            var startY = nozzleArea.offsetHeight - 30;
+            mol.style.left = startX + 'px';
+            mol.style.top = startY + 'px';
+            mol.style.position = 'absolute';
+            mol.style.opacity = '1';
+            mol.style.transition = 'all 2s ease-out';
+            diffuseArea.appendChild(mol);
+
+            requestAnimationFrame(function() {
+              var angle = Math.random() * Math.PI * 2;
+              var dist = 30 + Math.random() * 100;
+              mol.style.left = (startX + Math.cos(angle) * dist) + 'px';
+              mol.style.top = (startY - Math.sin(angle) * dist * 0.8) + 'px';
+              mol.style.opacity = '0.15';
+            });
+
+            setTimeout(function() { mol.remove(); }, 2200);
+          }, idx * 50);
+        })(m);
+      }
+    });
+  })();
+  </script>
+</div>
+
+<h2>🚫 四、生活中的"屁"事——憋回去的屁去哪了？</h2>
+
+<p>上课时突然想放屁，很多人会选择——<strong>憋住！</strong>但你知道憋住的屁去了哪里吗？</p>
+
+<p>当你硬把屁憋回去时，肠道里的气体并没有消失。它会通过<strong>肠壁被吸收进血液</strong>，然后随着血液循环一路到达肺部，最后——<strong>从你的嘴巴和鼻子里呼出来！</strong>没错，憋住的屁最终变成了你的<strong>口气</strong>。所以，经常憋屁可能是口臭的一个原因哦！</p>
+
+<div class="real-world">
+  <strong>🥦 食物产气大比拼</strong><br>
+  <strong>高产气食物</strong>：豆类（大豆、黑豆）、红薯、洋葱、蒜、卷心菜、碳酸饮料<br>
+  <strong>低产气食物</strong>：米饭、瘦肉、鸡蛋、香蕉、酸奶<br>
+  如果今天有重要场合，可以提前一天减少高产气食物的摄入哦！
+</div>
+
+<p>那么，一天放多少个屁才算正常呢？科学家统计过，一个普通人<strong>每天放屁10~20次</strong>都是完全正常的！你可能觉得自己没放那么多，那是因为很多屁是在你睡觉时悄悄放出去的，还有的屁体积小、速度慢，你自己都注意不到。</p>
+
+<div class="animation-container" id="anim-holding-fart">
+  <style>
+    #anim-holding-fart { background: #fce4ec; border-radius: 12px; padding: 12px; font-family: sans-serif; position: relative; overflow: hidden; }
+    #anim-holding-fart .scene { display: flex; flex-direction: column; align-items: center; min-height: 320px; }
+    #anim-holding-fart .body-diagram { width: 220px; height: 260px; position: relative; margin: 6px auto; }
+    #anim-holding-fart .body-outline { position: absolute; width: 60px; height: 180px; background: linear-gradient(180deg, #ffe0b2, #ffcc80); border-radius: 30px 30px 8px 8px; left: 80px; top: 10px; }
+    #anim-holding-fart .head { position: absolute; width: 36px; height: 36px; background: #ffe0b2; border-radius: 50%; left: 92px; top: 0; }
+    #anim-holding-fart .face-eyes { position: absolute; width: 6px; height: 6px; background: #333; border-radius: 50%; top: 14px; }
+    #anim-holding-fart .face-eyes.left { left: 98px; }
+    #anim-holding-fart .face-eyes.right { left: 118px; }
+    #anim-holding-fart .face-mouth { position: absolute; width: 12px; height: 6px; border-bottom: 2px solid #333; border-radius: 0 0 6px 6px; left: 106px; top: 24px; }
+    #anim-holding-fart .intestine { position: absolute; width: 40px; height: 60px; background: #f8c9c9; border: 2px solid #e08080; border-radius: 10px; left: 100px; top: 110px; overflow: hidden; }
+    #anim-holding-fart .blood-vessel { position: absolute; width: 6px; background: #f44336; border-radius: 3px; }
+    #anim-holding-fart .blood-vessel.up { left: 60px; top: 30px; height: 100px; }
+    #anim-holding-fart .blood-vessel.down { left: 160px; top: 30px; height: 100px; }
+    #anim-holding-fart .bubble-sm { width: 10px; height: 10px; border-radius: 50%; position: absolute; transition: all 1s; }
+    #anim-holding-fart .btn-row { display: flex; gap: 8px; margin: 6px 0; flex-wrap: wrap; justify-content: center; }
+    #anim-holding-fart .hold-btn { padding: 6px 18px; border-radius: 16px; border: 2px solid #e08080; background: #fff; cursor: pointer; font-size: 13px; font-weight: bold; color: #e08080; transition: all .2s; }
+    #anim-holding-fart .hold-btn.active { background: #e08080; color: #fff; }
+    #anim-holding-fart .food-btn { padding: 4px 10px; border-radius: 10px; border: 1px solid #ddd; background: #fff; cursor: pointer; font-size: 16px; transition: transform .15s; }
+    #anim-holding-fart .food-btn:hover { transform: scale(1.15); }
+    #anim-holding-fart .fart-counter { font-size: 15px; color: #e08080; font-weight: bold; margin-top: 4px; }
+    #anim-holding-fart .status-text { font-size: 12px; color: #888; margin-top: 2px; text-align: center; min-height: 18px; }
+  </style>
+  <div class="scene">
+    <div class="body-diagram" id="body-diagram">
+      <div class="body-outline"></div>
+      <div class="head"></div>
+      <div class="face-eyes left"></div>
+      <div class="face-eyes right"></div>
+      <div class="face-mouth" id="fart-mouth"></div>
+      <div class="blood-vessel up"></div>
+      <div class="blood-vessel down"></div>
+      <div class="intestine" id="intestine-box"></div>
+    </div>
+    <div class="btn-row">
+      <button class="hold-btn" id="hold-btn">🚫 憋住！</button>
+    </div>
+    <div class="btn-row">
+      <button class="food-btn" data-gas="8" title="豆类（高产气）">🫘</button>
+      <button class="food-btn" data-gas="6" title="红薯（高产气）">🍠</button>
+      <button class="food-btn" data-gas="5" title="洋葱（高产气）">🧅</button>
+      <button class="food-btn" data-gas="1" title="米饭（低产气）">🍚</button>
+      <button class="food-btn" data-gas="2" title="肉（低产气）">🥩</button>
+    </div>
+    <div class="fart-counter">💨 今日放屁次数：<span id="fart-count">0</span> / 20</div>
+    <div class="status-text" id="fart-status">点击食物试试看不同食物产气量差别！</div>
+  </div>
+  <script>
+  (function() {
+    var holding = false;
+    var holdBtn = document.querySelector('#anim-holding-fart #hold-btn');
+    var intestine = document.querySelector('#anim-holding-fart #intestine-box');
+    var mouth = document.querySelector('#anim-holding-fart #fart-mouth');
+    var fartCount = 0;
+    var fartCountEl = document.querySelector('#anim-holding-fart #fart-count');
+    var statusText = document.querySelector('#anim-holding-fart #fart-status');
+    var bodyDiagram = document.querySelector('#anim-holding-fart #body-diagram');
+
+    holdBtn.addEventListener('click', function() {
+      holding = !holding;
+      holdBtn.classList.toggle('active', holding);
+      holdBtn.textContent = holding ? '🚫 憋住中…' : '🚫 憋住！';
+      if (holding) {
+        statusText.textContent = '憋住的屁被血液吸收，从嘴巴呼出来了！😮';
+      } else {
+        statusText.textContent = '放松了，屁可以正常排出啦！';
+      }
+    });
+
+    var foodBtns = document.querySelectorAll('#anim-holding-fart .food-btn');
+    var gasColors = ['#FF9800','#4CAF50','#2196F3','#9C27B0'];
+
+    foodBtns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var gas = parseInt(btn.getAttribute('data-gas'));
+        var foodName = btn.getAttribute('title');
+
+        if (!holding) {
+          fartCount += Math.ceil(gas / 3);
+          fartCountEl.textContent = Math.min(fartCount, 20);
+          statusText.textContent = foodName + '！产气 ' + gas + ' 单位 → 正常排出 ✅';
+
+          for (var i = 0; i < gas; i++) {
+            (function(idx) {
+              setTimeout(function() {
+                var b = document.createElement('div');
+                b.className = 'bubble-sm';
+                b.style.background = gasColors[Math.floor(Math.random() * gasColors.length)];
+                b.style.left = (102 + Math.random() * 36) + 'px';
+                b.style.top = (120 + Math.random() * 30) + 'px';
+                b.style.opacity = '1';
+                bodyDiagram.appendChild(b);
+                requestAnimationFrame(function() {
+                  b.style.top = (180 + Math.random() * 40) + 'px';
+                  b.style.left = (90 + Math.random() * 60) + 'px';
+                  b.style.opacity = '0';
+                });
+                setTimeout(function() { b.remove(); }, 1200);
+              }, idx * 100);
+            })(i);
+          }
+        } else {
+          statusText.textContent = foodName + '！产气 ' + gas + ' 单位 → 憋住了，气体进入血液 💨➡️🩸';
+
+          for (var i = 0; i < Math.min(gas, 4); i++) {
+            (function(idx) {
+              setTimeout(function() {
+                var b = document.createElement('div');
+                b.className = 'bubble-sm';
+                b.style.background = '#f44336';
+                b.style.width = '6px';
+                b.style.height = '6px';
+                b.style.left = (100 + Math.random() * 36) + 'px';
+                b.style.top = (130 + Math.random() * 20) + 'px';
+                b.style.opacity = '1';
+                b.style.transition = 'all 1.5s ease-in-out';
+                bodyDiagram.appendChild(b);
+                requestAnimationFrame(function() {
+                  b.style.left = (50 + Math.random() * 20) + 'px';
+                  b.style.top = (10 + Math.random() * 20) + 'px';
+                  b.style.opacity = '0.3';
+                });
+                setTimeout(function() { b.remove(); }, 1800);
+              }, idx * 150);
+            })(i);
+          }
+        }
+      });
+    });
+  })();
+  </script>
+</div>
+
+<h2>🔥 五、颠覆认知的冷知识——屁竟然可以燃烧！</h2>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉冷知识一：屁是可以被点燃的！</strong><br><br>
+  很多人觉得屁就是"一股气"，怎么可能燃烧？但前面我们学过，屁里面含有<strong>甲烷（$CH_4$）</strong>和<strong>氢气（$H_2$）</strong>——这两种气体都是<strong>可燃气体</strong>！在实验室条件下，如果收集足够的屁，用火柴点燃，确实会产生蓝色或黄色的火焰。<br><br>
+  这是因为甲烷和氢气遇到氧气后，在点火条件下会发生剧烈的<strong>氧化反应</strong>（燃烧），释放出大量热和光。化学反应如下：<br>
+  $$CH_4 + 2O_2 \rightarrow CO_2 + 2H_2O$$
+  $$2H_2 + O_2 \rightarrow 2H_2O$$<br>
+  不过要注意：不是所有人的屁都含甲烷——大约只有一半人的肠道里有产甲烷菌。但氢气几乎人人都有，同样可燃！
+</div>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉冷知识二：你可能比想象中放得多得多！</strong><br><br>
+  很多人以为一天只放两三个屁，但科学数据显示普通人每天10~20次。这听起来很夸张，但大多数屁是在睡眠中"默默排放"的，或者体积很小你没有察觉。如果你觉得自己"屁太多"，很可能完全在正常范围内！
+</div>
+
+<p class="feedback-hint">⚠️ 请绝对不要在现实中用火柴测试屁的可燃性，这非常危险，可能造成严重烧伤！</p>
+
+<div class="animation-container" id="anim-flammable">
+  <style>
+    #anim-flammable { background: #212121; border-radius: 12px; padding: 12px; font-family: sans-serif; position: relative; overflow: hidden; color: #fff; }
+    #anim-flammable .scene { display: flex; flex-direction: column; align-items: center; min-height: 280px; }
+    #anim-flammable .experiment { width: 280px; height: 150px; position: relative; margin: 8px auto; }
+    #anim-flammable .gas-bubble-big { width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.25), rgba(255,255,255,.08)); border: 2px solid rgba(255,255,255,.3); position: absolute; left: 60px; top: 20px; display: flex; align-items: center; justify-content: center; font-size: 11px; text-align: center; color: #ddd; }
+    #anim-flammable .match-stick { position: absolute; left: 190px; top: 50px; width: 40px; height: 3px; background: #8D6E63; transform-origin: right center; transition: transform .4s; cursor: pointer; }
+    #anim-flammable .match-stick::before { content: ''; position: absolute; left: -10px; top: -6px; width: 12px; height: 15px; background: #F44336; border-radius: 50% 50% 30% 30%; }
+    #anim-flammable .match-stick.approaching { transform: translateX(-30px); }
+    #anim-flammable .flame { position: absolute; left: 95px; top: 20px; width: 10px; height: 10px; border-radius: 50% 50% 30% 30%; opacity: 0; transition: all .3s; pointer-events: none; }
+    #anim-flammable .flame.big { opacity: 1; width: 60px; height: 70px; background: radial-gradient(ellipse at 50% 80%, #FFD54F 0%, #FF9800 30%, #2196F3 60%, transparent 100%); animation: flicker .15s ease-in-out infinite alternate; }
+    @keyframes flicker { 0% { transform: scaleY(1) scaleX(1); } 100% { transform: scaleY(1.08) scaleX(0.94); } }
+    #anim-flammable .result-text { font-size: 13px; color: #FFD54F; text-align: center; min-height: 20px; margin: 6px 0; }
+    #anim-flammable .quiz-section { margin-top: 10px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 10px 14px; max-width: 280px; text-align: center; }
+    #anim-flammable .quiz-input { width: 60px; padding: 4px 8px; border-radius: 8px; border: 1px solid #666; background: rgba(255,255,255,.1); color: #fff; font-size: 16px; text-align: center; }
+    #anim-flammable .quiz-btn { margin-top: 6px; padding: 4px 14px; border-radius: 12px; border: 1px solid #FFD54F; background: rgba(255,215,0,.15); color: #FFD54F; cursor: pointer; font-size: 13px; }
+    #anim-flammable .quiz-btn:hover { background: rgba(255,215,0,.3); }
+    #anim-flammable .quiz-result { font-size: 12px; margin-top: 4px; min-height: 16px; }
+    #anim-flammable .bar { width: 220px; height: 16px; background: #424242; border-radius: 8px; position: relative; margin-top: 6px; overflow: hidden; }
+    #anim-flammable .bar-fill { height: 100%; border-radius: 8px; transition: width .5s; }
+    #anim-flammable .bar-normal { position: absolute; left: 50%; width: 4px; height: 100%; background: rgba(255,255,255,.4); }
+    #anim-flammable .reset-btn3 { margin-top: 8px; padding: 4px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #aaa; cursor: pointer; font-size: 12px; }
+  </style>
+  <div class="scene">
+    <div style="font-size:14px;color:#aaa;margin-bottom:2px;">🔬 屁的可燃性实验</div>
+    <div class="experiment" id="exp-area">
+      <div class="gas-bubble-big" id="gas-bubble-display">
+        <span>$CH_4$ + $H_2$<br>混合气体</span>
+      </div>
+      <div class="match-stick interactive" id="match-stick" title="点击火柴点燃"></div>
+      <div class="flame" id="flame-effect"></div>
+    </div>
+    <div class="result-text" id="burn-result">👆 点击火柴靠近气泡</div>
+    <div style="font-size:11px;color:#F44336;margin:2px 0;">⚠️ 请绝对不要在现实中用火测试！非常危险！</div>
+    <div class="quiz-section">
+      <div style="font-size:14px;margin-bottom:4px;">📊 你觉得人一天正常放多少个屁？</div>
+      <input class="quiz-input" type="number" id="fart-quiz-input" min="0" max="100" placeholder="?">
+      <span style="font-size:12px;color:#aaa;">次/天</span><br>
+      <button class="quiz-btn" id="fart-quiz-btn">揭晓答案</button>
+      <div class="quiz-result" id="fart-quiz-result"></div>
+      <div class="bar" id="fart-bar">
+        <div class="bar-fill" id="fart-bar-fill" style="width:0%;background:#F44336;"></div>
+      </div>
+    </div>
+    <button class="reset-btn3" id="burn-reset">重置</button>
+  </div>
+  <script>
+  (function() {
+    var matchStick = document.querySelector('#anim-flammable #match-stick');
+    var flame = document.querySelector('#anim-flammable #flame-effect');
+    var gasBubble = document.querySelector('#anim-flammable #gas-bubble-display');
+    var burnResult = document.querySelector('#anim-flammable #burn-result');
+    var quizInput = document.querySelector('#anim-flammable #fart-quiz-input');
+    var quizBtn = document.querySelector('#anim-flammable #fart-quiz-btn');
+    var quizResult = document.querySelector('#anim-flammable #fart-quiz-result');
+    var barFill = document.querySelector('#anim-flammable #fart-bar-fill');
+    var burnReset = document.querySelector('#anim-flammable #burn-reset');
+    var burned = false;
+
+    matchStick.addEventListener('click', function() {
+      if (burned) return;
+      burned = true;
+      matchStick.classList.add('approaching');
+      burnResult.textContent = '🔥 火柴靠近气泡……';
+
+      setTimeout(function() {
+        flame.classList.add('big');
+        gasBubble.style.opacity = '0.3';
+        gasBubble.style.transform = 'scale(0.6)';
+        burnResult.innerHTML = '🔥 屁燃烧了！蓝色 + 黄色火焰！<br><span style="font-size:11px;color:#aaa;">$CH_4$ 和 $H_2$ 遇氧燃烧，放出光和热</span>';
+        renderMath && renderMath(burnResult);
+      }, 500);
+    });
+
+    quizBtn.addEventListener('click', function() {
+      var val = parseInt(quizInput.value);
+      if (isNaN(val) || val < 0) {
+        quizResult.textContent = '请输入一个数字！';
+        return;
+      }
+      var pct = Math.min(val / 40, 1) * 100;
+      barFill.style.width = pct + '%';
+
+      if (val >= 10 && val <= 20) {
+        barFill.style.background = '#4CAF50';
+        quizResult.textContent = '🎉 你猜 ' + val + ' 次——正确！10~20次是正常范围！';
+      } else if (val < 10) {
+        barFill.style.background = '#FF9800';
+        quizResult.textContent = '😅 你猜 ' + val + ' 次——其实比你想象的多得多哦！正常是10~20次！';
+      } else {
+        barFill.style.background = '#2196F3';
+        quizResult.textContent = '😯 你猜 ' + val + ' 次——正常范围是10~20次，没那么多啦！';
+      }
+    });
+
+    burnReset.addEventListener('click', function() {
+      burned = false;
+      matchStick.classList.remove('approaching');
+      flame.classList.remove('big');
+      gasBubble.style.opacity = '1';
+      gasBubble.style.transform = 'scale(1)';
+      burnResult.textContent = '👆 点击火柴靠近气泡';
+      quizInput.value = '';
+      quizResult.textContent = '';
+      barFill.style.width = '0%';
+    });
+  })();
+  </script>
+</div>
+
+<h2>📚 总结</h2>
+<p>小小的放屁，竟然串联起了三个学科：</p>
+<ul>
+  <li><strong>生物学</strong>：肠道菌群分解食物残渣 → 产生气体</li>
+  <li><strong>化学</strong>：发酵反应 → 甲烷、氢气、硫化氢等产物</li>
+  <li><strong>物理学</strong>：气压推动 → 振动发声 → 扩散传味</li>
+</ul>
+<p>所以下次放屁的时候，你可以骄傲地想：我正在用身体演示一个跨学科的精彩科学实验呢！😄</p></body>
+</html>

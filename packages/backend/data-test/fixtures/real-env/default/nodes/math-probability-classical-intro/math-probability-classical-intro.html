@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>古典概型介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🎲 古典概型 —— 最"公平"的概率</h1>
+
+<p>你有没有想过：为什么抛硬币正面和反面的概率都是 $\frac{1}{2}$？为什么掷骰子每个面的概率都是 $\frac{1}{6}$？因为这些情况有一个共同的特点——<strong>每个结果出现的机会一模一样</strong>！这就是古典概型。</p>
+
+<h2>🎒 出发前的小背包</h2>
+<p>学习古典概型前，你需要先了解这些：</p>
+<ul class="prerequisites">
+  <li><strong>分数</strong> —— 概率就是用分数表示的，比如 $\frac{1}{6}$</li>
+  <li><strong>"可能"与"一定"的区别</strong> —— 明天可能下雨，但太阳一定从东边升起</li>
+  <li><strong>会数数</strong> —— 计算概率的关键就是数清楚有多少种可能</li>
+</ul>
+
+<h2>⚖️ 什么是"等可能"？</h2>
+<p>"等可能"就是<strong>每个结果出现的机会一模一样</strong>。就像一枚均匀的硬币，没有任何理由正面比反面更容易出现。这种"公平"的情况，就是古典概型的核心前提！</p>
+
+<div class="example">
+  <strong>📌 例子：</strong>抛一枚硬币，有2种等可能结果（正面、反面），所以正面的概率是 $\frac{1}{2}$，反面的概率也是 $\frac{1}{2}$。
+</div>
+
+<p>古典概型的黄金公式：</p>
+$$P(A) = \frac{\text{事件A包含的结果数}}{\text{所有等可能结果的总数}}$$
+
+<div class="tip">
+  <strong>💡 小贴士：</strong>分母千万不能漏掉任何一种可能哦！每次算概率，先问自己"所有可能的情况一共有几种？"
+</div>
+
+<div class="animation-container" id="anim-coin-freq">
+  <style>
+    #anim-coin-freq { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #anim-coin-freq .coin { width: 80px; height: 80px; border-radius: 50%; margin: 10px auto; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; transition: transform 0.3s; }
+    #anim-coin-freq .coin.heads { background: linear-gradient(135deg, #FFD700, #FFA500); color: #8B4513; }
+    #anim-coin-freq .coin.tails { background: linear-gradient(135deg, #87CEEB, #4169E1); color: #fff; }
+    #anim-coin-freq .coin.flipping { animation: coinFlip 0.4s ease-in-out; }
+    @keyframes coinFlip { 0%{transform:rotateY(0)} 50%{transform:rotateY(180deg) scale(1.2)} 100%{transform:rotateY(360deg)} }
+    #anim-coin-freq .btn-row { display: flex; gap: 10px; justify-content: center; margin: 15px 0; flex-wrap: wrap; }
+    #anim-coin-freq .btn-row button { padding: 8px 18px; border: none; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: bold; transition: transform 0.15s, box-shadow 0.15s; }
+    #anim-coin-freq .btn-row button:hover { transform: scale(1.08); box-shadow: 0 2px 12px rgba(255,215,0,0.4); }
+    #anim-coin-freq .btn-flip { background: linear-gradient(90deg, #FFD700, #FFA500); color: #333; }
+    #anim-coin-freq .btn-10 { background: linear-gradient(90deg, #4169E1, #87CEEB); color: #fff; }
+    #anim-coin-freq .btn-100 { background: linear-gradient(90deg, #32CD32, #228B22); color: #fff; }
+    #anim-coin-freq .btn-reset { background: #555; color: #fff; }
+    #anim-coin-freq .stats { display: flex; justify-content: center; gap: 30px; margin: 10px 0; }
+    #anim-coin-freq .stat-box { text-align: center; }
+    #anim-coin-freq .stat-num { font-size: 28px; font-weight: bold; }
+    #anim-coin-freq .stat-label { font-size: 12px; color: #aaa; }
+    #anim-coin-freq .bar-container { display: flex; align-items: flex-end; justify-content: center; gap: 40px; height: 120px; margin-top: 10px; }
+    #anim-coin-freq .bar-wrap { text-align: center; }
+    #anim-coin-freq .bar { width: 60px; border-radius: 8px 8px 0 0; transition: height 0.5s ease; min-height: 2px; }
+    #anim-coin-freq .bar.heads-bar { background: linear-gradient(180deg, #FFD700, #FFA500); }
+    #anim-coin-freq .bar.tails-bar { background: linear-gradient(180deg, #87CEEB, #4169E1); }
+    #anim-coin-freq .bar-label { font-size: 13px; margin-top: 6px; color: #ccc; }
+    #anim-coin-freq .freq-text { font-size: 11px; color: #aaa; margin-top: 2px; }
+    #anim-coin-freq .target-line { position: relative; width: 160px; margin: 0 auto; }
+    #anim-coin-freq .target-line::before { content: '50%'; position: absolute; left: -30px; top: -8px; color: #ff6b6b; font-size: 11px; }
+    #anim-coin-freq .target-line::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: #ff6b6b; border-style: dashed; }
+    #anim-coin-freq h3 { text-align: center; margin: 0 0 5px; color: #FFD700; font-size: 16px; }
+  </style>
+  <h3>🪙 抛硬币实验 — 频率趋近概率</h3>
+  <div class="coin heads" id="coin-display">正</div>
+  <div class="btn-row">
+    <button class="btn-flip" onclick="flipCoin(1)">抛 1 次</button>
+    <button class="btn-10" onclick="flipCoin(10)">抛 10 次</button>
+    <button class="btn-100" onclick="flipCoin(100)">抛 100 次</button>
+    <button class="btn-reset" onclick="resetCoin()">重置</button>
+  </div>
+  <div class="stats">
+    <div class="stat-box"><div class="stat-num" id="coin-total" style="color:#ccc">0</div><div class="stat-label">总次数</div></div>
+    <div class="stat-box"><div class="stat-num" id="coin-heads" style="color:#FFD700">0</div><div class="stat-label">正面</div></div>
+    <div class="stat-box"><div class="stat-num" id="coin-tails" style="color:#87CEEB">0</div><div class="stat-label">反面</div></div>
+  </div>
+  <div class="bar-container">
+    <div class="bar-wrap">
+      <div class="bar heads-bar" id="heads-bar" style="height:2px"></div>
+      <div class="bar-label">正面</div>
+      <div class="freq-text" id="heads-freq">0%</div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar tails-bar" id="tails-bar" style="height:2px"></div>
+      <div class="bar-label">反面</div>
+      <div class="freq-text" id="tails-freq">0%</div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var heads = 0, tails = 0;
+    window.flipCoin = function(n) {
+      for (var i = 0; i < n; i++) {
+        if (Math.random() < 0.5) heads++; else tails++;
+      }
+      var coin = document.querySelector('#anim-coin-freq #coin-display');
+      var lastResult = Math.random() < 0.5;
+      coin.className = 'coin flipping ' + (lastResult ? 'heads' : 'tails');
+      coin.textContent = lastResult ? '正' : '反';
+      setTimeout(function() { coin.classList.remove('flipping'); }, 400);
+      updateUI();
+    };
+    window.resetCoin = function() {
+      heads = 0; tails = 0;
+      var coin = document.querySelector('#anim-coin-freq #coin-display');
+      coin.className = 'coin heads'; coin.textContent = '正';
+      updateUI();
+    };
+    function updateUI() {
+      var total = heads + tails;
+      document.querySelector('#anim-coin-freq #coin-total').textContent = total;
+      document.querySelector('#anim-coin-freq #coin-heads').textContent = heads;
+      document.querySelector('#anim-coin-freq #coin-tails').textContent = tails;
+      var hPct = total ? (heads/total*100) : 0;
+      var tPct = total ? (tails/total*100) : 0;
+      var maxH = 110;
+      document.querySelector('#anim-coin-freq #heads-bar').style.height = Math.max(2, hPct/100*maxH) + 'px';
+      document.querySelector('#anim-coin-freq #tails-bar').style.height = Math.max(2, tPct/100*maxH) + 'px';
+      document.querySelector('#anim-coin-freq #heads-freq').textContent = hPct.toFixed(1) + '%';
+      document.querySelector('#anim-coin-freq #tails-freq').textContent = tPct.toFixed(1) + '%';
+    }
+  })();
+  </script>
+</div>
+
+<h2>🔢 数数大挑战：排列与组合</h2>
+<p>计算概率时，最关键的一步就是<strong>数清楚结果数</strong>。但数数也有讲究！</p>
+
+<p><strong>排列（考虑顺序）：</strong>小明站第一个、小红站第二个，和小红站第一个、小明站第二个——这是<strong>两种不同</strong>的排队方式。顺序不同，结果就不同！</p>
+
+<p><strong>组合（不考虑顺序）：</strong>选小明和小红当值日生——不管谁先被选中，只要这两个人被选了，就是<strong>同一种结果</strong>。顺序无所谓！</p>
+
+<div class="example">
+  <strong>📌 排列例子：</strong>3个人排队买冰淇淋，有多少种排法？<br>
+  第1位有3种选择，第2位有2种选择，第3位只有1种选择。<br>
+  排列数 = $3 \times 2 \times 1 = 6$ 种
+</div>
+
+<div class="example">
+  <strong>📌 组合例子：</strong>从3个人里选2个当值日生，有多少种选法？<br>
+  {小明, 小红}、{小明, 小华}、{小红, 小华}——只有<strong>3种</strong>！<br>
+  因为 {小明, 小红} 和 {小红, 小明} 是同一个组合。
+</div>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉：</strong>同样是从3人中选2人，排列有6种，组合只有3种！排列数是组合数的2倍，因为2个人的排列方式有 $2!=2$ 种。弄错排列和组合，概率就会算错一倍！
+</div>
+
+<div class="animation-container" id="anim-pc-compare">
+  <style>
+    #anim-pc-compare { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #anim-pc-compare h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 12px; }
+    #anim-pc-compare .scene { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; }
+    #anim-pc-compare .panel { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; min-width: 200px; text-align: center; }
+    #anim-pc-compare .panel h4 { margin: 0 0 10px; font-size: 15px; }
+    #anim-pc-compare .panel.perm h4 { color: #FF6B6B; }
+    #anim-pc-compare .panel.combo h4 { color: #4ECDC4; }
+    #anim-pc-compare .animals { display: flex; gap: 10px; justify-content: center; margin: 8px 0; }
+    #anim-pc-compare .animal { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border: 2px solid transparent; }
+    #anim-pc-compare .animal:hover { transform: scale(1.15); }
+    #anim-pc-compare .animal.selected { border-color: #FFD700; box-shadow: 0 0 12px rgba(255,215,0,0.5); transform: scale(1.15); }
+    #anim-pc-compare .result { margin-top: 10px; font-size: 13px; color: #ccc; min-height: 60px; }
+    #anim-pc-compare .result-item { display: inline-block; background: rgba(255,255,255,0.1); border-radius: 6px; padding: 3px 8px; margin: 3px; }
+    #anim-pc-compare .count { font-size: 22px; font-weight: bold; margin-top: 8px; }
+    #anim-pc-compare .panel.perm .count { color: #FF6B6B; }
+    #anim-pc-compare .panel.combo .count { color: #4ECDC4; }
+    #anim-pc-compare .btn-row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+    #anim-pc-compare .btn-row button { padding: 6px 14px; border: none; border-radius: 16px; cursor: pointer; font-size: 12px; font-weight: bold; background: #555; color: #fff; }
+    #anim-pc-compare .btn-row button:hover { background: #777; }
+  </style>
+  <h3>🐱 排列 vs 组合 — 点击小动物试试</h3>
+  <div class="scene">
+    <div class="panel perm">
+      <h4>📋 排列：选班长+副班长</h4>
+      <div class="animals">
+        <div class="animal" onclick="togglePerm(this,0)" id="perm-0">🐱</div>
+        <div class="animal" onclick="togglePerm(this,1)" id="perm-1">🐶</div>
+        <div class="animal" onclick="togglePerm(this,2)" id="perm-2">🐰</div>
+      </div>
+      <div class="result" id="perm-result">点击小动物选择顺序</div>
+      <div class="count" id="perm-count">共 6 种</div>
+      <div class="btn-row"><button onclick="showAllPerm()">展示全部</button></div>
+    </div>
+    <div class="panel combo">
+      <h4>🤝 组合：选2个值日生</h4>
+      <div class="animals">
+        <div class="animal" onclick="toggleCombo(this,0)" id="combo-0">🐱</div>
+        <div class="animal" onclick="toggleCombo(this,1)" id="combo-1">🐶</div>
+        <div class="animal" onclick="toggleCombo(this,2)" id="combo-2">🐰</div>
+      </div>
+      <div class="result" id="combo-result">点击小动物选择</div>
+      <div class="count" id="combo-count">共 3 种</div>
+      <div class="btn-row"><button onclick="showAllCombo()">展示全部</button></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var names = ['🐱猫', '🐶狗', '🐰兔'];
+    var allPerm = [];
+    for(var i=0;i<3;i++) for(var j=0;j<3;j++) if(i!==j) allPerm.push([i,j]);
+    var allCombo = [];
+    for(var i=0;i<3;i++) for(var j=i+1;j<3;j++) allCombo.push([i,j]);
+    var permSel = [], comboSel = [];
+    window.togglePerm = function(el, idx) {
+      var pos = permSel.indexOf(idx);
+      if(pos>=0) { permSel.splice(pos,1); el.classList.remove('selected'); }
+      else { permSel.push(idx); el.classList.add('selected'); }
+      if(permSel.length===2) {
+        var r = names[permSel[0]]+'班长 → '+names[permSel[1]]+'副班长';
+        document.querySelector('#anim-pc-compare #perm-result').innerHTML = '<div class="result-item">'+r+'</div>';
+      } else {
+        document.querySelector('#anim-pc-compare #perm-result').textContent = '请选2个（顺序重要！）';
+      }
+    };
+    window.toggleCombo = function(el, idx) {
+      var pos = comboSel.indexOf(idx);
+      if(pos>=0) { comboSel.splice(pos,1); el.classList.remove('selected'); }
+      else { comboSel.push(idx); el.classList.add('selected'); }
+      if(comboSel.length===2) {
+        var a=comboSel[0], b=comboSel[1];
+        var r = names[a]+' + '+names[b]+' 值日组';
+        document.querySelector('#anim-pc-compare #combo-result').innerHTML = '<div class="result-item">'+r+'</div>';
+      } else {
+        document.querySelector('#anim-pc-compare #combo-result').textContent = '请选2个（顺序无关！）';
+      }
+    };
+    window.showAllPerm = function() {
+      var html = allPerm.map(function(p) {
+        return '<div class="result-item">'+names[p[0]]+'班长→'+names[p[1]]+'副班长</div>';
+      }).join(' ');
+      document.querySelector('#anim-pc-compare #perm-result').innerHTML = html;
+    };
+    window.showAllCombo = function() {
+      var html = allCombo.map(function(c) {
+        return '<div class="result-item">'+names[c[0]]+'+'+names[c[1]]+' 值日组</div>';
+      }).join(' ');
+      document.querySelector('#anim-pc-compare #combo-result').innerHTML = html;
+    };
+  })();
+  </script>
+</div>
+
+<h2>🎯 生活中的概率游戏</h2>
+
+<div class="real-world">
+  <strong>🌍 现实联系：</strong>抽奖盲盒！如果一箱盲盒有100个，其中10个是隐藏款，那抽到隐藏款的概率就是 $\frac{10}{100} = \frac{1}{10}$。前提是每个盲盒被你抽到的机会都一样——这就是古典概型！
+</div>
+
+<div class="example">
+  <strong>📌 掷骰子：</strong>掷一颗骰子，出现偶数的概率是多少？<br>
+  所有等可能结果：{1, 2, 3, 4, 5, 6}，共6种<br>
+  偶数结果：{2, 4, 6}，共3种<br>
+  $P(\text{偶数}) = \frac{3}{6} = \frac{1}{2}$
+</div>
+
+<div class="example">
+  <strong>📌 扑克牌：</strong>从54张扑克牌中随机抽一张，抽到红桃的概率是多少？<br>
+  所有等可能结果：54张牌<br>
+  红桃结果：13张红桃<br>
+  $P(\text{红桃}) = \frac{13}{54} \approx 24.1\%$
+</div>
+
+<div class="animation-container" id="anim-dice-calc">
+  <style>
+    #anim-dice-calc { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #anim-dice-calc h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 10px; }
+    #anim-dice-calc .dice-row { display: flex; gap: 8px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+    #anim-dice-calc .die { width: 48px; height: 48px; border-radius: 8px; background: #fff; color: #333; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; border: 2px solid transparent; }
+    #anim-dice-calc .die:hover { transform: scale(1.1); }
+    #anim-dice-calc .die.selected { border-color: #FFD700; box-shadow: 0 0 10px rgba(255,215,0,0.5); background: #FFD700; color: #333; }
+    #anim-dice-calc .calc-box { background: rgba(255,255,255,0.08); border-radius: 10px; padding: 14px; margin: 12px auto; max-width: 350px; text-align: center; }
+    #anim-dice-calc .calc-box .formula { font-size: 18px; margin: 6px 0; }
+    #anim-dice-calc .calc-box .result-big { font-size: 28px; font-weight: bold; color: #4ECDC4; }
+    #anim-dice-calc .btn-row { display: flex; gap: 10px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+    #anim-dice-calc .btn-row button { padding: 8px 18px; border: none; border-radius: 18px; cursor: pointer; font-size: 13px; font-weight: bold; transition: transform 0.15s; }
+    #anim-dice-calc .btn-row button:hover { transform: scale(1.08); }
+    #anim-dice-calc .btn-roll { background: linear-gradient(90deg,#FF6B6B,#ee5a24); color: #fff; }
+    #anim-dice-calc .freq-compare { display: flex; gap: 20px; justify-content: center; margin-top: 12px; }
+    #anim-dice-calc .freq-bar-wrap { text-align: center; }
+    #anim-dice-calc .freq-bar { width: 120px; height: 16px; background: #333; border-radius: 8px; overflow: hidden; position: relative; }
+    #anim-dice-calc .freq-fill { height: 100%; border-radius: 8px; transition: width 0.5s; }
+    #anim-dice-calc .theory-fill { background: linear-gradient(90deg,#4ECDC4,#2ecc71); }
+    #anim-dice-calc .actual-fill { background: linear-gradient(90deg,#FFD700,#f39c12); }
+    #anim-dice-calc .freq-label { font-size: 11px; color: #aaa; margin-top: 4px; }
+    #anim-dice-calc .roll-result { font-size: 14px; color: #ccc; min-height: 20px; text-align: center; }
+  </style>
+  <h3>🎯 骰子概率计算器</h3>
+  <p style="text-align:center;font-size:13px;color:#aaa;margin:4px 0">点击选择你想要的结果：</p>
+  <div class="dice-row">
+    <div class="die" onclick="toggleDie(this,1)">1</div>
+    <div class="die" onclick="toggleDie(this,2)">2</div>
+    <div class="die" onclick="toggleDie(this,3)">3</div>
+    <div class="die" onclick="toggleDie(this,4)">4</div>
+    <div class="die" onclick="toggleDie(this,5)">5</div>
+    <div class="die" onclick="toggleDie(this,6)">6</div>
+  </div>
+  <div class="calc-box">
+    <div class="formula" id="dice-formula">请选择你想要的结果</div>
+    <div class="result-big" id="dice-result">—</div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-roll" onclick="rollDice()">🎲 掷骰子</button>
+    <button class="btn-roll" onclick="rollMany(50)" style="background:linear-gradient(90deg,#4169E1,#87CEEB)">掷 50 次</button>
+  </div>
+  <div class="roll-result" id="dice-roll-result"></div>
+  <div class="freq-compare">
+    <div class="freq-bar-wrap">
+      <div class="freq-bar"><div class="freq-fill theory-fill" id="theory-bar" style="width:0%"></div></div>
+      <div class="freq-label" id="theory-label">理论概率: —</div>
+    </div>
+    <div class="freq-bar-wrap">
+      <div class="freq-bar"><div class="freq-fill actual-fill" id="actual-bar" style="width:0%"></div></div>
+      <div class="freq-label" id="actual-label">实际频率: —</div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var selected = {}, rolls = 0, hits = 0;
+    window.toggleDie = function(el, num) {
+      if(selected[num]) { delete selected[num]; el.classList.remove('selected'); }
+      else { selected[num] = true; el.classList.add('selected'); }
+      var count = Object.keys(selected).length;
+      if(count===0) {
+        document.querySelector('#anim-dice-calc #dice-formula').textContent = '请选择你想要的结果';
+        document.querySelector('#anim-dice-calc #dice-result').textContent = '—';
+      } else {
+        var pct = (count/6*100).toFixed(1);
+        document.querySelector('#anim-dice-calc #dice-formula').textContent = 'P = '+count+' / 6';
+        document.querySelector('#anim-dice-calc #dice-result').textContent = pct + '%';
+      }
+      document.querySelector('#anim-dice-calc #theory-bar').style.width = (count/6*100) + '%';
+      document.querySelector('#anim-dice-calc #theory-label').textContent = '理论概率: '+(count?((count/6*100).toFixed(1)+'%'):'—');
+      rolls = 0; hits = 0;
+      document.querySelector('#anim-dice-calc #actual-bar').style.width = '0%';
+      document.querySelector('#anim-dice-calc #actual-label').textContent = '实际频率: —';
+    };
+    window.rollDice = function() {
+      var result = Math.floor(Math.random()*6)+1;
+      rolls++; if(selected[result]) hits++;
+      var pct = (hits/rolls*100).toFixed(1);
+      document.querySelector('#anim-dice-calc #dice-roll-result').textContent = '掷出: '+result+(selected[result]?' ✅ 命中！':' ❌');
+      document.querySelector('#anim-dice-calc #actual-bar').style.width = pct+'%';
+      document.querySelector('#anim-dice-calc #actual-label').textContent = '实际频率: '+pct+'% ('+rolls+'次)';
+    };
+    window.rollMany = function(n) {
+      var count = Object.keys(selected).length;
+      if(!count) { document.querySelector('#anim-dice-calc #dice-roll-result').textContent = '请先选择想要的结果！'; return; }
+      for(var i=0;i<n;i++) { var r = Math.floor(Math.random()*6)+1; rolls++; if(selected[r]) hits++; }
+      var pct = (hits/rolls*100).toFixed(1);
+      document.querySelector('#anim-dice-calc #dice-roll-result').textContent = '掷了 '+n+' 次，命中 '+hits+' 次';
+      document.querySelector('#anim-dice-calc #actual-bar').style.width = pct+'%';
+      document.querySelector('#anim-dice-calc #actual-label').textContent = '实际频率: '+pct+'% ('+rolls+'次)';
+    };
+  })();
+  </script>
+</div>
+
+<h2>🚫 别被眼睛骗了！</h2>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉大陷阱：</strong>明天可能下雨🌧️、可能晴天☀️、可能阴天☁️——所以下雨概率是 $\frac{1}{3}$？<br><br>
+  <strong>错！大错特错！</strong>这三个天气并不是"等可能"的！夏天晴天多、梅雨天雨天多……只有当每种结果机会相等时，才能用 $\frac{1}{\text{结果数}}$ 来算！古典概型的公式<strong>必须建立在"等可能"的前提下</strong>。
+</div>
+
+<div class="animation-container" id="anim-spinner-trap">
+  <style>
+    #anim-spinner-trap { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #anim-spinner-trap h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 10px; }
+    #anim-spinner-trap .spinners { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; }
+    #anim-spinner-trap .spin-panel { text-align: center; }
+    #anim-spinner-trap .spin-panel h4 { font-size: 14px; margin: 0 0 8px; }
+    #anim-spinner-trap .spin-panel.fair h4 { color: #4ECDC4; }
+    #anim-spinner-trap .spin-panel.unfair h4 { color: #FF6B6B; }
+    #anim-spinner-trap svg.spinner { width: 140px; height: 140px; }
+    #anim-spinner-trap .spinner-needle { transition: transform 0.8s cubic-bezier(0.2,0.8,0.3,1); }
+    #anim-spinner-trap .btn-row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+    #anim-spinner-trap .btn-row button { padding: 7px 16px; border: none; border-radius: 16px; cursor: pointer; font-size: 12px; font-weight: bold; transition: transform 0.15s; background: #555; color: #fff; }
+    #anim-spinner-trap .btn-row button:hover { transform: scale(1.08); background: #777; }
+    #anim-spinner-trap .stats { display: flex; gap: 20px; justify-content: center; margin-top: 10px; font-size: 13px; }
+    #anim-spinner-trap .stat { text-align: center; }
+    #anim-spinner-trap .stat .num { font-size: 20px; font-weight: bold; }
+    #anim-spinner-trap .stat .label { font-size: 11px; color: #aaa; }
+    #anim-spinner-trap .warning { background: rgba(255,107,107,0.15); border-left: 3px solid #FF6B6B; border-radius: 6px; padding: 10px; margin-top: 14px; font-size: 13px; color: #ff8a80; }
+  </style>
+  <h3>🎡 转盘陷阱 — 等可能 vs 不等可能</h3>
+  <div class="spinners">
+    <div class="spin-panel fair">
+      <h4>✅ 公平转盘 (红蓝各50%)</h4>
+      <svg class="spinner" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="48" fill="none" stroke="#444" stroke-width="2"/>
+        <path d="M50,50 L50,2 A48,48 0 0,1 96,50 Z" fill="#e74c3c"/>
+        <path d="M50,50 L96,50 A48,48 0 0,1 50,98 Z" fill="#3498db"/>
+        <path d="M50,50 L50,98 A48,48 0 0,1 2,50 Z" fill="#e74c3c"/>
+        <path d="M50,50 L2,50 A48,48 0 0,1 50,2 Z" fill="#3498db"/>
+        <circle cx="50" cy="50" r="4" fill="#fff"/>
+        <line class="spinner-needle" id="needle-fair" x1="50" y1="50" x2="50" y2="8" stroke="#FFD700" stroke-width="3" stroke-linecap="round" transform="rotate(0,50,50)"/>
+      </svg>
+      <div class="stats">
+        <div class="stat"><div class="num" id="fair-red" style="color:#e74c3c">0</div><div class="label">红色</div></div>
+        <div class="stat"><div class="num" id="fair-blue" style="color:#3498db">0</div><div class="label">蓝色</div></div>
+      </div>
+    </div>
+    <div class="spin-panel unfair">
+      <h4>⚠️ 不公平转盘 (红90% 蓝10%)</h4>
+      <svg class="spinner" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="48" fill="none" stroke="#444" stroke-width="2"/>
+        <path d="M50,50 L50,2 A48,48 0 1,1 40.9,95.2 Z" fill="#e74c3c"/>
+        <path d="M50,50 L40.9,95.2 A48,48 0 0,1 50,2 Z" fill="#3498db"/>
+        <circle cx="50" cy="50" r="4" fill="#fff"/>
+        <line class="spinner-needle" id="needle-unfair" x1="50" y1="50" x2="50" y2="8" stroke="#FFD700" stroke-width="3" stroke-linecap="round" transform="rotate(0,50,50)"/>
+      </svg>
+      <div class="stats">
+        <div class="stat"><div class="num" id="unfair-red" style="color:#e74c3c">0</div><div class="label">红色</div></div>
+        <div class="stat"><div class="num" id="unfair-blue" style="color:#3498db">0</div><div class="label">蓝色</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button onclick="spinBoth(1)">转 1 次</button>
+    <button onclick="spinBoth(10)">转 10 次</button>
+    <button onclick="spinBoth(100)">转 100 次</button>
+    <button onclick="resetSpinners()">重置</button>
+  </div>
+  <div class="warning" id="spin-warning" style="display:none">
+    ⚠️ 不公平转盘虽然只有红蓝两种结果，但蓝色出现概率远不是 $\frac{1}{2}$！"等可能"的前提被破坏了！
+  </div>
+  <script>
+  (function() {
+    var fR=0,fB=0,uR=0,uB=0;
+    window.spinBoth = function(n) {
+      for(var i=0;i<n;i++) {
+        if(Math.random()<0.5) fR++; else fB++;
+        if(Math.random()<0.9) uR++; else uB++;
+      }
+      var a1 = Math.random()*360;
+      var a2 = Math.random()*360;
+      document.querySelector('#anim-spinner-trap #needle-fair').setAttribute('transform','rotate('+a1+',50,50)');
+      document.querySelector('#anim-spinner-trap #needle-unfair').setAttribute('transform','rotate('+a2+',50,50)');
+      document.querySelector('#anim-spinner-trap #fair-red').textContent = fR;
+      document.querySelector('#anim-spinner-trap #fair-blue').textContent = fB;
+      document.querySelector('#anim-spinner-trap #unfair-red').textContent = uR;
+      document.querySelector('#anim-spinner-trap #unfair-blue').textContent = uB;
+      var total = fR+fB;
+      if(total>=10) document.querySelector('#anim-spinner-trap #spin-warning').style.display = 'block';
+    };
+    window.resetSpinners = function() {
+      fR=0;fB=0;uR=0;uB=0;
+      document.querySelector('#anim-spinner-trap #fair-red').textContent = 0;
+      document.querySelector('#anim-spinner-trap #fair-blue').textContent = 0;
+      document.querySelector('#anim-spinner-trap #unfair-red').textContent = 0;
+      document.querySelector('#anim-spinner-trap #unfair-blue').textContent = 0;
+      document.querySelector('#anim-spinner-trap #needle-fair').setAttribute('transform','rotate(0,50,50)');
+      document.querySelector('#anim-spinner-trap #needle-unfair').setAttribute('transform','rotate(0,50,50)');
+      document.querySelector('#anim-spinner-trap #spin-warning').style.display = 'none';
+    };
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</p></body>
+</html>

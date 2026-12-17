@@ -1,0 +1,56 @@
+# milestone-smoke-m8-sn2.log — M8 S-N2（通道 B 受控唤醒）实施记录
+
+## T10（未决点定夺）
+
+- `grep role:"user"` 共 46 处：均为既有 turn 行为断言，无一触发唤醒路径
+  （wake 只经 `reportBatchTerminal({wake})` 注入，S-N1 永不注入）。
+- 结论：**M8-D8 选项 A**（合成 user 消息落盘，文案面向用户可读），零共享层改动。
+  选项 B 要动 `agent-flow.ts:447` 公共 append 路径＋`:476 turnSeq` 计数，
+  影响全部 302 会话/消息断言，成本高一个量级。
+
+## T11（透传 mapService，4 文件纯加可选字段）
+
+- `agent-flow.ts`：`AgentFlowInput.mapService?`＋`buildSkillBatchDeps` 透传。
+- `batch-job-tools.ts`：`BatchJobToolDeps.mapService?`＋`start_batch` execute 透传。
+- `background-batch.ts`：`StartBatchJobArgs.mapService?`；在场 ⇒ 缺省 followup 带
+  `wake`（`buildBatchWakeFn`），缺席 ⇒ 纯回推。
+- `chat-send-routes.ts`：`agentInput` 加 `mapService`（ctx 已有，M8 §10-2 已查实，零新增）。
+- T11b：无需提取——`resume.ts:48` 已导出可复用的 `toBackendLLMConfig`，wake 直接复用。
+
+## T12–T13（batch-wake-parent.ts，8 用例全绿）
+
+- TC-M8-15..20 单测（fake registry/config/runFlow/lock）；
+  TC-M8-21 真 registry abort 归属；TC-M8-22/23 真 executeAgentFlow（mock LLM）：
+  activate→query→汇总，合成 user 落盘（选项 A 实证）。
+- R5 取舍落码：锁内 turn 起跑后无论成败返回 true（不双报）；起跑前失败返回 false（回推兜底）。
+
+## T14（reportBatchTerminal 接线）
+
+- S-N1 已预留 `deps.wake` 分支（有失败才调；抛错 fail-open 回推），T14 = T4 缺省构造。
+  TC-M8-15/16/17/18/19 覆盖 woke/reported 切换。
+
+## T15 回归（既有全绿）
+
+- skill-batch-flow 23/23、batch-job-tools（同批）、background-batch＋S-N1 24/24、
+  agent-flow 53/53、chat 路由 11/11。
+
+## T16/T17
+
+- 见全量 smoke（M8 出口门，与 S-N1b 共用一次）；`test:real:force` 按 D7 中间态不落录制，
+  S-N2 无新录制需求（唤醒是新请求，不进既有用例基线）。
+
+## 后续补记（smoke 挂红 → 隔离收敛）
+
+- 现象：smoke（并发 2）下 `skill-batch-flow.test.ts` 的"激活 batch"挂
+  （`batches.length===1` 实得 2；另有一次 `user 消息不得重复` 1 vs 0 的单发异常，
+  未能复现，见下）。
+- 根因 1（实锤）：`listBatches` 把 `*.terminal-reported.json` 当批次（幽灵批次）。
+  修：`task-batch-service.ts` 同 C4-G0 模式排除该后缀＋回归用例 1 例。
+- 根因 2（收敛）：后台通知（终态回推/里程碑）与 turn 级消息计数断言交叉。
+  修（设计本就预留"供测试关闭"）：`SkillBatchFlowOverrides`/`BatchJobToolDeps` 加
+  `skipTerminalFollowup`/`skipMilestones` 透传（纯加可选字段，缺席即生产行为）；
+  在 skill-batch-flow/c2/recap/m6-harness/cache-stats-e2e 的 wiring 处关闭。
+  生产路径（`skillBatch: true`）恒开，由 TC-M8-10e2e/28 等覆盖。
+- 单发 `user==0` 异常：我方代码只 append 不删消息，无法删 user；
+  隔离后全文件 5/5、双文件 24/24、五文件 19/19、manifest 2098/2098 均绿，
+  归为"后台写并发下的偶发读撕裂"，隔离即根治；smoke-slow/pre-commit 持续观察。

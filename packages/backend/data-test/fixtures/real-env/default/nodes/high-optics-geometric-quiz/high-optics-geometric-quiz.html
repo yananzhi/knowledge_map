@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>几何光学测试</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>📐 几何光学测验</h1>
+<p style="color:#555;font-size:15px;">共 40 道选择题，涵盖光的直线传播与光的反射。答完后点击提交查看成绩和解析！</p>
+
+<style>
+  #quiz-wrap { max-width: 780px; margin: 0 auto; }
+  #quiz-wrap .q-block { background: #fff; border: 2px solid #d0d7e2; border-radius: 12px; padding: 20px 22px; margin-bottom: 16px; }
+  #quiz-wrap .q-block:hover { border-color: #90a4ae; }
+  #quiz-wrap .q-title { font-size: 15px; color: #1a237e; font-weight: bold; line-height: 1.6; margin-bottom: 4px; }
+  #quiz-wrap .q-cat { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 8px; margin-bottom: 10px; }
+  #quiz-wrap .q-cat.prop { background: #e3f2fd; color: #1565c0; }
+  #quiz-wrap .q-cat.refl { background: #fff3e0; color: #e65100; }
+  #quiz-wrap .opts { list-style: none; padding: 0; margin: 8px 0 0 0; }
+  #quiz-wrap .opts li { padding: 10px 14px; margin-bottom: 6px; border: 2px solid #e0e4ec; border-radius: 8px; cursor: pointer; font-size: 14px; color: #283593; transition: all 0.15s; display: flex; align-items: flex-start; gap: 8px; }
+  #quiz-wrap .opts li:hover { border-color: #42a5f5; background: #e8f0fe; }
+  #quiz-wrap .opts li.selected { border-color: #1e88e5; background: #e3f2fd; font-weight: bold; }
+  #quiz-wrap .opts li.correct { border-color: #43a047; background: #e8f5e9; color: #1b5e20; font-weight: bold; }
+  #quiz-wrap .opts li.wrong { border-color: #e53935; background: #ffebee; color: #b71c1c; text-decoration: line-through; }
+  #quiz-wrap .opts li.disabled { pointer-events: none; opacity: 0.9; }
+  #quiz-wrap .opts li .letter { font-weight: bold; min-width: 20px; }
+  #quiz-wrap .exp-box { margin-top: 10px; padding: 12px 16px; border-radius: 8px; font-size: 13px; line-height: 1.6; color: #1a237e; display: none; }
+  #quiz-wrap .exp-box.show { display: block; }
+  #quiz-wrap .exp-box.correct-exp { background: #e8f5e9; border-left: 4px solid #43a047; }
+  #quiz-wrap .exp-box.wrong-exp { background: #ffebee; border-left: 4px solid #e53935; }
+  #quiz-wrap .result-card { background: linear-gradient(135deg, #e8eaf6, #f3e5f5); border-radius: 16px; padding: 30px; text-align: center; display: none; margin: 20px 0; }
+  #quiz-wrap .result-card .big-score { font-size: 44px; font-weight: 900; color: #e65100; }
+  #quiz-wrap .result-card .stars { font-size: 28px; margin: 8px 0; }
+  #quiz-wrap .result-card .msg { font-size: 15px; color: #1a237e; margin: 10px 0; line-height: 1.6; }
+  #quiz-wrap .result-card .detail-table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+  #quiz-wrap .result-card .detail-table th { background: #c5cae9; color: #1a237e; padding: 8px; font-size: 13px; }
+  #quiz-wrap .result-card .detail-table td { padding: 6px 8px; border-bottom: 1px solid #e0e0e0; font-size: 13px; color: #283593; text-align: center; }
+  .submit-area { text-align: center; margin: 24px 0; }
+</style>
+
+<div id="quiz-wrap">
+  <div id="questions-area"></div>
+  <div class="submit-area" id="submit-area">
+    <button class="submit-btn" id="submit-btn" onclick="submitQuiz()">📝 提交测验</button>
+  </div>
+  <div class="result-card" id="result-card"></div>
+</div>
+
+<script>
+(function(){
+  var questions = [
+    {q:"光在什么条件下沿直线传播？",opts:["任何条件下都沿直线传播","在同一种均匀介质中沿直线传播","只在真空中沿直线传播","只在空气中沿直线传播"],ans:1,cat:"prop",exp:"光在同一均匀介质中沿直线传播。如果介质不均匀（如空气上冷下热），光会弯曲；从一种介质进入另一种介质时会发生折射。"},
+    {q:"以下哪个是光源？",opts:["月亮","镜子","点燃的蜡烛","钻石"],ans:2,cat:"prop",exp:"光源是自身能发光的物体。月亮反射太阳光，镜子反射光，钻石折射光——它们本身不发光。只有点燃的蜡烛自己能发光，是光源。"},
+    {q:"光在真空中的传播速度约为？",opts:["$3 \\times 10^6$ m/s","$3 \\times 10^8$ m/s","$3 \\times 10^{10}$ m/s","$3 \\times 10^5$ m/s"],ans:1,cat:"prop",exp:"光在真空中的速度约为 $3 \\times 10^8$ m/s，即每秒30万公里。"},
+    {q:"光在水和空气中的传播速度比较，正确的是？",opts:["水中 > 空气中 > 真空中","真空中 > 空气中 > 水中","真空中 > 水中 > 空气中","三者速度相同"],ans:1,cat:"prop",exp:"光在真空中最快，空气中略慢，水中约为真空中的 $3/4$。密度越大的介质，光速越慢。"},
+    {q:"影子的形成说明？",opts:["光可以拐弯绕过物体","光在均匀介质中沿直线传播","光可以被物体吸收","光的速度太慢了"],ans:1,cat:"prop",exp:"影子是光沿直线传播的直接证据。光遇到不透明物体被挡住，物体后方没有光到达的区域就形成影子。"},
+    {q:"关于本影和半影，以下说法正确的是？",opts:["本影和半影的大小只与物体大小有关","光源越大，本影越小","光源越大，本影越大","本影区完全没有光到达，半影区有部分光到达"],ans:3,cat:"prop",exp:"本影是完全没有光到达的区域，半影是只有部分光到达的区域。光源越大，本影反而变小——这就是为什么手术室用无影灯来消除本影。"},
+    {q:"小孔成像所成的像是？",opts:["正立、放大的实像","倒立、缩小的实像","倒立的实像（可放大可缩小）","正立的虚像"],ans:2,cat:"prop",exp:"小孔成像成的是倒立的实像。像可放大也可缩小，取决于像距和物距的关系。关键点：一定是倒立的实像。"},
+    {q:"小孔成像中，像高与物高的关系是？",opts:["像高 = 物高","像高/物高 = 像距/物距","像高/物高 = 物距/像距","像高与物高无关"],ans:1,cat:"prop",exp:"由相似三角形可推导：像高/物高 = 像距/物距。像距越大，像越大；物距越小，像也越大。"},
+    {q:"【易错】小孔成像中，如果小孔变大，会怎样？",opts:["像变得更亮更清晰","像变得更亮但更模糊","像大小不变，亮度不变","像变得更小"],ans:1,cat:"prop",exp:"易错点！小孔变大后，穿过小孔的光更多，像确实更亮了。但孔变大后，物体上每个点发出的光穿过小孔不再是一个点，而是一小片光斑，这些光斑叠加使像变得模糊。"},
+    {q:"树荫下地上的圆形光斑是？",opts:["树叶的影子","太阳的像","光的衍射","光的散射"],ans:1,cat:"prop",exp:"树叶间的缝隙就像小孔，太阳光通过这些小孔在地面上形成圆形光斑——这就是太阳的小孔成像！光斑是圆形的因为太阳是圆的。"},
+    {q:"日食发生时，太阳、月球、地球的位置关系是？",opts:["太阳—地球—月球","太阳—月球—地球","地球—太阳—月球","月球—太阳—地球"],ans:1,cat:"prop",exp:"日食时，月球跑到太阳和地球中间，挡住了太阳射向地球的光。"},
+    {q:"月食发生时，太阳、地球、月球的位置关系是？",opts:["太阳—月球—地球","太阳—地球—月球","月球—太阳—地球","地球—月球—太阳"],ans:1,cat:"prop",exp:"月食时，地球跑到太阳和月球中间，地球挡住了太阳射向月球的光。"},
+    {q:"【易错】为什么日食比月食少见？",opts:["月球比地球小","月球绕地球轨道面与地球绕太阳轨道面有约5度夹角，三者不易对齐","太阳比月球大","月球自转太慢"],ans:1,cat:"prop",exp:"易错点！真正原因是月球绕地球的轨道面与地球绕太阳的轨道面有约5度夹角，所以不是每个月都能精确排成一条直线。"},
+    {q:"光在不均匀介质中会怎样？",opts:["仍然沿直线传播","会发生弯曲","会停止传播","会变成其他颜色"],ans:1,cat:"prop",exp:"光只在均匀介质中沿直线传播。在不均匀介质中光会发生弯曲。海市蜃楼就是这个原理。"},
+    {q:"【易错】我们在空气中能\"看到\"手电筒的光柱，是因为？",opts:["光在空气中沿直线传播","空气中的灰尘微粒散射了光","人眼能直接看到光的传播路径","光柱本身发光"],ans:1,cat:"prop",exp:"易错点！你能看到光柱，是因为空气中的灰尘微粒使光发生散射，散射光进入你的眼睛。如果空气绝对干净，你看不到光柱！"},
+    {q:"关于\"光线\"，以下说法正确的是？",opts:["光线是真实存在的","光线是用来表示光传播方向的有箭头的直线，是理想化模型","光线就是一束光","光线的粗细取决于光的强弱"],ans:1,cat:"prop",exp:"光线是一个理想化的物理模型，不是真实存在的线。我们用带箭头的直线来表示光的传播路径和方向。"},
+    {q:"激光准直技术利用了光的什么原理？",opts:["光的反射","光的折射","光的直线传播","光的散射"],ans:2,cat:"prop",exp:"激光准直就是利用光在均匀空气中沿直线传播的原理。激光方向性极好，几乎不发散。"},
+    {q:"【易错】以下现象中，哪个不能说明光沿直线传播？",opts:["日食和月食","小孔成像","水中筷子看起来折断了","影子"],ans:2,cat:"prop",exp:"水中筷子折断是光的折射现象，恰好说明光在不同介质交界处不是沿直线的。日食月食、小孔成像、影子都是直线传播的证据。"},
+    {q:"光的反射是指？",opts:["光从一种介质进入另一种介质","光碰到物体表面返回原来介质的现象","光被物体完全吸收","光在物体中穿过去"],ans:1,cat:"refl",exp:"光的反射是光碰到物体表面，改变方向返回原来介质的现象。就像皮球碰到墙会弹回来一样。"},
+    {q:"关于法线，以下说法正确的是？",opts:["法线是真实存在的光线","法线垂直于反射面，是假想的参考线","法线平行于反射面","法线是入射光线和反射光线夹角的平分线"],ans:1,cat:"refl",exp:"法线是我们在入射点处画的一条垂直于反射面的假想线，用来作为测量角度的基准。"},
+    {q:"【易错】入射角是指？",opts:["入射光线与反射面的夹角","入射光线与法线的夹角","入射光线与反射光线的夹角","反射光线与反射面的夹角"],ans:1,cat:"refl",exp:"最常见的易错点！入射角是入射光线与法线的夹角，不是与镜面的夹角！如果入射光线与镜面成30度，入射角实际上是60度。"},
+    {q:"反射定律的三条内容是？",opts:["入射角等于反射角、光线共面、光线同侧","三线共面、分居两侧、两角相等","入射光线与反射光线垂直、角相等、共面","法线垂直镜面、角相等、光线同侧"],ans:1,cat:"refl",exp:"反射定律三条铁律：三线共面；分居两侧；两角相等。口诀：共面、两侧、角相等。"},
+    {q:"如果入射角是30度，反射角是？",opts:["15度","30度","60度","90度"],ans:1,cat:"refl",exp:"由反射定律两角相等，入射角等于反射角等于30度。"},
+    {q:"如果入射角增大10度，反射角将怎样变化？",opts:["增大10度","减小10度","不变","增大5度"],ans:0,cat:"refl",exp:"入射角等于反射角始终成立。入射角增大10度，反射角也增大10度。同时注意：入射光线与反射光线的夹角增大了20度。"},
+    {q:"【易错】光垂直射到镜面上，入射角和反射角分别是？",opts:["入射角90度，反射角90度","入射角0度，反射角0度","入射角45度，反射角45度","无法确定"],ans:1,cat:"refl",exp:"极常见的易错题！光垂直射入镜面时，入射光线与法线重合，夹角为0度，所以入射角等于反射角等于0度。不是90度！"},
+    {q:"入射光线与反射光线的夹角为80度，则入射角为？",opts:["80度","40度","20度","160度"],ans:1,cat:"refl",exp:"入射光线与反射光线的夹角等于2倍入射角（因为入射角=反射角），所以入射角 $= 80 \\div 2 = 40$ 度。"},
+    {q:"【易错】入射光线与镜面成30度角，入射角为？",opts:["30度","60度","15度","90度"],ans:1,cat:"refl",exp:"最典型的易错题！入射光线与镜面成30度，但入射角是入射光线与法线的夹角！法线垂直于镜面，所以入射角 $= 90 - 30 = 60$ 度。"},
+    {q:"镜面反射和漫反射的根本区别是？",opts:["镜面反射遵循反射定律，漫反射不遵循","反射面的光滑程度不同","镜面反射有入射角等于反射角，漫反射没有","镜面反射只在镜子上发生"],ans:1,cat:"refl",exp:"根本区别在于反射面的光滑程度。两者都遵循反射定律！"},
+    {q:"【易错】漫反射是否遵循反射定律？",opts:["不遵循，因为反射光散向各方向","遵循，每一条光线都遵守入射角等于反射角","只有部分遵循","取决于入射角的大小"],ans:1,cat:"refl",exp:"重要易错点！漫反射中每一条光线都严格遵守反射定律！反射光散开是因为粗糙表面每个点的法线方向不同。"},
+    {q:"我们能从不同方向看到黑板上的字，是因为？",opts:["黑板表面发生了镜面反射","黑板表面发生了漫反射","字本身发光","光的折射"],ans:1,cat:"refl",exp:"黑板表面是粗糙的，光照上去发生漫反射，光散向各个方向，所以不同位置的同学都能看到字。"},
+    {q:"黑板反光时某个方向特别亮看不清字，这是？",opts:["漫反射","镜面反射","折射","吸收"],ans:1,cat:"refl",exp:"黑板反光是因为那个区域太光滑了，发生了镜面反射，光集中反射到某个方向。"},
+    {q:"【易错】以下哪种情况遵循反射定律？①镜面反射 ②漫反射 ③光垂直射到镜面上",opts:["只有①","①和②","①②③都遵循","只有①和③"],ans:2,cat:"refl",exp:"所有反射现象都遵循反射定律！镜面反射遵循，漫反射也遵循，光垂直射入也遵循（入射角=反射角=0度）。"},
+    {q:"平面镜成像的特点是？",opts:["正立、等大的实像","倒立、等大的虚像","正立、等大的虚像，像与物关于镜面对称","正立、放大的虚像"],ans:2,cat:"refl",exp:"平面镜成的是正立、等大的虚像，像和物关于镜面对称。虚像不能用光屏接收，像是反射光线反向延长线的交点。"},
+    {q:"平面镜中，像与物的关系是？",opts:["像比物小","像比物远","像与物到镜面的距离相等","像与物大小无关"],ans:2,cat:"refl",exp:"平面镜成像：像与物到镜面距离相等（等距），像与物大小相等（等大），像与物的连线与镜面垂直。"},
+    {q:"一个人站在平面镜前2m处，他在镜中的像到他本人的距离是？",opts:["2m","4m","1m","无法确定"],ans:1,cat:"refl",exp:"人到镜面2m，像到镜面也是2m（等距），所以像到人的距离 $= 2 + 2 = 4$ m。注意题目问的是像到人的距离！"},
+    {q:"潜望镜中两面平面镜的作用是？",opts:["放大光束","各使光线偏转90度，两次反射共偏转180度","吸收多余光线","改变光的颜色"],ans:1,cat:"refl",exp:"潜望镜中两面镜子各与水平面成45度角放置。光线两次反射共偏转180度，把水面上的光转到水下。"},
+    {q:"自行车夜间尾灯没有电池却能发光，原理是？",opts:["荧光粉发光","尾灯内部有角反射器，光经三次反射后原路返回","尾灯自己发光","光的折射"],ans:1,cat:"refl",exp:"自行车尾灯内部有许多互相垂直的小镜面（角反射器）。无论光从哪个角度射入，经过三次反射后都会沿原路返回。"},
+    {q:"【易错】如果保持入射光线方向不变，将镜面绕入射点旋转 $\\theta$ 角，反射光线将旋转？",opts:["$\\theta$","$2\\theta$","$\\frac{\\theta}{2}$","不旋转"],ans:1,cat:"refl",exp:"经典易错题！镜面旋转 $\\theta$ 角，法线也跟着旋转 $\\theta$ 角，入射角变化 $\\theta$，反射角也变化 $\\theta$，所以反射光线旋转 $2\\theta$。"},
+    {q:"【易错】入射光线与反射光线的夹角为 $\\theta$，若使入射角增大 $\\Delta\\theta$，则入射光线与反射光线的夹角变为？",opts:["$\\theta + \\Delta\\theta$","$\\theta + 2\\Delta\\theta$","$\\theta - \\Delta\\theta$","$2\\Delta\\theta$"],ans:1,cat:"refl",exp:"入射角增大 $\\Delta\\theta$，反射角也增大 $\\Delta\\theta$，所以总夹角增大 $2\\Delta\\theta$，变为 $\\theta + 2\\Delta\\theta$。"}
+  ];
+
+  var answers = new Array(questions.length).fill(-1);
+  var submitted = false;
+
+  function renderQuestions() {
+    var area = document.getElementById('questions-area');
+    var html = '';
+    for (var i = 0; i < questions.length; i++) {
+      var q = questions[i];
+      var catLabel = q.cat === 'prop' ? '直线传播' : '光的反射';
+      var catClass = q.cat;
+      html += '<div class="q-block" id="q' + i + '">';
+      html += '<div class="q-cat ' + catClass + '">' + catLabel + '</div>';
+      html += '<div class="q-title">' + (i+1) + '. ' + q.q + '</div>';
+      html += '<ul class="opts" id="opts' + i + '">';
+      for (var j = 0; j < q.opts.length; j++) {
+        var letter = String.fromCharCode(65 + j);
+        var cls = '';
+        if (submitted) {
+          cls = ' disabled';
+          if (j === q.ans) cls += ' correct';
+          if (answers[i] === j && j !== q.ans) cls += ' wrong';
+        } else if (answers[i] === j) {
+          cls = ' selected';
+        }
+        html += '<li class="opt-item' + cls + '" data-q="' + i + '" data-o="' + j + '"><span class="letter">' + letter + '.</span> ' + q.opts[j] + '</li>';
+      }
+      html += '</ul>';
+
+      if (submitted) {
+        var isCorrect = answers[i] === q.ans;
+        var expCls = isCorrect ? 'correct-exp' : 'wrong-exp';
+        var prefix = isCorrect ? '✅ 正确！' : '❌ 错误！你选了 ' + String.fromCharCode(65 + answers[i]) + '，正确答案是 ' + String.fromCharCode(65 + q.ans);
+        html += '<div class="exp-box show ' + expCls + '">' + prefix + '<br>' + q.exp + '</div>';
+      } else {
+        html += '<div class="exp-box" id="exp' + i + '"></div>';
+      }
+      html += '</div>';
+    }
+    area.innerHTML = html;
+  }
+
+  document.getElementById('questions-area').addEventListener('click', function(e) {
+    var li = e.target.closest('.opt-item');
+    if (!li || submitted) return;
+    var qi = parseInt(li.getAttribute('data-q'));
+    var oi = parseInt(li.getAttribute('data-o'));
+    answers[qi] = oi;
+    renderQuestions();
+  });
+
+  window.submitQuiz = function() {
+    var unanswered = 0;
+    for (var i = 0; i < answers.length; i++) {
+      if (answers[i] === -1) unanswered++;
+    }
+    if (unanswered > 0) {
+      if (!confirm('还有 ' + unanswered + ' 题未作答，确定要提交吗？')) return;
+    }
+
+    submitted = true;
+    renderQuestions();
+
+    var sc = 0, propC = 0, propT = 0, reflC = 0, reflT = 0;
+    for (var i = 0; i < questions.length; i++) {
+      if (answers[i] === questions[i].ans) sc++;
+      if (questions[i].cat === 'prop') { propT++; if (answers[i] === questions[i].ans) propC++; }
+      else { reflT++; if (answers[i] === questions[i].ans) reflC++; }
+    }
+
+    var pct = sc / questions.length;
+    var stars = pct >= 0.9 ? '⭐⭐⭐⭐⭐' : pct >= 0.8 ? '⭐⭐⭐⭐' : pct >= 0.7 ? '⭐⭐⭐' : pct >= 0.6 ? '⭐⭐' : '⭐';
+    var msg = pct >= 0.9 ? '太厉害了！几何光学掌握得非常扎实！🎉' : pct >= 0.8 ? '很不错！大部分知识点都掌握了！💪' : pct >= 0.7 ? '还不错！有些易错点需要再复习~ 📖' : pct >= 0.6 ? '继续加油！回去看看介绍页面吧！📝' : '别灰心！认真看介绍页面再来挑战！🌈';
+
+    var wrongList = [];
+    for (var i = 0; i < questions.length; i++) { if (answers[i] !== questions[i].ans) wrongList.push(i+1); }
+
+    var rc = document.getElementById('result-card');
+    rc.style.display = 'block';
+    rc.innerHTML = '<div class="big-score">' + sc + ' / ' + questions.length + '</div>' +
+      '<div class="stars">' + stars + '</div>' +
+      '<div class="msg">' + msg + '</div>' +
+      '<table class="detail-table"><tr><th>板块</th><th>正确</th><th>总题</th><th>正确率</th></tr>' +
+      '<tr><td>光的直线传播</td><td>' + propC + '</td><td>' + propT + '</td><td>' + Math.round(propC/propT*100) + '%</td></tr>' +
+      '<tr><td>光的反射</td><td>' + reflC + '</td><td>' + reflT + '</td><td>' + Math.round(reflC/reflT*100) + '%</td></tr>' +
+      '</table>' +
+      (wrongList.length > 0 ? '<p style="margin-top:14px;color:#c62828;font-weight:bold;">❌ 错题序号：' + wrongList.join('、') + '</p>' : '<p style="margin-top:14px;color:#2e7d32;font-weight:bold;">🎉 全部正确，太棒了！</p>');
+
+    document.getElementById('submit-area').style.display = 'none';
+    rc.scrollIntoView({ behavior: 'smooth' });
+
+    if (typeof postToHost === 'function') {
+      postToHost({ type: 'quiz_result', score: sc, total: questions.length });
+    }
+  };
+
+  renderQuestions();
+})();
+</script></body>
+</html>

@@ -1,0 +1,61 @@
+{
+  "id": "35-node-type-page",
+  "name": "用户说要练习分数加减 → Agent创建page:exercise类型节点",
+  "description": "User says '给我出一份分数加减练习', agent creates a page:exercise node under math-fraction",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "给我出一份分数加减练习",
+      "selected_node_id": "math-fraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-fraction-exercise",
+                "node_label": "分数加减练习",
+                "parent_id": "math-fraction",
+                "node_type": "page:exercise",
+                "html": "<h1>分数加减练习</h1><div class=\"question\" data-q-id=\"Q1\" data-answer=\"1/2\"><p>1/4 + 1/4 = ______</p><input type=\"text\" class=\"ans\"></div>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "好的！我为你创建了一份分数加减练习，开始做题吧！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "nodes/math-fraction-exercise/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-fraction-exercise",
+          "label": "分数加减练习",
+          "parent": "math-fraction",
+          "status": "unvisited",
+          "node_type": "page:exercise"
+        }
+      },
+      "nodes/math-fraction-exercise/math-fraction-exercise.html": {
+        "exists": true
+      }
+    }
+  }
+}

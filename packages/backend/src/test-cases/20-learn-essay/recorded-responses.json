@@ -1,0 +1,144 @@
+{
+  "version": 2,
+  "recorded_at": "2026-10-30T14:12:34.425Z",
+  "llm_model": "muse-spark-1.3-contributor",
+  "prompt_hash": "sha256:d481675d8c9cc53ed32587001cd039986cc661984d7bd4766f385a06ed0cc796",
+  "header_hash": "sha256:2cecf68e3c3ea39c530ba84169a32f8ff4161cd4eb7ac518dbbc292d515be742",
+  "prompt_text_hash": "sha256:8bbc904639c0d431720f80842b27c85754c2da868bfb611798c5ec17f7974c10",
+  "steps": [
+    {
+      "user_message": "教我写作文",
+      "selected_node_id": "chinese",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "ask_user",
+                "args": {
+                  "allow_free_text": true,
+                  "options": [
+                    "写人记事",
+                    "写景状物",
+                    "想象作文",
+                    "看图写话"
+                  ],
+                  "placeholder": "比如：三年级，写我的妈妈",
+                  "question": "你想先学哪一种作文呢？告诉我年级也可以哦"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户想学作文，需创建写人记事介绍页一次性讲清",
+                  "skill": "html-authoring"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "你刚才没来得及选，我帮你选了最常用的写人记事来入门，我已接单，这就交由下一轮为你准备这一课。"
+          },
+          "toolResults": [
+            {
+              "toolName": "ask_user",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "node_id": "chinese-zuowen",
+                  "node_label": "作文",
+                  "parent_id": "chinese"
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "html": "<button class=\"back-btn\" onclick=\"goBack()\">← 返回</button><h1>作文入门：把心里的话写清楚</h1><p>你好呀，小作家！作文一点也不难，它就是<b>把你看到的、听到的、想到的，用句子写清楚</b>，让没见过的人也能看明白。</p><div class=\"animation-container\" style=\"background:#fffbf0;border:2px dashed #ffb74d;border-radius:12px;padding:16px;text-align:center\"><p style=\"margin:4px 0;font-weight:bold\">看！作文像一个三明治</p><svg viewBox=\"0 0 400 140\" style=\"width:100%;max-width:420px;height:auto\" role=\"img\"><rect x=\"60\" y=\"10\" width=\"280\" height=\"34\" rx=\"17\" fill=\"#ffcc80\" stroke=\"#e65100\" stroke-width=\"2\"></rect><text x=\"200\" y=\"32\" text-anchor=\"middle\" font-size=\"16\" fill=\"#4e342e\">开头：凤头，好看又简短</text><rect x=\"40\" y=\"50\" width=\"320\" height=\"44\" rx=\"10\" fill=\"#fff59d\" stroke=\"#f9a825\" stroke-width=\"2\"></rect><text x=\"200\" y=\"77\" text-anchor=\"middle\" font-size=\"15\" fill=\"#4e342e\">中间：猪肚，内容丰富、有顺序</text><rect x=\"60\" y=\"100\" width=\"280\" height=\"30\" rx=\"15\" fill=\"#a5d6a7\" stroke=\"#2e7d32\" stroke-width=\"2\"></rect><text x=\"200\" y=\"120\" text-anchor=\"middle\" font-size=\"14\" fill=\"#1b5e20\">结尾：豹尾，有力，说感受</text></svg><p style=\"color:#666;font-size:14px\">开头一小口，中间大大口，结尾再点一下，真好吃！</p></div><div class=\"real-world\"><b>现实里哪里用到作文？</b><br>你给妈妈留纸条说“我去楼下玩了”，你写日记说“今天小狗叼走了我的袜子”，你向朋友介绍大熊猫爱吃竹子——这些都是作文！作文就是帮你把事情讲清楚、把快乐分享给别人的本领。</div><p>学习本节前，你需要先了解：</p><ul class=\"prerequisites\"><li><b>会组词造句：</b>能写一句完整的话，比如“我喜欢红苹果。”这是盖房子的砖。</li><li><b>会用标点：</b>会用句号。、逗号，、问号？，让句子不断气。</li><li><b>认识多一点词语：</b>比如高兴、飞快、金黄，让你的句子更好吃。</li></ul><div class=\"counter-intuitive\"><b>反直觉的小秘密：作文不是越长越好！</b><br>很多小朋友觉得，字越多、用的词越难，老师就越喜欢。其实正好相反：<b>写得清楚、通顺、有真心话</b>，比写得长更重要。<br>为什么？因为老师读作文就像听你讲故事。你叽里咕噜说了一大堆，却没说清谁干了什么，别人会糊涂。你用短短三句话说清了“我在哪里、做了什么、心里怎么样”，别人一下就懂了，就会夸你写得好！</div><h2>一、心里先放小电影</h2><p>动笔前先闭眼想一想，像放电影一样想清楚四个问题：<b>谁？在哪里？做了什么？心里怎么样？</b></p><p>比如写《洗碗》，就想：我，在厨房，第一次洗碗，水凉凉的，我有点紧张，后来很开心。</p><div class=\"example\"><b>例子：心里的小电影</b><br>谁：我和妈妈<br>在哪里：在厨房<br>做了什么：妈妈教我打鸡蛋，蛋壳掉进碗里了<br>心里怎么样：开始着急，后来哈哈大笑</div><h2>二、用三明治方法写</h2><p><b>开头：</b>一句话说出时间地点加事情，比如“星期天早上，我在厨房学洗碗。”不要绕大圈子。</p><p><b>中间：</b>按顺序写2到3个小动作。记住顺序词：<b>先、接着、然后、最后</b>。每个动作加一个小细节，比如看到了什么、听到了什么。</p><p><b>结尾：</b>说说你的感受或学到的道理，比如“我学会了洗碗，真开心！”</p><div class=\"example\"><b>例子：《我学会了洗碗》小范文</b><br>开头：星期天早上，我在厨房跟妈妈学洗碗。<br>中间：先用水把碗冲湿，接着用抹布抹上泡泡，然后用水冲干净。泡泡滑滑的，像小云朵。最后我把碗一个个摆好。<br>结尾：妈妈夸我真能干，我心里美滋滋的！</div><div class=\"tip\"><b>小贴士：让句子变香的魔法</b><br>1. 加颜色和声音：金黄的落叶、哗哗的水声<br>2. 加小动作：蹦、跳、捧、闻一闻<br>3. 写完大声读一遍，不通的地方马上改</div><h2>三、来玩一下：哪个开头好？</h2><p>点下面的按钮，看看好开头和不好开头有什么不一样：</p><div style=\"text-align:center;margin:12px 0\"><button onclick=\"document.getElementById('show-tip').style.display='block';document.getElementById('show-tip2').style.display='none'\" style=\"background:#4caf50;color:white;border:none;border-radius:8px;padding:8px 14px;margin:4px\">点我看不好开头</button><button onclick=\"document.getElementById('show-tip2').style.display='block';document.getElementById('show-tip').style.display='none'\" style=\"background:#2196f3;color:white;border:none;border-radius:8px;padding:8px 14px;margin:4px\">点我看好开头</button></div><div id=\"show-tip\" style=\"display:none;background:#ffebee;border-left:6px solid #ef5350;padding:10px;border-radius:6px\">不好开头：“今天天气很好，万里无云，我想说一件事情，这件事情就是洗碗……”绕了半天还没说到洗碗。</div><div id=\"show-tip2\" style=\"display:none;background:#e8f5e9;border-left:6px solid #4caf50;padding:10px;border-radius:6px\">好开头：“星期天早上，我第一次学洗碗！”一下就说清楚了，又让人想往下看，对不对？</div><p style=\"color:#888;font-style:italic\">学会了三明治方法，你已经会写一段很棒的小作文啦！接下来可以告诉我你想写什么，我们一起列提纲、一起写。</p>",
+                  "html_filename": "zuowen-rumen",
+                  "node_id": "chinese-zuowen-intro",
+                  "node_label": "作文入门",
+                  "node_type": "page:intro",
+                  "parent_id": "chinese-zuowen"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "ask_user",
+                "args": {
+                  "allow_free_text": true,
+                  "options": [
+                    "写人记事，比如我的妈妈",
+                    "写景状物，比如秋天的公园",
+                    "想象作文，比如假如我会飞",
+                    "看图写话"
+                  ],
+                  "question": "太棒了，你已经有了作文小天地！你最想先练哪一种作文呢？"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "你刚才没有点选，我就帮你选了一个最适合起步的：**写人记事，比如写我的妈妈**。\n\n选它的原因很简单：写身边的人最容易，你天天见得到，不用编故事，学会了这一种，写景和想象也会变得容易。\n\n我已经帮你在语文下面建好了`作文`小天地，还给你做了一页`作文入门`，快去点开看看三明治图画吧！\n\n记住写作文的三步，超级好用：\n\n**1、心里先放小电影**\n动笔前先想：谁？在哪里？做了什么？心里怎么样？\n比如想妈妈：妈妈，在厨房，早上给我做鸡蛋面，我心里暖暖的。\n\n**2、用三明治方法写**\n开头一小口：直接说事，比如“每天早上，妈妈都会给我做早饭。”\n中间大大口：按顺序写，先、接着、然后、最后，再加一点颜色声音动作，比如“金黄的鸡蛋、哗哗的水声、妈妈轻轻地把面放在我面前。”\n结尾点一下：说感受，“有这样的妈妈，我真幸福！”\n\n**3、大声读一遍再改**\n哪里读不通，就改哪里，好作文都是改出来的。\n\n反直觉的小秘密告诉你：作文不是越长越好，**写得清楚、有真心话**才是最棒的！\n\n你现在就可以跟我说一句话，比如“我想写我的妈妈”，我就陪你一起列小提纲，一句一句写出来，好不好？"
+          }
+        },
+        {
+          "response": {
+            "text": "作文入门：写人记事"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"写我妈妈咋写？\",\"message\":\"我想写写我的妈妈，你能教我从哪里开始写吗？\"},{\"text\":\"作文跟日记一样吗\",\"message\":\"写人记事的作文跟我平时写的日记是一样的吗？有啥不一样呀？\"},{\"text\":\"让我写一句试试\",\"message\":\"我想自己试着写一句话来夸夸我的妈妈，你帮我看看写得好不好？\"}]"
+          }
+        }
+      ]
+    }
+  ]
+}

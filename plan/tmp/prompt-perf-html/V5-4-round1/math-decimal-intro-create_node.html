@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小数的认识介绍</title>
+<style>body{font-family:sans-serif;max-width:800px;margin:2em auto;padding:0 1em;line-height:1.6;}</style>
+</head>
+<body>
+<h1>小数的认识 🎯</h1>
+
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h2>什么是小数？</h2>
+<p>你有没有注意到，超市里一包薯片的价格是 <strong>5.8 元</strong>，你的身高可能是 <strong>1.35 米</strong>，跑步100米用了 <strong>14.6 秒</strong>？这些数字中间都有一个<strong>小数点</strong>，把数字分成了两部分——这样的数就叫做<strong>小数</strong>！</p>
+
+<div class="example">
+  <strong>📌 小数的结构：</strong><br>
+  以 <strong>3.14</strong> 为例：<br>
+  <span style="font-size:1.8em; letter-spacing:2px; color:#2563eb; font-weight:bold;">3</span>
+  <span style="font-size:2em; color:#dc2626; font-weight:bold;">.</span>
+  <span style="font-size:1.8em; letter-spacing:2px; color:#16a34a; font-weight:bold;">1&nbsp;4</span><br><br>
+  <span style="color:#2563eb;">3</span> → 小数点<strong>左边</strong>是<strong>整数部分</strong>（表示3个一）<br>
+  <span style="color:#dc2626;">.</span> → <strong>小数点</strong>（整数和小数的分界线）<br>
+  <span style="color:#16a34a;">1 4</span> → 小数点<strong>右边</strong>是<strong>小数部分</strong>
+</div>
+
+<div class="real-world">
+  <strong>🌍 生活中的小数：</strong><br>
+  • 🛒 商品价格：一瓶水 2.50 元、一支笔 3.80 元<br>
+  • 📏 身高体重：身高 1.42 米、体重 35.6 千克<br>
+  • 🌡️ 温度计：今天气温 36.5°C<br>
+  • ⏱️ 计时：50米跑 9.8 秒<br>
+  • 📊 考试成绩：数学考了 98.5 分<br>
+  可以说，小数在我们的生活中<strong>无处不在</strong>！
+</div>
+
+<h2>小数是怎么来的？</h2>
+<p>小数其实和<strong>分数</strong>是一家人！当我们把一个东西分成10份、100份、1000份……取其中的几份，用分数表示不方便时，就可以用小数来写。</p>
+
+<div class="example">
+  <strong>📌 分数变小数：</strong><br><br>
+  $\frac{1}{10}$ = 0.1 &nbsp;&nbsp;（十分之一，读作：零点一）<br>
+  $\frac{3}{10}$ = 0.3 &nbsp;&nbsp;（十分之三，读作：零点三）<br>
+  $\frac{1}{100}$ = 0.01 &nbsp;（百分之一，读作：零点零一）<br>
+  $\frac{25}{100}$ = 0.25 &nbsp;（百分之二十五，读作：零点二五）<br>
+  $\frac{1}{1000}$ = 0.001（千分之一，读作：零点零零一）<br><br>
+  <strong>规律：</strong>分母是10的分数→小数点后1位；分母是100→小数点后2位；分母是1000→小数点后3位。
+</div>
+
+<div class="tip">
+  <strong>💡 小贴士：</strong>小数点右边的每一位都有自己的"名字"：<br>
+  第一位 → <strong>十分位</strong>（表示几个 $\frac{1}{10}$）<br>
+  第二位 → <strong>百分位</strong>（表示几个 $\frac{1}{100}$）<br>
+  第三位 → <strong>千分位</strong>（表示几个 $\frac{1}{1000}$）<br><br>
+  比如 0.356 = $\frac{3}{10}$ + $\frac{5}{100}$ + $\frac{6}{1000}$
+</div>
+
+<h2>互动：拖动小数点，感受数的变化</h2>
+<p>试试拖动下面的小数点，看看小数点移动一位，数字会怎么变化！</p>
+
+<div class="interactive" style="background: linear-gradient(135deg, #e0f2fe, #f0fdf4); border-radius: 16px; padding: 30px 20px; text-align: center; margin: 20px 0; position: relative; overflow: hidden;">
+  <div style="font-size: 14px; color: #64748b; margin-bottom: 10px;">👆 拖动红色小数点左右移动</div>
+  <div id="decimal-visual" style="display: flex; align-items: center; justify-content: center; gap: 4px; margin: 20px 0; user-select: none;">
+    <div class="digit-box" data-pos="0" style="width:56px; height:72px; background:#fff; border:2px solid #3b82f6; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:2.2em; font-weight:bold; color:#1e40af; cursor:default;">3</div>
+    <div id="decimal-point-drag" style="width:28px; height:72px; display:flex; align-items:center; justify-content:center; font-size:2.8em; color:#dc2626; cursor:grab; font-weight:900; transition: none; z-index:10;">.</div>
+    <div class="digit-box" data-pos="1" style="width:56px; height:72px; background:#fff; border:2px solid #22c55e; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:2.2em; font-weight:bold; color:#15803d; cursor:default;">1</div>
+    <div class="digit-box" data-pos="2" style="width:56px; height:72px; background:#fff; border:2px solid #22c55e; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:2.2em; font-weight:bold; color:#15803d; cursor:default;">4</div>
+    <div class="digit-box" data-pos="3" style="width:56px; height:72px; background:#fff; border:2px solid #22c55e; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:2.2em; font-weight:bold; color:#15803d; cursor:default;">2</div>
+  </div>
+  <div id="decimal-result" style="font-size:1.2em; color:#334155; margin-top:10px; min-height:60px; line-height:1.8;"></div>
+  <button onclick="resetDecimal()" style="margin-top:10px; padding:8px 20px; border-radius:8px; border:2px solid #94a3b8; background:#f8fafc; cursor:pointer; font-size:0.95em; color:#475569;">🔄 重置</button>
+</div>
+
+<script>
+(function(){
+  const digits = ['3','1','4','2'];
+  let dotPos = 1; // dot is after index 0 (3.142)
+  const dragEl = document.getElementById('decimal-point-drag');
+  const container = document.getElementById('decimal-visual');
+  const resultEl = document.getElementById('decimal-result');
+  const boxes = container.querySelectorAll('.digit-box');
+  let dragging = false;
+  let startX = 0;
+
+  function buildNumber() {
+    let intPart = '';
+    let decPart = '';
+    for (let i = 0; i < digits.length; i++) {
+      if (i < dotPos) intPart += digits[i];
+      else decPart += digits[i];
+    }
+    if (intPart === '') intPart = '0';
+    return { full: intPart + '.' + decPart, intPart, decPart };
+  }
+
+  function updateDisplay() {
+    // Re-arrange boxes and dot
+    container.innerHTML = '';
+    for (let i = 0; i < digits.length; i++) {
+      if (i === dotPos) {
+        // insert dot before this digit
+        const dot = document.createElement('div');
+        dot.id = 'decimal-point-drag';
+        dot.style.cssText = 'width:28px; height:72px; display:flex; align-items:center; justify-content:center; font-size:2.8em; color:#dc2626; cursor:grab; font-weight:900; z-index:10;';
+        dot.textContent = '.';
+        container.appendChild(dot);
+      }
+      const box = document.createElement('div');
+      box.className = 'digit-box';
+      const isInt = i < dotPos;
+      box.style.cssText = 'width:56px; height:72px; background:#fff; border:2px solid ' + (isInt ? '#3b82f6' : '#22c55e') + '; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:2.2em; font-weight:bold; color:' + (isInt ? '#1e40af' : '#15803d') + '; cursor:default;';
+      box.textContent = digits[i];
+      container.appendChild(box);
+    }
+    if (dotPos === digits.length) {
+      const dot = document.createElement('div');
+      dot.id = 'decimal-point-drag';
+      dot.style.cssText = 'width:28px; height:72px; display:flex; align-items:center; justify-content:center; font-size:2.8em; color:#dc2626; cursor:grab; font-weight:900; z-index:10;';
+      dot.textContent = '.';
+      container.appendChild(dot);
+    }
+
+    const num = buildNumber();
+    const original = 3.142;
+    const current = parseFloat(num.full);
+    const ratio = current / original;
+    let explain = '';
+    if (dotPos === 1) {
+      explain = '✅ 原始数字：' + num.full;
+    } else if (dotPos < 1) {
+      const shift = 1 - dotPos;
+      explain = '⬅️ 小数点左移 ' + shift + ' 位 → ' + num.full + '<br>数字缩小了 ' + Math.round(ratio * 1000)/1000 + ' 倍（÷' + Math.pow(10, shift) + '）';
+    } else {
+      const shift = dotPos - 1;
+      explain = '➡️ 小数点右移 ' + shift + ' 位 → ' + num.full + '<br>数字扩大了 ' + Math.round(ratio * 10)/10 + ' 倍（×' + Math.pow(10, shift) + '）';
+    }
+    resultEl.innerHTML = explain;
+
+    // Re-bind drag
+    bindDrag();
+  }
+
+  function bindDrag() {
+    const dot = document.getElementById('decimal-point-drag');
+    if (!dot) return;
+    dot.addEventListener('mousedown', function(e) {
+      dragging = true;
+      startX = e.clientX;
+      e.preventDefault();
+    });
+    dot.addEventListener('touchstart', function(e) {
+      dragging = true;
+      startX = e.touches[0].clientX;
+      e.preventDefault();
+    }, {passive: false});
+  }
+
+  document.addEventListener('mousemove', function(e) {
+    if (!dragging) return;
+    handleMove(e.clientX);
+  });
+  document.addEventListener('touchmove', function(e) {
+    if (!dragging) return;
+    handleMove(e.touches[0].clientX);
+  }, {passive: false});
+
+  function handleMove(clientX) {
+    const diff = clientX - startX;
+    const threshold = 60; // pixels to shift one position
+    if (diff > threshold && dotPos < digits.length) {
+      dotPos++;
+      startX = clientX;
+      updateDisplay();
+    } else if (diff < -threshold && dotPos > 0) {
+      dotPos--;
+      startX = clientX;
+      updateDisplay();
+    }
+  }
+
+  document.addEventListener('mouseup', function() { dragging = false; });
+  document.addEventListener('touchend', function() { dragging = false; });
+
+  window.resetDecimal = function() {
+    dotPos = 1;
+    updateDisplay();
+  };
+
+  updateDisplay();
+})();
+</script>
+
+<h2>小数的读法和写法</h2>
+<p>读小数的时候，<strong>整数部分</strong>按整数的读法来读，<strong>小数点</strong>读作"点"，<strong>小数部分</strong>要一个数字一个数字地读！</p>
+
+<div class="example">
+  <strong>📌 读法示例：</strong><br><br>
+  <table style="width:100%; border-collapse:collapse; font-size:1.05em;">
+    <tr style="background:#dbeafe;"><th style="padding:8px; border:1px solid #93c5fd;">小数</th><th style="padding:8px; border:1px solid #93c5fd;">读法</th><th style="padding:8px; border:1px solid #93c5fd;">⚠️ 易错读法</th></tr>
+    <tr><td style="padding:8px; border:1px solid #e2e8f0; text-align:center;">0.5</td><td style="padding:8px; border:1px solid #e2e8f0;">零点五</td><td style="padding:8px; border:1px solid #e2e8f0; color:#dc2626;">❌ 零点五十</td></tr>
+    <tr style="background:#f0fdf4;"><td style="padding:8px; border:1px solid #bbf7d0; text-align:center;">3.14</td><td style="padding:8px; border:1px solid #bbf7d0;">三点一四</td><td style="padding:8px; border:1px solid #bbf7d0; color:#dc2626;">❌ 三点十四</td></tr>
+    <tr><td style="padding:8px; border:1px solid #e2e8f0; text-align:center;">0.25</td><td style="padding:8px; border:1px solid #e2e8f0;">零点二五</td><td style="padding:8px; border:1px solid #e2e8f0; color:#dc2626;">❌ 零点二十五</td></tr>
+    <tr style="background:#f0fdf4;"><td style="padding:8px; border:1px solid #bbf7d0; text-align:center;">10.08</td><td style="padding:8px; border:1px solid #bbf7d0;">十点零八</td><td style="padding:8px; border:1px solid #bbf7d0; color:#dc2626;">❌ 十点八</td></tr>
+  </table>
+  <br>
+  <strong>记住：</strong>小数部分要<strong>逐个读出每个数字</strong>，不能像整数那样连着读！
+</div>
+
+<div class="counter-intuitive">
+  <strong>🤔 反直觉：</strong>很多同学觉得 0.5 应该读"零点五十"，因为 50 就是五十嘛。但这是<strong>错的</strong>！小数点右边每个数字都是独立的，5 就是"五"，不是"五十"。0.50 才读"零点五零"。
+</div>
+
+<h2>小数的大小比较</h2>
+<p>比较两个小数的大小，方法其实很简单：</p>
+
+<div class="example">
+  <strong>📌 比较小数三步法：</strong><br><br>
+  <strong>第一步：</strong>先比<strong>整数部分</strong>，整数大的那个数就大。<br>
+  &nbsp;&nbsp;例：5.3 > 3.9（因为 5 > 3）<br><br>
+  <strong>第二步：</strong>整数部分相同，再比<strong>十分位</strong>（小数点后第一位）。<br>
+  &nbsp;&nbsp;例：2.7 > 2.3（因为 7 > 3）<br><br>
+  <strong>第三步：</strong>十分位也相同，继续比<strong>百分位</strong>（小数点后第二位），依此类推。<br>
+  &nbsp;&nbsp;例：1.25 > 1.23（因为百分位 5 > 3）
+</div>
+
+<div class="counter-intuitive">
+  <strong>🤔 反直觉：</strong>0.3 和 0.29 谁大？很多同学觉得 29 比 3 大，所以 0.29 更大——这是<strong>错的</strong>！<br><br>
+  正确做法：先比十分位，0.<strong>3</strong> 的十分位是 3，0.<strong>2</strong>9 的十分位是 2，3 > 2，所以 <strong>0.3 > 0.29</strong>！<br><br>
+  想不明白？把它们变成分数就清楚了：<br>
+  0.3 = $\frac{3}{10}$ = $\frac{30}{100}$，0.29 = $\frac{29}{100}$，30 > 29，所以 0.3 更大！
+</div>
+
+<h2>互动：小数比大小挑战</h2>
+<p>点击你认为更大的那个数，看看你答对了吗？</p>
+
+<div class="interactive" id="compare-game" style="background: linear-gradient(135deg, #fef3c7, #fce7f3); border-radius: 16px; padding: 25px 20px; text-align: center; margin: 20px 0;">
+  <div style="font-size:1.1em; color:#475569; margin-bottom:15px;" id="compare-question">哪个数更大？点击选择！</div>
+  <div style="display:flex; justify-content:center; gap:20px; align-items:center; flex-wrap:wrap;">
+    <div id="compare-left" onclick="pickCompare('left')" style="width:120px; height:80px; background:#fff; border:3px solid #3b82f6; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:2em; font-weight:bold; color:#1e40af; cursor:pointer; transition: all 0.2s;"></div>
+    <div style="font-size:2em; font-weight:bold; color:#9333ea;">VS</div>
+    <div id="compare-right" onclick="pickCompare('right')" style="width:120px; height:80px; background:#fff; border:3px solid #f59e0b; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:2em; font-weight:bold; color:#b45309; cursor:pointer; transition: all 0.2s;"></div>
+  </div>
+  <div id="compare-feedback" style="margin-top:15px; font-size:1.2em; min-height:30px;"></div>
+  <div style="margin-top:8px; font-size:0.9em; color:#64748b;">得分：<span id="compare-score">0</span> / <span id="compare-total">0</span></div>
+</div>
+
+<script>
+(function(){
+  const pairs = [
+    [0.3, 0.29], [1.5, 1.49], [2.7, 2.71], [0.8, 0.80], [3.14, 3.141],
+    [0.09, 0.1], [5.6, 5.59], [0.45, 0.54], [1.01, 0.99], [4.5, 4.50]
+  ];
+  let idx = 0, score = 0, total = 0, answered = false;
+
+  function showQ() {
+    if (idx >= pairs.length) {
+      document.getElementById('compare-question').textContent = '🎉 挑战结束！你答对了 ' + score + ' / ' + total + ' 题！';
+      document.getElementById('compare-left').textContent = '🏆';
+      document.getElementById('compare-right').textContent = '🏆';
+      document.getElementById('compare-left').onclick = null;
+      document.getElementById('compare-right').onclick = null;
+      document.getElementById('compare-feedback').innerHTML = '<button onclick="restartCompare()" style="padding:8px 20px; border-radius:8px; border:2px solid #94a3b8; background:#f8fafc; cursor:pointer; font-size:0.95em;">🔄 再来一次</button>';
+      return;
+    }
+    answered = false;
+    const p = pairs[idx];
+    document.getElementById('compare-left').textContent = p[0];
+    document.getElementById('compare-right').textContent = p[1];
+    document.getElementById('compare-left').style.borderColor = '#3b82f6';
+    document.getElementById('compare-right').style.borderColor = '#f59e0b';
+    document.getElementById('compare-left').style.background = '#fff';
+    document.getElementById('compare-right').style.background = '#fff';
+    document.getElementById('compare-feedback').textContent = '';
+    document.getElementById('compare-question').textContent = '第 ' + (idx+1) + ' 题：哪个数更大？点击选择！';
+  }
+
+  window.pickCompare = function(side) {
+    if (answered) return;
+    answered = true;
+    total++;
+    const p = pairs[idx];
+    const leftVal = p[0], rightVal = p[1];
+    const correct = leftVal > rightVal ? 'left' : (rightVal > leftVal ? 'right' : 'equal');
+    const chosen = side;
+    const isCorrect = (correct === 'equal') || (chosen === correct);
+
+    if (isCorrect) {
+      score++;
+      document.getElementById('compare-feedback').innerHTML = '✅ 正确！' + (correct === 'equal' ? '它们一样大！' : (correct === 'left' ? leftVal + ' > ' + rightVal : rightVal + ' > ' + leftVal));
+      document.getElementById(chosen === 'left' ? 'compare-left' : 'compare-right').style.background = '#bbf7d0';
+    } else {
+      document.getElementById('compare-feedback').innerHTML = '❌ 再想想！' + (correct === 'left' ? leftVal + ' > ' + rightVal : rightVal + ' > ' + leftVal);
+      document.getElementById(chosen === 'left' ? 'compare-left' : 'compare-right').style.background = '#fecaca';
+      document.getElementById(correct === 'left' ? 'compare-left' : 'compare-right').style.background = '#bbf7d0';
+    }
+    document.getElementById('compare-score').textContent = score;
+    document.getElementById('compare-total').textContent = total;
+    idx++;
+    setTimeout(showQ, 1800);
+  };
+
+  window.restartCompare = function() {
+    idx = 0; score = 0; total = 0;
+    document.getElementById('compare-score').textContent = 0;
+    document.getElementById('compare-total').textContent = 0;
+    document.getElementById('compare-left').onclick = function(){ pickCompare('left'); };
+    document.getElementById('compare-right').onclick = function(){ pickCompare('right'); };
+    showQ();
+  };
+
+  showQ();
+})();
+</script>
+
+<h2>小数与分数的互化</h2>
+<p>小数和分数就像一个人的两个名字，可以互相转换。掌握互化方法，数学计算更灵活！</p>
+
+<div class="example">
+  <strong>📌 分数 → 小数：</strong><br><br>
+  方法：用分子除以分母<br>
+  $\frac{3}{4}$ = 3 ÷ 4 = 0.75<br>
+  $\frac{1}{8}$ = 1 ÷ 8 = 0.125<br>
+  $\frac{2}{5}$ = 2 ÷ 5 = 0.4<br><br>
+  
+  <strong>📌 小数 → 分数：</strong><br><br>
+  方法：看小数有几位，就写成分母是10/100/1000的分数，再约分<br>
+  0.7 = $\frac{7}{10}$（一位小数→分母10）<br>
+  0.35 = $\frac{35}{100}$ = $\frac{7}{20}$（两位小数→分母100，再约分）<br>
+  0.125 = $\frac{125}{1000}$ = $\frac{1}{8}$（三位小数→分母1000，再约分）
+</div>
+
+<div class="tip">
+  <strong>💡 快速互化口诀：</strong><br>
+  一位小数十分之，两位小数百分之，三位小数千分之。<br>
+  写成分数要约分，最简分数是目标！
+</div>
+
+<h2>小数的性质</h2>
+<p>小数有一个非常重要的性质，叫做<strong>小数的基本性质</strong>：</p>
+
+<div class="example">
+  <strong>📌 小数的基本性质：</strong><br><br>
+  小数的<strong>末尾</strong>添上"0"或去掉"0"，小数的大小<strong>不变</strong>。<br><br>
+  0.5 = 0.50 = 0.500<br>
+  3.14 = 3.140 = 3.1400<br>
+  10.8 = 10.80 = 10.800<br><br>
+  <strong>为什么？</strong>因为 0.5 = $\frac{5}{10}$，0.50 = $\frac{50}{100}$ = $\frac{5}{10}$，大小没变！
+</div>
+
+<div class="counter-intuitive">
+  <strong>🤔 反直觉：</strong>小数末尾的0可以去掉，但<strong>整数中间和小数点后面的0不能随便去掉</strong>！<br><br>
+  ✅ 0.50 = 0.5（末尾的0可以去掉）<br>
+  ❌ 0.05 ≠ 0.5（小数点后紧挨的0不能去掉！）<br>
+  ❌ 10.5 ≠ 1.5（整数部分的0不能去掉！）<br><br>
+  记住：只能去掉<strong>最末尾</strong>的0！
+</div>
+
+<h2>互动：小数性质小测验</h2>
+<p>判断下面的等式是否正确，点击"对"或"错"！</p>
+
+<div class="interactive" id="property-quiz" style="background: linear-gradient(135deg, #ede9fe, #e0f2fe); border-radius: 16px; padding: 25px 20px; text-align: center; margin: 20px 0;">
+  <div id="prop-question" style="font-size:1.4em; font-weight:bold; color:#4338ca; margin-bottom:15px;"></div>
+  <div style="display:flex; justify-content:center; gap:15px;">
+    <button id="prop-true" onclick="answerProp(true)" style="padding:12px 30px; border-radius:10px; border:3px solid #22c55e; background:#f0fdf4; font-size:1.2em; cursor:pointer; color:#15803d; font-weight:bold;">✅ 对</button>
+    <button id="prop-false" onclick="answerProp(false)" style="padding:12px 30px; border-radius:10px; border:3px solid #ef4444; background:#fef2f2; font-size:1.2em; cursor:pointer; color:#dc2626; font-weight:bold;">❌ 错</button>
+  </div>
+  <div id="prop-feedback" style="margin-top:12px; font-size:1.1em; min-height:30px;"></div>
+  <div style="margin-top:8px; font-size:0.9em; color:#64748b;">得分：<span id="prop-score">0</span> / <span id="prop-total">0</span></div>
+</div>
+
+<script>
+(function(){
+  const questions = [
+    { eq: '0.4 = 0.40', answer: true, explain: '末尾添0，大小不变 ✅' },
+    { eq: '0.4 = 0.04', answer: false, explain: '0.04是百分之四，0.4是十分之四，不相等 ❌' },
+    { eq: '3.0 = 3', answer: true, explain: '3.0末尾的0可以去掉，等于3 ✅' },
+    { eq: '1.05 = 1.5', answer: false, explain: '小数点后的0不能去掉！1.05≠1.5 ❌' },
+    { eq: '2.700 = 2.7', answer: true, explain: '末尾的两个0可以去掉 ✅' },
+    { eq: '0.100 = 0.1', answer: true, explain: '末尾的0可以去掉 ✅' },
+    { eq: '10.5 = 1.5', answer: false, explain: '整数部分的0不能去掉！10.5≠1.5 ❌' },
+  ];
+  let idx = 0, score = 0, total = 0, answered = false;
+
+  function showQ() {
+    if (idx >= questions.length) {
+      document.getElementById('prop-question').textContent = '🎉 测验结束！你答对了 ' + score + ' / ' + total + ' 题！';
+      document.getElementById('prop-true').style.display = 'none';
+      document.getElementById('prop-false').style.display = 'none';
+      document.getElementById('prop-feedback').innerHTML = '<button onclick="restartProp()" style="padding:8px 20px; border-radius:8px; border:2px solid #94a3b8; background:#f8fafc; cursor:pointer; font-size:0.95em;">🔄 再来一次</button>';
+      return;
+    }
+    answered = false;
+    document.getElementById('prop-question').textContent = questions[idx].eq;
+    document.getElementById('prop-feedback').textContent = '';
+    document.getElementById('prop-true').disabled = false;
+    document.getElementById('prop-false').disabled = false;
+    document.getElementById('prop-true').style.opacity = '1';
+    document.getElementById('prop-false').style.opacity = '1';
+  }
+
+  window.answerProp = function(ans) {
+    if (answered) return;
+    answered = true;
+    total++;
+    const q = questions[idx];
+    const isCorrect = ans === q.answer;
+    if (isCorrect) {
+      score++;
+      document.getElementById('prop-feedback').innerHTML = '✅ ' + q.explain;
+    } else {
+      document.getElementById('prop-feedback').innerHTML = '❌ ' + q.explain;
+    }
+    document.getElementById('prop-score').textContent = score;
+    document.getElementById('prop-total').textContent = total;
+    document.getElementById('prop-true').disabled = true;
+    document.getElementById('prop-false').disabled = true;
+    document.getElementById('prop-true').style.opacity = '0.5';
+    document.getElementById('prop-false').style.opacity = '0.5';
+    idx++;
+    setTimeout(showQ, 2000);
+  };
+
+  window.restartProp = function() {
+    idx = 0; score = 0; total = 0;
+    document.getElementById('prop-score').textContent = 0;
+    document.getElementById('prop-total').textContent = 0;
+    document.getElementById('prop-true').style.display = '';
+    document.getElementById('prop-false').style.display = '';
+    showQ();
+  };
+
+  showQ();
+})();
+</script>
+
+<ul class="prerequisites">
+  <li><strong>整数的认识</strong>：小数的整数部分和整数写法一样，需要先掌握整数</li>
+  <li><strong>分数的初步认识</strong>：小数和分数关系密切，理解分数有助于理解小数</li>
+  <li><strong>位值概念</strong>：个位、十位、百位的理解，是学习小数位（十分位、百分位）的基础</li>
+</ul>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</div>
+</body>
+</html>

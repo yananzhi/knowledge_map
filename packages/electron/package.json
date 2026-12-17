@@ -1,0 +1,29 @@
+{
+  "name": "@knowledge-world/electron",
+  "version": "2.2.0",
+  "private": true,
+  "description": "Knowledge World - Desktop Edition",
+  "author": "Knowledge World Team",
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "dev": "tsx src/main.ts",
+    "build": "tsc && node -e \"require('fs').copyFileSync('src/preload.js','dist/preload.js')\"",
+    "build:bundle": "node --import tsx scripts/build-bundle.ts",
+    "test": "node scripts/run-tests-glob.mjs",
+    "pack": "electron-builder"
+  },
+  "dependencies": {
+    "@knowledge-world/backend": "*",
+    "@knowledge-world/shared": "*",
+    "dotenv": "^16.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "app-builder-bin": "^5.0.0-alpha.10",
+    "electron": "34.5.8",
+    "electron-builder": "^25.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

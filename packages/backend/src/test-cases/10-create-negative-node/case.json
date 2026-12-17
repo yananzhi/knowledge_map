@@ -1,0 +1,51 @@
+{
+  "id": "10-create-negative-node",
+  "name": "用户说帮我添加负数 → Agent创建负数节点",
+  "description": "User says '帮我添加负数这个知识点' with math selected",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "帮我添加负数这个知识点",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-negative",
+                "node_label": "负数",
+                "parent_id": "math"
+              }
+            }
+          ]
+        },
+        {
+          "text": "负数节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": [
+      "tool_call_start",
+      "tool_call_end",
+      "text",
+      "done"
+    ],
+    "data": {
+      "nodes/math-negative/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "math",
+          "status": "unvisited",
+          "children": "*empty"
+        }
+      }
+    }
+  }
+}

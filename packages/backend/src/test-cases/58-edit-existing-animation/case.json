@@ -1,0 +1,95 @@
+{
+  "id": "58-edit-existing-animation",
+  "name": "edit_html 修改已有动画：跨轮对话先读后改",
+  "description": "Verify that when modifying an existing animation in a later conversation turn, LLM first reads the full HTML via get_node, then uses edit_html to make a precise fix.",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "initial_data": [
+    {
+      "id": "physics-optics",
+      "label": "光学",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": ["physics-light-rectilinear"]
+    },
+    {
+      "id": "physics-light-rectilinear",
+      "label": "光的直线传播",
+      "parent": "physics-optics",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": ["physics-light-rectilinear-intro.html"],
+      "html": "<h1>光的直线传播</h1><div class=\"animation-container\" id=\"anim-light-source\"><style>#anim-light-source .moon { fill: #ccc; }</style><div class=\"anim-scene\"><svg><!-- 光源动画 --></svg></div><script>(function() { var animate = function() { /* 有 bug */ }; animate(); })();</script></div><p>文字内容</p>",
+      "html_filename": "physics-light-rectilinear-intro"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "光源动画有 bug，修复一下",
+      "selected_node_id": "physics-light-rectilinear"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "html-authoring",
+                "reason": "要修改已有动画的 HTML，先激活 HTML 创作能力"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "get_node",
+              "args": {
+                "node_id": "physics-light-rectilinear",
+                "include_html": true
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "physics-light-rectilinear",
+                "filename": "physics-light-rectilinear-intro.html",
+                "old_string": "var animate = function() { /* 有 bug */ };",
+                "new_string": "var animate = function() { /* 已修复 */ };"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已修复光源动画的 bug！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "activate_skill", "result": "success" },
+      { "tool_name": "get_node", "result": "success" },
+      { "tool_name": "edit_html", "result": "success" }
+    ],
+    "data": {
+      "nodes/physics-light-rectilinear/physics-light-rectilinear-intro.html": {
+        "contains": ["已修复"],
+        "not_contains": ["有 bug"]
+      }
+    }
+  }
+}

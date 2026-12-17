@@ -1,0 +1,31 @@
+{
+  "id": "93-update-node-binding-preserve",
+  "name": "非规范名页面节点被「整章重写」→ 不新增页面、不换掉用户看到的页面",
+  "description": "复现线上事故（bug-update_node-隐式新建页面导致绑定漂移）：节点 chinese-reading 的页面文件名是 reading-intro.html（≠ {nodeId}.html，导入/合并来的节点都长这样），用户要求「整章重写」。修复前 update_node 会把正文写到新文件 chinese-reading.html，而该名字命中读侧最高优先级 ⇒ 用户看到的页面被静默换掉。修复后：缺省复用当前主文件 reading-intro.html，不新增文件、显示页面不变，且回执会说明实际写到了哪个文件。断言口径模糊（不锁工具序列、不锁 LLM 生成的文件名）——只锁「磁盘上没有多出页面」这一不变量。注意：本用例需要真机录制（见 plan/tmp/2026-09-19-binding-drift-leftovers.md §1）。",
+  "mode": "real",
+  "initial_data": [
+    {
+      "id": "chinese-reading",
+      "label": "阅读理解",
+      "parent": "chinese",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": ["reading-intro.html"],
+      "html_filename": "reading-intro",
+      "html": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n<title>阅读理解</title>\n<style>\n  body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; }\n  h1 { color: #1565c0; }\n</style>\n</head>\n<body>\n<h1>阅读理解</h1>\n<p>阅读理解就是读懂一段文字讲了什么、想表达什么。</p>\n<h2>三个步骤</h2>\n<ul>\n<li>先通读一遍，知道大概说了什么。</li>\n<li>再找每段的中心句。</li>\n<li>最后用自己的话复述一遍。</li>\n</ul>\n<div class=\"tip\">小贴士：读不懂时，先看题目问的是什么。</div>\n</body>\n</html>"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "这一章我觉得写得不太好，你把它完整重写一下：结构再理顺一点，多举一个例子。",
+      "selected_node_id": "chinese-reading"
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/chinese-reading/reading-intro.html": {
+        "exists": true
+      }
+    }
+  }
+}

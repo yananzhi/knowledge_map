@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>视差效应介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "physics-motion-parallax-intro", htmlFile: "physics-motion-parallax-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "physics-motion-parallax-intro", htmlFile: "physics-motion-parallax-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🚗 坐车时的大发现——视差效应</h1>
+
+<p>你有没有注意过：坐在车里的时候，路边的树嗖嗖地往后飞，远处的山却好像慢慢悠悠地退，而天上的月亮呢？它好像一直在跟着你走！这是怎么回事呢？今天我们就来揭开这个有趣的秘密——<strong>视差效应</strong>！</p>
+
+<ul class="prerequisites">
+  <li><strong>参照物</strong>：我们说一个东西在"动"，其实都是相对于某个参照物来说的。坐在车里，我们以车为参照物，车外的树就在"动"。</li>
+  <li><strong>角度</strong>：从你的眼睛看出去，不同方向形成不同的角度。角度变化越快，东西看起来就动得越快。</li>
+</ul>
+
+<h2>🪟 窗外的魔法——坐车时的大发现</h2>
+
+<p>下次坐车的时候，你仔细观察窗外：近处的路灯、树木像飞速向后闪过；远处的楼房好像慢慢退后；再远处的山和云，几乎像不动一样；而最远的月亮，就像你的好朋友，一路陪着你走！这就是视差效应给我们带来的奇妙体验。</p>
+
+<div class="example">
+  <strong>试试看：</strong>坐车时，先盯住路边最近的一根电线杆——嗖！一瞬间就飞到脑后了。再盯住远处的一座山——它好像只是慢慢退后了一点点。最后抬头看月亮——嘿，它还在原来的位置！
+</div>
+
+<div class="animation-container" id="anim-car-scene">
+  <style>
+    #anim-car-scene { position: relative; overflow: hidden; height: 260px; border-radius: 12px; background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 40%, #90EE90 70%, #6B8E23 100%); user-select: none; }
+    #anim-car-scene .layer { position: absolute; top: 0; left: 0; width: 300%; height: 100%; }
+    #anim-car-scene .layer-far { top: 0; height: 50%; }
+    #anim-car-scene .layer-mid { top: 20%; height: 50%; }
+    #anim-car-scene .layer-near { top: 40%; height: 60%; }
+    #anim-car-scene .mountain { position: absolute; bottom: 50%; }
+    #anim-car-scene .cloud { position: absolute; top: 8%; font-size: 28px; }
+    #anim-car-scene .house { position: absolute; bottom: 38%; }
+    #anim-car-scene .tree-near { position: absolute; bottom: 5%; }
+    #anim-car-scene .car { position: absolute; bottom: 8%; right: 30px; font-size: 40px; z-index: 10; transform: scaleX(-1); }
+    #anim-car-scene .road { position: absolute; bottom: 0; left: 0; width: 300%; height: 18%; background: #555; border-top: 3px dashed #fff; }
+    #anim-car-scene .controls { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: 10px; }
+    #anim-car-scene .btn { padding: 6px 16px; border: none; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: bold; color: #fff; }
+    #anim-car-scene .btn-go { background: #4CAF50; }
+    #anim-car-scene .btn-stop { background: #f44336; }
+    #anim-car-scene .speed-label { position: absolute; top: 8px; right: 12px; background: rgba(0,0,0,0.5); color: #fff; padding: 3px 10px; border-radius: 10px; font-size: 13px; z-index: 20; }
+  </style>
+  <div class="layer layer-far" id="car-far">
+    <div style="position:relative;width:100%;height:100%;">
+      <div class="mountain" style="left:5%;font-size:60px;">🏔️</div>
+      <div class="mountain" style="left:25%;font-size:50px;">⛰️</div>
+      <div class="mountain" style="left:50%;font-size:65px;">🏔️</div>
+      <div class="mountain" style="left:75%;font-size:45px;">⛰️</div>
+      <div class="mountain" style="left:95%;font-size:55px;">🏔️</div>
+      <div class="mountain" style="left:120%;font-size:50px;">⛰️</div>
+      <div class="mountain" style="left:145%;font-size:60px;">🏔️</div>
+      <div class="mountain" style="left:170%;font-size:48px;">⛰️</div>
+      <div class="cloud" style="left:10%;">☁️</div>
+      <div class="cloud" style="left:40%;">☁️</div>
+      <div class="cloud" style="left:70%;">☁️</div>
+      <div class="cloud" style="left:110%;">☁️</div>
+      <div class="cloud" style="left:150%;">☁️</div>
+      <div class="cloud" style="left:200%;">☁️</div>
+    </div>
+  </div>
+  <div class="layer layer-mid" id="car-mid">
+    <div style="position:relative;width:100%;height:100%;">
+      <div class="house" style="left:8%;font-size:32px;">🏠</div>
+      <div class="house" style="left:30%;font-size:28px;">🏡</div>
+      <div class="house" style="left:55%;font-size:30px;">🏠</div>
+      <div class="house" style="left:80%;font-size:32px;">🏡</div>
+      <div class="house" style="left:110%;font-size:28px;">🏠</div>
+      <div class="house" style="left:140%;font-size:32px;">🏡</div>
+      <div class="house" style="left:175%;font-size:30px;">🏠</div>
+      <div class="house" style="left:210%;font-size:28px;">🏡</div>
+      <div class="house" style="left:250%;font-size:32px;">🏠</div>
+    </div>
+  </div>
+  <div class="layer layer-near" id="car-near">
+    <div style="position:relative;width:100%;height:100%;">
+      <div class="tree-near" style="left:3%;font-size:36px;">🌳</div>
+      <div class="tree-near" style="left:12%;font-size:30px;">🌲</div>
+      <div class="tree-near" style="left:22%;font-size:34px;">🌳</div>
+      <div class="tree-near" style="left:35%;font-size:28px;">🌲</div>
+      <div class="tree-near" style="left:48%;font-size:36px;">🌳</div>
+      <div class="tree-near" style="left:58%;font-size:30px;">🌲</div>
+      <div class="tree-near" style="left:68%;font-size:34px;">🌳</div>
+      <div class="tree-near" style="left:82%;font-size:28px;">🌲</div>
+      <div class="tree-near" style="left:95%;font-size:36px;">🌳</div>
+      <div class="tree-near" style="left:108%;font-size:30px;">🌲</div>
+      <div class="tree-near" style="left:120%;font-size:34px;">🌳</div>
+      <div class="tree-near" style="left:135%;font-size:28px;">🌲</div>
+      <div class="tree-near" style="left:150%;font-size:36px;">🌳</div>
+      <div class="tree-near" style="left:165%;font-size:30px;">🌲</div>
+      <div class="tree-near" style="left:180%;font-size:34px;">🌳</div>
+      <div class="tree-near" style="left:200%;font-size:28px;">🌲</div>
+      <div class="tree-near" style="left:220%;font-size:36px;">🌳</div>
+      <div class="tree-near" style="left:245%;font-size:30px;">🌲</div>
+      <div class="tree-near" style="left:270%;font-size:34px;">🌳</div>
+    </div>
+  </div>
+  <div class="road" id="car-road"></div>
+  <div class="car">🚗</div>
+  <div class="speed-label" id="car-speed-label">速度: 0</div>
+  <div class="controls">
+    <button class="btn btn-go" id="car-go-btn">🚗 发车！</button>
+    <button class="btn btn-stop" id="car-stop-btn">🛑 停车</button>
+  </div>
+  <script>
+  (function() {
+    var far = document.getElementById('car-far');
+    var mid = document.getElementById('car-mid');
+    var near = document.getElementById('car-near');
+    var road = document.getElementById('car-road');
+    var speedLabel = document.getElementById('car-speed-label');
+    var goBtn = document.getElementById('car-go-btn');
+    var stopBtn = document.getElementById('car-stop-btn');
+    var farX = 0, midX = 0, nearX = 0, roadX = 0;
+    var running = false;
+    var speed = 0;
+    var maxSpeed = 5;
+    var rafId = null;
+
+    function animate() {
+      if (!running) return;
+      if (speed < maxSpeed) speed += 0.05;
+      farX -= speed * 0.2;
+      midX -= speed * 0.7;
+      nearX -= speed * 2.5;
+      roadX -= speed * 2;
+      far.style.transform = 'translateX(' + farX + 'px)';
+      mid.style.transform = 'translateX(' + midX + 'px)';
+      near.style.transform = 'translateX(' + nearX + 'px)';
+      road.style.transform = 'translateX(' + roadX + 'px)';
+      speedLabel.textContent = '速度: ' + Math.round(speed * 20) + ' km/h';
+      rafId = requestAnimationFrame(animate);
+    }
+
+    goBtn.onclick = function() {
+      if (!running) {
+        running = true;
+        animate();
+      }
+    };
+
+    stopBtn.onclick = function() {
+      running = false;
+      speed = 0;
+      if (rafId) cancelAnimationFrame(rafId);
+      speedLabel.textContent = '速度: 0';
+    };
+  })();
+  </script>
+</div>
+
+<h2>🔍 解密视差——为什么近的快，远的慢？</h2>
+
+<p>秘密就在于<strong>视线角度的变化速度</strong>。想象你的眼睛是一盏探照灯，它会照向不同的物体。当你坐在车上往前移动的时候：</p>
+
+<p>🚶 对<strong>近处的树</strong>：你的"探照灯"需要大幅度转动才能一直照着它——角度变化<strong>大而快</strong>，所以树看起来飞速后退！</p>
+
+<p>🏔️ 对<strong>远处的山</strong>：你的"探照灯"只需要小小地转一下——角度变化<strong>小而慢</strong>，所以山看起来慢慢退后。</p>
+
+<p>🌕 对<strong>远极了的月亮</strong>：你的"探照灯"几乎不用转——角度变化<strong>接近零</strong>，所以月亮看起来根本没动，就像跟着你走！</p>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉！</strong>其实树、山、月亮都没有在"跑"。真正在移动的是<strong>你自己</strong>（坐在车上）！你移动时，看不同距离物体的"视线角度"变化速度不同，才产生了"近快远慢"的错觉。物体本身的速度完全一样——都是零！
+</div>
+
+<div class="tip">
+  <strong>💡 小实验：</strong>伸出你的食指放在眼前约10厘米处，闭上一只眼，然后左右晃动脑袋。你会发现手指好像在大幅度左右跳动，而远处的墙壁几乎不动！这就是视差在起作用。
+</div>
+
+<div class="animation-container" id="anim-topview-parallax">
+  <style>
+    #anim-topview-parallax { position: relative; overflow: hidden; height: 320px; background: #1a1a2e; border-radius: 12px; user-select: none; }
+    #anim-topview-parallax svg { width: 100%; height: 100%; }
+    #anim-topview-parallax .info-panel { position: absolute; bottom: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; z-index: 5; }
+    #anim-topview-parallax .angle-info { padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; color: #fff; }
+    #anim-topview-parallax .angle-near { background: rgba(255,100,100,0.7); }
+    #anim-topview-parallax .angle-far { background: rgba(100,150,255,0.7); }
+    #anim-topview-parallax .drag-hint { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.6); font-size: 13px; z-index: 5; pointer-events: none; }
+  </style>
+  <div class="drag-hint" id="topview-hint">⬅️ 拖动小人左右移动 ➡️</div>
+  <svg id="topview-svg" viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrowhead-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#ff6b6b"/>
+      </marker>
+      <marker id="arrowhead-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#6ba3ff"/>
+      </marker>
+    </defs>
+    <rect width="600" height="300" fill="#1a1a2e" rx="8"/>
+    <text x="520" y="30" fill="#444" font-size="11" text-anchor="end">俯视图</text>
+    <line id="sight-near" x1="0" y1="0" x2="0" y2="0" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowhead-red)"/>
+    <line id="sight-far" x1="0" y1="0" x2="0" y2="0" stroke="#6ba3ff" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowhead-blue)"/>
+    <polygon id="fan-near" points="" fill="rgba(255,107,107,0.12)" stroke="none"/>
+    <polygon id="fan-far" points="" fill="rgba(107,163,255,0.12)" stroke="none"/>
+    <text id="near-label" x="0" y="0" fill="#ff6b6b" font-size="13" font-weight="bold" text-anchor="middle">近处的树</text>
+    <text id="far-label" x="0" y="0" fill="#6ba3ff" font-size="13" font-weight="bold" text-anchor="middle">远处的树</text>
+    <rect x="270" y="180" width="40" height="40" rx="4" fill="#FFD93D" id="observer-rect"/>
+    <text x="290" y="206" fill="#333" font-size="18" text-anchor="middle" id="observer-face">😊</text>
+    <rect id="tree-near-svg" x="0" y="0" width="30" height="30" rx="6" fill="#27ae60"/>
+    <text x="0" y="0" fill="#fff" font-size="16" text-anchor="middle" id="tree-near-icon">🌲</text>
+    <rect id="tree-far-svg" x="0" y="0" width="30" height="30" rx="6" fill="#2980b9"/>
+    <text x="0" y="0" fill="#fff" font-size="16" text-anchor="middle" id="tree-far-icon">🏔️</text>
+  </svg>
+  <div class="info-panel">
+    <div class="angle-info angle-near" id="near-angle">近树角度变化: 0°</div>
+    <div class="angle-info angle-far" id="far-angle">远树角度变化: 0°</div>
+  </div>
+  <script>
+  (function() {
+    var svg = document.getElementById('topview-svg');
+    var sightNear = document.getElementById('sight-near');
+    var sightFar = document.getElementById('sight-far');
+    var fanNear = document.getElementById('fan-near');
+    var fanFar = document.getElementById('fan-far');
+    var nearAngleEl = document.getElementById('near-angle');
+    var farAngleEl = document.getElementById('far-angle');
+    var nearLabel = document.getElementById('near-label');
+    var farLabel = document.getElementById('far-label');
+    var observerRect = document.getElementById('observer-rect');
+    var observerFace = document.getElementById('observer-face');
+    var treeNearSvg = document.getElementById('tree-near-svg');
+    var treeNearIcon = document.getElementById('tree-near-icon');
+    var treeFarSvg = document.getElementById('tree-far-svg');
+    var treeFarIcon = document.getElementById('tree-far-icon');
+    var hint = document.getElementById('topview-hint');
+
+    var nearTreeX = 400, nearTreeY = 150;
+    var farTreeX = 540, farTreeY = 150;
+    var initObsX = 290, initObsY = 200;
+    var obsX = initObsX, obsY = initObsY;
+    var initAngleNear = 0, initAngleFar = 0;
+    var dragging = false;
+    var hasMoved = false;
+
+    function calcAngle(ox, oy, tx, ty) {
+      return Math.atan2(ty - oy, tx - ox) * 180 / Math.PI;
+    }
+
+    function updateScene() {
+      observerRect.setAttribute('x', obsX - 20);
+      observerRect.setAttribute('y', obsY - 20);
+      observerFace.setAttribute('x', obsX);
+      observerFace.setAttribute('y', obsY + 6);
+
+      treeNearSvg.setAttribute('x', nearTreeX - 15);
+      treeNearSvg.setAttribute('y', nearTreeY - 15);
+      treeNearIcon.setAttribute('x', nearTreeX);
+      treeNearIcon.setAttribute('y', nearTreeY + 5);
+
+      treeFarSvg.setAttribute('x', farTreeX - 15);
+      treeFarSvg.setAttribute('y', farTreeY - 15);
+      treeFarIcon.setAttribute('x', farTreeX);
+      treeFarIcon.setAttribute('y', farTreeY + 5);
+
+      nearLabel.setAttribute('x', nearTreeX);
+      nearLabel.setAttribute('y', nearTreeY - 25);
+      farLabel.setAttribute('x', farTreeX);
+      farLabel.setAttribute('y', farTreeY - 25);
+
+      sightNear.setAttribute('x1', obsX);
+      sightNear.setAttribute('y1', obsY);
+      sightNear.setAttribute('x2', nearTreeX);
+      sightNear.setAttribute('y2', nearTreeY);
+
+      sightFar.setAttribute('x1', obsX);
+      sightFar.setAttribute('y1', obsY);
+      sightFar.setAttribute('x2', farTreeX);
+      sightFar.setAttribute('y2', farTreeY);
+
+      var curAngleNear = calcAngle(obsX, obsY, nearTreeX, nearTreeY);
+      var curAngleFar = calcAngle(obsX, obsY, farTreeX, farTreeY);
+      var deltaNear = Math.abs(curAngleNear - initAngleNear);
+      var deltaFar = Math.abs(curAngleFar - initAngleFar);
+
+      nearAngleEl.textContent = '近树角度变化: ' + deltaNear.toFixed(1) + '°';
+      farAngleEl.textContent = '远树角度变化: ' + deltaFar.toFixed(1) + '°';
+
+      var fanSize = 40;
+      var startAngleNear = curAngleNear - deltaNear / 2 * Math.PI / 180;
+      var endAngleNear = curAngleNear + deltaNear / 2 * Math.PI / 180;
+      var fanNearPts = obsX + ',' + obsY;
+      var steps = 12;
+      for (var i = 0; i <= steps; i++) {
+        var a = (curAngleNear - deltaNear / 2) + (deltaNear) * i / steps;
+        var rad = a * Math.PI / 180;
+        fanNearPts += ' ' + (obsX + fanSize * Math.cos(rad)) + ',' + (obsY + fanSize * Math.sin(rad));
+      }
+      fanNear.setAttribute('points', fanNearPts);
+
+      var fanFarPts = obsX + ',' + obsY;
+      for (var j = 0; j <= steps; j++) {
+        var a2 = (curAngleFar - deltaFar / 2) + (deltaFar) * j / steps;
+        var rad2 = a2 * Math.PI / 180;
+        fanFarPts += ' ' + (obsX + fanSize * Math.cos(rad2)) + ',' + (obsY + fanSize * Math.sin(rad2));
+      }
+      fanFar.setAttribute('points', fanFarPts);
+    }
+
+    function init() {
+      obsX = initObsX;
+      obsY = initObsY;
+      initAngleNear = calcAngle(obsX, obsY, nearTreeX, nearTreeY);
+      initAngleFar = calcAngle(obsX, obsY, farTreeX, farTreeY);
+      updateScene();
+    }
+
+    function getSVGCoords(e) {
+      var rect = svg.getBoundingClientRect();
+      var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      var x = (clientX - rect.left) / rect.width * 600;
+      var y = (clientY - rect.top) / rect.height * 300;
+      return { x: x, y: y };
+    }
+
+    svg.addEventListener('mousedown', function(e) {
+      dragging = true;
+      if (!hasMoved) { hasMoved = true; hint.style.display = 'none'; }
+      e.preventDefault();
+    });
+    svg.addEventListener('touchstart', function(e) {
+      dragging = true;
+      if (!hasMoved) { hasMoved = true; hint.style.display = 'none'; }
+    }, { passive: true });
+
+    window.addEventListener('mousemove', function(e) {
+      if (!dragging) return;
+      var coords = getSVGCoords(e);
+      obsX = Math.max(40, Math.min(250, coords.x));
+      obsY = Math.max(140, Math.min(260, coords.y));
+      updateScene();
+    });
+    window.addEventListener('touchmove', function(e) {
+      if (!dragging) return;
+      var coords = getSVGCoords(e);
+      obsX = Math.max(40, Math.min(250, coords.x));
+      obsY = Math.max(140, Math.min(260, coords.y));
+      updateScene();
+    }, { passive: true });
+
+    window.addEventListener('mouseup', function() { dragging = false; });
+    window.addEventListener('touchend', function() { dragging = false; });
+
+    var resetBtn = document.createElement('button');
+    resetBtn.textContent = '🔄 重置';
+    resetBtn.style.cssText = 'position:absolute;top:10px;right:12px;padding:4px 12px;border:none;border-radius:12px;background:#444;color:#fff;font-size:12px;cursor:pointer;z-index:10;';
+    document.getElementById('anim-topview-parallax').appendChild(resetBtn);
+    resetBtn.onclick = function() {
+      obsX = initObsX;
+      obsY = initObsY;
+      initAngleNear = calcAngle(obsX, obsY, nearTreeX, nearTreeY);
+      initAngleFar = calcAngle(obsX, obsY, farTreeX, farTreeY);
+      hasMoved = false;
+      hint.style.display = '';
+      updateScene();
+    };
+
+    init();
+  })();
+  </script>
+</div>
+
+<h2>👆 手指变魔术——自己动手感受视差</h2>
+
+<p>你可以随时随地做这个实验，亲身感受视差的威力！</p>
+
+<div class="tip">
+  <strong>实验步骤：</strong><br>
+  1️⃣ 伸出右手食指，竖直放在眼前约15厘米处<br>
+  2️⃣ 闭上一只眼睛（只用一只眼看效果更明显）<br>
+  3️⃣ 左右慢慢晃动你的脑袋<br>
+  4️⃣ 你会看到：近处的手指大幅跳动，远处的墙壁几乎不动！<br>
+  5️⃣ 然后把手指伸远一点（一臂距离），再晃脑袋——手指跳动变小了！
+</div>
+
+<div class="animation-container" id="anim-finger-test">
+  <style>
+    #anim-finger-test { position: relative; overflow: hidden; height: 300px; background: linear-gradient(180deg, #f5f5dc 0%, #e8e0c8 100%); border-radius: 12px; user-select: none; cursor: grab; }
+    #anim-finger-test:active { cursor: grabbing; }
+    #anim-finger-test .wall-bg { position: absolute; top: 0; left: 0; width: 100%; height: 60%; background: repeating-linear-gradient(90deg, #d4c8a0 0px, #d4c8a0 60px, #cbbf96 60px, #cbbf96 62px); }
+    #anim-finger-test .board { position: absolute; top: 12%; left: 50%; transform: translateX(-50%); width: 50%; height: 35%; background: #2d5a3d; border: 4px solid #8B7355; border-radius: 4px; }
+    #anim-finger-test .board-text { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); color: #fff; font-size: 14px; opacity: 0.6; text-align: center; white-space: nowrap; }
+    #anim-finger-test .finger-wrap { position: absolute; bottom: 10px; left: 50%; font-size: 80px; transform: translateX(-50%); z-index: 5; transition: none; }
+    #anim-finger-test .eye-indicator { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); font-size: 22px; z-index: 10; opacity: 0.7; }
+    #anim-finger-test .hint-bar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.55); color: #fff; padding: 5px 14px; border-radius: 14px; font-size: 12px; z-index: 10; white-space: nowrap; }
+    #anim-finger-test .move-arrow { position: absolute; top: 50%; transform: translateY(-50%); font-size: 30px; opacity: 0.3; z-index: 2; animation: pulse 1.5s ease-in-out infinite; }
+    #anim-finger-test .move-left { left: 10px; }
+    #anim-finger-test .move-right { right: 10px; }
+    @keyframes pulse { 0%,100% { opacity: 0.2; } 50% { opacity: 0.5; } }
+  </style>
+  <div class="wall-bg" id="finger-wall"></div>
+  <div class="board" id="finger-board"></div>
+  <div class="board-text">远处的黑板</div>
+  <div class="eye-indicator">👁️ 单眼视角</div>
+  <div class="move-arrow move-left">⬅️</div>
+  <div class="move-arrow move-right">➡️</div>
+  <div class="finger-wrap" id="finger-finger">☝️</div>
+  <div class="hint-bar">⬅️ 左右拖动模拟摇头 ➡️</div>
+  <script>
+  (function() {
+    var container = document.getElementById('anim-finger-test');
+    var wall = document.getElementById('finger-wall');
+    var board = document.getElementById('finger-board');
+    var finger = document.getElementById('finger-finger');
+    var offsetX = 0;
+    var dragging = false;
+    var startX = 0, startOffset = 0;
+
+    function updatePositions() {
+      finger.style.transform = 'translateX(calc(-50% + ' + (offsetX * 3) + 'px))';
+      wall.style.transform = 'translateX(' + (offsetX * 0.15) + 'px)';
+      board.style.transform = 'translateX(calc(-50% + ' + (offsetX * 0.2) + 'px))';
+    }
+
+    container.addEventListener('mousedown', function(e) {
+      dragging = true;
+      startX = e.clientX;
+      startOffset = offsetX;
+      e.preventDefault();
+    });
+    container.addEventListener('touchstart', function(e) {
+      dragging = true;
+      startX = e.touches[0].clientX;
+      startOffset = offsetX;
+    }, { passive: true });
+
+    window.addEventListener('mousemove', function(e) {
+      if (!dragging) return;
+      var dx = e.clientX - startX;
+      offsetX = Math.max(-80, Math.min(80, startOffset + dx));
+      updatePositions();
+    });
+    window.addEventListener('touchmove', function(e) {
+      if (!dragging) return;
+      var dx = e.touches[0].clientX - startX;
+      offsetX = Math.max(-80, Math.min(80, startOffset + dx));
+      updatePositions();
+    }, { passive: true });
+
+    window.addEventListener('mouseup', function() { dragging = false; });
+    window.addEventListener('touchend', function() { dragging = false; });
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p>
+
+<h2>🌕 月亮在跟我走吗？——终极视差现象</h2>
+
+<p>"月亮走我也走"——这不是诗人的想象，而是真实的物理现象！月亮离我们大约有 <strong>38万公里</strong>，这个距离太远了，远远超过了我们坐车或走路移动的距离。所以无论你走多远、开多快，看月亮的角度变化几乎为零——月亮看起来就像一直跟着你！</p>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉！</strong>月亮不是在"跟着你走"，而是因为它太远了，你移动时看月亮的角度变化几乎为零，所以月亮在你视野中的位置几乎不变。所有极远的东西都会有这个效果——下次看星星，它们也不会动哦！
+</div>
+
+<div class="real-world">
+  <strong>🌍 生活中的视差：</strong>古诗里说"月行却与人相随"，古人也注意到了月亮"跟着走"的现象！不仅是月亮，如果你在海边看远处的海平线，坐飞机时看远处的云层，都会有同样的效果——越远的东西看起来越"乖"，越不乱动。
+</div>
+
+<div class="animation-container" id="anim-moon-walk">
+  <style>
+    #anim-moon-walk { position: relative; overflow: hidden; height: 280px; background: linear-gradient(180deg, #0a0a2e 0%, #1a1a4e 40%, #2d4a1a 70%, #3a6a2a 100%); border-radius: 12px; user-select: none; }
+    #anim-moon-walk .moon-obj { position: absolute; top: 12%; font-size: 42px; z-index: 3; }
+    #anim-moon-walk .mountain-obj { position: absolute; bottom: 32%; font-size: 50px; z-index: 2; }
+    #anim-moon-walk .tree-obj { position: absolute; bottom: 12%; font-size: 34px; z-index: 4; }
+    #anim-moon-walk .person-obj { position: absolute; bottom: 8%; font-size: 36px; z-index: 5; }
+    #anim-moon-walk .fov-arc { position: absolute; bottom: 14%; border: 2px solid rgba(255,255,100,0.5); border-radius: 50% 50% 0 0; border-bottom: none; z-index: 1; pointer-events: none; }
+    #anim-moon-walk .slider-wrap { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 8px; }
+    #anim-moon-walk .slider-wrap label { color: #ccc; font-size: 13px; white-space: nowrap; }
+    #anim-moon-walk input[type=range] { width: 180px; accent-color: #ffd93d; }
+    #anim-moon-walk .status-text { position: absolute; top: 10px; right: 14px; background: rgba(0,0,0,0.6); color: #ffd93d; padding: 4px 12px; border-radius: 10px; font-size: 13px; z-index: 10; }
+    #anim-moon-walk .star { position: absolute; color: #fff; font-size: 6px; border-radius: 50%; }
+    #anim-moon-walk .ground { position: absolute; bottom: 0; left: 0; width: 100%; height: 15%; background: #2a4a1a; }
+  </style>
+  <div class="star" style="top:5%;left:15%;opacity:0.7">✦</div>
+  <div class="star" style="top:8%;left:45%;opacity:0.5">✦</div>
+  <div class="star" style="top:3%;left:70%;opacity:0.8">✦</div>
+  <div class="star" style="top:15%;left:85%;opacity:0.4">✦</div>
+  <div class="star" style="top:20%;left:25%;opacity:0.6">✦</div>
+  <div class="moon-obj" id="moon-obj">🌕</div>
+  <div class="mountain-obj" id="mountain-obj">🏔️</div>
+  <div class="tree-obj" id="tree-obj">🌳</div>
+  <div class="person-obj" id="person-obj">🚶</div>
+  <div class="fov-arc" id="fov-arc"></div>
+  <div class="ground"></div>
+  <div class="status-text" id="moon-status">小人位置: 起点</div>
+  <div class="slider-wrap">
+    <label>↔ 拖动小人行走</label>
+    <input type="range" id="moon-slider" min="0" max="100" value="0"/>
+  </div>
+  <script>
+  (function() {
+    var slider = document.getElementById('moon-slider');
+    var moonObj = document.getElementById('moon-obj');
+    var mountainObj = document.getElementById('mountain-obj');
+    var treeObj = document.getElementById('tree-obj');
+    var personObj = document.getElementById('person-obj');
+    var fovArc = document.getElementById('fov-arc');
+    var statusText = document.getElementById('moon-status');
+    var container = document.getElementById('anim-moon-walk');
+
+    var initPersonX = 15;
+    var initTreeX = 45;
+    var initMountainX = 60;
+    var initMoonX = 75;
+
+    function update(val) {
+      var displacement = val;
+      var personX = initPersonX + displacement * 0.55;
+      var treeX = initTreeX - displacement * 1.2;
+      var mountainX = initMountainX - displacement * 0.25;
+      var moonX = initMoonX - displacement * 0.02;
+
+      personObj.style.left = personX + '%';
+      treeObj.style.left = treeX + '%';
+      mountainObj.style.left = mountainX + '%';
+      moonObj.style.left = moonX + '%';
+
+      var arcLeft = personX + 5;
+      fovArc.style.left = arcLeft + '%';
+      fovArc.style.width = '70%';
+      fovArc.style.height = '120px';
+
+      if (displacement < 10) statusText.textContent = '小人位置: 起点';
+      else if (displacement < 50) statusText.textContent = '树飞快后退，山慢慢退，月亮不动！';
+      else statusText.textContent = '树不见了，山在边缘，月亮还在原位！';
+    }
+
+    slider.addEventListener('input', function() {
+      update(parseInt(this.value));
+    });
+
+    update(0);
+  })();
+  </script>
+</div>
+
+<h2>🔭 视差超能力——寻找星星的距离</h2>
+
+<p>你知不知道，天文学家就是利用视差效应来测量星星离我们有多远的！🎯</p>
+
+<p>地球绕太阳公转，一年之中，地球会从太阳的一边跑到另一边——相当于我们"左右移动"了大约 <strong>3亿公里</strong>！天文学家在两个位置分别观察同一颗星星，测量它角度的变化，就能算出星星有多远。这就像你晃动脑袋看手指跳动多少，就能猜出手指离你多远一样！</p>
+
+<div class="real-world">
+  <strong>🌟 天文学应用：</strong>这种测距方法叫做<strong>恒星视差法</strong>，是人类测量宇宙距离最基础的方法之一。2013年发射的"盖亚"卫星，就是用视差法测量了超过10亿颗星星的距离！虽然我们看不到星星的角度变化（太小了），但精密的天文望远镜可以看到。
+</div>
+
+<h2>🎮 视差大挑战</h2>
+
+<p>来检验一下你有没有掌握"近快远慢"的规律吧！下面有三个飞碟，分别在近、中、远三个不同的距离。假设你坐的飞船向右飞行，哪个飞碟看起来向左飞得最快？点击你的答案！</p>
+
+<div class="animation-container" id="anim-challenge">
+  <style>
+    #anim-challenge { position: relative; overflow: hidden; height: 320px; background: linear-gradient(180deg, #0d0d2b 0%, #1a1a3e 100%); border-radius: 12px; user-select: none; }
+    #anim-challenge .star2 { position: absolute; color: #fff; font-size: 5px; border-radius: 50%; opacity: 0.5; }
+    #anim-challenge .ufo { position: absolute; font-size: 42px; cursor: pointer; z-index: 5; transition: transform 0.2s, filter 0.2s; }
+    #anim-challenge .ufo:hover { transform: scale(1.15); }
+    #anim-challenge .ufo-correct { filter: drop-shadow(0 0 15px #4caf50); }
+    #anim-challenge .ufo-wrong { filter: drop-shadow(0 0 15px #f44336); animation: shake 0.4s ease; }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    #anim-challenge .dist-label { position: absolute; color: rgba(255,255,255,0.5); font-size: 11px; z-index: 4; }
+    #anim-challenge .question-box { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); color: #fff; padding: 8px 18px; border-radius: 12px; font-size: 14px; z-index: 10; text-align: center; white-space: nowrap; }
+    #anim-challenge .feedback-box { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 6px 16px; border-radius: 10px; font-size: 14px; font-weight: bold; z-index: 10; display: none; }
+    #anim-challenge .feedback-correct { background: rgba(76,175,80,0.85); color: #fff; }
+    #anim-challenge .feedback-wrong { background: rgba(244,67,54,0.85); color: #fff; }
+    #anim-challenge .ship { position: absolute; bottom: 15%; font-size: 36px; z-index: 6; }
+    #anim-challenge .reset-btn { position: absolute; top: 10px; right: 12px; padding: 4px 12px; border: none; border-radius: 12px; background: #555; color: #fff; font-size: 12px; cursor: pointer; z-index: 10; }
+  </style>
+  <div class="star2" style="top:8%;left:12%">✦</div>
+  <div class="star2" style="top:4%;left:35%">✦</div>
+  <div class="star2" style="top:15%;left:60%">✦</div>
+  <div class="star2" style="top:6%;left:80%">✦</div>
+  <div class="star2" style="top:20%;left:90%">✦</div>
+  <div class="star2" style="top:12%;left:50%">✦</div>
+
+  <div class="ufo" id="ufo-near" style="left:20%;top:45%">🛸</div>
+  <div class="ufo" id="ufo-mid" style="left:45%;top:32%">🛸</div>
+  <div class="ufo" id="ufo-far" style="left:72%;top:18%">🛸</div>
+
+  <div class="dist-label" style="left:20%;top:62%">近</div>
+  <div class="dist-label" style="left:45%;top:48%">中</div>
+  <div class="dist-label" style="left:72%;top:34%">远</div>
+
+  <div class="ship">🚀</div>
+
+  <div class="question-box">你的飞船向右飞，哪个飞碟看起来向左飞得最快？<br>点击飞碟作答！</div>
+  <div class="feedback-box feedback-correct" id="feedback-correct">✅ 没错！近处的飞碟角度变化最大，看起来飞得最快！</div>
+  <div class="feedback-box feedback-wrong" id="feedback-wrong">❌ 再想想，近的快还是远的快呢？</div>
+  <button class="reset-btn" id="challenge-reset">🔄 重来</button>
+
+  <script>
+  (function() {
+    var ufoNear = document.getElementById('ufo-near');
+    var ufoMid = document.getElementById('ufo-mid');
+    var ufoFar = document.getElementById('ufo-far');
+    var feedbackCorrect = document.getElementById('feedback-correct');
+    var feedbackWrong = document.getElementById('feedback-wrong');
+    var resetBtn = document.getElementById('challenge-reset');
+    var answered = false;
+
+    function reset() {
+      answered = false;
+      ufoNear.className = 'ufo';
+      ufoMid.className = 'ufo';
+      ufoFar.className = 'ufo';
+      ufoNear.style.left = '20%';
+      ufoMid.style.left = '45%';
+      ufoFar.style.left = '72%';
+      feedbackCorrect.style.display = 'none';
+      feedbackWrong.style.display = 'none';
+    }
+
+    ufoNear.onclick = function() {
+      if (answered) return;
+      answered = true;
+      ufoNear.classList.add('ufo-correct');
+      feedbackCorrect.style.display = 'block';
+      setTimeout(function() {
+        ufoNear.style.transition = 'left 0.5s ease-out';
+        ufoNear.style.left = '-10%';
+      }, 300);
+    };
+
+    ufoMid.onclick = function() {
+      if (answered) return;
+      answered = true;
+      ufoMid.classList.add('ufo-wrong');
+      feedbackWrong.style.display = 'block';
+      setTimeout(function() { reset(); }, 1500);
+    };
+
+    ufoFar.onclick = function() {
+      if (answered) return;
+      answered = true;
+      ufoFar.classList.add('ufo-wrong');
+      feedbackWrong.style.display = 'block';
+      setTimeout(function() { reset(); }, 1500);
+    };
+
+    resetBtn.onclick = reset;
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p>
+
+<h2>📝 小结</h2>
+
+<p>让我们把今天学到的东西总结一下：</p>
+
+<p>🌟 <strong>视差效应</strong>：观察者移动时，近处物体看起来移动快，远处物体看起来移动慢。<br>
+🌟 <strong>原因</strong>：近处物体的视线角度变化大，远处物体的视线角度变化小。<br>
+🌟 <strong>月亮跟着走</strong>：月亮太远，角度变化 $\approx 0$，看起来不动，像跟着你走。<br>
+🌟 <strong>天文学应用</strong>：天文学家利用视差测量星星距离。<br>
+🌟 <strong>一句话口诀</strong>：近快远慢，越远越"乖"！</p></body>
+</html>

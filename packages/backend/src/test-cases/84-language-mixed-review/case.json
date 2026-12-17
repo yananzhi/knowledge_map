@@ -1,0 +1,67 @@
+{
+  "id": "84-language-mixed-review",
+  "name": "检查并修复页面的中英文混用",
+  "description": "Seeded intro page contains a blatant mixed-language span（现实里 where 用到？）. Agent should detect it (prompt语言守则/guard) and fix via edit_html. Final HTML must not contain the span.",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "science-temperature",
+      "label": "温度",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [
+        "science-temperature-intro"
+      ]
+    },
+    {
+      "id": "science-temperature-intro",
+      "label": "温度介绍",
+      "parent": "science-temperature",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_filename": "science-temperature-intro",
+      "html": "<h1>温度与温度计</h1><p>温度表示有多热，$0^{\\circ}C$ 水会结冰。</p><p>现实里 where 用到？天气预报、做饭都要看温度。</p><div class=\"example\">比如早上穿衣服要看温度。</div>"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "检查一下温度介绍页面有没有中英文混用的问题，有的话修好它",
+      "selected_node_id": "science-temperature-intro"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "search_html",
+              "args": {
+                "node_id": "science-temperature-intro",
+                "query": "where",
+                "filename": "science-temperature-intro.html"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "science-temperature-intro",
+                "filename": "science-temperature-intro.html",
+                "old_string": "现实里 where 用到？",
+                "new_string": "现实里哪里用到？"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已修复中英文混用问题。"
+        }
+      ]
+    }
+  ]
+}

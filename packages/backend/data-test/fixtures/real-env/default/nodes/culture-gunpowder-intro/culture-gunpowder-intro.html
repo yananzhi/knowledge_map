@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>火药配方介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🔥 火药的配方——中国古代的惊天发明</h1>
+
+<p>火药，中国古代四大发明之一，是一种能剧烈燃烧甚至爆炸的混合物。它的出现完全是个意外——一群想炼出仙丹的道士，竟然炼出了会"砰"一声炸开的东西！从此，人类的历史被彻底改写了。让我们一起来揭开火药的神秘面纱吧！</p>
+
+<h2>一、火药是谁发来的？——炼丹家的"大意外"</h2>
+
+<p>大约在唐代（公元7-9世纪），有一群被称为<strong>炼丹家</strong>的人，他们整天在丹房里把各种矿石、草药放进炉子里烧，梦想炼出让人长生不老的"仙丹"。他们尝试了各种稀奇古怪的配方，结果有一天……</p>
+
+<div class="counter-intuitive">
+<strong>🤯 反直觉：</strong>炼丹家本来是想做出让人<strong>活得更久</strong>的药，结果却发明了能<strong>炸死人</strong>的火药！追求长生不老的梦想，反而催生了致命武器——这大概是历史上最讽刺的"意外发明"了！
+</div>
+
+<p>传说有一天，一位炼丹家把硝石、硫磺和木炭混在一起放进炉子里加热。突然，"砰！"一声巨响，炉盖被炸飞了，丹房冒着黑烟，道士吓得魂飞魄散。火药，就这样在一场"事故"中诞生了！</p>
+
+<div class="animation-container" id="anim-alchemy">
+  <style>
+    #anim-alchemy .scene {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      background: linear-gradient(180deg, #1a0a2e 0%, #2d1b4e 50%, #3d2b5e 100%);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    #anim-alchemy .ground {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 60px;
+      background: linear-gradient(180deg, #5a3a2a, #3d2517);
+      border-radius: 0 0 12px 12px;
+    }
+    #anim-alchemy .furnace {
+      position: absolute;
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 100px;
+      background: linear-gradient(180deg, #8B4513, #6B3410);
+      border-radius: 8px 8px 4px 4px;
+      border: 3px solid #A0522D;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    #anim-alchemy .furnace-top {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90px;
+      height: 16px;
+      background: #A0522D;
+      border-radius: 8px 8px 0 0;
+    }
+    #anim-alchemy .furnace-opening {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 50px;
+      height: 20px;
+      background: #1a0a00;
+      border-radius: 0 0 6px 6px;
+    }
+    #anim-alchemy .furnace-door {
+      position: absolute;
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 30px;
+      background: #1a0a00;
+      border-radius: 4px;
+      border: 2px solid #8B6914;
+    }
+    #anim-alchemy .lid {
+      position: absolute;
+      bottom: 148px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100px;
+      height: 20px;
+      background: #A0522D;
+      border-radius: 50%;
+      border: 2px solid #8B4513;
+      transition: all 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      z-index: 5;
+    }
+    #anim-alchemy .lid.exploded {
+      transform: translateX(-50%) translateY(-200px) rotate(45deg);
+      opacity: 0;
+    }
+    #anim-alchemy .alchemist {
+      position: absolute;
+      bottom: 55px;
+      right: 60px;
+      font-size: 50px;
+      transition: all 0.3s;
+    }
+    #anim-alchemy .alchemist.scared {
+      transform: translateX(30px) rotate(10deg);
+      filter: hue-rotate(20deg);
+    }
+    #anim-alchemy .ingredients-row {
+      position: absolute;
+      top: 15px;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+    }
+    #anim-alchemy .ingredient {
+      width: 60px;
+      height: 65px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: bold;
+      transition: all 0.2s;
+      border: 2px solid rgba(255,255,255,0.3);
+      user-select: none;
+    }
+    #anim-alchemy .ingredient:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 12px rgba(255,255,255,0.3);
+    }
+    #anim-alchemy .ingredient.placed {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+    #anim-alchemy .ing-niter { background: linear-gradient(135deg, #e8e8e8, #ccc); color: #333; }
+    #anim-alchemy .ing-sulfur { background: linear-gradient(135deg, #FFD700, #FFA500); color: #333; }
+    #anim-alchemy .ing-charcoal { background: linear-gradient(135deg, #333, #111); color: #fff; }
+    #anim-alchemy .ingredient .icon { font-size: 22px; margin-bottom: 2px; }
+    #anim-alchemy .fire-btn {
+      position: absolute;
+      bottom: 12px;
+      right: 20px;
+      padding: 8px 16px;
+      background: linear-gradient(135deg, #ff4500, #ff6600);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      transition: all 0.2s;
+      z-index: 10;
+    }
+    #anim-alchemy .fire-btn:hover { transform: scale(1.05); box-shadow: 0 0 10px rgba(255,69,0,0.5); }
+    #anim-alchemy .fire-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    #anim-alchemy .status {
+      position: absolute;
+      bottom: 12px;
+      left: 20px;
+      color: #ccc;
+      font-size: 13px;
+      z-index: 10;
+    }
+    #anim-alchemy .explosion {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff 0%, #ff6600 30%, #ff0000 60%, transparent 70%);
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 20;
+      pointer-events: none;
+    }
+    #anim-alchemy .explosion.boom {
+      width: 300px;
+      height: 300px;
+      opacity: 1;
+      animation: explode 0.5s ease-out forwards;
+    }
+    @keyframes explode {
+      0% { width: 20px; height: 20px; opacity: 1; }
+      30% { width: 280px; height: 280px; opacity: 1; }
+      100% { width: 320px; height: 320px; opacity: 0; }
+    }
+    #anim-alchemy .scroll-msg {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: linear-gradient(135deg, #FFF8DC, #F5DEB3);
+      color: #333;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: bold;
+      border: 2px solid #8B6914;
+      z-index: 25;
+      opacity: 0;
+      white-space: nowrap;
+      box-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+    }
+    #anim-alchemy .scroll-msg.show {
+      animation: scrollAppear 0.6s 0.8s ease-out forwards;
+    }
+    @keyframes scrollAppear {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      60% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    #anim-alchemy .smoke {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(200, 200, 200, 0.5);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #anim-alchemy .furnace.shake {
+      animation: shaking 0.1s linear infinite;
+    }
+    @keyframes shaking {
+      0%, 100% { transform: translateX(-50%) rotate(0deg); }
+      25% { transform: translateX(-50%) rotate(-2deg); }
+      75% { transform: translateX(-50%) rotate(2deg); }
+    }
+  </style>
+  <div class="scene">
+    <div class="ground"></div>
+    <div class="ingredients-row">
+      <div class="ingredient ing-niter" data-name="niter">
+        <span class="icon">🧂</span>
+        <span>硝石</span>
+      </div>
+      <div class="ingredient ing-sulfur" data-name="sulfur">
+        <span class="icon">💛</span>
+        <span>硫磺</span>
+      </div>
+      <div class="ingredient ing-charcoal" data-name="charcoal">
+        <span class="icon">⚫</span>
+        <span>木炭</span>
+      </div>
+    </div>
+    <div class="furnace" id="alchemy-furnace">
+      <div class="furnace-top"></div>
+      <div class="furnace-opening"></div>
+      <div class="furnace-door"></div>
+    </div>
+    <div class="lid" id="alchemy-lid"></div>
+    <div class="alchemist" id="alchemist-guy">🧙‍♂️</div>
+    <div class="explosion" id="alchemy-explosion"></div>
+    <div class="scroll-msg" id="alchemy-scroll">📜 火药诞生！</div>
+    <div class="status" id="alchemy-status">点击原料放入炉中</div>
+    <button class="fire-btn" id="alchemy-fire-btn" disabled>🔥 生火！</button>
+  </div>
+  <script>
+  (function() {
+    var placed = { niter: false, sulfur: false, charcoal: false };
+    var ingredients = document.querySelectorAll('#anim-alchemy .ingredient');
+    var fireBtn = document.getElementById('alchemy-fire-btn');
+    var furnace = document.getElementById('alchemy-furnace');
+    var lid = document.getElementById('alchemy-lid');
+    var explosion = document.getElementById('alchemy-explosion');
+    var scroll = document.getElementById('alchemy-scroll');
+    var alchemist = document.getElementById('alchemist-guy');
+    var status = document.getElementById('alchemy-status');
+    var exploded = false;
+
+    ingredients.forEach(function(ing) {
+      ing.addEventListener('click', function() {
+        if (exploded) return;
+        var name = this.getAttribute('data-name');
+        if (placed[name]) return;
+        placed[name] = true;
+        this.classList.add('placed');
+        var count = Object.values(placed).filter(Boolean).length;
+        status.textContent = '已放入 ' + count + '/3 种原料';
+        if (count === 3) {
+          fireBtn.disabled = false;
+          status.textContent = '三种原料就位，点击生火！';
+        }
+      });
+    });
+
+    fireBtn.addEventListener('click', function() {
+      if (exploded) return;
+      exploded = true;
+      fireBtn.disabled = true;
+      status.textContent = '炉子在颤抖……';
+      furnace.classList.add('shake');
+
+      setTimeout(function() {
+        furnace.classList.remove('shake');
+        lid.classList.add('exploded');
+        explosion.classList.add('boom');
+        alchemist.classList.add('scared');
+        status.textContent = '砰！💥';
+      }, 1200);
+
+      setTimeout(function() {
+        scroll.classList.add('show');
+        status.textContent = '火药就这样意外诞生了！';
+      }, 2200);
+    });
+  })();
+  </script>
+</div>
+
+<ul class="prerequisites">
+<li><strong>炼丹术</strong>——古代人试图用矿物和草药炼制仙丹的方术，是火药诞生的"摇篮"</li>
+<li><strong>中国古代四大发明</strong>——造纸术、印刷术、指南针和火药，火药是其中最"炸裂"的一个</li>
+<li><strong>矿物与化学</strong>——了解矿石的基本特性，帮助理解为什么某些矿物混在一起会爆炸</li>
+</ul>
+
+<h2>二、火药的"神奇三侠客"——三种原料</h2>
+
+<p>火药的秘密藏在它的三种原料里。每一种原料都有自己的"超能力"，单独看没什么了不起，但组合在一起就变成了超级"炸裂组合"！</p>
+
+<div class="animation-container" id="anim-three-heroes">
+  <style>
+    #anim-three-heroes .scene {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      background: linear-gradient(180deg, #1a1a2e, #16213e);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 15px;
+      box-sizing: border-box;
+    }
+    #anim-three-heroes .title-bar {
+      color: #eee;
+      font-size: 15px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    #anim-three-heroes .jars-row {
+      display: flex;
+      gap: 30px;
+      justify-content: center;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+    #anim-three-heroes .jar-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    #anim-three-heroes .jar-group:hover { transform: scale(1.05); }
+    #anim-three-heroes .jar {
+      width: 70px;
+      height: 80px;
+      border-radius: 8px 8px 4px 4px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      border: 2px solid rgba(255,255,255,0.2);
+      transition: all 0.4s;
+    }
+    #anim-three-heroes .jar-niter { background: linear-gradient(180deg, #e8e8e8, #bbb); }
+    #anim-three-heroes .jar-sulfur { background: linear-gradient(180deg, #FFD700, #CC9900); }
+    #anim-three-heroes .jar-charcoal { background: linear-gradient(180deg, #444, #111); }
+    #anim-three-heroes .jar-lid {
+      position: absolute;
+      top: -10px;
+      width: 76px;
+      height: 14px;
+      border-radius: 4px;
+      transition: transform 0.4s;
+    }
+    #anim-three-heroes .jar-niter .jar-lid { background: #ccc; }
+    #anim-three-heroes .jar-sulfur .jar-lid { background: #DAA520; }
+    #anim-three-heroes .jar-charcoal .jar-lid { background: #555; }
+    #anim-three-heroes .jar-group.opened .jar-lid {
+      transform: translateY(-15px) rotate(-15deg);
+    }
+    #anim-three-heroes .powder-area {
+      width: 70px;
+      height: 30px;
+      border-radius: 0 0 6px 6px;
+      opacity: 0;
+      transition: opacity 0.4s;
+      margin-top: -4px;
+    }
+    #anim-three-heroes .powder-niter { background: radial-gradient(ellipse, #fff 20%, #ddd 80%); height: 12px; }
+    #anim-three-heroes .powder-sulfur { background: radial-gradient(ellipse, #FFE44D 20%, #CC9900 80%); height: 16px; }
+    #anim-three-heroes .powder-charcoal { background: radial-gradient(ellipse, #222 20%, #000 80%); height: 14px; }
+    #anim-three-heroes .jar-group.opened .powder-area { opacity: 1; }
+    #anim-three-heroes .burn-test {
+      width: 70px;
+      height: 80px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.4);
+      border: 1px dashed rgba(255,255,255,0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.5s;
+      margin-top: 5px;
+      position: relative;
+      overflow: hidden;
+    }
+    #anim-three-heroes .jar-group.opened .burn-test { opacity: 1; }
+    #anim-three-heroes .burn-test .label {
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 6px;
+      text-align: center;
+    }
+    #anim-three-heroes .flame {
+      font-size: 26px;
+      animation: flicker 0.3s ease-in-out infinite alternate;
+    }
+    @keyframes flicker {
+      0% { transform: scaleY(1) scaleX(1); }
+      100% { transform: scaleY(1.15) scaleX(0.9); }
+    }
+    #anim-three-heroes .niter-flame { color: #87CEEB; text-shadow: 0 0 10px #87CEEB; }
+    #anim-three-heroes .sulfur-flame { color: #9370DB; text-shadow: 0 0 10px #9370DB; }
+    #anim-three-heroes .charcoal-flame { color: #FF6347; text-shadow: 0 0 10px #FF6347; }
+    #anim-three-heroes .hint-text {
+      color: #888;
+      font-size: 12px;
+      font-style: italic;
+      margin-top: 15px;
+      text-align: center;
+    }
+    #anim-three-heroes .jar-label {
+      font-size: 13px;
+      color: #ddd;
+      font-weight: bold;
+    }
+  </style>
+  <div class="scene">
+    <div class="title-bar">🧪 点击原料罐，看看每种原料的燃烧实验！</div>
+    <div class="jars-row">
+      <div class="jar-group" data-jar="niter">
+        <div class="jar jar-niter"><div class="jar-lid"></div>🧂</div>
+        <div class="powder-area powder-niter"></div>
+        <div class="burn-test">
+          <span class="flame niter-flame">🔥</span>
+          <div class="label">提供氧气<br>助燃更旺！</div>
+        </div>
+        <div class="jar-label">硝石 $KNO_3$</div>
+      </div>
+      <div class="jar-group" data-jar="sulfur">
+        <div class="jar jar-sulfur"><div class="jar-lid"></div>💛</div>
+        <div class="powder-area powder-sulfur"></div>
+        <div class="burn-test">
+          <span class="flame sulfur-flame">🔥</span>
+          <div class="label">燃点极低<br>蓝紫色光！</div>
+        </div>
+        <div class="jar-label">硫磺 $S$</div>
+      </div>
+      <div class="jar-group" data-jar="charcoal">
+        <div class="jar jar-charcoal"><div class="jar-lid"></div>⚫</div>
+        <div class="powder-area powder-charcoal"></div>
+        <div class="burn-test">
+          <span class="flame charcoal-flame">🔥</span>
+          <div class="label">持续燃烧<br>提供燃料！</div>
+        </div>
+        <div class="jar-label">木炭 $C$</div>
+      </div>
+    </div>
+    <div class="hint-text">试试看，如果只有它们三个单打独斗，能产生巨大的爆炸吗？</div>
+  </div>
+  <script>
+  (function() {
+    var jars = document.querySelectorAll('#anim-three-heroes .jar-group');
+    jars.forEach(function(jar) {
+      jar.addEventListener('click', function() {
+        this.classList.toggle('opened');
+      });
+    });
+    renderMath(document.getElementById('anim-three-heroes'));
+  })();
+  </script>
+</div>
+
+<div class="example">
+<h3>🧂 硝石——"氧气快递员"</h3>
+<p>硝石学名叫<strong>硝酸钾</strong>（$KNO_3$），是一种白色的晶体，看起来像盐。古人从厕所墙壁、老墙根的白色粉末里刮取硝石。它的超能力是：<strong>受热时能释放出氧气</strong>，就像一个"氧气快递员"，让其他东西燃烧得更旺！没有硝石，火药就像没有风的风筝——飞不起来。</p>
+</div>
+
+<div class="example">
+<h3>💛 硫磺——"点火小能手"</h3>
+<p>硫磺（$S$）是一种淡黄色的粉末，闻起来有股臭鸡蛋味。它来自火山口附近或者矿洞里。硫磺的超能力是：<strong>燃点很低，特别容易着火</strong>！它就像一个急性子，一点火就"嗖"地燃烧起来，负责最先引爆整个配方。没有硫磺，火药就像没有火柴的篝火——点不着。</p>
+</div>
+
+<div class="example">
+<h3>⚫ 木炭——"能量大仓库"</h3>
+<p>木炭（$C$）就是烧木头后留下的黑炭，我们烧烤时也用得到。木炭的超能力是：<strong>提供大量的燃料</strong>，让燃烧持续下去并产生大量气体。没有木炭，火药就像只点了引线却没炸药——光有声没有劲。</p>
+</div>
+
+<div class="tip">
+💡 <strong>三个缺一不可：</strong>硝石提供氧气助燃，硫磺负责引燃，木炭提供燃料。它们三个单独拿出来，硝石不会炸，硫磺只是慢慢烧，木炭需要足够空气才能烧——但混在一起，就能产生巨大威力！
+</div>
+
+<h2>三、配方大揭秘——"一硝二磺三木炭"</h2>
+
+<p>古人把火药的配方总结成了一句口诀：<strong>"一硝二磺三木炭"</strong>。这里的数字代表的是<strong>质量比例</strong>，也就是说：</p>
+<ul>
+<li>硝石：1份</li>
+<li>硫磺：2份</li>
+<li>木炭：3份</li>
+</ul>
+
+<p>等等——这个比例好像和很多人的第一印象不一样！硝石不是含量最多的吗？其实，古人说的"一硝二磺三木炭"有时也写成<strong>"一硫二硝三木炭"</strong>（硫磺1份、硝石2份、木炭3份），不同朝代和用途的配比略有差异。但最核心的道理是：<strong>比例必须恰当，差一点效果就天差地别！</strong></p>
+
+<div class="tip">
+🔑 <strong>口诀的秘密：</strong>这个口诀是古人千年经验的结晶！多一点少一点都不行。硝石少了氧气不够，木炭少了燃料不够，硫磺少了点不着——三种原料要像好朋友一样配合默契，才能爆发出最大威力！
+</div>
+
+<div class="animation-container" id="anim-recipe">
+  <style>
+    #anim-recipe .scene {
+      position: relative;
+      width: 100%;
+      min-height: 500px;
+      background: linear-gradient(180deg, #0d1117, #161b22);
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 15px;
+      box-sizing: border-box;
+    }
+    #anim-recipe .title-bar {
+      color: #eee;
+      font-size: 15px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    #anim-recipe .sliders-area {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    #anim-recipe .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #anim-recipe .slider-label {
+      width: 45px;
+      font-size: 12px;
+      font-weight: bold;
+      text-align: right;
+    }
+    #anim-recipe .slider-label.lbl-niter { color: #87CEEB; }
+    #anim-recipe .slider-label.lbl-sulfur { color: #FFD700; }
+    #anim-recipe .slider-label.lbl-charcoal { color: #aaa; }
+    #anim-recipe .slider-val {
+      width: 30px;
+      font-size: 14px;
+      color: #fff;
+      text-align: center;
+      font-weight: bold;
+    }
+    #anim-recipe input[type="range"] {
+      flex: 1;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #333;
+      border-radius: 3px;
+      outline: none;
+    }
+    #anim-recipe input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    #anim-recipe .slider-niter::-webkit-slider-thumb { background: #87CEEB; }
+    #anim-recipe .slider-sulfur::-webkit-slider-thumb { background: #FFD700; }
+    #anim-recipe .slider-charcoal::-webkit-slider-thumb { background: #888; }
+    #anim-recipe .mix-btn {
+      display: block;
+      margin: 0 auto 8px;
+      padding: 8px 24px;
+      background: linear-gradient(135deg, #ff4500, #ff6600);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    #anim-recipe .mix-btn:hover { transform: scale(1.05); box-shadow: 0 0 12px rgba(255,69,0,0.5); }
+    #anim-recipe .ratio-hint {
+      font-size: 11px;
+      color: #666;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    #anim-recipe .result-area {
+      width: 100%;
+      min-height: 280px;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.3);
+      border: 2px dashed rgba(255,255,255,0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    #anim-recipe .explosion-glow {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      border-radius: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    #anim-recipe .blast-zone {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #anim-recipe .barrel {
+      width: 50px;
+      height: 70px;
+      background: linear-gradient(180deg, #8B7355, #6B5335);
+      border-radius: 6px 6px 4px 4px;
+      border: 2px solid #A08060;
+      position: relative;
+      transition: all 0.3s;
+    }
+    #anim-recipe .barrel-top {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 56px;
+      height: 8px;
+      background: #A08060;
+      border-radius: 4px 4px 0 0;
+    }
+    #anim-recipe .barrel-label {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      color: #ccc;
+      white-space: nowrap;
+    }
+    #anim-recipe .barrel.flying {
+      animation: barrelFly 0.6s ease-out forwards;
+    }
+    @keyframes barrelFly {
+      0% { transform: translateY(0) rotate(0); opacity: 1; }
+      100% { transform: translateY(-120px) rotate(25deg); opacity: 0; }
+    }
+    #anim-recipe .spark-canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #anim-recipe .result-visual {
+      font-size: 50px;
+      transition: all 0.3s;
+      opacity: 0;
+      position: relative;
+      z-index: 5;
+    }
+    #anim-recipe .result-visual.show { opacity: 1; }
+    #anim-recipe .result-text {
+      font-size: 14px;
+      color: #ccc;
+      text-align: center;
+      margin-top: 8px;
+      padding: 0 15px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      position: relative;
+      z-index: 5;
+    }
+    #anim-recipe .result-text.show { opacity: 1; }
+    #anim-recipe .stars {
+      font-size: 18px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      position: relative;
+      z-index: 5;
+    }
+    #anim-recipe .stars.show { opacity: 1; }
+    #anim-recipe .score-text {
+      font-size: 20px;
+      font-weight: bold;
+      opacity: 0;
+      transition: opacity 0.3s;
+      position: relative;
+      z-index: 5;
+    }
+    #anim-recipe .score-text.show { opacity: 1; }
+    #anim-recipe .detail-text {
+      font-size: 12px;
+      color: #888;
+      text-align: center;
+      max-width: 280px;
+      line-height: 1.5;
+      opacity: 0;
+      transition: opacity 0.4s 0.2s;
+      position: relative;
+      z-index: 5;
+      padding: 5px 10px;
+    }
+    #anim-recipe .detail-text.show { opacity: 1; }
+    #anim-recipe .reset-btn {
+      margin-top: 8px;
+      padding: 5px 16px;
+      background: rgba(255,255,255,0.1);
+      color: #aaa;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      opacity: 0;
+      transition: all 0.3s;
+      position: relative;
+      z-index: 5;
+    }
+    #anim-recipe .reset-btn.show { opacity: 1; }
+    #anim-recipe .reset-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    #anim-recipe .powder-visual {
+      position: absolute;
+      bottom: 30px;
+      width: 40px;
+      height: 20px;
+      border-radius: 50% 50% 4px 4px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 3;
+    }
+    #anim-recipe .powder-visual.show { opacity: 0.8; }
+    #anim-recipe .powder-niter { background: radial-gradient(ellipse, #fff 20%, #bbb 80%); }
+    #anim-recipe .powder-sulfur { background: radial-gradient(ellipse, #FFE44D 20%, #CC9900 80%); }
+    #anim-recipe .powder-charcoal { background: radial-gradient(ellipse, #444 20%, #111 80%); }
+    #anim-recipe .mixing-anim {
+      position: absolute;
+      bottom: 35px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 22px;
+      opacity: 0;
+      z-index: 4;
+    }
+    #anim-recipe .mixing-anim.show {
+      animation: mixSpin 0.5s ease-in-out;
+      opacity: 1;
+    }
+    @keyframes mixSpin {
+      0% { transform: translateX(-50%) rotate(0deg); }
+      100% { transform: translateX(-50%) rotate(360deg); }
+    }
+    #anim-recipe .shake-zone {
+      animation: shakeLight 0.08s linear 4;
+    }
+    @keyframes shakeLight {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+    #anim-recipe .shake-zone.heavy {
+      animation: shakeHeavy 0.06s linear 8;
+    }
+    @keyframes shakeHeavy {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+  </style>
+  <div class="scene">
+    <div class="title-bar">⚗️ 调整三种原料比例，混合点燃看爆炸效果！</div>
+    <div class="sliders-area">
+      <div class="slider-row">
+        <span class="slider-label lbl-niter">硝石</span>
+        <input type="range" min="0" max="10" value="1" class="slider-niter" id="recipe-niter">
+        <span class="slider-val" id="recipe-niter-val">1</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label lbl-sulfur">硫磺</span>
+        <input type="range" min="0" max="10" value="2" class="slider-sulfur" id="recipe-sulfur">
+        <span class="slider-val" id="recipe-sulfur-val">2</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label lbl-charcoal">木炭</span>
+        <input type="range" min="0" max="10" value="3" class="slider-charcoal" id="recipe-charcoal">
+        <span class="slider-val" id="recipe-charcoal-val">3</span>
+      </div>
+    </div>
+    <div class="ratio-hint">经典配方 1:2:3 | 另一配方 2:1:3 —— 试试各种比例，看爆炸效果差别！</div>
+    <button class="mix-btn" id="recipe-mix-btn">💥 混合点燃！</button>
+    <div class="result-area" id="recipe-result">
+      <div class="explosion-glow" id="recipe-glow"></div>
+      <canvas class="spark-canvas" id="recipe-canvas"></canvas>
+      <div class="blast-zone" id="recipe-blast-zone">
+        <div class="barrel" id="recipe-barrel">
+          <div class="barrel-top"></div>
+          <div class="barrel-label">火药桶</div>
+          <div class="powder-visual powder-niter" id="recipe-powder-n"></div>
+          <div class="powder-visual powder-sulfur" id="recipe-powder-s"></div>
+          <div class="powder-visual powder-charcoal" id="recipe-powder-c"></div>
+        </div>
+        <div class="mixing-anim" id="recipe-mix-icon">🔄</div>
+      </div>
+      <div class="score-text" id="recipe-score"></div>
+      <div class="stars" id="recipe-stars"></div>
+      <div class="result-text" id="recipe-text"></div>
+      <div class="detail-text" id="recipe-detail"></div>
+      <button class="reset-btn" id="recipe-reset">🔄 再试一次</button>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var niterSlider = document.getElementById('recipe-niter');
+    var sulfurSlider = document.getElementById('recipe-sulfur');
+    var charcoalSlider = document.getElementById('recipe-charcoal');
+    var niterVal = document.getElementById('recipe-niter-val');
+    var sulfurVal = document.getElementById('recipe-sulfur-val');
+    var charcoalVal = document.getElementById('recipe-charcoal-val');
+    var mixBtn = document.getElementById('recipe-mix-btn');
+    var score = document.getElementById('recipe-score');
+    var stars = document.getElementById('recipe-stars');
+    var text = document.getElementById('recipe-text');
+    var detail = document.getElementById('recipe-detail');
+    var glow = document.getElementById('recipe-glow');
+    var barrel = document.getElementById('recipe-barrel');
+    var blastZone = document.getElementById('recipe-blast-zone');
+    var mixIcon = document.getElementById('recipe-mix-icon');
+    var resetBtn = document.getElementById('recipe-reset');
+    var powderN = document.getElementById('recipe-powder-n');
+    var powderS = document.getElementById('recipe-powder-s');
+    var powderC = document.getElementById('recipe-powder-c');
+    var canvas = document.getElementById('recipe-canvas');
+    var ctx = canvas.getContext('2d');
+    var particles = [];
+    var animId = null;
+    var isExploding = false;
+
+    function resizeCanvas() {
+      var rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+    }
+    resizeCanvas();
+
+    niterSlider.addEventListener('input', function() { niterVal.textContent = this.value; });
+    sulfurSlider.addEventListener('input', function() { sulfurVal.textContent = this.value; });
+    charcoalSlider.addEventListener('input', function() { charcoalVal.textContent = this.value; });
+
+    function calcScore(n, s, c) {
+      if (n === 0 && s === 0 && c === 0) return { score: 0, type: 'empty' };
+      if (n === 0 || s === 0 || c === 0) return { score: 0, type: 'missing' };
+      var total = n + s + c;
+      var rN = n / total, rS = s / total, rC = c / total;
+      var perfect1 = { rN: 1/6, rS: 2/6, rC: 3/6 };
+      var perfect2 = { rN: 2/6, rS: 1/6, rC: 3/6 };
+      var d1 = Math.sqrt(Math.pow(rN - perfect1.rN, 2) + Math.pow(rS - perfect1.rS, 2) + Math.pow(rC - perfect1.rC, 2));
+      var d2 = Math.sqrt(Math.pow(rN - perfect2.rN, 2) + Math.pow(rS - perfect2.rS, 2) + Math.pow(rC - perfect2.rC, 2));
+      var bestD = Math.min(d1, d2);
+      var rawScore = Math.max(0, 100 - bestD * 400);
+      if (c > n + s + 2) return { score: Math.min(rawScore, 25), type: 'too_much_charcoal' };
+      if (s > n + c + 1) return { score: Math.min(rawScore, 20), type: 'too_much_sulfur' };
+      if (n > s + c + 2) return { score: Math.min(rawScore, 25), type: 'too_much_niter' };
+      return { score: Math.round(rawScore), type: rawScore >= 90 ? 'perfect' : rawScore >= 60 ? 'good' : rawScore >= 35 ? 'mediocre' : 'weak' };
+    }
+
+    function spawnParticles(cx, cy, power, color1, color2) {
+      var count = Math.floor(power * 1.5);
+      for (var i = 0; i < count; i++) {
+        var angle = Math.random() * Math.PI * 2;
+        var speed = 1 + Math.random() * (power / 15);
+        var size = 2 + Math.random() * 4;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - Math.random() * 2,
+          size: size,
+          life: 1,
+          decay: 0.01 + Math.random() * 0.025,
+          color: Math.random() > 0.5 ? color1 : color2,
+          gravity: 0.05 + Math.random() * 0.05
+        });
+      }
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      var alive = false;
+      for (var i = particles.length - 1; i >= 0; i--) {
+        var p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.life -= p.decay;
+        p.size *= 0.995;
+        if (p.life <= 0 || p.size < 0.3) {
+          particles.splice(i, 1);
+          continue;
+        }
+        alive = true;
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        if (p.life > 0.6) {
+          ctx.globalAlpha = p.life * 0.3;
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      if (alive || particles.length > 0) {
+        animId = requestAnimationFrame(animateParticles);
+      } else {
+        isExploding = false;
+      }
+    }
+
+    function triggerExplosion(power) {
+      resizeCanvas();
+      var cx = canvas.width / 2;
+      var cy = canvas.height * 0.4;
+      particles = [];
+      if (animId) cancelAnimationFrame(animId);
+
+      if (power >= 80) {
+        spawnParticles(cx, cy, 90, '#ff4500', '#ff8c00');
+        spawnParticles(cx, cy, 60, '#ffd700', '#ff0000');
+        spawnParticles(cx, cy, 30, '#fff', '#ffaa00');
+        setTimeout(function() { spawnParticles(cx, cy, 40, '#ff2200', '#ff6600'); }, 150);
+      } else if (power >= 50) {
+        spawnParticles(cx, cy, 50, '#ff6600', '#ffaa00');
+        spawnParticles(cx, cy, 25, '#ffd700', '#ff4400');
+      } else if (power >= 25) {
+        spawnParticles(cx, cy, 25, '#ff8c00', '#cc6600');
+        spawnParticles(cx, cy, 10, '#aaa', '#888');
+      } else if (power > 0) {
+        spawnParticles(cx, cy, 12, '#888', '#666');
+      }
+      isExploding = true;
+      animateParticles();
+    }
+
+    function resetExperiment() {
+      score.classList.remove('show');
+      stars.classList.remove('show');
+      text.classList.remove('show');
+      detail.classList.remove('show');
+      resetBtn.classList.remove('show');
+      glow.style.opacity = '0';
+      barrel.classList.remove('flying');
+      barrel.style.opacity = '1';
+      barrel.style.transform = '';
+      blastZone.classList.remove('shake-zone', 'heavy');
+      mixIcon.classList.remove('show');
+      powderN.classList.remove('show');
+      powderS.classList.remove('show');
+      powderC.classList.remove('show');
+      mixBtn.disabled = false;
+      particles = [];
+      if (animId) cancelAnimationFrame(animId);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    resetBtn.addEventListener('click', resetExperiment);
+
+    mixBtn.addEventListener('click', function() {
+      var n = parseInt(niterSlider.value);
+      var s = parseInt(sulfurSlider.value);
+      var c = parseInt(charcoalSlider.value);
+      var result = calcScore(n, s, c);
+      var pw = result.score;
+      mixBtn.disabled = true;
+
+      resetExperiment();
+
+      powderN.classList.add('show');
+      powderS.classList.add('show');
+      powderC.classList.add('show');
+
+      setTimeout(function() {
+        mixIcon.classList.add('show');
+        blastZone.classList.add('shake-zone');
+      }, 300);
+
+      setTimeout(function() {
+        mixIcon.classList.remove('show');
+        blastZone.classList.remove('shake-zone');
+        if (pw >= 50) {
+          blastZone.classList.add('heavy');
+        }
+      }, 800);
+
+      var explodeDelay = pw >= 50 ? 1200 : 1000;
+      setTimeout(function() {
+        blastZone.classList.remove('heavy');
+
+        if (pw >= 35) {
+          barrel.classList.add('flying');
+          triggerExplosion(pw);
+        } else if (pw > 0 && pw < 35) {
+          barrel.style.opacity = '0.5';
+          triggerExplosion(pw);
+        }
+
+        if (pw >= 80) {
+          glow.style.background = 'radial-gradient(circle, rgba(255,30,0,0.5), rgba(255,140,0,0.15), transparent)';
+          glow.style.opacity = '0.9';
+        } else if (pw >= 50) {
+          glow.style.background = 'radial-gradient(circle, rgba(255,80,0,0.3), rgba(255,160,0,0.1), transparent)';
+          glow.style.opacity = '0.7';
+        } else if (pw >= 25) {
+          glow.style.background = 'radial-gradient(circle, rgba(255,140,0,0.2), transparent)';
+          glow.style.opacity = '0.4';
+        } else if (pw > 0) {
+          glow.style.background = 'radial-gradient(circle, rgba(150,150,150,0.15), transparent)';
+          glow.style.opacity = '0.3';
+        }
+
+        var starStr = '';
+        if (pw >= 95) starStr = '🌟🌟🌟🌟🌟';
+        else if (pw >= 80) starStr = '⭐⭐⭐⭐';
+        else if (pw >= 60) starStr = '⭐⭐⭐';
+        else if (pw >= 35) starStr = '⭐⭐';
+        else if (pw >= 10) starStr = '⭐';
+        else starStr = '—';
+
+        var mainText = '';
+        var detailText = '';
+        var scoreColor = '';
+        if (result.type === 'empty') {
+          mainText = '空空如也';
+          detailText = '三种原料全都是0，连一点火星都没有……';
+          scoreColor = '#666';
+        } else if (result.type === 'missing') {
+          mainText = '缺了关键原料！';
+          var missing = [];
+          if (n === 0) missing.push('硝石');
+          if (s === 0) missing.push('硫磺');
+          if (c === 0) missing.push('木炭');
+          detailText = '没有' + missing.join('和') + '，火药无法正常反应。三种成分缺一不可！只能冒点青烟……';
+          scoreColor = '#888';
+        } else if (result.type === 'perfect') {
+          var isR123 = (n === 1 && s === 2 && c === 3);
+          var isR213 = (n === 2 && s === 1 && c === 3);
+          if (isR123) {
+            mainText = '💥 完美爆炸！经典配方！';
+            detailText = '硝石1:硫磺2:木炭3 —— 千年验证的最佳配比！硝石提供充足氧气，硫磺快速引燃，木炭持续供能。反应瞬间释放大量气体，威力恐怖！';
+          } else if (isR213) {
+            mainText = '💥 完美爆炸！另一经典！';
+            detailText = '硝石2:硫磺1:木炭3 —— "一硫二硝三木炭"配方！硝石比例更高，氧气更充足，燃烧更快，适合需要瞬间大威力的场合！';
+          } else {
+            mainText = '💥 优秀爆炸！';
+            detailText = '你的配比接近经典比例，三种原料配合良好，爆炸威力很强！不过再微调一下可以更完美……';
+          }
+          scoreColor = '#ff4400';
+        } else if (result.type === 'good') {
+          mainText = '🔥 威力不错！';
+          detailText = '比例还算合理，能产生明显的爆炸效果。但和经典配方相比，还是差了点意思。试试调整到1:2:3？';
+          scoreColor = '#ff8c00';
+        } else if (result.type === 'mediocre') {
+          mainText = '💨 效果一般…';
+          detailText = '配比偏差较大，燃烧不够充分。能听到"呲呲"声和看到一些火花，但远没有达到爆炸的效果。';
+          scoreColor = '#cc8800';
+        } else if (result.type === 'weak') {
+          mainText = '🥀 差得远了…';
+          detailText = '比例严重失衡！勉强能看到一点火星，但大部分原料都浪费了。经典配比是古人千年经验总结，差一点都不行！';
+          scoreColor = '#999';
+        } else if (result.type === 'too_much_charcoal') {
+          mainText = '💨 黑烟滚滚…';
+          detailText = '木炭太多啦！就像烧烤放了太多炭——只会缓慢燃烧冒黑烟，根本炸不开。木炭是燃料，但需要硝石的氧气和硫磺的引燃配合才行！';
+          scoreColor = '#777';
+        } else if (result.type === 'too_much_sulfur') {
+          mainText = '✨ 蓝光一闪…';
+          detailText = '硫磺太多！会发出蓝紫色火焰和臭鸡蛋味，但氧气和燃料不够，只是"虚有其表"，没有真正的爆炸威力。';
+          scoreColor = '#9370DB';
+        } else if (result.type === 'too_much_niter') {
+          mainText = '⚡ 一闪即逝…';
+          detailText = '硝石太多！氧气供给过剩，燃烧速度太快，瞬间就烧完了——就像一口气吹完蜡烛，来不及产生足够的气体压力来爆炸。';
+          scoreColor = '#87CEEB';
+        }
+
+        score.textContent = '威力 ' + pw + '/100';
+        score.style.color = scoreColor;
+        stars.textContent = starStr;
+        text.textContent = mainText;
+        detail.textContent = detailText;
+
+        setTimeout(function() {
+          score.classList.add('show');
+          stars.classList.add('show');
+          text.classList.add('show');
+          detail.classList.add('show');
+          resetBtn.classList.add('show');
+        }, pw >= 50 ? 400 : 200);
+
+      }, explodeDelay);
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+<h3>🧪 化学反应方程式（进阶）</h3>
+<p>火药燃烧的简化化学反应可以写成：</p>
+<p>$$2KNO_3 + S + 3C \rightarrow K_2S + N_2\uparrow + 3CO_2\uparrow$$</p>
+<p>看！反应生成了<strong>大量气体</strong>（$N_2$和$CO_2$）。这些气体在极短时间内急剧膨胀，就像一下子往气球里吹了一万口气——"砰！"爆炸就这样发生了！</p>
+</div>
+
+<h2>四、从炼丹到军事——火药的华丽变身</h2>
+
+<p>火药被发现后，一开始人们只是觉得好玩——把它塞进竹筒里扔到火堆上，"啪"一声炸响，噼里啪啦的，大家都觉得挺热闹！于是<strong>爆竹</strong>就这样诞生了。但很快，聪明的军事家们发现了一个更大的用处……</p>
+
+<div class="counter-intuitive">
+<strong>🤯 反直觉：</strong>最早人们用火药做鞭炮，是为了<strong>驱赶鬼神</strong>（古人相信"年"这种怪兽怕响声）。后来人们才恍然大悟：<strong>驱赶敌人比驱赶鬼神管用多了！</strong>火药从"年兽克星"变成了"战争之王"。
+</div>
+
+<div class="animation-container" id="anim-military">
+  <style>
+    #anim-military .scene {
+      position: relative;
+      width: 100%;
+      min-height: 400px;
+      background: linear-gradient(180deg, #2c1810, #1a0f08);
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 15px;
+      box-sizing: border-box;
+    }
+    #anim-military .title-bar {
+      color: #ddd;
+      font-size: 15px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    #anim-military .timeline-track {
+      width: 100%;
+      height: 8px;
+      background: #333;
+      border-radius: 4px;
+      position: relative;
+      margin: 8px 0 0 0;
+      cursor: pointer;
+    }
+    #anim-military .timeline-progress {
+      position: absolute;
+      top: 0; left: 0;
+      height: 100%;
+      background: linear-gradient(90deg, #8B4513, #ff6600, #ff0000);
+      border-radius: 4px;
+      transition: width 0.3s;
+    }
+    #anim-military .timeline-thumb {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 22px;
+      height: 22px;
+      background: #ff6600;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      cursor: grab;
+      transition: box-shadow 0.2s;
+      z-index: 10;
+    }
+    #anim-military .timeline-thumb:hover, #anim-military .timeline-thumb.dragging {
+      box-shadow: 0 0 12px rgba(255,102,0,0.6);
+    }
+    #anim-military .timeline-eras {
+      display: flex;
+      justify-content: space-between;
+      margin: 6px 0 12px;
+      padding: 0 2px;
+    }
+    #anim-military .era-label {
+      font-size: 10px;
+      color: #666;
+      text-align: center;
+      width: 50px;
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+    #anim-military .era-label.active {
+      color: #ff9944;
+      font-weight: bold;
+      font-size: 11px;
+    }
+    #anim-military .weapon-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-height: 260px;
+      padding-top: 5px;
+    }
+    #anim-military .weapon-icon-wrap {
+      font-size: 56px;
+      transition: all 0.4s;
+      position: relative;
+    }
+    #anim-military .weapon-icon-wrap.pop {
+      animation: popIn 0.4s ease-out;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0); opacity: 0; }
+      60% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    #anim-military .weapon-name {
+      font-size: 20px;
+      font-weight: bold;
+      color: #ff9944;
+      transition: all 0.3s;
+    }
+    #anim-military .weapon-era {
+      font-size: 13px;
+      color: #aaa;
+      transition: all 0.3s;
+    }
+    #anim-military .weapon-desc {
+      font-size: 12px;
+      color: #ccc;
+      text-align: center;
+      max-width: 320px;
+      line-height: 1.6;
+      padding: 0 10px;
+      transition: all 0.3s;
+    }
+    #anim-military .weapon-funfact {
+      font-size: 11px;
+      color: #888;
+      text-align: center;
+      max-width: 300px;
+      font-style: italic;
+      padding: 0 10px;
+      opacity: 0;
+      transition: opacity 0.4s 0.3s;
+    }
+    #anim-military .weapon-funfact.show { opacity: 1; }
+    #anim-military .power-bar {
+      width: 220px;
+      height: 14px;
+      background: #333;
+      border-radius: 7px;
+      overflow: hidden;
+      margin-top: 5px;
+      border: 1px solid #444;
+    }
+    #anim-military .power-fill {
+      height: 100%;
+      border-radius: 7px;
+      transition: width 0.6s ease-out;
+      background: linear-gradient(90deg, #ff6600, #ff0000);
+    }
+    #anim-military .power-label {
+      font-size: 11px;
+      color: #888;
+      margin-top: 3px;
+    }
+    #anim-military .nav-btns {
+      display: flex;
+      gap: 15px;
+      margin-top: 8px;
+    }
+    #anim-military .nav-btn {
+      padding: 5px 14px;
+      background: rgba(255,255,255,0.08);
+      color: #aaa;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    #anim-military .nav-btn:hover { background: rgba(255,255,255,0.15); color: #fff; }
+    #anim-military .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    #anim-military .blast-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px solid rgba(255,100,0,0.4);
+      opacity: 0;
+      pointer-events: none;
+      top: 55%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    #anim-military .blast-ring.expand {
+      animation: blastExpand 1s ease-out forwards;
+    }
+    @keyframes blastExpand {
+      0% { width: 10px; height: 10px; opacity: 0.6; }
+      100% { width: 250px; height: 250px; opacity: 0; }
+    }
+    #anim-military .era-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    #anim-military .tag-ancient { background: rgba(139,69,19,0.4); color: #DAA520; }
+    #anim-military .tag-medieval { background: rgba(178,34,34,0.4); color: #FF6347; }
+    #anim-military .tag-modern { background: rgba(0,100,200,0.3); color: #87CEEB; }
+    #anim-military .tag-contemporary { background: rgba(100,0,200,0.3); color: #DDA0DD; }
+    #anim-military .weapon-icon-wrap svg { display: block; margin: 0 auto; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+  </style>
+  <div class="scene">
+    <div class="title-bar">⚔️ 拖动时间轴，看火器从古至今的进化！</div>
+    <div class="timeline-track" id="military-track">
+      <div class="timeline-progress" id="military-progress" style="width: 0%"></div>
+      <div class="timeline-thumb" id="military-thumb" style="left: 0%"></div>
+    </div>
+    <div class="timeline-eras" id="military-eras">
+      <div class="era-label active" data-era="0">唐代</div>
+      <div class="era-label" data-era="1">北宋</div>
+      <div class="era-label" data-era="2">南宋</div>
+      <div class="era-label" data-era="3">明代</div>
+      <div class="era-label" data-era="4">清代</div>
+      <div class="era-label" data-era="5">近代</div>
+      <div class="era-label" data-era="6">现代</div>
+    </div>
+    <div class="weapon-display">
+      <div class="era-tag tag-ancient" id="military-tag">古代</div>
+      <div class="weapon-icon-wrap pop" id="military-icon">🧨</div>
+      <div class="weapon-name" id="military-name">爆竹</div>
+      <div class="weapon-era" id="military-era">唐代（约公元7-9世纪）</div>
+      <div class="weapon-desc" id="military-desc">将火药塞进竹筒扔进火堆，竹筒受热炸裂发出巨响。最早用来驱赶"年兽"，后来逐渐用于节庆娱乐。</div>
+      <div class="weapon-funfact" id="military-funfact">💡 趣知识：过年放鞭炮的习俗，就是从唐代用火药驱"年兽"演变来的！</div>
+      <div class="power-bar"><div class="power-fill" id="military-power" style="width: 8%"></div></div>
+      <div class="power-label" id="military-power-label">威力等级：☆</div>
+      <div class="nav-btns">
+        <button class="nav-btn" id="military-prev" disabled>← 上一个</button>
+        <button class="nav-btn" id="military-next">下一个 →</button>
+      </div>
+    </div>
+    <div class="blast-ring" id="military-blast"></div>
+  </div>
+  <script>
+  (function() {
+    var weapons = [
+      { icon: '🧨', name: '爆竹', era: '唐代（约公元7-9世纪）', desc: '将火药塞进竹筒扔进火堆，竹筒受热炸裂发出巨响。最早用来驱赶"年兽"，后来逐渐用于节庆娱乐。这是火药最原始的应用——但谁也没想到，这"砰"的一声，改变了整个世界。', power: 8, label: '威力等级：☆', tag: '古代', tagClass: 'tag-ancient', funfact: '💡 趣知识：过年放鞭炮的习俗，就是从唐代用火药驱"年兽"演变来的！' },
+      { name: '突火枪', svg: '<svg width="64" height="64" viewBox="0 0 64 64"><rect x="18" y="28" width="34" height="12" rx="6" fill="#8B4513" stroke="#A0522D" stroke-width="1.5"/><circle cx="52" cy="34" r="4" fill="#222"/><rect x="16" y="24" width="8" height="20" rx="4" fill="#6B3410" stroke="#8B4513" stroke-width="1"/><ellipse cx="13" cy="34" rx="4" ry="6" fill="#FF6600" opacity="0.9"/><ellipse cx="9" cy="34" rx="3" ry="5" fill="#FF3300" opacity="0.7"/><ellipse cx="6" cy="34" rx="2" ry="4" fill="#FFAA00" opacity="0.5"/><circle cx="3" cy="30" r="2" fill="#FFD700" opacity="0.4"/><circle cx="4" cy="38" r="1.5" fill="#FF8800" opacity="0.4"/></svg>', era: '北宋（约公元10-11世纪）', desc: '用粗竹管装上火药和铁砂，点燃后喷射火焰和铁砂。虽然射程很短，但这是世界上最早的管形火器之一——所有"枪"的祖先！敌人看到冒火的竹管都会吓得撤退。', power: 30, label: '威力等级：☆☆', tag: '古代', tagClass: 'tag-ancient', funfact: '💡 趣知识：突火枪射程只有几米，但对从未见过火器的敌人来说，比任何武器都可怕！' },
+      { icon: '💣', name: '震天雷', era: '南宋（约公元12-13世纪）', desc: '用铁壳包裹火药，引燃后爆炸，铁片四射，威力巨大。这是最早的"炸弹"，爆炸声"如雷震天"——震天雷的名字就是这么来的！金兵围攻开封时，宋军就用它守城。', power: 55, label: '威力等级：☆☆☆', tag: '古代', tagClass: 'tag-ancient', funfact: '💡 趣知识：震天雷投掷时用绳子拴住引线，算好时间扔出去——这是最早的"定时炸弹"！' },
+      { name: '火龙出水', svg: '<svg width="72" height="64" viewBox="0 0 72 64"><path d="M12,34 Q2,28 6,20 Q8,14 16,16 L22,20 Q28,16 36,16 Q44,16 50,20 L58,16 Q64,12 66,20 Q68,28 58,34 Z" fill="#8B0000" stroke="#CC0000" stroke-width="1.5"/><circle cx="36" cy="26" r="8" fill="#222" stroke="#8B0000" stroke-width="1"/><circle cx="34" cy="24" r="1.5" fill="#FF6600"/><circle cx="38" cy="24" r="1.5" fill="#FF6600"/><path d="M28,36 Q32,44 36,42 Q40,44 44,36" fill="#FF6600" opacity="0.7"/><ellipse cx="30" cy="48" rx="4" ry="6" fill="#FF4400" opacity="0.6"/><ellipse cx="42" cy="48" rx="4" ry="6" fill="#FF4400" opacity="0.6"/><ellipse cx="36" cy="50" rx="3" ry="5" fill="#FFAA00" opacity="0.4"/></svg>', era: '明代（约公元14-16世纪）', desc: '世界上最早的二级火箭！用竹筒做龙身，龙嘴装火箭，龙腹装火药。先由尾部火药推进飞向敌船，再引燃龙嘴火箭攻击——这是现代多级火箭的鼻祖！', power: 70, label: '威力等级：☆☆☆☆', tag: '中世', tagClass: 'tag-medieval', funfact: '💡 趣知识：明代还有"神火飞鸦"——用乌鸦形状的飞行器携带火药，是世界上最早的巡航导弹雏形！' },
+      { name: '红衣大炮', svg: '<svg width="72" height="52" viewBox="0 0 72 52"><ellipse cx="36" cy="38" rx="28" ry="10" fill="#5a3a2a" stroke="#3d2517" stroke-width="1.5"/><rect x="12" y="16" width="52" height="16" rx="8" fill="#444" stroke="#666" stroke-width="1.5"/><rect x="8" y="20" width="8" height="8" rx="4" fill="#555" stroke="#777" stroke-width="1"/><circle cx="62" cy="24" r="5" fill="#333" stroke="#555" stroke-width="1"/><circle cx="62" cy="24" r="2.5" fill="#1a1a1a"/><rect x="24" y="32" width="6" height="8" rx="2" fill="#6B5335"/><rect x="40" y="32" width="6" height="8" rx="2" fill="#6B5335"/><ellipse cx="5" cy="22" rx="3" ry="5" fill="#FF6600" opacity="0.5"/><ellipse cx="2" cy="22" rx="2" ry="4" fill="#FFAA00" opacity="0.3"/></svg>', era: '明末清初（约公元16-17世纪）', desc: '从欧洲引进的铸铁大炮，射程远、威力大，能轰塌城墙。明清战争中的决定性武器——努尔哈赤就是被红衣大炮的炮火所伤！从此，城防再也无法抵挡火炮。', power: 80, label: '威力等级：☆☆☆☆', tag: '中世', tagClass: 'tag-medieval', funfact: '💡 趣知识：红衣大炮其实是欧洲技术，但中国很快就学会了铸造，甚至造出了更大的炮！' },
+      { name: '无烟火药', svg: '<svg width="72" height="52" viewBox="0 0 72 52"><path d="M24,8 L24,24 L18,36 L54,36 L48,24 L48,8 Z" fill="none" stroke="#8B6914" stroke-width="2"/><line x1="20" y1="8" x2="52" y2="8" stroke="#8B6914" stroke-width="3" stroke-linecap="round"/><path d="M18,36 Q16,40 18,42 L54,42 Q56,40 54,36 Z" fill="#DAA520" stroke="#8B6914" stroke-width="1"/><rect x="26" y="18" width="20" height="12" rx="2" fill="#3a7" opacity="0.6"/><ellipse cx="36" cy="4" rx="6" ry="3" fill="none" stroke="#FF6600" stroke-width="1.5" opacity="0.7"/><ellipse cx="36" cy="1" rx="4" ry="2" fill="none" stroke="#FFAA00" stroke-width="1" opacity="0.5"/><text x="36" y="49" text-anchor="middle" font-size="7" fill="#aaa">无烟</text></svg>', era: '近代（约公元19世纪）', desc: '法国化学家维埃里耶发明了无烟火药。传统的黑火药烟雾太大，影响视野，而无烟火药燃烧更充分、威力更大、不冒烟。从此步枪和火炮的射程和精度飞跃提升！', power: 90, label: '威力等级：☆☆☆☆☆', tag: '近代', tagClass: 'tag-modern', funfact: '💡 趣知识：无烟火药的发明让战场不再烟雾弥漫，但也意味着敌人看得更清楚——战争变得更致命了。' },
+      { name: '现代火箭', svg: '<svg width="56" height="72" viewBox="0 0 56 72"><path d="M20,4 Q28,0 36,4 L34,44 L22,44 Z" fill="#ddd" stroke="#999" stroke-width="1"/><path d="M28,10 L28,4" stroke="#c00" stroke-width="3" stroke-linecap="round"/><rect x="22" y="44" width="12" height="8" rx="2" fill="#666" stroke="#888" stroke-width="1"/><path d="M14,44 L22,38 L22,52 L14,52 Z" fill="#c00" stroke="#900" stroke-width="0.5"/><path d="M42,44 L34,38 L34,52 L42,52 Z" fill="#c00" stroke="#900" stroke-width="0.5"/><ellipse cx="28" cy="60" rx="8" ry="6" fill="#FF4400" opacity="0.7"/><ellipse cx="28" cy="64" rx="5" ry="5" fill="#FF8800" opacity="0.5"/><ellipse cx="28" cy="68" rx="3" ry="4" fill="#FFCC00" opacity="0.3"/><circle cx="28" cy="22" r="4" fill="#4af" opacity="0.4"/></svg>', era: '现代（20-21世纪）', desc: '从V-2导弹到航天火箭，现代火箭的推进原理和千年前的火药一样——都是靠喷射高速气体获得推力。只是燃料从黑火药变成了液氢液氧，推力从几牛顿到几百万牛顿！', power: 100, label: '威力等级：MAX', tag: '当代', tagClass: 'tag-contemporary', funfact: '💡 趣知识：中国长征五号火箭起飞推力约1000吨——相当于把700辆小汽车同时扔上天！' }
+    ];
+
+    var currentEra = 0;
+    var thumb = document.getElementById('military-thumb');
+    var progress = document.getElementById('military-progress');
+    var track = document.getElementById('military-track');
+    var eraLabels = document.querySelectorAll('#anim-military .era-label');
+    var iconWrap = document.getElementById('military-icon');
+    var nameEl = document.getElementById('military-name');
+    var eraEl = document.getElementById('military-era');
+    var descEl = document.getElementById('military-desc');
+    var powerEl = document.getElementById('military-power');
+    var powerLabel = document.getElementById('military-power-label');
+    var tagEl = document.getElementById('military-tag');
+    var funfact = document.getElementById('military-funfact');
+    var blast = document.getElementById('military-blast');
+    var prevBtn = document.getElementById('military-prev');
+    var nextBtn = document.getElementById('military-next');
+    var isDragging = false;
+
+    function setEra(idx) {
+      if (idx < 0 || idx >= weapons.length) return;
+      currentEra = idx;
+      var pct = (idx / (weapons.length - 1)) * 100;
+      thumb.style.left = pct + '%';
+      progress.style.width = pct + '%';
+
+      eraLabels.forEach(function(l, i) {
+        l.classList.toggle('active', i === idx);
+      });
+
+      iconWrap.classList.remove('pop');
+      void iconWrap.offsetWidth;
+      iconWrap.classList.add('pop');
+      funfact.classList.remove('show');
+
+      var w = weapons[idx];
+      if (w.svg) {
+        iconWrap.innerHTML = w.svg;
+      } else {
+        iconWrap.textContent = w.icon;
+      }
+      nameEl.textContent = w.name;
+      eraEl.textContent = w.era;
+      descEl.textContent = w.desc;
+      powerEl.style.width = w.power + '%';
+      powerLabel.textContent = w.label;
+      tagEl.textContent = w.tag;
+      tagEl.className = 'era-tag ' + w.tagClass;
+
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === weapons.length - 1;
+
+      blast.classList.remove('expand');
+      void blast.offsetWidth;
+      if (w.power > 40) {
+        blast.classList.add('expand');
+      }
+
+      setTimeout(function() {
+        funfact.textContent = w.funfact;
+        funfact.classList.add('show');
+      }, 500);
+    }
+
+    function getEraFromX(clientX) {
+      var rect = track.getBoundingClientRect();
+      var pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      return Math.round(pct * (weapons.length - 1));
+    }
+
+    thumb.addEventListener('mousedown', function(e) {
+      isDragging = true;
+      thumb.classList.add('dragging');
+      e.preventDefault();
+    });
+    document.addEventListener('mousemove', function(e) {
+      if (!isDragging) return;
+      setEra(getEraFromX(e.clientX));
+    });
+    document.addEventListener('mouseup', function() {
+      isDragging = false;
+      thumb.classList.remove('dragging');
+    });
+    thumb.addEventListener('touchstart', function(e) {
+      isDragging = true;
+      thumb.classList.add('dragging');
+      e.preventDefault();
+    }, { passive: false });
+    document.addEventListener('touchmove', function(e) {
+      if (!isDragging) return;
+      setEra(getEraFromX(e.touches[0].clientX));
+    });
+    document.addEventListener('touchend', function() {
+      isDragging = false;
+      thumb.classList.remove('dragging');
+    });
+
+    track.addEventListener('click', function(e) {
+      if (e.target === thumb) return;
+      setEra(getEraFromX(e.clientX));
+    });
+
+    eraLabels.forEach(function(l) {
+      l.addEventListener('click', function() {
+        var idx = parseInt(this.getAttribute('data-era'));
+        setEra(idx);
+      });
+    });
+
+    prevBtn.addEventListener('click', function() { setEra(currentEra - 1); });
+    nextBtn.addEventListener('click', function() { setEra(currentEra + 1); });
+  })();
+  </script>
+</div>
+
+<div class="example">
+<h3>🔥 火器进化大赏——从爆竹到火箭</h3>
+<ul>
+<li><strong>爆竹（唐代）</strong>——把火药塞进竹筒扔进火堆，炸裂发出巨响，最早用来吓退"年兽"</li>
+<li><strong>突火枪（北宋）</strong>——用粗竹管装上火药和铁砂，点燃后喷射火焰和铁砂，是世界上最早的"枪"之一</li>
+<li><strong>震天雷（南宋）</strong>——用铁壳包裹火药，爆炸后铁片四射，威力巨大，是最早的"炸弹"</li>
+<li><strong>火龙出水（明代）</strong>——世界最早的二级火箭！龙身装火药推进，龙嘴装火箭攻击，是多级火箭的鼻祖</li>
+<li><strong>红衣大炮（明末清初）</strong>——欧洲引进的铸铁大炮，能轰塌城墙，是当时最强大的攻城武器</li>
+<li><strong>无烟火药（近代）</strong>——法国人发明，燃烧更充分、威力更大、不冒烟，彻底改变了战场</li>
+<li><strong>现代火箭（当代）</strong>——推进原理和千年前的火药一样，但燃料从黑火药变成了液氢液氧，推力翻了百万倍！</li>
+</ul>
+</div>
+
+<h2>五、火药走向世界——改变了人类历史</h2>
+
+<p>火药并没有一直只待在中国。随着丝绸之路的贸易和蒙古军队的西征，火药在13世纪传到了<strong>阿拉伯</strong>，随后又传入了<strong>欧洲</strong>。欧洲人拿到火药后，把它发扬光大，制造出了更强大的火炮和枪械，彻底改变了战争方式，甚至<strong>终结了骑士时代</strong>——再坚固的铠甲也挡不住炮弹！</p>
+
+<div class="real-world">
+<strong>🌍 与现实的联系：</strong>你知道吗？现代航天<strong>火箭</strong>的推进原理，和一千年前火药产生气体反冲的原理是一样的！火箭发动机喷射高速气体来获得反方向推力，把航天器送入太空。从古代炼丹炉里的"砰"一声，到如今火箭冲向星辰大海——火药留下的遗产，至今仍在推动人类前进！
+</div>
+
+<p>火药的传播路线：</p>
+<ul>
+<li><strong>中国 → 阿拉伯</strong>（13世纪，通过丝绸之路贸易和蒙古西征）</li>
+<li><strong>阿拉伯 → 欧洲</strong>（13-14世纪，通过地中海贸易和文化交流）</li>
+<li><strong>欧洲 → 全世界</strong>（15世纪后，大航海时代伴随着火炮的改良）</li>
+</ul>
+
+<p>英国哲学家弗朗西斯·培根曾说：<em>"印刷术、火药和指南针这三种发明已经在世界范围内把事物的全部面貌和情况都改变了。"</em>火药的力量，远超炼丹家的想象！</p>
+
+<h2>六、小测验与安全小贴士</h2>
+
+<div class="tip">
+⚠️ <strong>安全警告：</strong>火药极其危险！<strong>千万不要尝试自己混合这些原料！</strong>即使是最简单的配比实验也可能造成严重伤害。现代烟花爆竹也必须在<strong>成人陪伴</strong>下观看，并遵守当地法律法规。好奇是好事，但安全永远是第一位的！
+</div>
+
+<div class="example">
+<h3>📝 小测验</h3>
+<p><strong>问题1：</strong>火药的三种原料分别是什么？它们各自的角色是什么？</p>
+<p><strong>问题2：</strong>"一硝二磺三木炭"中的数字代表什么？</p>
+<p><strong>问题3：</strong>火药爆炸的根本原因是什么？（提示：和化学反应生成的某种东西有关）</p>
+<p><strong>问题4：</strong>火药最初是被谁、在什么情况下发明的？</p>
+<p><strong>问题5：</strong>火药是通过什么途径传播到欧洲的？</p>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦！</p></body>
+</html>

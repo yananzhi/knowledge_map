@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>因数与倍数介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-prime-composite-intro", htmlFile: "math-prime-composite-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-prime-composite-intro", htmlFile: "math-prime-composite-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>因数与倍数——生活中的数字魔法</h1>
+<p>生活中到处都是因数和倍数的身影！排队、分糖果、坐公交……它们就藏在你身边！让我们一起发现它们吧！</p>
+
+<h2>准备出发！复习小清单</h2>
+<p>学习因数与倍数之前，先确认你已经准备好了：</p>
+<ul class="prerequisites">
+  <li><strong>乘法口诀表</strong>——找因数和倍数都要靠它，它是我们最重要的工具！</li>
+  <li><strong>整除的概念</strong>——一个数除以另一个数，没有余数，就叫整除。这是因数和倍数的基础哦！</li>
+</ul>
+
+<h2>像搭积木一样——认识因数</h2>
+<p>想象你有 <strong>24 个小方块</strong>，想把它们摆成一个整整齐齐的长方形。你可以怎么摆呢？</p>
+<p>如果 $4 \times 6 = 24$，也就是说每排摆 6 个，摆 4 排，正好摆完！这时候，<strong>4 和 6 都是 24 的因数</strong>。</p>
+<p>简单说：<strong>如果 $a \times b = c$，那 $a$ 和 $b$ 就是 $c$ 的因数</strong>。因数就是能把一个数"整整齐齐分完"的数字！</p>
+
+<div class="example">
+  <h3>12 的因数有哪些？</h3>
+  <p>想找到 12 的全部因数，就从 1 开始配对：</p>
+  <p>$1 \times 12 = 12$ → 因数：1 和 12</p>
+  <p>$2 \times 6 = 12$ → 因数：2 和 6</p>
+  <p>$3 \times 4 = 12$ → 因数：3 和 4</p>
+  <p>所以 <strong>12 的因数</strong>有：1、2、3、4、6、12，共 6 个！</p>
+</div>
+
+<p>来玩一玩！点击不同的排列方式，看看 24 个小方块能怎么摆：</p>
+<div class="animation-container" id="anim-factor-grid">
+  <style>
+    #anim-factor-grid { background: #f0f4ff; border-radius: 12px; padding: 16px; position: relative; min-height: 320px; }
+    #anim-factor-grid .grid-area { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; min-height: 200px; gap: 4px; padding: 10px; transition: all 0.4s; }
+    #anim-factor-grid .block { width: 36px; height: 36px; border-radius: 6px; transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); font-size: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; }
+    #anim-factor-grid .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+    #anim-factor-grid .btn { padding: 8px 16px; border: 2px solid #6c8cff; border-radius: 20px; background: #fff; color: #4a6cf7; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.2s; }
+    #anim-factor-grid .btn:hover { background: #6c8cff; color: #fff; transform: scale(1.05); }
+    #anim-factor-grid .btn.active { background: #4a6cf7; color: #fff; box-shadow: 0 2px 8px rgba(74,108,247,0.4); }
+    #anim-factor-grid .result-box { text-align: center; margin-top: 12px; font-size: 16px; font-weight: bold; min-height: 28px; }
+    #anim-factor-grid .result-box.success { color: #2ecc71; }
+    #anim-factor-grid .result-box.fail { color: #e74c3c; }
+    #anim-factor-grid .sparkle { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #FFD700; pointer-events: none; animation: sparkle-anim 0.8s ease-out forwards; }
+    @keyframes sparkle-anim { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0) translateY(-20px); } }
+    #anim-factor-grid .formula { font-size: 18px; font-weight: bold; text-align: center; margin-top: 8px; color: #4a6cf7; }
+  </style>
+  <div style="text-align:center; margin-bottom:8px; font-weight:bold; font-size:15px; color:#4a6cf7;">👇 点击数字，看 24 个方块怎么排！</div>
+  <div class="grid-area" id="factorGridArea"></div>
+  <div class="btn-row" id="factorBtnRow"></div>
+  <div class="result-box" id="factorResult"></div>
+  <div class="formula" id="factorFormula"></div>
+  <script>
+  (function() {
+    var TOTAL = 24;
+    var colors = ['#FF6B6B','#4ECDC4','#45B7D1','#96CEB4','#FFEAA7','#DDA0DD','#FF9FF3','#74B9FF','#A29BFE','#FD79A8','#00B894','#E17055','#6C5CE7','#FDCB6E','#E84393','#00CEC9','#FAB1A0','#81ECEC','#55EFC4','#F8A5C2','#C4E538','#FDA7DF','#B8E994','#F3A683'];
+    var factors = [1,2,3,4,6,8,12,24];
+    var nonFactors = [5,7,9,10,11,13];
+    var allChoices = factors.concat(nonFactors);
+    allChoices.sort(function(a,b){return a-b;});
+    var currentChoice = 0;
+
+    function createBlocks() {
+      var area = document.querySelector('#anim-factor-grid .grid-area');
+      area.innerHTML = '';
+      for (var i = 0; i < TOTAL; i++) {
+        var b = document.createElement('div');
+        b.className = 'block';
+        b.style.background = colors[i % colors.length];
+        b.textContent = i + 1;
+        area.appendChild(b);
+      }
+    }
+
+    function createButtons() {
+      var row = document.querySelector('#anim-factorGridBtnRow') || document.querySelector('#anim-factor-grid .btn-row');
+      row.innerHTML = '';
+      allChoices.forEach(function(n) {
+        var btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.textContent = n + ' 排';
+        btn.addEventListener('click', function() { arrangeGrid(n); highlightBtn(n); });
+        row.appendChild(btn);
+      });
+    }
+
+    function highlightBtn(n) {
+      var btns = document.querySelectorAll('#anim-factor-grid .btn');
+      btns.forEach(function(b) {
+        b.classList.remove('active');
+        if (b.textContent === n + ' 排') b.classList.add('active');
+      });
+    }
+
+    function arrangeGrid(rows) {
+      var cols = TOTAL / rows;
+      var area = document.querySelector('#anim-factor-grid .grid-area');
+      var result = document.querySelector('#anim-factor-grid #factorResult');
+      var formula = document.querySelector('#anim-factor-grid #factorFormula');
+      var blocks = area.querySelectorAll('.block');
+
+      area.style.display = 'grid';
+      area.style.gridTemplateColumns = 'repeat(' + Math.ceil(cols) + ', 36px)';
+      area.style.gap = '4px';
+      area.style.justifyContent = 'center';
+
+      blocks.forEach(function(b, i) {
+        var r = Math.floor(i / Math.ceil(cols));
+        var c = i % Math.ceil(cols);
+        if (r < rows && c < cols) {
+          b.style.opacity = '1';
+          b.style.transform = 'scale(1)';
+        } else {
+          b.style.opacity = '0.2';
+          b.style.transform = 'scale(0.7)';
+        }
+      });
+
+      var isFactor = (TOTAL % rows === 0);
+      if (isFactor) {
+        result.className = 'result-box success';
+        result.textContent = rows + ' 和 ' + (TOTAL/rows) + ' 都是 24 的因数！✨';
+        formula.textContent = '$' + rows + ' \\times ' + (TOTAL/rows) + ' = 24$';
+        addSparkles(area);
+      } else {
+        result.className = 'result-box fail';
+        result.textContent = rows + ' 不是 24 的因数，排不整齐！❌';
+        formula.textContent = '24 ' + '\\div ' + rows + ' = ' + Math.floor(TOTAL/rows) + ' ... ' + (TOTAL % rows);
+      }
+      if (typeof renderMath === 'function') renderMath(formula);
+    }
+
+    function addSparkles(area) {
+      var rect = area.getBoundingClientRect();
+      for (var i = 0; i < 8; i++) {
+        var s = document.createElement('div');
+        s.className = 'sparkle';
+        s.style.left = (Math.random() * rect.width) + 'px';
+        s.style.top = (Math.random() * rect.height) + 'px';
+        area.style.position = 'relative';
+        area.appendChild(s);
+        setTimeout(function() { s.remove(); }, 900);
+      }
+    }
+
+    createBlocks();
+    createButtons();
+    arrangeGrid(1);
+    highlightBtn(1);
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p>
+
+<div class="real-world">
+  <h3>生活中哪里有因数？</h3>
+  <p><strong>分糖果</strong>：你有 12 颗糖，想平均分给小朋友。分给 2 人、3 人、4 人、6 人都能刚好分完——因为 2、3、4、6 都是 12 的因数！分给 5 人呢？会余下 2 颗——5 不是 12 的因数！</p>
+  <p><strong>铺地砖</strong>：房间地面 24 格，要用正方形砖铺满。$1\times1$、$2\times2$、$3\times3$、$4\times4$……哪些大小的砖刚好铺满？这就要看 24 的因数！</p>
+  <p><strong>排队做操</strong>：全班 30 人排队，可以排成 2 排 15 列、3 排 10 列、5 排 6 列——都是因数的搭配！</p>
+</div>
+
+<h2>像跳远一样——认识倍数</h2>
+<p>如果说因数是"拆分"，那倍数就是"叠加"！一个数不断加自己，就能得到它的倍数。</p>
+<p>比如 5 的倍数：$5 \times 1 = 5$，$5 \times 2 = 10$，$5 \times 3 = 15$，$5 \times 4 = 20$……永远写不完！</p>
+<p><strong>简单说：一个数乘以 1、2、3……得到的结果，就是它的倍数。</strong></p>
+
+<div class="example">
+  <h3>3 的倍数（从小到大写前 8 个）</h3>
+  <p>3、6、9、12、15、18、21、24……</p>
+  <p>每个数之间都相差 3，就像一步一步跳跃！</p>
+</div>
+
+<p>让小青蛙帮你在数轴上跳一跳，看看倍数是怎么跳出来的：</p>
+<div class="animation-container" id="anim-multiple-frog">
+  <style>
+    #anim-multiple-frog { background: #f0fff0; border-radius: 12px; padding: 16px; position: relative; min-height: 320px; overflow: hidden; }
+    #anim-multiple-frog .number-line { position: relative; height: 60px; margin-top: 80px; margin-bottom: 20px; border-bottom: 3px solid #999; margin-left: 20px; margin-right: 20px; }
+    #anim-multiple-frog .tick { position: absolute; bottom: -8px; width: 2px; height: 12px; background: #999; transform: translateX(-50%); }
+    #anim-multiple-frog .tick-label { position: absolute; bottom: -24px; font-size: 12px; color: #666; transform: translateX(-50%); text-align: center; }
+    #anim-multiple-frog .tick.highlight .tick-label { color: #FF6B35; font-weight: bold; font-size: 14px; }
+    #anim-multiple-frog .tick.highlight { background: #FF6B35; height: 16px; }
+    #anim-multiple-frog .frog { position: absolute; font-size: 32px; transition: left 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); top: -36px; }
+    #anim-multiple-frog .step-label { position: absolute; top: -58px; font-size: 13px; color: #FF6B35; font-weight: bold; white-space: nowrap; opacity: 0; transition: opacity 0.3s; transform: translateX(-50%); background: #fff3e0; padding: 2px 6px; border-radius: 8px; }
+    #anim-multiple-frog .step-label.show { opacity: 1; }
+    #anim-multiple-frog .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+    #anim-multiple-frog .step-btn { padding: 8px 16px; border: 2px solid #27ae60; border-radius: 20px; background: #fff; color: #27ae60; cursor: pointer; font-weight: bold; font-size: 14px; transition: all 0.2s; }
+    #anim-multiple-frog .step-btn:hover { background: #27ae60; color: #fff; }
+    #anim-multiple-frog .step-btn.active { background: #27ae60; color: #fff; box-shadow: 0 2px 8px rgba(39,174,96,0.4); }
+    #anim-multiple-frog .jump-btn { padding: 10px 24px; border: none; border-radius: 20px; background: #FF6B35; color: #fff; cursor: pointer; font-weight: bold; font-size: 15px; transition: all 0.2s; margin-top: 8px; }
+    #anim-multiple-frog .jump-btn:hover { background: #e55a2b; transform: scale(1.05); }
+    #anim-multiple-frog .jump-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #anim-multiple-frog .reset-btn { padding: 8px 16px; border: 2px solid #999; border-radius: 20px; background: #fff; color: #666; cursor: pointer; font-size: 13px; margin-top: 8px; }
+    #anim-multiple-frog .info { text-align: center; font-size: 15px; font-weight: bold; color: #27ae60; margin-top: 4px; min-height: 24px; }
+    #anim-multiple-frog .flag { position: absolute; bottom: -4px; font-size: 16px; transform: translateX(-50%); }
+  </style>
+  <div class="controls" id="frogStepControls">
+    <span style="font-size:14px; font-weight:bold; color:#27ae60; line-height:36px;">步长：</span>
+  </div>
+  <div style="text-align:center;">
+    <button class="jump-btn" id="frogJumpBtn">🐸 跳一步！</button>
+    <button class="reset-btn" id="frogResetBtn">↺ 重新开始</button>
+  </div>
+  <div class="info" id="frogInfo">选一个步长，让青蛙跳起来！</div>
+  <div class="number-line" id="frogNumberLine"></div>
+  <script>
+  (function() {
+    var MAX = 60;
+    var step = 2;
+    var currentPos = 0;
+    var jumpCount = 0;
+
+    function buildNumberLine() {
+      var line = document.querySelector('#anim-multiple-frog .number-line');
+      line.innerHTML = '';
+      for (var i = 0; i <= MAX; i++) {
+        var pct = (i / MAX) * 100;
+        var tick = document.createElement('div');
+        tick.className = 'tick' + (i > 0 && i % step === 0 ? ' highlight' : '');
+        tick.style.left = pct + '%';
+        tick.dataset.num = i;
+        var label = document.createElement('div');
+        label.className = 'tick-label';
+        label.textContent = (i % 5 === 0 || i % step === 0) ? i : '';
+        tick.appendChild(label);
+        if (i > 0 && i % step === 0) {
+          var flag = document.createElement('div');
+          flag.className = 'flag';
+          flag.textContent = '🚩';
+          tick.appendChild(flag);
+        }
+        line.appendChild(tick);
+      }
+      var frog = document.createElement('div');
+      frog.className = 'frog';
+      frog.id = 'frogChar';
+      frog.textContent = '🐸';
+      frog.style.left = '0%';
+      line.appendChild(frog);
+
+      var stepLabel = document.createElement('div');
+      stepLabel.className = 'step-label';
+      stepLabel.id = 'frogStepLabel';
+      stepLabel.style.left = '0%';
+      line.appendChild(stepLabel);
+    }
+
+    function buildStepButtons() {
+      var container = document.querySelector('#anim-multiple-frog #frogStepControls');
+      var steps = [2, 3, 5, 6, 10];
+      steps.forEach(function(s) {
+        var btn = document.createElement('button');
+        btn.className = 'step-btn' + (s === step ? ' active' : '');
+        btn.textContent = s;
+        btn.addEventListener('click', function() {
+          step = s;
+          resetFrog();
+          document.querySelectorAll('#anim-multiple-frog .step-btn').forEach(function(b){ b.classList.remove('active'); });
+          btn.classList.add('active');
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function jump() {
+      if (currentPos + step > MAX) return;
+      currentPos += step;
+      jumpCount++;
+      var frog = document.querySelector('#anim-multiple-frog #frogChar');
+      var label = document.querySelector('#anim-multiple-frog #frogStepLabel');
+      var info = document.querySelector('#anim-multiple-frog #frogInfo');
+      var pct = (currentPos / MAX) * 100;
+      frog.style.left = pct + '%';
+      label.style.left = pct + '%';
+      label.textContent = step + 'x' + jumpCount + '=' + currentPos;
+      label.classList.add('show');
+      info.textContent = '🐸 ' + step + ' 的第 ' + jumpCount + ' 个倍数是 ' + currentPos + '！';
+
+      document.querySelectorAll('#anim-multiple-frog .tick').forEach(function(t) {
+        var n = parseInt(t.dataset.num);
+        if (n > 0 && n % step === 0) t.classList.add('highlight');
+        else t.classList.remove('highlight');
+        var flag = t.querySelector('.flag');
+        if (flag && n % step !== 0) flag.remove();
+        if (!flag && n > 0 && n % step === 0) {
+          var f = document.createElement('div');
+          f.className = 'flag';
+          f.textContent = '🚩';
+          t.appendChild(f);
+        }
+      });
+
+      if (currentPos + step > MAX) {
+        document.querySelector('#anim-multiple-frog #frogJumpBtn').disabled = true;
+        var multiples = [];
+        for (var m = step; m <= currentPos; m += step) multiples.push(m);
+        info.textContent = '跳完啦！' + step + ' 的倍数有：' + multiples.join(', ') + ' 🎉';
+      }
+    }
+
+    function resetFrog() {
+      currentPos = 0;
+      jumpCount = 0;
+      document.querySelector('#anim-multiple-frog #frogJumpBtn').disabled = false;
+      document.querySelector('#anim-multiple-frog #frogInfo').textContent = '选一个步长，让青蛙跳起来！';
+      document.querySelector('#anim-multiple-frog #frogStepLabel').classList.remove('show');
+      buildNumberLine();
+    }
+
+    document.querySelector('#anim-multiple-frog #frogJumpBtn').addEventListener('click', jump);
+    document.querySelector('#anim-multiple-frog #frogResetBtn').addEventListener('click', function() { step = step; resetFrog(); });
+
+    buildStepButtons();
+    buildNumberLine();
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p>
+
+<div class="real-world">
+  <h3>生活中哪里有倍数？</h3>
+  <p><strong>公交车</strong>：每 15 分钟发一班车，8:00、8:15、8:30、8:45……这些时间都是 15 的倍数（分钟）！</p>
+  <p><strong>日历</strong>：每周 7 天，7 天、14 天、21 天后又是同一天——这些都是 7 的倍数！</p>
+  <p><strong>打包东西</strong>：一盒装 6 个鸡蛋，2 盒 12 个、3 盒 18 个——6 的倍数！</p>
+</div>
+
+<h2>谁也离不开谁！因数和倍数的关系</h2>
+<p>因数和倍数就像一对形影不离的好朋友！如果说 $3 \times 4 = 12$：</p>
+<ul>
+  <li>3 是 12 的<strong>因数</strong></li>
+  <li>12 是 3 的<strong>倍数</strong></li>
+</ul>
+<p>它们说的是同一件事，只是站在不同角度看！</p>
+
+<div class="counter-intuitive">
+  <h3>这个地方特别容易出错！</h3>
+  <p><strong>不能说"3 是因数"！必须说"3 是 12 的因数"！</strong></p>
+  <p>就像你不能说"是同学"，要说"你是我的同学"——因数和倍数必须说清楚"是谁的"！</p>
+  <p>错误说法："4 是因数。" → 正确说法："4 是 12 的因数。"</p>
+  <p>错误说法："12 是倍数。" → 正确说法："12 是 4 的倍数。"</p>
+</div>
+
+<h2>数字的家族——质数与合数</h2>
+<p>每个自然数都有因数，但<strong>因数的个数不同</strong>，数字就有了不同的"性格"：</p>
+<ul>
+  <li><strong>质数（素数）</strong>：只有 1 和本身两个因数——像独来独往的侠客！比如 2、3、5、7、11……</li>
+  <li><strong>合数</strong>：除了 1 和本身，还有别的因数——像爱交朋友的社交达人！比如 4、6、8、9、10、12……</li>
+</ul>
+
+<div class="tip">
+  <p><strong>特别的 1</strong>：1 既不是质数，也不是合数！它只有一个因数（就是自己），是个特立独行的数字！</p>
+</div>
+
+<div class="example">
+  <h3>判断：7 和 8 谁是质数，谁是合数？</h3>
+  <p><strong>7 的因数</strong>：1、7 → 只有 2 个 → <strong>7 是质数</strong>！</p>
+  <p><strong>8 的因数</strong>：1、2、4、8 → 有 4 个 → <strong>8 是合数</strong>！</p>
+</div>
+
+<p>来看看质数和合数的"朋友圈"有多大不同：</p>
+<div class="animation-container" id="anim-prime-orbit">
+  <style>
+    #anim-prime-orbit { background: #1a1a2e; border-radius: 12px; padding: 16px; position: relative; min-height: 340px; color: #fff; }
+    #anim-prime-orbit .scene { position: relative; width: 100%; height: 240px; display: flex; align-items: center; justify-content: center; }
+    #anim-prime-orbit .center-num { font-size: 48px; font-weight: 900; z-index: 10; transition: all 0.5s; }
+    #anim-prime-orbit .center-num.prime { color: #74b9ff; text-shadow: 0 0 20px rgba(116,185,255,0.5); }
+    #anim-prime-orbit .center-num.composite { color: #ffeaa7; text-shadow: 0 0 20px rgba(255,234,167,0.5); }
+    #anim-prime-orbit .center-num.special { color: #dfe6e9; text-shadow: 0 0 10px rgba(223,230,233,0.3); }
+    #anim-prime-orbit .orbit { position: absolute; border: 1px dashed rgba(255,255,255,0.15); border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%,-50%); animation: orbit-spin 12s linear infinite; }
+    #anim-prime-orbit .orbit.paused { animation-play-state: paused; }
+    @keyframes orbit-spin { from { transform: translate(-50%,-50%) rotate(0deg); } to { transform: translate(-50%,-50%) rotate(360deg); } }
+    #anim-prime-orbit .factor-ball { position: absolute; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; color: #fff; opacity: 0; transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    #anim-prime-orbit .factor-ball.show { opacity: 1; }
+    #anim-prime-orbit .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+    #anim-prime-orbit .num-btn { padding: 8px 14px; border: 2px solid #636e72; border-radius: 20px; background: #2d3436; color: #dfe6e9; cursor: pointer; font-weight: bold; font-size: 14px; transition: all 0.2s; }
+    #anim-prime-orbit .num-btn:hover { border-color: #74b9ff; color: #74b9ff; }
+    #anim-prime-orbit .num-btn.active { border-color: #74b9ff; background: #0984e3; color: #fff; box-shadow: 0 2px 12px rgba(9,132,227,0.4); }
+    #anim-prime-orbit .type-label { text-align: center; font-size: 16px; font-weight: bold; margin-top: 8px; min-height: 24px; transition: color 0.3s; }
+    #anim-prime-orbit .factor-list { text-align: center; font-size: 13px; color: #b2bec3; margin-top: 4px; }
+  </style>
+  <div style="text-align:center; margin-bottom:8px; font-weight:bold; font-size:14px; color:#dfe6e9;">选择一个数字，看看它的因数朋友圈！</div>
+  <div class="controls" id="primeOrbitControls"></div>
+  <div class="scene" id="primeOrbitScene">
+    <div class="center-num prime" id="primeCenterNum">7</div>
+  </div>
+  <div class="type-label" id="primeTypeLabel" style="color:#74b9ff;">质数 — 只有 2 个因数，朋友圈很小！</div>
+  <div class="factor-list" id="primeFactorList">因数：1, 7</div>
+  <script>
+  (function() {
+    var numbers = [
+      { n: 2, factors: [1,2], type: 'prime', label: '质数 — 最小的质数！' },
+      { n: 7, factors: [1,7], type: 'prime', label: '质数 — 只有 2 个因数，朋友圈很小！' },
+      { n: 11, factors: [1,11], type: 'prime', label: '质数 — 独来独往的侠客！' },
+      { n: 4, factors: [1,2,4], type: 'composite', label: '合数 — 有 3 个因数！' },
+      { n: 6, factors: [1,2,3,6], type: 'composite', label: '合数 — 有 4 个因数，朋友不少！' },
+      { n: 12, factors: [1,2,3,4,6,12], type: 'composite', label: '合数 — 有 6 个因数，社交达人！' },
+      { n: 1, factors: [1], type: 'special', label: '1 既不是质数也不是合数，特立独行！' }
+    ];
+    var ballColors = ['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6'];
+    var currentNum = numbers[1];
+
+    function buildControls() {
+      var container = document.querySelector('#anim-prime-orbit #primeOrbitControls');
+      numbers.forEach(function(item) {
+        var btn = document.createElement('button');
+        btn.className = 'num-btn' + (item.n === currentNum.n ? ' active' : '');
+        btn.textContent = item.n;
+        btn.addEventListener('click', function() {
+          currentNum = item;
+          updateScene();
+          document.querySelectorAll('#anim-prime-orbit .num-btn').forEach(function(b){ b.classList.remove('active'); });
+          btn.classList.add('active');
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function updateScene() {
+      var scene = document.querySelector('#anim-prime-orbit #primeOrbitScene');
+      var centerNum = document.querySelector('#anim-prime-orbit #primeCenterNum');
+      var typeLabel = document.querySelector('#anim-prime-orbit #primeTypeLabel');
+      var factorList = document.querySelector('#anim-prime-orbit #primeFactorList');
+
+      centerNum.textContent = currentNum.n;
+      centerNum.className = 'center-num ' + currentNum.type;
+      typeLabel.textContent = currentNum.label;
+      typeLabel.style.color = currentNum.type === 'prime' ? '#74b9ff' : currentNum.type === 'composite' ? '#ffeaa7' : '#dfe6e9';
+      factorList.textContent = '因数：' + currentNum.factors.join(', ');
+
+      var oldOrbits = scene.querySelectorAll('.orbit');
+      oldOrbits.forEach(function(o){ o.remove(); });
+
+      var orbitRadius = Math.max(80, currentNum.factors.length * 16);
+      var orbit = document.createElement('div');
+      orbit.className = 'orbit';
+      orbit.style.width = orbitRadius * 2 + 'px';
+      orbit.style.height = orbitRadius * 2 + 'px';
+      scene.appendChild(orbit);
+
+      currentNum.factors.forEach(function(f, i) {
+        var ball = document.createElement('div');
+        ball.className = 'factor-ball';
+        ball.textContent = f;
+        ball.style.background = ballColors[i % ballColors.length];
+        ball.style.boxShadow = '0 0 8px ' + ballColors[i % ballColors.length];
+        var angle = (i / currentNum.factors.length) * Math.PI * 2;
+        var x = Math.cos(angle) * orbitRadius;
+        var y = Math.sin(angle) * orbitRadius;
+        ball.style.left = 'calc(50% + ' + x + 'px - 14px)';
+        ball.style.top = 'calc(50% + ' + y + 'px - 14px)';
+        orbit.appendChild(ball);
+        setTimeout(function() { ball.classList.add('show'); }, 100 + i * 120);
+      });
+    }
+
+    buildControls();
+    updateScene();
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p>
+
+<h2>小小挑战赛</h2>
+<p>来检验一下你学会了多少吧！</p>
+
+<div class="question" data-q-id="Q1" data-answer="1,2,3,4,6,8,12,24" data-explanation="从1开始配对找因数：1和24配对，2和12配对，3和8配对，4和6配对，所以24的因数是1,2,3,4,6,8,12,24。" data-concepts="找因数">
+  <h3>Q1. 24 的因数有哪些？（写出所有）</h3>
+  <input type="text" name="Q1" placeholder="用逗号隔开，如 1,2,3...">
+</div>
+
+<div class="question" data-q-id="Q2" data-answer="B" data-explanation="85是5的倍数，因为85能被5整除（85=5x17）。其余几个数除以5都有余数。" data-concepts="倍数判断">
+  <h3>Q2. 下列哪个数是 5 的倍数？</h3>
+  <label class="interactive"><input type="radio" name="Q2" value="A"> A. 83</label><br>
+  <label class="interactive"><input type="radio" name="Q2" value="B"> B. 85</label><br>
+  <label class="interactive"><input type="radio" name="Q2" value="C"> C. 87</label><br>
+  <label class="interactive"><input type="radio" name="Q2" value="D"> D. 86</label>
+</div>
+
+<div class="question" data-q-id="Q3" data-answer="A" data-explanation="11的因数只有1和11两个，所以11是质数。12有1,2,3,4,6,12六个因数，是合数。15有1,3,5,15四个因数，是合数。18有1,2,3,6,9,18六个因数，是合数。" data-concepts="质数合数">
+  <h3>Q3. 下面哪个数是质数？</h3>
+  <label class="interactive"><input type="radio" name="Q3" value="A"> A. 11</label><br>
+  <label class="interactive"><input type="radio" name="Q3" value="B"> B. 12</label><br>
+  <label class="interactive"><input type="radio" name="Q3" value="C"> C. 15</label><br>
+  <label class="interactive"><input type="radio" name="Q3" value="D"> D. 18</label>
+</div>
+
+<button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+<button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()">评估答案</button></body>
+</html>

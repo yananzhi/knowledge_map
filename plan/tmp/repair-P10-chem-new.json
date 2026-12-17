@@ -1,0 +1,50 @@
+[
+  {
+    "name": "化学 P10：新建审核发现的缺失节点",
+    "note": "18 个真实缺口中的化学部分。另『函数的图象与性质』『圆与圆的周长和面积』是误名（数学侧真实节点为 函数图像 / 圆的基本元素），不新建。",
+    "new_nodes": [
+      { "id": "chem.ms.particle.pure-mixture", "name": "混合物与纯净物", "type": "concept", "level": "middle-school",
+        "description": "能区分混合物与纯净物：由一种物质组成的是纯净物，由两种或多种物质混合而成的是混合物。",
+        "prereq": ["元素"] },
+      { "id": "chem.ms.matter.change-property", "name": "物质的变化与性质", "type": "concept", "level": "middle-school",
+        "description": "知道物理变化与化学变化的区别（有无新物质生成），理解物理性质与化学性质，能判断常见变化属于哪一类。",
+        "prereq": [] },
+      { "id": "chem.ms.solution.saturated", "name": "饱和溶液", "type": "concept", "level": "middle-school",
+        "description": "理解饱和溶液与不饱和溶液的含义，知道在一定温度下一定量溶剂里不能再溶解某溶质时即为饱和。",
+        "prereq": ["溶液"] },
+      { "id": "chem.ms.mole.molar-mass", "name": "相对分子质量", "type": "concept", "level": "middle-school",
+        "description": "会计算相对分子质量（各原子相对原子质量之和），理解它是比值而非实际质量。",
+        "prereq": ["化学式"] },
+      { "id": "chem.hs.foundation.concentration", "name": "物质的量浓度", "type": "concept", "level": "high-school",
+        "description": "理解物质的量浓度的含义（单位体积溶液中所含溶质的物质的量），会进行浓度与物质的量、体积之间的换算。",
+        "prereq": ["物质的量"] },
+      { "id": "chem.hs.foundation.reversible", "name": "可逆反应", "type": "concept", "level": "high-school",
+        "description": "知道可逆反应是在相同条件下既能向正反应方向进行、又能向逆反应方向进行的反应，反应不能进行到底。",
+        "prereq": ["化学方程式书写与配平"] },
+      { "id": "chem.ms.reaction.displacement", "name": "置换反应", "type": "concept", "level": "middle-school",
+        "description": "理解置换反应是由一种单质与一种化合物反应生成另一种单质和另一种化合物的反应。",
+        "prereq": ["化合反应与分解反应"] },
+      { "id": "chem.ms.carbon.monoxide", "name": "一氧化碳", "type": "concept", "level": "middle-school",
+        "description": "了解一氧化碳的可燃性、还原性与毒性，知道它可用于冶金工业（如炼铁）作还原剂。",
+        "prereq": ["碳单质"] },
+      { "id": "chem.ms.oxygen.solution-make", "name": "化学实验基本操作", "type": "skill", "level": "middle-school",
+        "description": "会使用托盘天平称量、量筒量取液体，会进行药品取用、加热、过滤、蒸发等基本实验操作。",
+        "prereq": [] }
+    ],
+    "edges": [
+      { "from": "混合物与纯净物", "to": "溶液", "type": "required", "why": "溶液定义用『混合物』" },
+      { "from": "混合物与纯净物", "to": "水的净化与保护", "type": "required", "why": "净化方法的判据是混合物与纯净物的分离" },
+      { "from": "物质的变化与性质", "to": "分子", "type": "required", "why": "『保持物质化学性质的最小粒子』要先有化学性质概念" },
+      { "from": "饱和溶液", "to": "溶解度", "type": "required", "why": "溶解度定义就是达到饱和状态时100g溶剂里溶解的质量" },
+      { "from": "相对分子质量", "to": "蛋白质相关计算", "type": "helpful", "why": "生物：氨基酸总质量减脱水质量要用式量概念" },
+      { "from": "物质的量浓度", "to": "平衡常数计算", "type": "required", "why": "三段式列的是浓度，K 表达式以浓度为量" },
+      { "from": "物质的量浓度", "to": "酸碱中和滴定", "type": "required", "why": "c标V标=c待V待 及浓度换算都建立在其上" },
+      { "from": "物质的量浓度", "to": "化学反应速率", "type": "required", "why": "速率按浓度变化量/时间定义" },
+      { "from": "可逆反应", "to": "化学平衡", "type": "required", "why": "不懂反应不能进行到底就无法理解平衡建立" },
+      { "from": "置换反应", "to": "金属活动性顺序", "type": "required", "why": "判断对象就是置换反应能否发生" },
+      { "from": "一氧化碳", "to": "金属冶炼与防锈", "type": "required", "why": "描述要求一氧化碳炼铁原理" },
+      { "from": "化学实验基本操作", "to": "会配制溶液", "type": "required", "why": "配制含称量与量取" },
+      { "from": "化学实验基本操作", "to": "氧气的实验室制法", "type": "helpful", "why": "装置要点需要基本操作知识" }
+    ]
+  }
+]

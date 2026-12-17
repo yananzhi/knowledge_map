@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>茎叶图·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🌿 茎叶图——保留每一片"叶子"的数据树</h1>
+
+<h2>一、出发前的准备清单 🎒</h2>
+<p>学习茎叶图之前，你需要先掌握这些"小装备"：</p>
+<ul class="prerequisites">
+  <li><strong>认识数位</strong> — 知道十位、个位，比如47的十位是4、个位是7</li>
+  <li><strong>数字大小排序</strong> — 能把一串数字从小到大排列</li>
+  <li><strong>直方图</strong> — 已经学过直方图，方便对比理解</li>
+</ul>
+
+<h2>二、神奇的数字树——认识茎叶图 🌳</h2>
+<p>想象一棵神奇的树🌳：粗粗的<strong>树干</strong>上长满了<strong>小叶子</strong>。树干代表"高位数字"，叶子代表"低位数字"——这就是<strong>茎叶图</strong>的名字由来！</p>
+
+<div class="example">
+  <p>比如有一组成绩数据：72, 75, 68, 81, 83, 85, 91</p>
+  <p>用茎叶图表示：</p>
+  <pre style="background:#f0f7e6;padding:12px;border-radius:8px;font-size:1.1em;">
+  茎 | 叶
+  6  | 8
+  7  | 2 5
+  8  | 1 3 5
+  9  | 1</pre>
+  <p>6|8 就代表68，7|2就代表72，8|5就代表85——是不是一目了然？</p>
+</div>
+
+<div class="tip">
+  <strong>🔑 茎叶图的超能力：</strong>既看到<strong>整片森林</strong>（数据分布），又看到<strong>每棵树木</strong>（原始数据）！直方图丢掉了原始数据，茎叶图全部保留！
+</div>
+
+<div class="animation-container" id="anim-tree">
+  <style>
+    #anim-tree { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-tree .play-area { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; align-items: flex-start; }
+    #anim-tree .raw-data { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 250px; }
+    #anim-tree .leaf { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; cursor: pointer; transition: all 0.4s; background: #4fc3f7; color: #0d1b2a; }
+    #anim-tree .leaf:hover { transform: scale(1.15); box-shadow: 0 0 12px #4fc3f7; }
+    #anim-tree .leaf.used { opacity: 0.3; pointer-events: none; }
+    #anim-tree .tree-chart { min-width: 160px; }
+    #anim-tree .tree-row { display: flex; align-items: center; margin: 4px 0; font-size: 16px; }
+    #anim-tree .tree-stem { width: 36px; text-align: center; font-weight: bold; color: #8d6e63; font-size: 18px; }
+    #anim-tree .tree-sep { width: 16px; text-align: center; color: #555; font-size: 18px; }
+    #anim-tree .tree-leaf { color: #76ff03; font-size: 15px; letter-spacing: 3px; min-height: 22px; }
+    #anim-tree .reset-btn { display: block; margin: 12px auto 0; padding: 8px 18px; border: 2px solid #f48fb1; background: transparent; color: #f48fb1; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    #anim-tree .reset-btn:hover { background: #f48fb1; color: #0d1b2a; }
+    #anim-tree .status { text-align: center; font-size: 13px; color: #90caf9; margin-top: 8px; min-height: 20px; }
+  </style>
+  <h3 style="text-align:center;">🌳 点击数字，看它飞到茎叶树上！</h3>
+  <div class="play-area">
+    <div class="raw-data" id="rawLeaves"></div>
+    <div class="tree-chart" id="treeChart"></div>
+  </div>
+  <div class="status" id="treeStatus">点击左边的数字，它会"分裂"飞到对应的茎上～</div>
+  <button class="reset-btn" onclick="resetTree()">🔄 重来</button>
+  <script>
+  (function() {
+    var data = [72, 75, 68, 81, 83, 85, 91, 63, 78, 74];
+    var stems = {};
+    var used = {};
+    function initTree() {
+      stems = {}; used = {};
+      data.sort(function(a,b){return a-b;});
+      var allStems = [];
+      data.forEach(function(d) { var s = Math.floor(d/10); if(allStems.indexOf(s)===-1) allStems.push(s); });
+      for (var i = allStems[0]; i <= allStems[allStems.length-1]; i++) {
+        stems[i] = [];
+      }
+      renderLeaves(); renderTree();
+    }
+    function renderLeaves() {
+      var area = document.querySelector('#anim-tree #rawLeaves');
+      var s = '';
+      data.forEach(function(d, i) {
+        var cls = used[i] ? 'leaf used' : 'leaf';
+        s += '<div class="'+cls+'" onclick="addToTree('+i+','+d+')">'+d+'</div>';
+      });
+      area.innerHTML = s;
+    }
+    function renderTree() {
+      var area = document.querySelector('#anim-tree #treeChart');
+      var s = '';
+      var sorted = Object.keys(stems).sort(function(a,b){return a-b;});
+      sorted.forEach(function(stem) {
+        var leaves = stems[stem].sort(function(a,b){return a-b;}).map(function(l){return l%10;}).join(' ');
+        s += '<div class="tree-row"><span class="tree-stem">'+stem+'</span><span class="tree-sep">|</span><span class="tree-leaf">'+leaves+'</span></div>';
+      });
+      area.innerHTML = s;
+    }
+    window.addToTree = function(idx, val) {
+      if (used[idx]) return;
+      used[idx] = true;
+      var stem = Math.floor(val / 10);
+      stems[stem].push(val);
+      renderLeaves(); renderTree();
+      var done = Object.keys(used).length;
+      if (done === data.length) {
+        document.querySelector('#anim-tree #treeStatus').innerHTML = '🎉 完整的茎叶图诞生啦！每片叶子就是一个原始数据！';
+      } else {
+        document.querySelector('#anim-tree #treeStatus').textContent = '已放置 '+done+'/'+data.length+' 个数据～';
+      }
+    };
+    window.resetTree = initTree;
+    initTree();
+  })();
+  </script>
+</div>
+
+<h2>三、大数字当"茎"，小数字当"叶" ✂️</h2>
+<p>怎么拆分数字呢？规则很简单：</p>
+
+<div class="example">
+  <p><strong>两位数：</strong>十位 = 茎，个位 = 叶</p>
+  <p>34 → 茎3，叶4</p>
+  <p>7 → 茎0，叶7（一位数前面补0当茎）</p>
+  <p><strong>三位数：</strong>前两位 = 茎，个位 = 叶</p>
+  <p>125 → 茎12，叶5</p>
+  <p>203 → 茎20，叶3</p>
+</div>
+
+<div class="tip">
+  <strong>💡 小窍门：</strong>茎和叶的分界线，通常选在<strong>十位和个位之间</strong>（两位数），或<strong>百位十位和个位之间</strong>（三位数）。原则是：茎不能太多（否则不够简洁），叶也不能太多（否则挤不下）。
+</div>
+
+<div class="animation-container" id="anim-split">
+  <style>
+    #anim-split { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-split .number-display { text-align: center; margin: 10px 0; }
+    #anim-split .big-num { font-size: 64px; font-weight: bold; color: #fff; display: inline-block; transition: all 0.5s; min-width: 80px; }
+    #anim-split .btn-row { text-align: center; margin: 12px 0; }
+    #anim-split .cut-btn { padding: 10px 24px; border: 2px solid #76ff03; background: transparent; color: #76ff03; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; transition: all 0.2s; margin: 0 6px; }
+    #anim-split .cut-btn:hover { background: #76ff03; color: #0d1b2a; }
+    #anim-split .result-area { display: flex; gap: 30px; justify-content: center; margin: 15px 0; min-height: 60px; }
+    #anim-split .result-box { text-align: center; padding: 10px 20px; border-radius: 10px; opacity: 0; transition: all 0.5s; }
+    #anim-split .result-box.show { opacity: 1; }
+    #anim-split .stem-box { background: #3e2723; border: 2px solid #8d6e63; }
+    #anim-split .leaf-box { background: #1b5e20; border: 2px solid #76ff03; }
+    #anim-split .result-box .label { font-size: 12px; color: #aaa; margin-bottom: 4px; }
+    #anim-split .result-box .value { font-size: 36px; font-weight: bold; }
+    #anim-split .stem-box .value { color: #8d6e63; }
+    #anim-split .leaf-box .value { color: #76ff03; }
+  </style>
+  <h3 style="text-align:center;">✂️ 把数字切成"茎"和"叶"！</h3>
+  <div class="number-display">
+    <span class="big-num" id="splitNum">47</span>
+  </div>
+  <div class="btn-row">
+    <button class="cut-btn" onclick="splitNumber()">✂️ 切开！</button>
+    <button class="cut-btn" onclick="nextNumber()" style="border-color:#4fc3f7;color:#4fc3f7;">🔄 换一个</button>
+  </div>
+  <div class="result-area">
+    <div class="result-box stem-box" id="stemBox">
+      <div class="label">🌿 茎（高位）</div>
+      <div class="value" id="stemVal"></div>
+    </div>
+    <div class="result-box leaf-box" id="leafBox">
+      <div class="label">🍃 叶（低位）</div>
+      <div class="value" id="leafVal"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var numbers = [47, 23, 8, 95, 64, 112, 156, 73];
+    var curIdx = 0;
+    var curNum = numbers[0];
+    function show() {
+      document.querySelector('#anim-split #splitNum').textContent = curNum;
+      document.querySelector('#anim-split #stemBox').classList.remove('show');
+      document.querySelector('#anim-split #leafBox').classList.remove('show');
+    }
+    show();
+    window.splitNumber = function() {
+      var s, l;
+      if (curNum < 10) { s = 0; l = curNum; }
+      else if (curNum < 100) { s = Math.floor(curNum/10); l = curNum%10; }
+      else { s = Math.floor(curNum/10); l = curNum%10; }
+      document.querySelector('#anim-split #stemVal').textContent = s;
+      document.querySelector('#anim-split #leafVal').textContent = l;
+      document.querySelector('#anim-split #stemBox').classList.add('show');
+      setTimeout(function() { document.querySelector('#anim-split #leafBox').classList.add('show'); }, 200);
+    };
+    window.nextNumber = function() {
+      curIdx = (curIdx + 1) % numbers.length;
+      curNum = numbers[curIdx];
+      show();
+    };
+  })();
+  </script>
+</div>
+
+<h2>四、动手做：把数字排进茎叶图 ✍️</h2>
+<p>制作茎叶图分三步走：</p>
+
+<div class="example">
+  <p><strong>第1步：排序</strong> — 先把所有数据从小到大排好</p>
+  <p><strong>第2步：找茎</strong> — 列出所有可能的茎（从最小到最大，<strong>即使中间有空也要留行</strong>）</p>
+  <p><strong>第3步：填叶</strong> — 把每个数据的"叶"写到对应茎的那一行，<strong>同一茎上的叶也要从小到大排列</strong></p>
+</div>
+
+<div class="animation-container" id="anim-build">
+  <style>
+    #anim-build { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-build .play-area { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; align-items: flex-start; }
+    #anim-build .data-pool { max-width: 260px; }
+    #anim-build .data-pool h4 { margin: 0 0 8px; font-size: 14px; color: #90caf9; }
+    #anim-build .pool-items { display: flex; gap: 8px; flex-wrap: wrap; }
+    #anim-build .pool-item { padding: 6px 12px; border-radius: 6px; background: #2a3a4a; border: 2px solid #555; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.3s; color: #fff; }
+    #anim-build .pool-item:hover { border-color: #4fc3f7; background: #1a3a5c; transform: scale(1.05); }
+    #anim-build .pool-item.placed { opacity: 0.3; pointer-events: none; }
+    #anim-build .pool-item.wrong { border-color: #ff5252; animation: shake 0.3s; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+    #anim-build .stem-chart { min-width: 200px; }
+    #anim-build .stem-row { display: flex; align-items: center; margin: 4px 0; font-size: 16px; }
+    #anim-build .s-stem { width: 36px; text-align: center; font-weight: bold; color: #8d6e63; font-size: 18px; }
+    #anim-build .s-sep { width: 16px; text-align: center; color: #555; }
+    #anim-build .s-leaf { color: #76ff03; font-size: 15px; letter-spacing: 3px; min-height: 22px; }
+    #anim-build .msg { text-align: center; font-size: 13px; color: #90caf9; margin-top: 10px; min-height: 20px; }
+  </style>
+  <h3 style="text-align:center;">✍️ 点击数字，把它放进茎叶图！</h3>
+  <div class="play-area">
+    <div class="data-pool">
+      <h4>📋 数据池（跳远成绩/分米）</h4>
+      <div class="pool-items" id="poolItems"></div>
+    </div>
+    <div class="stem-chart" id="buildChart"></div>
+  </div>
+  <div class="msg" id="buildMsg">点击左边的数据，它会自动排入茎叶图～</div>
+  <script>
+  (function() {
+    var data = [18, 22, 21, 25, 19, 23, 17, 24, 28, 20];
+    var stems = {}; var placed = {};
+    function init() {
+      stems = {}; placed = {};
+      var allStems = [];
+      data.forEach(function(d) { var s = Math.floor(d/10); if(allStems.indexOf(s)===-1) allStems.push(s); });
+      allStems.sort(function(a,b){return a-b;});
+      for (var i = allStems[0]; i <= allStems[allStems.length-1]; i++) {
+        stems[i] = [];
+      }
+      renderPool(); renderChart();
+    }
+    function renderPool() {
+      var area = document.querySelector('#anim-build #poolItems');
+      var s = '';
+      data.forEach(function(d, i) {
+        var cls = placed[i] ? 'pool-item placed' : 'pool-item';
+        s += '<div class="'+cls+'" onclick="placeLeaf('+i+','+d+')">'+d+'</div>';
+      });
+      area.innerHTML = s;
+    }
+    function renderChart() {
+      var area = document.querySelector('#anim-build #buildChart');
+      var s = '';
+      var sorted = Object.keys(stems).sort(function(a,b){return a-b;});
+      sorted.forEach(function(stem) {
+        var leaves = stems[stem].sort(function(a,b){return a-b;}).map(function(l){return l%10;}).join(' ');
+        s += '<div class="stem-row"><span class="s-stem">'+stem+'</span><span class="s-sep">|</span><span class="s-leaf">'+leaves+'</span></div>';
+      });
+      area.innerHTML = s;
+    }
+    window.placeLeaf = function(idx, val) {
+      if (placed[idx]) return;
+      var stem = Math.floor(val / 10);
+      if (!stems[stem]) {
+        var el = document.querySelectorAll('#anim-build .pool-item')[idx];
+        el.classList.add('wrong');
+        setTimeout(function(){ el.classList.remove('wrong'); }, 300);
+        document.querySelector('#anim-build #buildMsg').textContent = '⚠️ 这个茎还不存在，请先放其他数据！';
+        return;
+      }
+      placed[idx] = true;
+      stems[stem].push(val);
+      renderPool(); renderChart();
+      var done = Object.keys(placed).length;
+      if (done === data.length) {
+        document.querySelector('#anim-build #buildMsg').innerHTML = '🎉 完整的茎叶图诞生啦！<br>叶已从小到大排好，一目了然！';
+      } else {
+        document.querySelector('#anim-build #buildMsg').textContent = '已放置 '+done+'/'+data.length+' 个数据～';
+      }
+    };
+    init();
+  })();
+  </script>
+</div>
+
+<h2>五、找不同：茎叶图 VS 直方图 🔍</h2>
+<p>同样一组数据，两种图有什么区别？</p>
+
+<div class="counter-intuitive">
+  <p><strong>🤯 反直觉大揭秘：</strong>直方图看起来是"图"，但<strong>丢掉了原始数据</strong>——你只能看到"80-89分有5人"，却不知道具体是哪5个分数。茎叶图看起来像"表格"，但它其实是<strong>能看出分布的"图"</strong>！每一片叶子就是一个原始数据！</p>
+  <p><strong>为什么会这样？</strong>因为直方图把数据"装进盒子"，盒子一封，数据就看不见了；茎叶图则把数据摊在桌面上，一个都不藏！</p>
+</div>
+
+<div class="example">
+  <table style="width:100%;border-collapse:collapse;text-align:center;">
+    <tr style="background:#f0f7e6;"><th style="padding:8px;border:1px solid #ccc;">对比项</th><th style="padding:8px;border:1px solid #ccc;">📈 直方图</th><th style="padding:8px;border:1px solid #ccc;">🌿 茎叶图</th></tr>
+    <tr><td style="padding:8px;border:1px solid #ccc;">保留原始数据？</td><td style="padding:8px;border:1px solid #ccc;color:#e74c3c;">❌ 丢失</td><td style="padding:8px;border:1px solid #ccc;color:#27ae60;">✅ 全部保留</td></tr>
+    <tr><td style="padding:8px;border:1px solid #ccc;">看分布趋势？</td><td style="padding:8px;border:1px solid #ccc;color:#27ae60;">✅ 直观</td><td style="padding:8px;border:1px solid #ccc;color:#27ae60;">✅ 也能看出</td></tr>
+    <tr><td style="padding:8px;border:1px solid #ccc;">大数据量？</td><td style="padding:8px;border:1px solid #ccc;color:#27ae60;">✅ 适合</td><td style="padding:8px;border:1px solid #ccc;color:#e74c3c;">❌ 叶子太挤</td></tr>
+    <tr><td style="padding:8px;border:1px solid #ccc;">查具体数值？</td><td style="padding:8px;border:1px solid #ccc;color:#e74c3c;">❌ 看不到</td><td style="padding:8px;border:1px solid #ccc;color:#27ae60;">✅ 一目了然</td></tr>
+  </table>
+</div>
+
+<div class="tip">
+  <strong>🌿 选图口诀：</strong>要看具体数值用茎叶，要看分布走势用直方，数据多了茎叶挤，直方图来救个场！
+</div>
+
+<div class="animation-container" id="anim-vs">
+  <style>
+    #anim-vs { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-vs .compare-area { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
+    #anim-vs .panel { text-align: center; min-width: 200px; }
+    #anim-vs .panel h4 { margin: 0 0 8px; font-size: 15px; }
+    #anim-vs .panel .chart { min-height: 150px; display: flex; align-items: center; justify-content: center; }
+    #anim-vs .panel .hover-info { font-size: 13px; min-height: 24px; margin-top: 6px; color: #90caf9; }
+    #anim-vs .panel .hover-info .lost { color: #ff5252; }
+    #anim-vs .panel .hover-info .kept { color: #76ff03; }
+  </style>
+  <h3 style="text-align:center;">🔍 悬停查看——谁丢掉了原始数据？</h3>
+  <div class="compare-area">
+    <div class="panel">
+      <h4>📈 直方图</h4>
+      <div class="chart" id="vsHist"></div>
+      <div class="hover-info" id="vsHistInfo">鼠标悬停柱子试试👉</div>
+    </div>
+    <div class="panel">
+      <h4>🌿 茎叶图</h4>
+      <div class="chart" id="vsStem"></div>
+      <div class="hover-info" id="vsStemInfo">鼠标悬停叶子试试👉</div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var scores = [63,65,68,72,75,78,81,83,85,87,89,91,92,95];
+    var bins = [[60,70],[70,80],[80,90],[90,100]];
+    var binCounts = [3,3,5,3];
+    var binDetails = ['63,65,68','72,75,78','81,83,85,87,89','91,92,95'];
+    var colors = ['#FF6B6B','#4FC3F7','#FFD54F','#81C784'];
+    function drawHist() {
+      var maxC = 5;
+      var svg = '<svg viewBox="0 0 200 150" style="width:200px;height:150px;">';
+      svg += '<line x1="20" y1="125" x2="190" y2="125" stroke="#555" stroke-width="1"/>';
+      bins.forEach(function(b, i) {
+        var h = binCounts[i] / maxC * 95;
+        var x = 25 + i * 44;
+        svg += '<rect class="interactive" x="'+x+'" y="'+(125-h)+'" width="36" height="'+h+'" fill="'+colors[i]+'" opacity="0.8" rx="3" onmouseenter="showHistInfo('+i+')" onmouseleave="hideHistInfo()"/>';
+        svg += '<text x="'+(x+18)+'" y="'+(120-h)+'" text-anchor="middle" fill="#fff" font-size="11">'+binCounts[i]+'人</text>';
+        svg += '<text x="'+(x+18)+'" y="140" text-anchor="middle" fill="#aaa" font-size="8">'+b[0]+'-'+b[1]+'</text>';
+      });
+      svg += '</svg>';
+      document.querySelector('#anim-vs #vsHist').innerHTML = svg;
+    }
+    function drawStem() {
+      var stems = {};
+      scores.forEach(function(s) {
+        var stem = Math.floor(s/10);
+        if (!stems[stem]) stems[stem] = [];
+        stems[stem].push(s);
+      });
+      var s = '<div style="font-size:15px;font-family:monospace;text-align:left;">';
+      Object.keys(stems).sort(function(a,b){return a-b;}).forEach(function(stem) {
+        var leaves = stems[stem].map(function(l){return l%10;}).join('  ');
+        s += '<div style="margin:3px 0;" onmouseenter="showStemInfo('+stem+')" onmouseleave="hideStemInfo()">';
+        s += '<span style="color:#8d6e63;font-weight:bold;font-size:18px;">'+stem+'</span>';
+        s += '<span style="color:#555;margin:0 6px;">|</span>';
+        s += '<span style="color:#76ff03;font-size:16px;letter-spacing:4px;cursor:pointer;" class="interactive">'+leaves+'</span>';
+        s += '</div>';
+      });
+      s += '</div>';
+      document.querySelector('#anim-vs #vsStem').innerHTML = s;
+    }
+    window.showHistInfo = function(idx) {
+      document.querySelector('#anim-vs #vsHistInfo').innerHTML = '人数：'+binCounts[idx]+'人<br><span class="lost">❌ 但具体是哪几个分数？不知道！数据丢了！</span>';
+    };
+    window.hideHistInfo = function() {
+      document.querySelector('#anim-vs #vsHistInfo').textContent = '鼠标悬停柱子试试👉';
+    };
+    window.showStemInfo = function(stem) {
+      var details = scores.filter(function(s){return Math.floor(s/10)===stem;}).join(', ');
+      document.querySelector('#anim-vs #vsStemInfo').innerHTML = '茎'+stem+'的叶：<span class="kept">✅ '+details+'</span><br><span class="kept">原始数据全部保留！一片都没丢！</span>';
+    };
+    window.hideStemInfo = function() {
+      document.querySelector('#anim-vs #vsStemInfo').textContent = '鼠标悬停叶子试试👉';
+    };
+    drawHist(); drawStem();
+  })();
+  </script>
+</div>
+
+<h2>六、生活中的茎叶图 🏫</h2>
+
+<div class="real-world">
+  <p><strong>📝 班级测验成绩：</strong>记录全班考试成绩，用茎叶图既能看出"大多数在80几分"，又能找到"具体的85分是哪些同学"。</p>
+  <p><strong>🏃 体育课跳远成绩：</strong>记录6个同学的跳远成绩（如2.1m、2.3m、1.8m……），茎叶图一眼看到谁跳最远、大多数跳多远。</p>
+  <p><strong>🌡️ 每日气温记录：</strong>记录一个月的日最高温度，茎叶图帮你看"最热几天是几度"。</p>
+</div>
+
+<div class="tip">
+  <strong>⚠️ 注意：</strong>茎叶图适合数据量<strong>不太大</strong>的情况（一般100个以内）。如果叶子太多太挤，就像真树的叶子一样密不透风，反而不清楚了——这时候就该换成直方图！
+</div>
+
+<h2>七、小小数据分析师 🧪</h2>
+<p>来试试用茎叶图分析数据吧！</p>
+
+<div class="example">
+  <p><strong>题目：</strong>校运动会6名同学的立定跳远成绩（单位：分米）：18, 22, 21, 25, 19, 23</p>
+  <p>请先在脑中构建茎叶图，然后回答：</p>
+</div>
+
+<div class="animation-container" id="anim-quiz">
+  <style>
+    #anim-quiz { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-quiz .q-text { font-size: 15px; color: #90caf9; margin-bottom: 10px; line-height: 1.6; }
+    #anim-quiz .stem-preview { background: #1a2a3a; padding: 10px 16px; border-radius: 8px; font-family: monospace; font-size: 15px; color: #76ff03; margin: 8px 0; display: inline-block; text-align: left; }
+    #anim-quiz .stem-preview .s { color: #8d6e63; font-weight: bold; }
+    #anim-quiz .questions { margin: 12px 0; }
+    #anim-quiz .q-item { margin: 10px 0; }
+    #anim-quiz .q-item .q-label { font-size: 14px; color: #fff; margin-bottom: 6px; }
+    #anim-quiz .q-item .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+    #anim-quiz .q-item .opt { padding: 6px 14px; border: 2px solid #555; border-radius: 8px; cursor: pointer; font-size: 13px; transition: all 0.2s; background: #1a2a3a; color: #fff; }
+    #anim-quiz .q-item .opt:hover { border-color: #4fc3f7; background: #1a3a5c; }
+    #anim-quiz .q-item .opt.correct { border-color: #76ff03; background: #1b5e20; color: #76ff03; }
+    #anim-quiz .q-item .opt.wrong { border-color: #ff5252; background: #4a1010; color: #ff5252; }
+    #anim-quiz .score-area { text-align: center; font-size: 18px; font-weight: bold; color: #76ff03; margin-top: 12px; min-height: 28px; }
+  </style>
+  <h3 style="text-align:center;">🧪 小小数据分析师</h3>
+  <div class="q-text">
+    校运动会6名同学立定跳远成绩（单位：分米）：<strong>18, 22, 21, 25, 19, 23</strong><br>
+    先在脑中构建茎叶图，然后回答问题👇
+  </div>
+  <div class="stem-preview">
+    <span class="s">1</span> | 8 9<br>
+    <span class="s">2</span> | 1 2 3 5
+  </div>
+  <div class="questions" id="quizQs"></div>
+  <div class="score-area" id="quizScore"></div>
+  <script>
+  (function() {
+    var questions = [
+      { q: '1. 跳得最远的是多少分米？', opts: ['25', '28', '23', '19'], ans: 0 },
+      { q: '2. 大多数同学跳了多远？', opts: ['10几分米', '20几分米', '30几分米'], ans: 1 },
+      { q: '3. 茎叶图中"2 | 3"代表什么？', opts: ['23分米', '2+3=5分米', '2乘3=6分米'], ans: 0 },
+      { q: '4. 有几人跳了20几分米？', opts: ['2人', '3人', '4人'], ans: 2 }
+    ];
+    var answered = {}; var correct = 0;
+    function render() {
+      var s = '';
+      questions.forEach(function(q, i) {
+        s += '<div class="q-item"><div class="q-label">'+q.q+'</div><div class="opts">';
+        q.opts.forEach(function(opt, j) {
+          var cls = 'opt';
+          if (answered[i] !== undefined) {
+            cls += (j === q.ans) ? ' correct' : ((j === answered[i]) ? ' wrong' : '');
+          }
+          s += '<div class="'+cls+'" onclick="answer('+i+','+j+')">'+opt+'</div>';
+        });
+        s += '</div></div>';
+      });
+      document.querySelector('#anim-quiz #quizQs').innerHTML = s;
+      var total = Object.keys(answered).length;
+      if (total === questions.length) {
+        document.querySelector('#anim-quiz #quizScore').textContent = '🎉 得分：' + correct + '/' + questions.length + (correct === questions.length ? ' 满分！太厉害了！' : ' 再想想错的地方～');
+      }
+    }
+    window.answer = function(qi, oi) {
+      if (answered[qi] !== undefined) return;
+      answered[qi] = oi;
+      if (oi === questions[qi].ans) correct++;
+      render();
+    };
+    render();
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p></body>
+</html>

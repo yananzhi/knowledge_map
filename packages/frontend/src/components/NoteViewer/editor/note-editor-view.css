@@ -1,0 +1,300 @@
+.note-editor-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  color: #1f2937;
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+
+.note-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.note-editor-toolbar button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+
+.note-editor-content {
+  flex: 1 0 auto;
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1rem 0;
+}
+
+.note-editor-help-button {
+  position: sticky;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 30;
+  align-self: flex-end;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0 1rem 1rem 0;
+  border: 1px solid #cbd2d9;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 14%);
+  color: #334e68;
+  cursor: pointer;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.note-editor-help-button:hover {
+  background: #f1f5f9;
+}
+
+.note-editor-help-button:focus-visible,
+.note-editor-help-dialog button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.note-editor-help-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(15 23 42 / 35%);
+}
+
+.note-editor-help-dialog {
+  width: min(36rem, 100%);
+  max-height: min(44rem, calc(100vh - 2rem));
+  overflow: auto;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 20px 45px rgb(15 23 42 / 25%);
+  padding: 1.25rem 1.5rem;
+}
+
+.note-editor-help-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 0.75rem;
+}
+
+.note-editor-help-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.note-editor-help-header button {
+  border: 1px solid #cbd2d9;
+  border-radius: 0.4rem;
+  background: #fff;
+  padding: 0.3rem 0.7rem;
+  cursor: pointer;
+}
+
+.note-editor-help-hint {
+  color: #52606d;
+  font-size: 0.85rem;
+  margin: 0.75rem 0 0;
+}
+
+.note-editor-help-dialog h3 {
+  font-size: 0.9rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.note-editor-help-commands {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.note-editor-help-commands li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid #eef2f6;
+  border-radius: 0.45rem;
+  padding: 0.4rem 0.6rem;
+}
+
+.note-editor-help-commands span {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.note-editor-help-commands small {
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
+.note-editor-help-commands kbd,
+.note-editor-help-shortcuts kbd {
+  border: 1px solid #cbd5e1;
+  border-bottom-width: 2px;
+  border-radius: 0.3rem;
+  background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.35rem;
+  white-space: nowrap;
+}
+
+.note-editor-help-shortcuts {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.note-editor-help-shortcuts div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.note-editor-help-shortcuts dt {
+  flex: 0 0 auto;
+  min-width: 11.5rem;
+}
+
+.note-editor-help-shortcuts dd {
+  margin: 0;
+  color: #475569;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 767px) {
+  .note-editor-help-shortcuts div {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .note-editor-help-shortcuts dt {
+    min-width: 0;
+  }
+}
+
+.note-editor-content .bn-editor {
+  padding-inline: 0;
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+
+.note-editor-suggestion-menu {
+  z-index: 90;
+  width: min(20rem, calc(100vw - 2rem));
+  max-height: inherit;
+  overflow-y: auto;
+  border: 1px solid #d8dee6;
+  border-radius: 0.55rem;
+  background: #fff;
+  box-shadow: 0 12px 30px rgb(15 23 42 / 18%);
+  padding: 0.3rem;
+}
+
+.note-editor-suggestion-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  padding: 0.45rem 0.55rem;
+}
+
+.note-editor-suggestion-menu-item-selected,
+.note-editor-suggestion-menu-item:hover {
+  background: #eef4ff;
+}
+
+.note-editor-suggestion-menu-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: #52606d;
+}
+
+.note-editor-suggestion-menu-text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.note-editor-suggestion-menu-text small {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.note-editor-suggestion-menu-item kbd {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.25rem;
+  background: #f8fafc;
+  color: #475569;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.7rem;
+  padding: 0.1rem 0.3rem;
+  white-space: nowrap;
+}
+
+.note-inline-math,
+.note-math-block {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.note-inline-math > button,
+.note-math-block > button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0;
+}
+
+.note-math-block {
+  display: flex;
+  justify-content: center;
+  margin: 1rem 0;
+  width: 100%;
+}
+
+.note-math-block [role="group"] {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  max-width: 100%;
+}
+
+.note-math-preview-display {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.note-protected-markdown {
+  border: 1px solid #b45309;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+.note-protected-markdown p {
+  margin: 0 0 0.5rem;
+}
+
+.note-protected-markdown pre {
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+}

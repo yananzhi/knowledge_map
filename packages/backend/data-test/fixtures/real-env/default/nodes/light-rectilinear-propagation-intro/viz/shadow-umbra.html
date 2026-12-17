@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光影魔术手——影子的秘密</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[viz] postMessage failed:", e); }
+    }
+    const ro = new ResizeObserver(() => {
+      const h = document.documentElement.scrollHeight;
+      window.parent.postMessage({ action: "viz_resize", viz_id: "shadow-umbra", height: h }, window.location.origin);
+    });
+    document.addEventListener('DOMContentLoaded', () => { ro.observe(document.body); });
+    window.addEventListener('load', () => {
+      ro.observe(document.body);
+      window.parent.postMessage({ action: "viz_resize", viz_id: "shadow-umbra", height: document.documentElement.scrollHeight }, window.location.origin);
+    });
+  </script>
+</head>
+<body><style>
+.shadow-sim {
+  position: relative;
+  width: 820px;
+  max-width: 100%;
+  margin: 0 auto;
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.shadow-sim canvas {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  touch-action: none;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+.shadow-ctrls {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.shadow-ctrls button {
+  padding: 9px 24px;
+  border: 2.5px solid #e8a020;
+  border-radius: 24px;
+  background: transparent;
+  color: #e8a020;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s;
+  font-family: inherit;
+  letter-spacing: 0.5px;
+}
+.shadow-ctrls button:hover {
+  background: rgba(232,160,32,0.12);
+  transform: translateY(-1px);
+}
+.shadow-ctrls button.on {
+  background: #e8a020;
+  color: #1c1520;
+  box-shadow: 0 2px 12px rgba(232,160,32,0.35);
+}
+.shadow-hint {
+  text-align: center;
+  margin-top: 10px;
+  color: #998878;
+  font-size: 13px;
+  line-height: 1.6;
+}
+</style>
+
+<div class="shadow-sim">
+  <canvas id="cv" width="820" height="480"></canvas>
+  <div class="shadow-ctrls">
+    <button id="b1" class="on">单点光源</button>
+    <button id="b2">两个大光源</button>
+  </div>
+  <p class="shadow-hint">左右拖动太阳改变距离 · 观察影子的大小和深浅 · 切换光源看本影与半影</p>
+</div>
+
+<script>
+(function(){
+const cv = document.getElementById('cv');
+const c = cv.getContext('2d');
+const W = 820, H = 480;
+
+/* ---------- 状态 ---------- */
+let mode = 1; // 1=单点 2=双大
+let lx = 155, ly = 245; // 光源位置
+let drag = false, dox = 0, doy = 0;
+let t = 0;
+
+/* ---------- 常量 ---------- */
+const PX = 430;           // 小人x
+const PT = 245, PB = 392; // 小人头顶/脚底y
+const PH = PB - PT;
+const WX = 690, WW = 105; // 墙面x和宽
+const SR = 17;             // 单光源半径
+const DR = 28;             // 大光源半径
+const DG = 55;             // 双光源间距半值
+
+/* ---------- 工具 ---------- */
+function ray(sx, sy, ty) {
+  // 从(sx,sy)经(PX,ty)延伸到墙面y
+  var dx = PX - sx;
+  if (dx < 1) dx = 1;
+  return sy + (ty - sy) * (WX - sx) / dx;
+}
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+/* ---------- 事件 ---------- */
+function gp(e) {
+  var r = cv.getBoundingClientRect();
+  var cx = e.touches ? e.touches[0].clientX : e.clientX;
+  var cy = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+function hit(mx, my) {
+  if (mode === 1) return Math.hypot(mx - lx, my - ly) < 48;
+  return Math.hypot(mx - lx, my - (ly - DG)) < 55 ||
+         Math.hypot(mx - lx, my - (ly + DG)) < 55;
+}
+cv.addEventListener('mousedown', function(e) {
+  var p = gp(e);
+  if (hit(p.x, p.y)) { drag = true; dox = lx - p.x; doy = ly - p.y; cv.style.cursor = 'grabbing'; }
+});
+cv.addEventListener('mousemove', function(e) {
+  var p = gp(e);
+  if (drag) { lx = clamp(p.x + dox, 40, PX - 70); ly = clamp(p.y + doy, 55, H - 55); }
+  else cv.style.cursor = hit(p.x, p.y) ? 'grab' : 'default';
+});
+cv.addEventListener('mouseup', function() { drag = false; cv.style.cursor = 'default'; });
+cv.addEventListener('mouseleave', function() { drag = false; });
+cv.addEventListener('touchstart', function(e) {
+  e.preventDefault(); var p = gp(e);
+  if (hit(p.x, p.y)) { drag = true; dox = lx - p.x; doy = ly - p.y; }
+}, { passive: false });
+cv.addEventListener('touchmove', function(e) {
+  e.preventDefault(); if (drag) { var p = gp(e); lx = clamp(p.x + dox, 40, PX - 70); ly = clamp(p.y + doy, 55, H - 55); }
+}, { passive: false });
+cv.addEventListener('touchend', function() { drag = false; });
+
+/* ---------- 按钮 ---------- */
+var b1 = document.getElementById('b1'), b2 = document.getElementById('b2');
+b1.onclick = function() { mode = 1; b1.classList.add('on'); b2.classList.remove('on'); };
+b2.onclick = function() { mode = 2; b2.classList.add('on'); b1.classList.remove('on'); };
+
+/* ---------- 绘制 ---------- */
+function frame() {
+  t++;
+  c.clearRect(0, 0, W, H);
+
+  /* 背景 */
+  var bg = c.createRadialGradient(lx, ly, 30, W / 2, H / 2, 520);
+  bg.addColorStop(0, '#28202e');
+  bg.addColorStop(1, '#0c0912');
+  c.fillStyle = bg;
+  c.fillRect(0, 0, W, H);
+
+  /* 地面 */
+  c.fillStyle = '#16120f';
+  c.fillRect(0, PB + 8, W, H - PB - 8);
+  c.strokeStyle = '#3a3530';
+  c.lineWidth = 2;
+  c.beginPath(); c.moveTo(0, PB + 8); c.lineTo(W, PB + 8); c.stroke();
+
+  /* 墙面 */
+  var wg = c.createLinearGradient(WX, 0, WX + WW, 0);
+  wg.addColorStop(0, '#f2ead6');
+  wg.addColorStop(1, '#e4dcc8');
+  c.fillStyle = wg;
+  c.fillRect(WX - 4, 25, WW + 4, H - 25);
+  c.strokeStyle = '#b8b0a0';
+  c.lineWidth = 1.5;
+  c.strokeRect(WX - 4, 25, WW + 4, H - 25);
+  c.fillStyle = '#a09080';
+  c.font = 'bold 13px system-ui, sans-serif';
+  c.textAlign = 'center';
+  c.fillText('投影面', WX + WW / 2 - 2, 18);
+
+  /* 光照氛围 */
+  var ig = c.createRadialGradient(lx, ly, 10, lx, ly, 380);
+  ig.addColorStop(0, 'rgba(255,210,60,0.10)');
+  ig.addColorStop(0.6, 'rgba(255,200,50,0.03)');
+  ig.addColorStop(1, 'rgba(255,180,40,0)');
+  c.fillStyle = ig;
+  c.fillRect(0, 0, W, H);
+
+  /* ---- 影子 ---- */
+  drawShadow();
+
+  /* ---- 光线 ---- */
+  drawRays();
+
+  /* ---- 小人 ---- */
+  drawPerson();
+
+  /* ---- 光源 ---- */
+  drawSun();
+
+  /* ---- 标注 ---- */
+  drawLabels();
+
+  requestAnimationFrame(frame);
+}
+
+/* --- 影子绘制 --- */
+function drawShadow() {
+  var dist = PX - lx;
+  var alpha = clamp(1.15 - dist / 420, 0.22, 0.94);
+
+  if (mode === 1) {
+    var st = clamp(ray(lx, ly, PT), 25, H - 10);
+    var sb = clamp(ray(lx, ly, PB), 25, H - 10);
+    if (sb <= st) return;
+    c.fillStyle = 'rgba(0,0,0,' + alpha.toFixed(2) + ')';
+    c.fillRect(WX, st, WW, sb - st);
+  } else {
+    var Ay = ly - DG, By = ly + DG, R = DR;
+    // A(上方)影子边界
+    var aPt = ray(lx, Ay + R, PT); // A半影上边
+    var aUt = ray(lx, Ay - R, PT); // A本影上边
+    var aUb = ray(lx, Ay + R, PB); // A本影下边
+    var aPb = ray(lx, Ay - R, PB); // A半影下边
+    // B(下方)影子边界
+    var bPt = ray(lx, By - R, PT); // B半影上边
+    var bUt = ray(lx, By + R, PT); // B本影上边
+    var bUb = ray(lx, By - R, PB); // B本影下边
+    var bPb = ray(lx, By + R, PB); // B半影下边
+
+    // 总范围
+    var penTop = clamp(Math.min(aPt, bPt), 25, H - 10);
+    var penBot = clamp(Math.max(aPb, bPb), 25, H - 10);
+    // 本影范围
+    var umbTop = clamp(Math.max(aUt, bUt), 25, H - 10);
+    var umbBot = clamp(Math.min(aUb, bUb), 25, H - 10);
+
+    if (penBot <= penTop) return;
+
+    // 上半影渐变
+    if (umbTop > penTop + 2) {
+      var g1 = c.createLinearGradient(0, penTop, 0, umbTop);
+      g1.addColorStop(0, 'rgba(0,0,0,0)');
+      g1.addColorStop(1, 'rgba(0,0,0,' + (alpha * 0.7).toFixed(2) + ')');
+      c.fillStyle = g1;
+      c.fillRect(WX, penTop, WW, umbTop - penTop);
+    }
+
+    // 本影
+    if (umbBot > umbTop + 2) {
+      c.fillStyle = 'rgba(0,0,0,' + alpha.toFixed(2) + ')';
+      c.fillRect(WX, umbTop, WW, umbBot - umbTop);
+    }
+
+    // 下半影渐变
+    if (penBot > umbBot + 2) {
+      var g2 = c.createLinearGradient(0, umbBot, 0, penBot);
+      g2.addColorStop(0, 'rgba(0,0,0,' + (alpha * 0.7).toFixed(2) + ')');
+      g2.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g2;
+      c.fillRect(WX, umbBot, WW, penBot - umbBot);
+    }
+  }
+}
+
+/* --- 光线 --- */
+function drawRays() {
+  c.setLineDash([5, 4]);
+  c.lineWidth = 1.2;
+  c.lineCap = 'round';
+
+  if (mode === 1) {
+    var wt = ray(lx, ly, PT);
+    var wb = ray(lx, ly, PB);
+    c.strokeStyle = 'rgba(255,215,60,0.5)';
+    c.beginPath(); c.moveTo(lx, ly); c.lineTo(PX, PT); c.lineTo(WX, wt); c.stroke();
+    c.beginPath(); c.moveTo(lx, ly); c.lineTo(PX, PB); c.lineTo(WX, wb); c.stroke();
+    // 中间光线（不碰到人的）
+    c.strokeStyle = 'rgba(255,215,60,0.2)';
+    c.beginPath(); c.moveTo(lx, ly); c.lineTo(WX, ly + (ly - ly) * (WX - lx) / (PX - lx)); c.stroke();
+  } else {
+    var Ay = ly - DG, By = ly + DG, R = DR;
+    // 关键遮挡线
+    c.strokeStyle = 'rgba(255,215,60,0.4)';
+    // A下边缘→人头顶
+    var w1 = ray(lx, Ay + R, PT);
+    c.beginPath(); c.moveTo(lx, Ay + R); c.lineTo(PX, PT); c.lineTo(WX, w1); c.stroke();
+    // A上边缘→人头顶
+    var w2 = ray(lx, Ay - R, PT);
+    c.beginPath(); c.moveTo(lx, Ay - R); c.lineTo(PX, PT); c.lineTo(WX, w2); c.stroke();
+    // B上边缘→人脚底
+    var w3 = ray(lx, By - R, PB);
+    c.beginPath(); c.moveTo(lx, By - R); c.lineTo(PX, PB); c.lineTo(WX, w3); c.stroke();
+    // B下边缘→人脚底
+    var w4 = ray(lx, By + R, PB);
+    c.beginPath(); c.moveTo(lx, By + R); c.lineTo(PX, PB); c.lineTo(WX, w4); c.stroke();
+
+    // 没被挡住的光线
+    c.strokeStyle = 'rgba(255,215,60,0.15)';
+    c.beginPath(); c.moveTo(lx, Ay - R); c.lineTo(WX, Ay - R + (PT - (Ay - R)) * 0.01); c.stroke();
+    c.beginPath(); c.moveTo(lx, By + R); c.lineTo(WX, By + R + (PB - (By + R)) * 0.01); c.stroke();
+  }
+  c.setLineDash([]);
+}
+
+/* --- 太阳 --- */
+function drawSun() {
+  var pulse = Math.sin(t * 0.04) * 0.5 + 0.5;
+  if (mode === 1) {
+    drawOneSun(lx, ly, SR, pulse);
+  } else {
+    drawOneSun(lx, ly - DG, DR, pulse);
+    drawOneSun(lx, ly + DG, DR, pulse);
+  }
+}
+
+function drawOneSun(x, y, r, p) {
+  // 外光晕
+  var g1 = c.createRadialGradient(x, y, r * 0.4, x, y, r * 3.5 + p * 6);
+  g1.addColorStop(0, 'rgba(255,215,50,0.45)');
+  g1.addColorStop(0.4, 'rgba(255,185,30,0.12)');
+  g1.addColorStop(1, 'rgba(255,160,0,0)');
+  c.fillStyle = g1;
+  c.beginPath(); c.arc(x, y, r * 3.5 + p * 6, 0, Math.PI * 2); c.fill();
+
+  // 本体
+  var g2 = c.createRadialGradient(x - r * 0.25, y - r * 0.25, r * 0.1, x, y, r);
+  g2.addColorStop(0, '#FFFDE7');
+  g2.addColorStop(0.45, '#FFD54F');
+  g2.addColorStop(1, '#FF8F00');
+  c.fillStyle = g2;
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+
+  // 光芒
+  c.strokeStyle = 'rgba(255,200,50,0.55)';
+  c.lineWidth = 2;
+  c.lineCap = 'round';
+  for (var i = 0; i < 10; i++) {
+    var a = i * Math.PI / 5 + t * 0.006;
+    var ri = r + 5 + p * 3;
+    var ro = r + 16 + p * 5;
+    c.beginPath();
+    c.moveTo(x + Math.cos(a) * ri, y + Math.sin(a) * ri);
+    c.lineTo(x + Math.cos(a) * ro, y + Math.sin(a) * ro);
+    c.stroke();
+  }
+}
+
+/* --- 小人 --- */
+function drawPerson() {
+  var x = PX, fY = PB;
+  var headR = 21;
+  var headY = PT + headR;
+  var bTop = headY + headR + 3;
+  var bH = 56;
+  var bBot = bTop + bH;
+  var lH = fY - bBot;
+
+  // 头发
+  c.fillStyle = '#4E342E';
+  c.beginPath();
+  c.arc(x, headY - 2, headR + 3, Math.PI * 1.05, Math.PI * 1.95);
+  c.fill();
+  // 刘海
+  c.fillRect(x - headR + 2, headY - headR + 1, headR * 2 - 4, 8);
+
+  // 头
+  c.fillStyle = '#FFCC80';
+  c.beginPath(); c.arc(x, headY, headR, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#DEA860';
+  c.lineWidth = 1.2; c.stroke();
+
+  // 眼睛
+  c.fillStyle = '#2d2d2d';
+  c.beginPath(); c.arc(x - 7, headY - 3, 3, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(x + 7, headY - 3, 3, 0, Math.PI * 2); c.fill();
+  // 高光
+  c.fillStyle = '#fff';
+  c.beginPath(); c.arc(x - 6, headY - 4.5, 1.3, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(x + 8, headY - 4.5, 1.3, 0, Math.PI * 2); c.fill();
+
+  // 嘴
+  c.strokeStyle = '#C07050';
+  c.lineWidth = 2; c.lineCap = 'round';
+  c.beginPath(); c.arc(x, headY + 6, 5, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+
+  // 腮红
+  c.fillStyle = 'rgba(255,120,120,0.22)';
+  c.beginPath(); c.ellipse(x - 13, headY + 3, 5, 3, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(x + 13, headY + 3, 5, 3, 0, 0, Math.PI * 2); c.fill();
+
+  // 身体（T恤）
+  c.fillStyle = '#FF7043';
+  c.beginPath();
+  c.moveTo(x - 14, bTop); c.lineTo(x + 14, bTop);
+  c.lineTo(x + 17, bBot); c.lineTo(x - 17, bBot);
+  c.closePath(); c.fill();
+  // 领口
+  c.strokeStyle = '#E64A19';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(x - 6, bTop); c.lineTo(x, bTop + 9); c.lineTo(x + 6, bTop);
+  c.stroke();
+
+  // 手臂
+  c.strokeStyle = '#FFCC80';
+  c.lineWidth = 8; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x - 14, bTop + 7); c.quadraticCurveTo(x - 28, bTop + 22, x - 24, bBot - 3); c.stroke();
+  c.beginPath(); c.moveTo(x + 14, bTop + 7); c.quadraticCurveTo(x + 28, bTop + 22, x + 24, bBot - 3); c.stroke();
+
+  // 裤子
+  c.fillStyle = '#37474F';
+  c.fillRect(x - 15, bBot, 30, lH * 0.45);
+  // 分割线
+  c.strokeStyle = '#263238';
+  c.lineWidth = 1;
+  c.beginPath(); c.moveTo(x, bBot); c.lineTo(x, bBot + lH * 0.45); c.stroke();
+
+  // 腿
+  c.strokeStyle = '#FFCC80';
+  c.lineWidth = 7; c.lineCap = 'round';
+  var legTop2 = bBot + lH * 0.45;
+  c.beginPath(); c.moveTo(x - 8, legTop2); c.lineTo(x - 9, fY); c.stroke();
+  c.beginPath(); c.moveTo(x + 8, legTop2); c.lineTo(x + 9, fY); c.stroke();
+
+  // 鞋
+  c.fillStyle = '#5D4037';
+  c.beginPath(); c.ellipse(x - 10, fY + 1, 9, 5, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(x + 10, fY + 1, 9, 5, 0, 0, Math.PI * 2); c.fill();
+}
+
+/* --- 标注 --- */
+function drawLabels() {
+  c.font = 'bold 14px system-ui, sans-serif';
+  c.textAlign = 'left';
+
+  // 小人标注
+  c.fillStyle = 'rgba(255,200,150,0.85)';
+  c.fillText('遮挡物', PX + 26, PT + 18);
+  // 小箭头
+  c.strokeStyle = 'rgba(255,200,150,0.5)';
+  c.lineWidth = 1.2;
+  c.beginPath(); c.moveTo(PX + 24, PT + 14); c.lineTo(PX + 10, PT + 10); c.stroke();
+
+  // 光源标注
+  c.fillStyle = 'rgba(255,215,80,0.9)';
+  if (mode === 1) {
+    c.fillText('光源', lx + SR + 12, ly + 5);
+  } else {
+    c.fillText('光源 A', lx + DR + 12, ly - DG + 5);
+    c.fillText('光源 B', lx + DR + 12, ly + DG + 5);
+  }
+
+  // 影子标注
+  var dist = PX - lx;
+  var alpha = clamp(1.15 - dist / 420, 0.22, 0.94);
+
+  if (mode === 1) {
+    var st = clamp(ray(lx, ly, PT), 25, H - 10);
+    var sb = clamp(ray(lx, ly, PB), 25, H - 10);
+    var mid = (st + sb) / 2;
+    if (sb - st > 20) {
+      c.fillStyle = 'rgba(240,235,220,0.92)';
+      c.font = 'bold 15px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.fillText('影子', WX + WW / 2, mid + 5);
+      c.font = '12px system-ui, sans-serif';
+      c.fillStyle = 'rgba(200,195,180,0.7)';
+      c.fillText('(边缘清晰)', WX + WW / 2, mid + 22);
+    }
+  } else {
+    var Ay = ly - DG, By = ly + DG, R = DR;
+    var aUt = ray(lx, Ay - R, PT), aUb = ray(lx, Ay + R, PB);
+    var bUt = ray(lx, By + R, PT), bUb = ray(lx, By - R, PB);
+    var umbTop = clamp(Math.max(aUt, bUt), 25, H - 10);
+    var umbBot = clamp(Math.min(aUb, bUb), 25, H - 10);
+    var aPt = ray(lx, Ay + R, PT), bPt = ray(lx, By - R, PT);
+    var aPb = ray(lx, Ay - R, PB), bPb = ray(lx, By + R, PB);
+    var penTop = clamp(Math.min(aPt, bPt), 25, H - 10);
+    var penBot = clamp(Math.max(aPb, bPb), 25, H - 10);
+
+    var umbMid = (umbTop + umbBot) / 2;
+    if (umbBot - umbTop > 16) {
+      c.fillStyle = 'rgba(255,255,255,0.95)';
+      c.font = 'bold 15px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.fillText('本影', WX + WW / 2 - 10, umbMid + 5);
+      c.font = '11px system-ui, sans-serif';
+      c.fillStyle = 'rgba(220,215,200,0.8)';
+      c.fillText('(完全黑暗)', WX + WW / 2 - 10, umbMid + 20);
+    }
+
+    // 半影标注
+    if (umbTop - penTop > 22) {
+      var penMidT = (penTop + umbTop) / 2;
+      c.fillStyle = 'rgba(180,175,160,0.9)';
+      c.font = 'bold 13px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.fillText('半影', WX + WW / 2 - 10, penMidT + 4);
+      c.font = '10px system-ui, sans-serif';
+      c.fillStyle = 'rgba(160,155,140,0.75)';
+      c.fillText('(部分照亮)', WX + WW / 2 - 10, penMidT + 18);
+    }
+    if (penBot - umbBot > 22) {
+      var penMidB = (umbBot + penBot) / 2;
+      c.fillStyle = 'rgba(180,175,160,0.9)';
+      c.font = 'bold 13px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.fillText('半影', WX + WW / 2 - 10, penMidB + 4);
+      c.font = '10px system-ui, sans-serif';
+      c.fillStyle = 'rgba(160,155,140,0.75)';
+      c.fillText('(部分照亮)', WX + WW / 2 - 10, penMidB + 18);
+    }
+  }
+
+  // 距离指示
+  c.fillStyle = 'rgba(200,190,170,0.55)';
+  c.font = '12px system-ui, sans-serif';
+  c.textAlign = 'center';
+  var dText = '距离: ' + Math.round(dist) + 'px';
+  var midX = (lx + PX) / 2;
+  c.fillText(dText, midX, H - 8);
+  // 距离线
+  c.strokeStyle = 'rgba(200,190,170,0.3)';
+  c.lineWidth = 1;
+  c.setLineDash([3, 3]);
+  c.beginPath(); c.moveTo(lx, H - 18); c.lineTo(PX, H - 18); c.stroke();
+  c.setLineDash([]);
+  // 小竖线
+  c.beginPath(); c.moveTo(lx, H - 24); c.lineTo(lx, H - 12); c.stroke();
+  c.beginPath(); c.moveTo(PX, H - 24); c.lineTo(PX, H - 12); c.stroke();
+}
+
+/* 启动 */
+frame();
+})();
+</script>
+```
+
+这个实现包含以下核心要素：
+
+**物理正确性**：
+- 光直线传播——通过虚线光线从光源经遮挡物边缘延伸到投影面来直观展示
+- 单点光源产生边缘锐利的影子，距离越近影子越大越深（通过相似三角形比例和 alpha 随距离变化实现）
+- 两个大光源产生**本影**（两光源均被遮挡，全黑中心区域）和**半影**（仅一个光源被遮挡，灰色渐变边缘），所有边界均由光源上下边缘经遮挡物极点射线精确计算
+
+**交互方式**：
+- 拖动太阳可左右移动改变距离，也支持上下微调，同时兼容触摸操作
+- 底部按钮一键切换"单点光源"与"两个大光源"模式
+
+**视觉效果**：
+- 卡通小人带有头发、腮红、高光眼睛、橙色T恤等细节，亲切可爱
+- 太阳带脉动光晕和旋转光芒，光源感强烈
+- 半影区域使用渐变填充，从全黑的本影平滑过渡到透明的亮区，真实还原皮影戏效果
+- 墙面标注"本影""半影"及说明文字，底部显示实时距离</body>
+</html>

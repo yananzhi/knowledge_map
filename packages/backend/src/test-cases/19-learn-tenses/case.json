@@ -1,0 +1,48 @@
+{
+  "id": "19-learn-tenses",
+  "name": "用户说我想学英语时态 → Agent创建节点带HTML",
+  "description": "User wants to learn English tenses",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想学英语时态",
+      "selected_node_id": "english"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "english-tenses",
+                "node_label": "英语时态",
+                "parent_id": "english",
+                "html": "<h1>英语时态</h1><p>英语有16种时态...</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "英语时态节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/english-tenses/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "english",
+          "status": "unvisited"
+        }
+      },
+      "nodes/english-tenses/english-tenses.html": {
+        "exists": true
+      }
+    }
+  }
+}

@@ -1,0 +1,319 @@
+{
+  "version": 2,
+  "recorded_at": "2026-10-03T19:29:31.502Z",
+  "llm_model": "muse-spark-1.3-contributor",
+  "prompt_hash": "sha256:2cfd11accfde3e4d475b34fe69da4195791e3f9d570584360ae9d67946aa04ad",
+  "header_hash": "sha256:f804150066aaff791695fe18611e5ce007580e686e9dcd58a759bee208f5936d",
+  "prompt_text_hash": "sha256:555e52eb2336336f128d7d02832d892d42245820389a4d990026dd24094f7ae6",
+  "steps": [
+    {
+      "user_message": "我想系统的学习化学平衡常数。",
+      "selected_node_id": "science",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户想系统地学习化学平衡常数，需要定目标、建计划、分步讲解",
+                  "skill": "learning"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "list_learning_plans",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "我已经接单，接下来会进入系统学习规划来带你学化学平衡常数，转交下一阶段为你制定计划和开始学习。"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_learning_prerequisites",
+              "args": {},
+              "accepted": false,
+              "result": "error"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "list_learning_plans",
+                "args": {}
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "search_knowledge",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_learning_prerequisites",
+                "args": {
+                  "concept": "化学平衡常数",
+                  "depth": 3,
+                  "include_helpful": true
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "get_learning_prerequisites",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "search_knowledge",
+                "args": {
+                  "query": "化学平衡"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "decompose_learning_goal",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_learning_prerequisites",
+                "args": {
+                  "concept": "chem.hs.equilibrium",
+                  "depth": 3,
+                  "include_helpful": true
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_learning_plan",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "decompose_learning_goal",
+                "args": {
+                  "goal": "学习化学平衡常数"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "probe_concept_mastery",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_learning_plan",
+                "args": {
+                  "applications": [
+                    {
+                      "involves": [
+                        "物质的量浓度",
+                        "化学方程式与计量数",
+                        "幂运算与比值",
+                        "化学平衡状态",
+                        "化学平衡常数"
+                      ],
+                      "title": "由平衡浓度计算平衡常数"
+                    },
+                    {
+                      "involves": [
+                        "可逆反应",
+                        "化学反应速率",
+                        "化学平衡状态",
+                        "物质的量浓度",
+                        "化学平衡常数"
+                      ],
+                      "title": "由起始浓度预测平衡组成与反应方向"
+                    }
+                  ],
+                  "concepts": [
+                    {
+                      "concept": "幂运算与比值"
+                    },
+                    {
+                      "concept": "物质的量与摩尔"
+                    },
+                    {
+                      "concept": "物质的量浓度"
+                    },
+                    {
+                      "concept": "化学方程式与计量数"
+                    },
+                    {
+                      "concept": "化学反应速率"
+                    },
+                    {
+                      "concept": "可逆反应"
+                    },
+                    {
+                      "concept": "化学平衡状态"
+                    },
+                    {
+                      "concept": "化学平衡常数"
+                    }
+                  ],
+                  "extensions": [
+                    {
+                      "kind": "variant",
+                      "outside": [
+                        "沉淀溶解平衡",
+                        "难溶电解质"
+                      ],
+                      "relates_to": [
+                        "化学平衡常数",
+                        "化学平衡状态"
+                      ],
+                      "title": "溶度积常数",
+                      "why": "溶度积是难溶盐溶解平衡时的平衡常数形式，只是反应类型不同。"
+                    },
+                    {
+                      "kind": "combine",
+                      "outside": [
+                        "浓度商",
+                        "勒夏特列原理"
+                      ],
+                      "relates_to": [
+                        "化学平衡常数",
+                        "化学平衡状态",
+                        "物质的量浓度"
+                      ],
+                      "title": "浓度商判断反应方向",
+                      "why": "比较任意时刻浓度商与平衡常数的大小可以判断反应向正向还是逆向进行。"
+                    },
+                    {
+                      "kind": "realworld",
+                      "outside": [
+                        "合成氨",
+                        "催化剂"
+                      ],
+                      "relates_to": [
+                        "化学平衡常数",
+                        "化学反应速率",
+                        "化学平衡状态"
+                      ],
+                      "title": "合成氨工业中的条件选择",
+                      "why": "工业上用平衡常数和反应速率共同权衡温度压强以提高氨的产量。"
+                    }
+                  ],
+                  "goal": "学习化学平衡常数",
+                  "goal_concept": "化学平衡常数",
+                  "overview": {
+                    "purpose": "化学平衡常数能定量表示可逆反应进行的程度，用于预测反应方向和计算平衡时的浓度组成。"
+                  },
+                  "prerequisites": [
+                    {
+                      "concept": "幂运算与比值"
+                    },
+                    {
+                      "concept": "物质的量与摩尔"
+                    },
+                    {
+                      "concept": "物质的量浓度"
+                    },
+                    {
+                      "concept": "化学方程式与计量数"
+                    },
+                    {
+                      "concept": "化学反应速率"
+                    },
+                    {
+                      "concept": "可逆反应"
+                    },
+                    {
+                      "concept": "化学平衡状态"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "probe_concept_mastery",
+                "args": {
+                  "concepts": [
+                    "幂运算与比值",
+                    "物质的量与摩尔",
+                    "物质的量浓度",
+                    "化学方程式与计量数",
+                    "化学反应速率",
+                    "可逆反应",
+                    "化学平衡状态"
+                  ],
+                  "plan_id": "plan-mussc80a-lj7if9"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "嗨！想系统学**化学平衡常数**，这个目标选得很好，它能定量告诉我们一个可逆反应到底能进行到什么程度。\n\n先跟你说一个小情况：\n\n> 我查了**内置依赖树**，里面**暂未收录“化学平衡常数”**这个词，这是原话告诉你的。\n> 但是收录了它的上一级**“化学平衡”**，所以下面这部分是有依据的：\n\n**依据内置依赖树，“化学平衡”必须先学：**\n1. **可逆反应** - 在相同条件下正逆都能进行的反应\n2. **化学反应速率** - 浓度变化有多快\n\n**更基础的间接前置：**\n物质的量浓度、化学方程式书写与配平、物质的量、化学方程式、质量守恒定律、原子\n\n上面是依赖树的结论。下面是我自己的推断，不是依赖树的结论了：\n\n**学“化学平衡常数”本身，我为你规划了7个前置 + 1个核心：**\n幂运算与比值 → 物质的量与摩尔 → 物质的量浓度 → 化学方程式与计量数 → 化学反应速率 → 可逆反应 → 化学平衡状态 → **化学平衡常数**\n\n我已经为你建好了一个学习计划，包含：\n* **2个应用：** 由平衡浓度算平衡常数、由起始浓度预测方向\n* **3个向外连接：** 溶度积常数、浓度商判断方向、合成氨工业怎么选条件\n\n为了知道从哪里开始补最合适，我给你准备了一张**6题的摸底卷**，每题最后一个选项都是“我不会（还没学过）”，不会就点它，不丢人：\n\n👉 先打开做一下，点提交答案：\n`/api/pages/case-325-prereq-graph-miss-equilibrium-constant/science-probe-pmusscp0vgz/science-probe-pmusscp0vgz.html`\n\n做完告诉我一声，比如说“我做完了”，我就帮你看哪块要补，然后我们就从那儿正式开学！"
+          }
+        },
+        {
+          "response": {
+            "text": "系统学习化学平衡常数"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"学它之前先学啥？\",\"message\":\"我想系统学化学平衡常数，在学它之前我得先会啥呀？帮我看看我的基础够不够。\"},{\"text\":\"生活中哪里用它？\",\"message\":\"化学平衡常数听起来好理论，它在现实生活中哪里能用得到呀？举个我能感受到的例子呗。\"},{\"text\":\"它一直都不变吗？\",\"message\":\"化学平衡常数是不是算出来就永远不变了？温度变了它会变吗？好好奇呀。\"}]"
+          }
+        }
+      ]
+    }
+  ]
+}

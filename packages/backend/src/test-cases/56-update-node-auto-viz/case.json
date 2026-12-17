@@ -1,0 +1,53 @@
+{
+  "id": "56-update-node-auto-viz",
+  "name": "update_node 自动发现已有 viz：不传 viz_refs 时自动嵌入",
+  "description": "When update_node is called with html containing animation-container but no viz_refs, and the node has existing viz/ files, it should auto-discover and embed them.",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": ["math-fraction.html"],
+      "viz_files": ["viz-1.html", "viz-2.html"]
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "修改分数的文字内容",
+      "selected_node_id": "math-fraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "update_node",
+              "args": {
+                "node_id": "math-fraction",
+                "html": "<h1>分数详解</h1><div class=\"animation-container\"></div><div class=\"animation-container\"></div><p>分数的加减乘除</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已更新分数文字内容！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "update_node", "result": "success" }
+    ],
+    "data": {
+      "nodes/math-fraction/math-fraction.html": {
+        "contains": ["<iframe", "viz-iframe", "allow-fullscreen", "fullscreen-btn"]
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+# milestone-smoke-visual-review-S4.log — S4（接线：主 Agent + 批量）验证归档
+
+> Phase: **S4** ｜ 日期：2026-10-05 ｜ 工作树：`D:\work_dir\kw_tmp_worktree`（`kw_tmp`）
+> 设计文档：`plan/tmp/2026-10-05-visual-review-phase-S4.md` ｜ Node v20.19.1
+
+---
+
+## 1. Baseline
+沿用 S3 收尾 smoke（**202.9s / exit 0**）。
+
+## 2. 交付物
+
+| ID | 内容 | 位置 |
+|---|---|---|
+| **S4.1** | 主 Agent 后置钩子 | `agents/agent-flow.ts`（`输入.visualReview` 注入 + 后置块） |
+| **S4.2** | 批量挂载点 | `agents/orchestrator/orchestrator.ts` + `types.ts` 的 `OrchestrationToolContext.visualReview` |
+| **S4.3** | 并发 `Semaphore(2)` | `pipeline/hook.ts`（模块级，覆盖整个 pipeline） |
+| **S4.4** | 页面类型分流 | `pipeline/hook.ts` 的 `decideHook`（quiz/exercise 只报告、wrongbook 跳过） |
+| **S4.5** | 动画关 → 视觉停（D-3） | 同上 |
+| **S4.6** | 生成路径透传 | `hook.ts` → `run-visual-review` → `critic/prompt.ts`（**含相反判定指引**） |
+| — | 组合根 | `routes/chat-send-routes.ts` 的 `buildVisualReviewHook`；`pipeline/production-deps.ts` |
+| — | **S3 遗留修正** | `SelfCheckState` 新增 `not-applicable`（见 §4.1）；`store.ts` 过时注释（C2） |
+
+## 3. Step 6 验证
+
+**Smoke 全量（阶段门）**：`TOTAL PASS 222.2s exit 0`（shared 1.2s / backend 192.4s / frontend 28.0s / electron 476ms / audit 70ms）
+
+**visual-review 全量**：23 文件 / **426 用例 / 全绿 / exit 0** ｜ 三包 `tsc` exit 0
+
+## 4. Step 5 隔离审查（两步式，第四轮）
+
+只读、硬预算、禁止改文件/跑测试；17 次调用，产出 **13 条**疑点，6 类高危全覆盖。
+
+### 4.1 ⚠️ 先修了 S3 暴露的设计缺陷（否则接线也白接）
+S3 的 `SelfCheckState` 把「**有**自检但结果未知」与「**这条路径没有自检**」混为一谈，
+后者（主 Agent）被当成 `unknown` 跳过 ⇒ **功能在默认 `simple` 配置下永远不会跑**。
+→ 新增 `not-applicable`：主 Agent 传它即可放行（视觉审核本身就是那条路径的最后一道检查）。
+
+### 4.2 真 bug 已修 + 有回归锁（6 条高/中）
+
+| # | 问题 | 修法 |
+|---|---|---|
+| **#2** | **`noAutoFix` 只在注释里、代码没传** ⇒ 每个有 findings 的节点多跑**一整轮完整复验**（重新截图+编码+调 LLM），而页面根本没被改；复验一旦失败即变 `degraded(verify-failed)`，**findings 被"未能完成"吞掉**，Agent 下一轮不知道要修什么 | route 显式传 `noAutoFix: true`；`hook` 支持该开关（同时省掉整轮复验） |
+| **#1** | **`generationPath` 是死参数**：三处注释都声称 §17.8.9 已满足，critic 侧完全没接到；而 `wiring.test.ts` 只断言源码里出现过该标识符 = **假绿** | 一路透传到 `buildCriticPrompt`，并按来源给出**相反**的判定指引（simple = 空占位非法；page-gen = 空占位合法）；未提供来源时明确说"无法判断" |
+| **#4** | 主 Agent 路径**没传 `abortSignal`** ⇒ 用户点"停止"后审核仍跑完（最长数分钟、最多 5 次 chromium）并继续改写报告与 systemPrompt；而批量路径传了 ⇒ 两条路径取消语义不对称 | 透传 `input.abortSignal` |
+| **#3** | **批量审核文本无出口**：返回值只取 `text.length` 写 trace，`result.report` 未追加 ⇒ findings 对用户与 planner 完全不可见，S4.2 只产生 trace 噪声 | 追加进 `result.report` 并回写任务（**另起一次 `withBatchWrite`**，不持锁跑完审核） |
+| **#9/#13** | `safeWriteReport` **空 catch**（违反「禁止空 catch」）；`visualReviewConcurrency` 注释声称"供测试重置"但**没有重置能力** | 补 `logWarn`；注释改为如实描述并提示"不含排队数" |
+| **#8** | `updatedNodes` 不去重 ⇒ 同节点多次编辑会跑多遍完整 pipeline、报告被覆盖写、提示词重复追加 | `[...new Set(updatedNodes)]` |
+
+### 4.3 顺手修的（4 条）
+- **#7b** `renderVisualReviewReport` 完全不读 `skipReason` ⇒ 用户只看到"本次未执行。"没有原因 → 新增原因文案表（4 个 skip + 6 个 degrade）
+- **#5b** `degraded` 文本**不列 findings** ⇒ 真实缺陷被吞 → 补上并标注"未经验证"
+- **#5a** 批量取消被记成 `visual_review_error` → 增加 `aborted` 字段如实区分
+- **#11** `node.json` 读失败静默当普通页（wrongbook 不再跳过）→ 补 trace 留痕
+
+### 4.4 判定为"非问题"（审查者亦同意，6 条）
+`api_key ?? ""` **不掩盖问题**（空串与缺失都落 `missing-api-key`，修复动作一致）｜`not-applicable` 在 S3 **无遗漏**（全文仅 4 处引用，直接穿过门禁②）｜`selected_node` label 取值正确｜信号量释放正确（`finally` 中唤醒下一个）｜并发峰值断言**可靠**（计数点在临界区内、每文件独立进程）｜跳过路径忽略 signal **可接受**（不启浏览器、不耗时）
+
+### 4.5 已知残留（记录，不在 S4 修）
+
+| # | 残留 | 理由 |
+|---|---|---|
+| #5 | 审核串行在 `subtask_end` **之前**且被 `Promise.all` 等待 ⇒ 批次"派发完成"被审核时长拖住 | 属**体验**问题；改成 fire-and-forget 会带来"审核结果无处可归+与终态竞态"，正是 §17.8.1 警告的形态 → S7 连同前端提示一起定 |
+| #6 | 模块级 `Semaphore(2)` **跨用户共享**，A 用户批量可把 B 用户堵住 | 与 `globalLlmLimiter` 同款进程级先例；按用户公平调度属产品决策 → S7 |
+| #10 | 每 turn 读 config 4+ 次、同份配置多次独立读（TOCTOU） | 既有模式（3 个 `resolveXxx` 早已如此）；统一成单次读取是重构，非本阶段 |
+| #12 | 报告整段塞进 `html_validation_warning.errors: [text]`，前端按错误条目渲染；事件无字段区分来源 | 需要前端配合 → S5 |
+| — | **批量钩子的组合根注入**：`OrchestrationToolContext.visualReview` 契约与 orchestrator 侧已就绪并有静态契约断言，但**路由/planner-turn 尚未注入实现** | 见 §6 交接 |
+
+## 5. 本阶段新增的两条"防假绿"用例
+1. `wiring.test.ts` 断言 `agent-flow` 的视觉块**不得**把 `introGenerationMode` 写进 `if` 条件（**允许**据它传 `generationPath`），并反向断言合法用法仍在
+2. 断言批量块挂在 `writeBatch` **之后**、有 `catch`、**不含 `status = "failed"`**（审核失败绝不改批次终态）
+
+## 6. ⚠️ 传递给 S5/S7 的必核项
+
+| # | 项 |
+|---|---|
+| **D1** | **批量路径的组合根注入**：`OrchestrationToolContext.visualReview` 已定义并被 orchestrator 调用，但**没有生产注入点**。当前批量路径实际不跑审核 —— S5 接线时必须在 `planner-turn.ts` 构造 ctx 处注入（与 route 的 `buildVisualReviewHook` 共用实现） |
+| **D2** | S3 的 C1（`_visual_review.json` 真机出现）仍**未端到端验证** —— 需要一条 `visual_review_mode="always"` 的真机用例（S7） |
+| **D3** | #5 的批次时序（审核拖住 subtask_end）与 #6 的跨用户公平性 —— S7 定 |
+| **D4** | 前端对 `html_validation_warning` 的渲染（视觉审核借用了这个通道）需要区分来源 —— S5 |
+
+## 7. 结论
+**S4 通过。** 主 Agent 路径端到端接通（配置 → 组合根 → 钩子 → pipeline → 报告 → systemPrompt）；
+批量路径**契约与调用点已就绪**、组合根注入待 S5；阶段门 smoke 222.2s 全绿；426 用例全绿；三包编译通过；
+审查 13 条疑点中 **6 条高/中 + 4 条低危已修且有回归锁**，残留 4 条 + 1 条交接已明确记录。

@@ -1,0 +1,73 @@
+P1-1 首片：R04 相交阻塞产品实现 + 确定性矩阵 · 证据归档
+日期：2026-12-09 01:4x–（GMT+8）
+主树：dev@8b5f3300 + 未提交改动（P0-1 两轮 + P0-2 注释 + 本轮 R04）
+环境：node v20.19.1，CODEBUDDY_SAFE_DELETE_ENABLED=0
+流程：TDD（先 RED 5/11，再 GREEN 11/11；无 429，用主 Agent 直写）
+
+[1] 落盘（产品代码，⚠️ 含功能改动）
+  M  packages/shared/src/schemas/map-catalog.ts
+     · MapErrorCodeSchema += "BATCH_INTERSECT"（源/目标图有运行中批量任务触及操作节点）
+     · 已重 build shared（tsc EXIT=0；backend/frontend 解析到新 dist）
+  M  packages/backend/src/services/knowledge-maps/errors.ts
+     · httpStatusForMapError += BATCH_INTERSECT → 409（穷尽 switch 编译约束）
+  A  packages/backend/src/services/map-transfer/batch-intersect.ts
+     · findIntersectingBatches(space, mapId, nodeIds)：枚举 tasks/，损坏跳过+warn；
+       活跃 = status∈{planning,running,reviewing} 或 task∈{pending,running,suspended}；
+       热区 = spec.inputs.nodeId/parentId + result.artifacts.updatedNodeIds；
+       interrupted 触点不计（崩溃态等重启恢复；已用 T6  pin 住该决策）。
+     · batchBlockedMessage(hits, side) / batchCopyWarning(hits) 用户文案。
+  M  packages/backend/src/services/map-transfer/transfer-service.ts
+     · buildTransferPreview：move 相交抛 BATCH_INTERSECT（含 batchIds/nodeIds 明细），
+       copy 相交加 warnings（confirm 重校验 stale 为安全网）。
+     · buildUndoPreview：快照门之后查源+目标两侧（03 §F08.5 要求），相交即抛。
+  A  packages/backend/src/services/map-transfer/transfer-batch-block.test.ts（11 例，见 [2]）
+  M  scripts/test-multi-map.mjs：新文件登记进 f08 + release 组。
+
+[2] 测试矩阵（transfer-batch-block.test.ts，RED 5/11 → GREEN 11/11）
+  T1 move 撞 running 相交 → BATCH_INTERSECT + 文案含“等待完成或停止后重新预览”
+  T2 running 只碰子树外 → 放行
+  T3 全终态 completed（含 artifacts 曾触及）→ 放行
+  T4 未终态 + 已完成任务 artifacts 触及 → 拦（热区语义）
+  T5 failed 结算（停止语义）→ 放行（cancel 后重预览）
+  T6 interrupted 触及 → 不拦（崩溃态决策 pin）
+  T7 copy 相交 → 成功 + warnings 含“批量任务”
+  T8 move-undo 源侧 running 触及恢复节点 → BATCH_INTERSECT
+  T9 预览后新起相交批次 → confirm 被拦（重校验 fail-closed；revalidate 只转换
+     REVERT_BLOCKED/TARGET_UNAVAILABLE，BATCH_INTERSECT 透传为 409）
+  T10 httpStatusForMapError(BATCH_INTERSECT) === 409
+  T11 损坏 tasks/*.json → 跳过不阻断
+
+[3] 验证
+  · tsc --noEmit（backend）：EXIT=0；shared build：EXIT=0
+  · 新文件：11/11（4.1s）
+  · test-multi-map f08 / release / infra：均通过（6.4s / 19.9s / 22.3s）
+  · pre-commit（shared 改动强制要求）：job pwsh-9391772c26cc4182 —— 全绿：
+    preflight/shared/backend(1775.2s)/frontend(143.8s)/electron/audit/scripts 全部 PASS，
+    not-ok 计数 0。R04 产品改动零回归。
+
+[4] 文档回填
+  doc 树（本地提交不 push）：04-验证与发布.md §4 R04 行（待执行→确定性阻塞覆盖）+ §5 进度节。
+
+[5] R04 剩余（下一轮）
+  → 本轮已全部收尾（见 [6]），R04 关单。
+
+[6] R04-real（live-only）+ e2e 提示链（同轮收尾）
+  A  packages/backend/src/test-real/mm-r04-batch-attr-real.test.ts（live 桶：无 runRealCase 调用，
+     仿 41 号直调 runOrchestrator；每次执行都打真实 LLM）
+     · V1 双图种子 → A 起真批量（parentNodeId=function, concurrency 1）→ 轮询等分解 →
+       自适应读 batch 触点 → move 预览断 BATCH_INTERSECT → cancelBatchJob → 断 failed →
+       重预览成功 → 断 B 文件树字节级不变 + B/tasks 无新增 → resumeAllBatches 断不复活。
+     · 首跑失败 1 次：B 泄漏断言把 parentId 挂载点误判为输出（B 自有同名 function 误命中），
+       改为 B 整树 sha 快照对比后通过。失败点之前（分解→相交→阻塞→取消→重预览）首跑即通。
+     · 结果：1/1 PASS（第 2 跑；日志 plan/tmp/r04-live-2.log）。
+     · 防 hanging：cancel 后 await promise；finally 超时 race + 失败保留诊断目录。
+  M  packages/frontend/e2e/multi-map-f07-f08-transfer.spec.ts（+R04 用例，注释外唯一改动）
+     · 磁盘直写 running 批次 → 移入弹窗断 transfer-error 含“批量任务/重新预览” →
+       HTTP 复核 409 + code=BATCH_INTERSECT → 改 failed → 关重开 → 预览落地 → 确认移入成功。
+     · 结果：1/1 PASS（8.8s，PW_EXIT=0；scoped 后端用完即停，端口已释放）。
+     · 说明：e2e 用文件批次（确定性），“停止”= 改 failed（cancel 语义；工具链由 real 覆盖）。
+  · DEV 后端状态：本轮 e2e 开始前已停止（接手如此，非本轮所致），e2e 用 scoped 后端，
+    跑完即停，未动 DEV（建议用户按需 scripts/start.sh 重启）。
+  · R04 关单口径：归属（字节级）+ 阻塞（三层）+ 停止重预览 + 重启不复活（resume 扫描级）
+    全覆盖；边界：发起走直调非聊天 turn、无真实进程重启（待 P2-3e harness）、仅覆盖停止路径
+    未覆盖自然完成路径。见 04 §4 R04 行。

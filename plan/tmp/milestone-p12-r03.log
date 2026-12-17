@@ -1,0 +1,37 @@
+P1-2 第四件：R03 作用范围（五家族 mock + 真模型搜索）· 证据归档
+日期：2026-12-09 03:4x–03:5x（GMT+8）
+主树：dev@8b5f3300 + 未提交改动（至 E02 + 本轮 R03）
+环境：node v20.19.1，CODEBUDDY_SAFE_DELETE_ENABLED=0，真机 LLM 同前。
+
+[1] 覆盖盘点结论（动手前已核）
+  · 实现层：搜索/计划/MCP/测验/任务五家族路由均已接地图范围（scopedRoute 或 markMapScoped），
+    chat/历史/map/页面四家族已有 map-scope(-chat/-history) 测试。
+  · 缺口正是五家族的 V1 确定性测试 + 模型侧工具作用域证据 → 本轮补齐，无产品代码改动。
+
+[2] 落盘
+  A  packages/backend/src/routes/map-scope-families.test.ts（6 例，登记 infra 组）
+     · 搜索：A/B 各见自家指纹（KW_A/B 分词天然互斥）、旧地址见兼容图
+     · 计划：createPlan 分图建，列表隔离、旧地址列兼容图
+     · MCP 页面读：A/B 指纹隔离、旧地址读兼容图（显式地址注意 /pages/ 段）
+     · MCP 写：写 B 不影响 A（磁盘断言）
+     · 测验：A=90/B=40/旧地址=70 → actions.jsonl 按图落盘（A 得 90+70）
+     · 任务批次：列表隔离、旧地址列兼容图（种子 marker 非法文件被跳过，端点有容错）
+  A  test-cases/mm-r03-search-scope/（case.json + 录制 + 双 sidecar）
+  A  test-real/mm-r03-search-scope-real.test.ts
+     · A/B 各搜自家指纹；aiText 回显 + 不串图 + raw-log 落盘（search_content 系 silent 工具）。
+
+[3] 执行结果
+  · map-scope-families：6/6 PASS（首跑 4/6：两处 MCP 显式地址漏 /pages/ 段，修正后全绿）。
+  · mm-r03 录制：1/1 PASS（首跑即过）；only-cached + mixed 回放全绿。
+  · test-multi-map infra：通过（24.7s）。
+  · tsc --noEmit（backend）：EXIT=0。
+
+[4] 文档回填
+  doc 树（本地提交不 push）：04 §4 新增 R03 行 + §5 进度节。
+
+[5] 口径
+  · R03 本轮 = 五家族显式/旧地址隔离（mock）+ 模型搜索作用域（real）；
+    “更改前台图后旧调用仍到原图”：服务端无前台概念（legacy 恒定位兼容图），现有 mock 即 coverage，
+    不再单独立项；前端无 ?map 回退链（stored→compat→first）属 F02，由 f02 e2e 覆盖。
+  · MCP 指后端 mcp-page/batch 路由（已验证）；mcp-server 对外包无地图概念（设计如此）。
+  · 下一步：E07（Electron 原生目录）或 E09（perf harness）。

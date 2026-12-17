@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小数的认识</title>
+<style>body{font-family:sans-serif;max-width:800px;margin:2em auto;padding:0 1em;line-height:1.6;}</style>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>认识小数 🔢</h1>
+
+<p>你有没有注意到，超市里的价格标签上写的不是整数？比如一瓶水 <strong>2.5元</strong>，一包饼干 <strong>3.8元</strong>。这些带有小圆点的数，就是<strong>小数</strong>！今天我们就来认识它。</p>
+
+<div class="real-world">
+<h3>🌍 生活中的小数</h3>
+<p>小数在生活中无处不在：</p>
+<ul>
+<li>📏 身高：小明身高 <strong>1.35米</strong>，不是刚好1米，也不是2米</li>
+<li>🌡️ 温度：今天气温 <strong>36.5°C</strong></li>
+<li>🏃 跑步成绩：50米跑了 <strong>8.3秒</strong></li>
+<li>💰 价格：一支笔 <strong>1.50元</strong></li>
+<li>⚖️ 体重：小猫重 <strong>2.6千克</strong></li>
+</ul>
+<p>当整数不够精确地描述一个量时，我们就需要小数来帮忙啦！</p>
+</div>
+
+<h2>一、小数长什么样？</h2>
+
+<p>小数由三部分组成：<strong>整数部分</strong>、<strong>小数点</strong>和<strong>小数部分</strong>。</p>
+
+<div class="example">
+<p>比如 <strong>3.14</strong> 这个小数：</p>
+<div style="text-align:center; margin:20px 0;">
+  <span style="font-size:2.5em; font-weight:bold; color:#2563eb;">3</span>
+  <span style="font-size:2.5em; font-weight:bold; color:#dc2626;">.</span>
+  <span style="font-size:2.5em; font-weight:bold; color:#16a34a;">1</span>
+  <span style="font-size:2.5em; font-weight:bold; color:#16a34a;">4</span>
+</div>
+<p style="text-align:center;">
+  <span style="color:#2563eb; font-weight:bold;">整数部分 → 3</span> &nbsp;&nbsp;
+  <span style="color:#dc2626; font-weight:bold;">小数点 → .</span> &nbsp;&nbsp;
+  <span style="color:#16a34a; font-weight:bold;">小数部分 → 14</span>
+</p>
+</div>
+
+<p>小数点就像一条<strong>分界线</strong>，它左边是整数部分（表示完整的1、2、3……），右边是小数部分（表示不够1的部分）。</p>
+
+<div style="background:#f0f9ff; border-radius:12px; padding:20px; margin:20px 0; text-align:center;">
+  <h3 style="margin-top:0; color:#1e40af;">🖱️ 互动：点击认识小数</h3>
+  <p style="color:#666; font-size:0.9em;">点击下面的数字卡片，看看每个位置代表什么</p>
+  <div id="decimal-demo" style="display:flex; justify-content:center; align-items:center; gap:4px; margin:20px 0;">
+    <div class="interactive" onclick="showInfo('int2')" style="width:60px; height:80px; background:#dbeafe; border:2px solid #3b82f6; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:2em; font-weight:bold; color:#1e40af; cursor:pointer;">1</div>
+    <div class="interactive" onclick="showInfo('int1')" style="width:60px; height:80px; background:#dbeafe; border:2px solid #3b82f6; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:2em; font-weight:bold; color:#1e40af; cursor:pointer;">2</div>
+    <div style="width:30px; height:80px; display:flex; align-items:center; justify-content:center; font-size:2.5em; font-weight:bold; color:#dc2626;">.</div>
+    <div class="interactive" onclick="showInfo('dec1')" style="width:60px; height:80px; background:#dcfce7; border:2px solid #22c55e; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:2em; font-weight:bold; color:#166534; cursor:pointer;">3</div>
+    <div class="interactive" onclick="showInfo('dec2')" style="width:60px; height:80px; background:#dcfce7; border:2px solid #22c55e; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:2em; font-weight:bold; color:#166534; cursor:pointer;">4</div>
+    <div class="interactive" onclick="showInfo('dec3')" style="width:60px; height:80px; background:#dcfce7; border:2px solid #22c55e; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:2em; font-weight:bold; color:#166534; cursor:pointer;">5</div>
+  </div>
+  <div id="decimal-info" style="min-height:60px; padding:15px; background:white; border-radius:8px; border:1px solid #e5e7eb; font-size:1.1em; color:#374151;">
+    👆 点击上面的数字，了解每一位的含义！
+  </div>
+</div>
+
+<script>
+function showInfo(pos) {
+  var info = {
+    'int2': '📍 这是<strong>十位</strong>，表示 1 个十，也就是 10。它属于<strong style="color:#2563eb">整数部分</strong>。',
+    'int1': '📍 这是<strong>个位</strong>，表示 2 个一，也就是 2。它属于<strong style="color:#2563eb">整数部分</strong>。',
+    'dec1': '📍 这是<strong>十分位</strong>，表示 3 个十分之一，也就是 $\\frac{3}{10}$ 或 0.3。它属于<strong style="color:#16a34a">小数部分</strong>的第一位。',
+    'dec2': '📍 这是<strong>百分位</strong>，表示 4 个百分之一，也就是 $\\frac{4}{100}$ 或 0.04。它属于<strong style="color:#16a34a">小数部分</strong>的第二位。',
+    'dec3': '📍 这是<strong>千分位</strong>，表示 5 个千分之一，也就是 $\\frac{5}{1000}$ 或 0.005。它属于<strong style="color:#16a34a">小数部分</strong>的第三位。'
+  };
+  document.getElementById('decimal-info').innerHTML = info[pos];
+}
+</script>
+
+<h2>二、小数和分数是好朋友 🤝</h2>
+
+<p>小数其实就是分数的另一种写法！它们表示的意思是一样的，只是长得不同。</p>
+
+<div class="example">
+<h3>关键对应关系：</h3>
+<ul>
+<li><strong>十分之几</strong>的分数 → 写成<strong>一位小数</strong>（小数点后1位）</li>
+<li><strong>百分之几</strong>的分数 → 写成<strong>两位小数</strong>（小数点后2位）</li>
+<li><strong>千分之几</strong>的分数 → 写成<strong>三位小数</strong>（小数点后3位）</li>
+</ul>
+</div>
+
+<div style="background:#fefce8; border-radius:12px; padding:20px; margin:20px 0;">
+  <h3 style="margin-top:0; color:#a16207;">🔄 互动：拖动滑块看分数变小数</h3>
+  <p>拖动下面的滑块，看看分数和小数是怎么对应的：</p>
+  <div style="margin:20px 0;">
+    <label style="font-weight:bold; color:#92400e;">十分之几（分母=10）：</label><br>
+    <input type="range" id="slider10" min="0" max="10" value="3" style="width:100%; max-width:400px; margin:10px 0;" oninput="updateFraction10()">
+    <div id="result10" style="font-size:1.5em; font-weight:bold; color:#b45309; text-align:center; margin:10px 0;"></div>
+  </div>
+  <div style="margin:20px 0;">
+    <label style="font-weight:bold; color:#92400e;">百分之几（分母=100）：</label><br>
+    <input type="range" id="slider100" min="0" max="100" value="25" style="width:100%; max-width:400px; margin:10px 0;" oninput="updateFraction100()">
+    <div id="result100" style="font-size:1.5em; font-weight:bold; color:#b45309; text-align:center; margin:10px 0;"></div>
+  </div>
+</div>
+
+<script>
+function updateFraction10() {
+  var n = document.getElementById('slider10').value;
+  var d = 0.1 * n;
+  document.getElementById('result10').innerHTML = '$\\frac{' + n + '}{10}$ = <strong>' + d.toFixed(1) + '</strong>';
+  if (typeof MathJax !== 'undefined') MathJax.typesetPromise();
+}
+function updateFraction100() {
+  var n = document.getElementById('slider100').value;
+  var d = 0.01 * n;
+  document.getElementById('result100').innerHTML = '$\\frac{' + n + '}{100}$ = <strong>' + d.toFixed(2) + '</strong>';
+  if (typeof MathJax !== 'undefined') MathJax.typesetPromise();
+}
+updateFraction10();
+updateFraction100();
+</script>
+
+<p>来看几个具体的例子：</p>
+
+<div class="example">
+<table style="width:100%; border-collapse:collapse; font-size:1.1em;">
+  <tr style="background:#e0f2fe;">
+    <th style="padding:10px; border:1px solid #93c5fd;">分数</th>
+    <th style="padding:10px; border:1px solid #93c5fd;">意思</th>
+    <th style="padding:10px; border:1px solid #93c5fd;">小数</th>
+  </tr>
+  <tr>
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center;">$\\frac{1}{10}$</td>
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center;">把1平均分成10份，取1份</td>
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center; font-weight:bold; color:#dc2626;">0.1</td>
+ 1</td>
+  </tr>
+  <tr style="background:#f0f9ff;">
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center;">$\\frac{3}{10}$</td>
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center;">把1平均分成10份，取3份</td>
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center; font-weight:bold; color:#dc2626;">0. 3</td>
+  </tr>
+  <tr>
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center;">$\\frac{25}{100}$</td>
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center;">把1平均分成100份，取25份</td>
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center; font-weight:bold; color:#dc2626;">0. 25</td>
+  </tr>
+  <tr style="background:#f0f9ff;">
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center;">$\\frac{7}{100}$</td>
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center;">把1平均分成100份，取7份</td>
+    <td style="padding:10px; border:1px solid #93c5fd; text-align:center; font-weight:bold; color:#dc2626;">0. 07</td>
+  </tr>
+</table>
+</div>
+
+<div class="tip">
+<strong>💡 小窍门：</strong>分数变小数，就看分母有几个0——分母是10（1个0），小数点后1位；分母是100（2个0），小数点后2位。分子有几位，前面就补几个0。比如 $\\frac{7}{100}$，分母2个0所以小数点后2位，分子7只有1位，前面补1个0 → <strong>0.07</strong>。
+</div>
+
+<h2>三、在数线上找小数 📏</h2>
+
+<p>小数在数线上也有自己的位置！整数之间不是空的，中间藏着很多小数。</p>
+
+<div style="background:#f0fdf4; border-radius:12px; padding:20px; margin:20px 0;">
+  <h3 style="margin-top:0; color:#166534;">🎯 互动：在数线上找小数</h3>
+  <p>点击数线上的刻度，看看那个位置对应什么数：</p>
+  <div id="numberline-container" style="position:relative; margin:30px 0;">
+    <canvas id="numberline-canvas" width="700" height="100" style="width:100%; max-width:700px; cursor:pointer; border-radius:8px;"></canvas>
+    <div id="numberline-info" style="text-align:center; font-size:1.3em; font-weight:bold; color:#166534; margin-top:10px; min-height:30px;">
+      点击数线上的位置试试看！
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var canvas = document.getElementById('numberline-canvas');
+  var ctx = canvas.getContext('2d');
+  var startVal = 0, endVal = 3;
+  var step = 0.1;
+
+  function drawNumberLine(highlight) {
+    var w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Main line
+    ctx.strokeStyle = '#374151';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(40, 45);
+    ctx.lineTo(w - 20, 45);
+    ctx.stroke();
+
+    // Arrow
+    ctx.beginPath();
+    ctx.moveTo(w - 20, 45);
+    ctx.lineTo(w - 30, 40);
+    ctx.lineTo(w - 30, 50);
+    ctx.closePath();
+    ctx.fillStyle = '#374151';
+    ctx.fill();
+
+    var lineStart = 40, lineEnd = w - 30;
+    var range = endVal - startVal;
+
+    for (var v = startVal; v <= endVal; v += step) {
+      var x = lineStart + (v - startVal) / range * (lineEnd - lineStart);
+      var isInt = Math.abs(v - Math.round(v)) < 0.001;
+
+      ctx.strokeStyle = isInt ? '#1e40af' : '#9ca3af';
+      ctx.lineWidth = isInt ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x, isInt ? 30 : 38);
+      ctx.lineTo(x, 45);
+      ctx.stroke();
+
+      if (isInt || Math.abs(v * 10 - Math.round(v * 10)) < 0.01 && (v * 10) % 5 < 0.01) {
+        ctx.fillStyle = isInt ? '#1e40af' : '#6b7280';
+        ctx.font = isInt ? 'bold 14px sans-serif' : '11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isInt ? v.toFixed(0) : v.toFixed(1), x, isInt ? 22 : 25);
+      }
+
+      if (highlight !== undefined && Math.abs(v - highlight) < 0.05) {
+        ctx.beginPath();
+        ctx.arc(x, 45, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }
+
+  drawNumberLine();
+
+  canvas.addEventListener('click', function(e) {
+    var rect = canvas.getBoundingClientRect();
+    var scaleX = canvas.width / rect.width;
+    var clickX = (e.clientX - rect.left) * scaleX;
+    var lineStart = 40, lineEnd = canvas.width - 30;
+    var ratio = (clickX - lineStart) / (lineEnd - lineStart);
+    var val = startVal + ratio * (endVal - startVal);
+    val = Math.round(val * 10) / 10;
+    val = Math.max(startVal, Math.min(endVal, val));
+    drawNumberLine(val);
+
+    var info = document.getElementById('numberline-info');
+    if (Math.abs(val - Math.round(val)) < 0.001) {
+      info.innerHTML = '📍 这个位置是整数 <strong style="color:#1e40af;">' + val.toFixed(0) + '</strong>';
+    } else {
+      info.innerHTML = '📍 这个位置是小数 <strong style="color:#dc2626;">' + val.toFixed(1) + '</strong>，在 ' + Math.floor(val) + ' 和 ' + (Math.floor(val) + 1) + ' 之间';
+    }
+  });
+})();
+</script>
+
+<p>从数线上可以看到：</p>
+<ul>
+<li>0.5 正好在 0 和 1 的<strong>正中间</strong></li>
+<li>1.3 在 1 和 2 之间，更靠近 1</li>
+<li>2.8 在 2 和 3 之间，更靠近 3</li>
+</ul>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉：0.3 和 0.30 不一样吗？</h3>
+<p>很多人觉得 0.3 和 0.30 是一样的——<strong>在数值上它们确实相等</strong>，但含义有细微差别：</p>
+<ul>
+<li><strong>0.3</strong> 表示 3 个十分之一，精确到十分位</li>
+<li><strong>0.30</strong> 表示 30 个百分之一，精确到百分位</li>
+</ul>
+<p>就像说"3角钱"和"30分钱"——钱一样多，但说法不同。在数学计算中，0.3 = 0.30，但末尾的0告诉我们<strong>测量的精确程度</strong>不同。比如量身高，说1.5米可能只是大概，说1.50米说明量得更精确！</p>
+</div>
+
+<h2>四、小数的读法和写法 ✏️</h2>
+
+<div class="example">
+<h3>读法规则：</h3>
+<ul>
+<li><strong>整数部分</strong>：按整数的读法来读（12 读作"十二"）</li>
+<li><strong>小数点</strong>：读作"点"</li>
+<li><strong>小数部分</strong>：从左到右依次读出每个数字！</li>
+</ul>
+</div>
+
+<div style="background:#fdf4ff; border-radius:12px; padding:20px; margin:20px 0;">
+  <h3 style="margin-top:0; color:#7c3aed;">🔊 试试读出这些小数</h3>
+  <div style="question" data-q-id="Q1" data-answer="三点一四" data-explanation="整数部分3读'三'，小数点读'点'，小数部分1、4依次读'一四'，合起来就是'三点一四'。" data-concepts="小数读法">
+  <div style="font-size:2em; font-weight:bold; text-align:center; color:#7c3aed; margin:10px 0;">3.14</div>
+  <p style="text-align:center;">读作：<input type="text" name="Q1" placeholder="用汉字写出读法" style="padding:8px 12px; font-size:1em; border:2px solid #c084fc; border-radius:6px; width:200px;"></p>
+  </div>
+  <hr style="border:0; border-top:1px dashed #d8b4fe; margin:15px 0;">
+  <div class="question" data-q-id="Q2" data-answer="零点零七" data-explanation="整数部分0读'零'，小数点读'点'，小数部分0、7依次读'零七'，合起来就是'零点零七'。注意小数部分要逐个读数字！" data-concepts="小数读法">
+  <div style="font-size:2em; font-weight:bold; text-align:center; color:#7c3aed; margin:10px 0;">0.07</div>
+  <p style="text-align:center;">读作：<input type="text" name="Q2" placeholder="用汉字写出读法" style="padding:8px 12px; font-size:1em; border:2px solid #c084fc; border-radius:6px; width:200px;"></p>
+  </div>
+  <hr style="border:0; border-top:1px dashed #d8b4fe; margin:15px 0;">
+  <div class="question" data-q-id="Q3" data-answer="十二点五" data-explanation="整数部分12读'十二'，小数点读'点'，小数部分5读'五'，合起来就是'十二点五'。" data-concepts="小数读法">
+  <div style="font-size:2em; font-weight:bold; text-align:center; color:#7c3aed; margin:10px 0;">12.5</div>
+  <p style="text-align:center;">读作：<input type="text" name="Q3" placeholder="用汉字写出读法" style="padding:8px 12px; font-size:1em; border:2px solid #c084fc; border-radius:6px; width:200px;"></p>
+  </div>
+</div>
+
+<button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+<button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()" title="将答案提交给 AI 评估，自动录入错题本并更新知识掌握度">评估并录入错题本</button>
+
+<div class="tip">
+<strong>💡 小数部分要逐个读数字！</strong>这是最容易出错的地方。比如 3.14 的小数部分是"一四"，不是"十四"！因为小数点后面的每个数字都代表一个独立的位置（十分位、百分位……），所以要一个一个读。
+</div>
+
+<h2>五、小数的大小比较 🔍</h2>
+
+<p>比较小数大小，可以分三步走：</p>
+
+<div class="example">
+<h3>比较步骤：</h3>
+<ol>
+<li><strong>先比整数部分</strong>：整数部分大的数就大（3.5 > 2.9，因为 3 > 2）</li>
+<li><strong>整数部分相同，比十分位</strong>：十分位大的数就大（2.5 > 2.3，因为 5 > 3）</li>
+<li><strong>十分位也相同，比百分位</strong>：百分位大的数就大（2.53 > 2.51，因为 3 > 1）</li>
+</ol>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉：小数位数多不一定大！</h3>
+<p>很多人觉得 0.5 比 0.45 小，因为 45 看起来比 5 大——<strong>这是错的！</strong></p>
+<p>正确比较方法：0.5 = 0.50，十分位上 5 > 4，所以 <strong>0.5 > 0.45</strong>。</p>
+<p>记住：比较小数<strong>不能只看位数多少</strong>，要一位一位地从高位往低位比！就像比较 5元 和 45角——5元 = 50角 > 45角。</p>
+</div>
+
+<div style="background:#fff7ed; border-radius:12px; padding:20px; margin:20px 0;">
+  <h3 style="margin-top:0; color:#c2410c;">🎮 互动：小数比大小</h3>
+  <p>点击你认为大的那个数：</p>
+  <div id="compare-game" style="text-align:center;">
+    <div style="display:flex; justify-content:center; align-items:center; gap:20px; margin:20px 0;">
+      <div class="interactive" id="cmp-left" onclick="pickCompare('left')" style="width:120px; height:80px; background:#fef3c7; border:3px solid #f59e0b; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:2em; font-weight:bold; color:#92400e; cursor:pointer;"></div>
+      <span style="font-size:2em; font-weight:bold; color:#6b7280;">VS</span>
+      <div class="interactive" id="cmp-right" onclick="pickCompare('right')" style="width:120px; height:80px; background:#e0e7ff; border:3px solid #6366f1; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:2em; font-weight:bold; color:#3730a3; cursor:pointer;"></div>
+    </div>
+    <div id="compare-result" style="font-size:1.2em; font-weight:bold; min-height:30px;"></div>
+    <div id="compare-score" style="margin-top:10px; color:#6b7280;">得分：0 / 0</div>
+  </div>
+</div>
+
+<script>
+var cmpScore = 0, cmpTotal = 0;
+var cmpLeft, cmpRight;
+
+function generateCompare() {
+  var pairs = [
+    [0.3, 0.5], [1.2, 1.5], [0.8, 0.08], [2.5, 2.3],
+    [0.6, 0.59], [1.1, 0.9], [3.4, 3.41], [0.5, 0.45],
+    [2.01, 2.1], [0.9, 1.0], [4.5, 4.50], [0.12, 0.21]
+  ];
+  var pair = pairs[Math.floor(Math.random() * pairs.length)];
+  if (Math.random() > 0.5) {
+    cmpLeft = pair[0]; cmpRight = pair[1];
+  } else {
+    cmpLeft = pair[1]; cmpRight = pair[0];
+  }
+  document.getElementById('cmp-left').textContent = cmpLeft.toFixed(cmpLeft === Math.floor(cmpLeft) ? 1 : (cmpLeft * 100 === Math.floor(cmpLeft * 100) ? 2 : 2));
+  document.getElementById('cmp-right').textContent = cmpRight.toFixed(cmpRight === Math.floor(cmpRight) ? 1 : (cmpRight * 100 === Math.floor(cmpRight * 100) ? 2 : 2));
+  // Fix display
+  document.getElementById('cmp-left').textContent = cmpLeft % 1 === 0 ? cmpLeft.toFixed(1) : (cmpLeft * 10 === Math.floor(cmpLeft * 10) ? cmpLeft.toFixed(1) : cmpLeft.toFixed(2));
+  document.getElementById('cmp-right').textContent = cmpRight % 1 === 0 ? cmpRight.toFixed(1) : (cmpRight * 10 === Math.floor(cmpRight * 10) ? cmpRight.toFixed(1) : cmpRight.toFixed(2));
+  document.getElementById('compare-result').innerHTML = '';
+}
+
+function pickCompare(side) {
+  cmpTotal++;
+  var correct = (side === 'left' && cmpLeft > cmpRight) || (side === 'right' && cmpRight > cmpLeft);
+  var isTie = cmpLeft === cmpRight;
+  if (correct || isTie) {
+    cmpScore++;
+    document.getElementById('compare-result').innerHTML = isTie ? '✅ 两个一样大！' : '✅ 答对了！' + (cmpLeft > cmpRight ? document.getElementById('cmp-left').textContent : document.getElementById('cmp-right').textContent) + ' 更大';
+  } else {
+    var bigger = cmpLeft > cmpRight ? document.getElementById('cmp-left').textContent : document.getElementById('cmp-right').textContent;
+    document.getElementById('compare-result').innerHTML = '❌ 再想想！正确答案是 ' + bigger + ' 更大';
+  }
+  document.getElementById('compare-score').textContent = '得分：' + cmpScore + ' / ' + cmpTotal;
+  setTimeout(generateCompare, 1500);
+}
+
+generateCompare();
+</script>
+
+<ul class="prerequisites">
+<h3>学习本节前，你需要先了解：</h3>
+<li><strong>整数</strong>：0、1、2、3……这些没有小数点的数，是小数的基础</li>
+<li><strong>分数</strong>：小数就是分数的另一种写法，理解分数有助于理解小数</li>
+<li><strong>数位</strong>：个位、十位、百位等概念，小数也有自己的数位</li>
+</ul>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</div>
+</body>
+</html>

@@ -1,0 +1,206 @@
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
+
+export type ProtectedMarkdownReason = "html" | "math" | "extension";
+
+export interface MarkdownSourceSlice {
+  readonly id: string;
+  readonly start: number;
+  readonly end: number;
+  readonly markdown: string;
+  readonly nodeType: string;
+  readonly protectedReason?: ProtectedMarkdownReason;
+  readonly mathFormula?: string;
+  readonly inlineMathFormulas?: readonly string[];
+}
+
+export interface MarkdownSourceDocument {
+  readonly source: string;
+  readonly slices: readonly MarkdownSourceSlice[];
+}
+
+export interface MarkdownSliceReplacement {
+  readonly sliceId: string;
+  readonly markdown: string;
+}
+
+interface MarkdownPosition {
+  readonly start: { readonly offset?: number };
+  readonly end: { readonly offset?: number };
+}
+
+interface MarkdownAstNode {
+  readonly type: string;
+  readonly position?: MarkdownPosition;
+  readonly children?: readonly MarkdownAstNode[];
+  readonly value?: string;
+}
+
+const markdownParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
+const supportedTopLevelTypes = new Set([
+  "blockquote",
+  "code",
+  "definition",
+  "heading",
+  "list",
+  "math",
+  "paragraph",
+  "table",
+  "thematicBreak",
+]);
+const protectedNodeReasons: Readonly<Record<string, ProtectedMarkdownReason>> = {
+  html: "html",
+  footnoteDefinition: "extension",
+  footnoteReference: "extension",
+  mdxFlowExpression: "extension",
+  mdxJsxFlowElement: "extension",
+  mdxJsxTextElement: "extension",
+  mdxTextExpression: "extension",
+  textDirective: "extension",
+};
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isAstNode(value: unknown): value is MarkdownAstNode {
+  if (!isObject(value) || typeof value.type !== "string") {
+    return false;
+  }
+
+  if ("position" in value && value.position !== undefined) {
+    if (!isObject(value.position) || !isObject(value.position.start) || !isObject(value.position.end)) {
+      return false;
+    }
+    if (
+      ("offset" in value.position.start && value.position.start.offset !== undefined && typeof value.position.start.offset !== "number") ||
+      ("offset" in value.position.end && value.position.end.offset !== undefined && typeof value.position.end.offset !== "number")
+    ) {
+      return false;
+    }
+  }
+
+  if ("value" in value && value.value !== undefined && typeof value.value !== "string") {
+    return false;
+  }
+
+  if ("children" in value && value.children !== undefined) {
+    return Array.isArray(value.children) && value.children.every(isAstNode);
+  }
+
+  return true;
+}
+
+function hasNodeType(node: MarkdownAstNode, types: Readonly<Record<string, ProtectedMarkdownReason>>): ProtectedMarkdownReason | undefined {
+  const ownReason = types[node.type];
+  if (ownReason) {
+    return ownReason;
+  }
+
+  for (const child of node.children ?? []) {
+    const childReason = hasNodeType(child, types);
+    if (childReason) {
+      return childReason;
+    }
+  }
+
+  return undefined;
+}
+
+function inlineMathFormulas(node: MarkdownAstNode): string[] {
+  const formulas = node.type === "inlineMath" && typeof node.value === "string" ? [node.value] : [];
+  for (const child of node.children ?? []) {
+    formulas.push(...inlineMathFormulas(child));
+  }
+  return formulas;
+}
+
+function protectedReasonFor(node: MarkdownAstNode, markdown: string): ProtectedMarkdownReason | undefined {
+  const syntaxReason = hasNodeType(node, protectedNodeReasons);
+  if (syntaxReason) {
+    return syntaxReason;
+  }
+
+  if (!supportedTopLevelTypes.has(node.type) || /^\s*:{3,}[A-Za-z][\w-]*/m.test(markdown)) {
+    return "extension";
+  }
+
+  return undefined;
+}
+
+export function parseMarkdownSource(source: string): MarkdownSourceDocument {
+  const parsed: unknown = markdownParser.parse(source);
+  if (!isAstNode(parsed) || parsed.type !== "root" || !parsed.children) {
+    throw new Error("Markdown parser returned an invalid source tree");
+  }
+
+  const slices: MarkdownSourceSlice[] = [];
+  let previousEnd = 0;
+
+  for (const [index, node] of parsed.children.entries()) {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start === undefined || end === undefined || start < previousEnd || end < start || end > source.length) {
+      throw new Error(`Markdown source positions are invalid at block ${index}`);
+    }
+
+    const markdown = source.slice(start, end);
+    const protectedReason = protectedReasonFor(node, markdown);
+    const formulas = inlineMathFormulas(node);
+    slices.push({
+      id: `source-${index}`,
+      start,
+      end,
+      markdown,
+      nodeType: node.type,
+      ...(protectedReason ? { protectedReason } : {}),
+      ...(node.type === "math" && typeof node.value === "string" ? { mathFormula: node.value } : {}),
+      ...(formulas.length > 0 ? { inlineMathFormulas: formulas } : {}),
+    });
+    previousEnd = end;
+  }
+
+  return { source, slices };
+}
+
+export function applyMarkdownSliceReplacements(
+  document: MarkdownSourceDocument,
+  replacements: readonly MarkdownSliceReplacement[],
+): string {
+  const byId = new Map<string, MarkdownSliceReplacement>();
+  for (const replacement of replacements) {
+    if (byId.has(replacement.sliceId)) {
+      throw new Error(`Markdown slice was replaced more than once: ${replacement.sliceId}`);
+    }
+    byId.set(replacement.sliceId, replacement);
+  }
+
+  const slicesById = new Map(document.slices.map((slice) => [slice.id, slice]));
+  for (const replacement of replacements) {
+    if (!slicesById.has(replacement.sliceId)) {
+      throw new Error(`Markdown slice does not belong to this document: ${replacement.sliceId}`);
+    }
+  }
+
+  const ordered = [...replacements].sort((left, right) => {
+    const leftSlice = slicesById.get(left.sliceId);
+    const rightSlice = slicesById.get(right.sliceId);
+    if (!leftSlice || !rightSlice) {
+      return 0;
+    }
+    return rightSlice.start - leftSlice.start;
+  });
+
+  let result = document.source;
+  for (const replacement of ordered) {
+    const slice = slicesById.get(replacement.sliceId);
+    if (!slice) {
+      throw new Error(`Markdown slice does not belong to this document: ${replacement.sliceId}`);
+    }
+    result = `${result.slice(0, slice.start)}${replacement.markdown}${result.slice(slice.end)}`;
+  }
+
+  return result;
+}

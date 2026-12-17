@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>如何提好语文问题</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "chinese-asking-questions-intro", htmlFile: "chinese-asking-questions-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "chinese-asking-questions-intro", htmlFile: "chinese-asking-questions-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<h1>如何提好语文问题</h1>
+
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<p>学语文的时候，会提问比会答题更重要！一个好的问题，能帮你打开思路、加深理解，还能让老师更愿意回答你。今天就来学学，怎么把语文问题提得又准又好！</p>
+
+<h2>一、为什么要学会提问？</h2>
+
+<p>语文和其他学科不一样，很多问题没有"唯一正确答案"。同一个词语，放在不同的句子里意思可能完全不同；同一篇文章，不同的人读出不同的感受。所以，提问不是为了"找到标准答案"，而是为了<strong>打开思路、深入理解</strong>。</p>
+
+<div class="example">
+<p>比如你读到一个句子："秋天的落叶像金色的蝴蝶在空中跳舞。"</p>
+<p>❌ 不好的提问："这句话什么意思？"（太笼统，老师不知道从哪讲起）</p>
+<p>✅ 好的提问："这里用'蝴蝶'来比喻落叶，为什么不用'黄纸片'呢？蝴蝶和落叶有什么相似的地方？"</p>
+</div>
+
+<h2>二、提问的三个层次</h2>
+
+<p>语文问题可以分成三个层次，从浅到深，一级比一级厉害：</p>
+
+<h3>📖 第一层：是什么？（弄清事实）</h3>
+
+<p>这类问题帮你看懂字面意思，是最基础的问题。遇到不认识的字、不理解的词、不知道的典故，都可以问。</p>
+
+<div class="example">
+<ul>
+<li>"这个字怎么读？" → 问拼音</li>
+<li>"这句话里'乃'是什么意思？" → 问词义</li>
+<li>"作者写这篇文章时的背景是什么？" → 问背景</li>
+<li>"这个成语出自哪个故事？" → 问出处</li>
+</ul>
+</div>
+
+<div class="tip">
+<p>💡 小技巧：这类问题先查字典！字典能解决的，就不用问老师了。把提问的机会留给更深入的问题。</p>
+</div>
+
+<h3>🔍 第二层：为什么？（探究原因）</h3>
+
+<p>这类问题帮你理解作者的用意，是提问题的"黄金区域"。作者为什么要这样写？为什么要用这个词？为什么这里写得很详细，那里一笔带过？</p>
+
+<div class="example">
+<ul>
+<li>"为什么作者要用比喻而不是直接说？" → 问修辞手法</li>
+<li>"为什么文章开头要写天气？" → 问结构安排</li>
+<li>"为什么这个人物说这句话？" → 问人物刻画</li>
+<li>"为什么结尾突然停了，不写完？" → 问写作意图</li>
+</ul>
+</div>
+
+<div class="tip">
+<p>💡 小技巧：当你读到觉得"奇怪"的地方，那就是提问的好时机！觉得奇怪，说明你的感觉和作者的写法之间有差距，把这个差距问出来，就是最好的问题。</p>
+</div>
+
+<h3>🧠 第三层：如果……会怎样？（拓展思考）</h3>
+
+<p>这类问题帮你跳出课文，把学到的东西用起来。是最高级的提问方式，也是语文考试中阅读理解最后一题常考的类型。</p>
+
+<div class="example">
+<ul>
+<li>"如果作者不用比喻，文章效果会差在哪里？" → 换个写法对比</li>
+<li>"如果把这段放在文章开头，效果会怎样？" → 调整结构思考</li>
+<li>"如果换你来写这个结尾，你会怎么写？" → 角色转换</li>
+<li>"这篇文章的观点你同意吗？为什么？" → 表达自己的看法</li>
+</ul>
+</div>
+
+<h2>三、提问的"万能公式"</h2>
+
+<p>如果你不知道怎么开口，试试下面这些句式，把课文的某个部分填进去就行：</p>
+
+<div class="real-world">
+<h3>📝 五个万能提问句式：</h3>
+<ol>
+<li><strong>"这里为什么要用___（词语/修辞/写法），而不是___？"</strong> → 比较式提问，适合问用词和修辞</li>
+<li><strong>"这段话如果删掉/换掉，对整篇文章有什么影响？"</strong> → 假设式提问，适合问段落作用</li>
+<li><strong>"___这个词能换成___吗？为什么？"</strong> → 替换式提问，适合品析词语</li>
+<li><strong>"这句话表面意思是___，深层意思是不是___？"</strong> → 深挖式提问，适合理解含义</li>
+<li><strong>"我读到___的时候有个疑问：___？"</strong> → 引导式提问，适合课堂讨论</li>
+</ol>
+</div>
+
+<h2>四、不同场景，不同问法</h2>
+
+<h3>📚 读课文时怎么问？</h3>
+
+<p>读课文要带着"放大镜"和"望远镜"——放大镜看细节，望远镜看整体。</p>
+
+<div class="example">
+<p><strong>放大镜问题（看细节）：</strong></p>
+<ul>
+<li>"这个标点符号为什么用感叹号不用句号？"</li>
+<li>"这两个段落之间是什么关系？是转折还是递进？"</li>
+<li>"这里的环境描写有什么作用？"</li>
+</ul>
+<p><strong>望远镜问题（看整体）：</strong></p>
+<ul>
+<li>"这篇文章的中心思想是什么？从哪些地方看出来的？"</li>
+<li>"文章的题目和内容有什么关系？"</li>
+<li>"如果给这篇文章换一个标题，你会换成什么？"</li>
+</ul>
+</div>
+
+<h3>✍️ 写作文时怎么问？</h3>
+
+<p>写作文前、写作文中、写作文后，都可以通过提问来提升质量：</p>
+
+<div class="example">
+<p><strong>写之前问自己：</strong></p>
+<ul>
+<li>"我想表达的中心是什么？"</li>
+<li>"我要写几个段落？每段写什么？"</li>
+<li>"开头怎么写才能吸引人？"</li>
+</ul>
+<p><strong>写完之后问自己：</strong></p>
+<ul>
+<li>"有没有跑题？每段都和中心有关吗？"</li>
+<li>"哪些地方可以写得再具体一点？"</li>
+<li>"有没有重复啰嗦的句子？"</li>
+<li>"结尾有没有回扣开头或点题？"</li>
+</ul>
+</div>
+
+<h3>📖 背古诗时怎么问？</h3>
+
+<p>背古诗不能死记硬背，理解了再背，记得又快又牢：</p>
+
+<div class="example">
+<ul>
+<li>"每个字是什么意思？连起来这句话在说什么？" → 先理解再背</li>
+<li>"这首诗写了什么季节、什么时间、什么地方？" → 想象画面</li>
+<li>"诗人写这首诗时是什么心情？从哪个词看出来的？" → 体会情感</li>
+<li>"这首诗的韵脚是什么？读起来什么感觉？" → 感受节奏</li>
+</ul>
+</div>
+
+<h2>五、提问的"四不要"</h2>
+
+<div class="counter-intuitive">
+<p>很多同学觉得自己"不会提问"，其实不是不会，而是掉进了这四个坑里：</p>
+<ol>
+<li><strong>不要太空泛</strong>：比如"这篇文章怎么分析？"——范围太大了，老师无从下手。改成"这篇文章第三段的比喻有什么作用？"就具体多了。</li>
+<li><strong>不要假装听懂</strong>：老师讲完你还有疑问，就说"老师，我还是不太明白___这个地方"。不懂就问，不丢人！</li>
+<li><strong>不要只问答案不问方法</strong>：与其问"这道题答案是什么"，不如问"这类题我应该从哪些方面去想"。学会了方法，以后自己就能解决。</li>
+<li><strong>不要只问老师不问自己</strong>：提问之前先自己想一想，查一查。经过自己思考的问题，印象更深。</li>
+</ol>
+</div>
+
+<h2>六、练习一下！</h2>
+
+<p>下面给你几个场景，试试看能不能提出好问题：</p>
+
+<div class="example">
+<p><strong>场景1：</strong>你读到一句话："母亲用粗糙的手轻轻摸了摸我的头。"</p>
+<p>💡 你能提出什么问题？</p>
+<p>参考答案："这里为什么用'粗糙'和'轻轻'这两个看起来矛盾的词？"</p>
+<p>（分析：'粗糙'说明母亲辛苦劳作，'轻轻'说明母亲温柔，两个词放在一起，既写了母亲的不容易，又写了她对孩子的爱。）</p>
+</div>
+
+<div class="example">
+<p><strong>场景2：</strong>作文写完后，你发现自己写了很多"我觉得""我认为"。</p>
+<p>💡 你能提出什么问题？</p>
+<p>参考答案："我用了太多'我觉得'，有没有更好的表达方式？"</p>
+<p>（分析：这是写作后的自我检查提问，说明你已经有编辑意识了。）</p>
+</div>
+
+<div class="example">
+<p><strong>场景3：</strong>背古诗时，"春风又绿江南岸"这句记不住。</p>
+<p>💡 你能提出什么问题？</p>
+<p>参考答案："'绿'字在这里是什么意思？为什么不用'到'或'过'？"</p>
+<p>（分析：理解了'绿'是'吹绿了'的意思，而且这个字最生动，自然就记住了。）</p>
+</div>
+
+<h2>总结</h2>
+
+<div class="tip">
+<p>🎯 <strong>提好语文问题的口诀：</strong></p>
+<p>事实问题先查书，原因问题多想想；<br>
+假设问题最有料，对比提问出火花。<br>
+空泛提问要避免，具体才有好回答；<br>
+先思考来再开口，好问题比好答案强！</p>
+</div>
+
+<p class="feedback-hint">如果页面内容有任何错误或需要补充的地方，可以在聊天框告诉我，我会帮你修改！</p>
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>异步编程介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>JavaScript 异步编程 ⚡</h1>
+
+<p>异步编程是 JavaScript 的<strong>灵魂</strong>，也是 Node.js 的核心秘密武器！理解了异步，你就理解了为什么 Node.js 用"单线程"却能同时处理成千上万的请求。这一章是学 Node.js <strong>最重要的前置知识</strong>！</p>
+
+<div class="real-world">
+<h3>🌍 异步就在生活中</h3>
+<p>你有没有这样的经历？在等外卖的时候，你不是傻傻站在门口等，而是去写作业、打游戏、看视频——等外卖到了再去拿。这就是<strong>异步</strong>！你不等一件事做完就去做别的事，等那件事完成了再来处理。<strong>同步</strong>呢？就是你站在门口死等外卖，别的啥也不干——多浪费时间啊！</p>
+</div>
+
+<ul class="prerequisites">
+<li>JavaScript 基础 —— 变量、函数、对象（你已经学过了吧？😉）</li>
+<li>理解函数作为参数传递 —— 回调函数的基础</li>
+</ul>
+
+<h2>1. 同步 vs 异步 —— 先搞清楚区别 🚦</h2>
+<p>程序执行有两种方式：</p>
+<ul>
+<li><strong>同步</strong>：一行一行执行，上一行没完成，下一行就得等着</li>
+<li><strong>异步</strong>：遇到耗时任务先"跳过"，继续往下执行，等任务完成了再回来处理</li>
+</ul>
+
+<div class="animation-container"></div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<div class="example">
+<h3>📝 看代码感受区别</h3>
+<pre><code>// 🔴 同步写法（会卡住！）
+const data = readFileSync('大文件.txt'); // 等几秒才读完...
+console.log("文件读完了");               // 这行要等上面完成
+console.log("我在等文件...");             // 这行也要等！
+
+// 🟢 异步写法（不会卡住！）
+readFile('大文件.txt', (err, data) => {
+  console.log("文件读完了");  // 文件读完才执行
+});
+console.log("我先去做别的事了！"); // ✅ 立刻执行，不用等文件
+</code></pre>
+<p>看到区别了吗？异步写法中，<strong>"我先去做别的事了"会先打印出来</strong>，因为程序不会傻等文件读完！</p>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 异步代码不按书写顺序执行！</h3>
+<p>习惯了"从上往下"读代码的你会发现：异步代码的输出顺序和书写顺序<strong>不一样</strong>！这非常反直觉，却是理解 Node.js 的关键：</p>
+<pre><code>console.log("1: 我先出发");
+setTimeout(() => { console.log("2: 我3秒后才到"); }, 3000);
+console.log("3: 我排第三写，但第二个打印");
+// 实际输出：1 → 3 → 2（不是1→2→3！）
+</code></pre>
+<p>因为 <code>setTimeout</code> 是异步的，程序不会等 3 秒，而是直接跳到下一行。这就是<strong>事件循环</strong>的魔力——稍后你就明白！</p>
+</div>
+
+<h2>2. 回调函数（Callback）—— 异步的"老前辈" 📞</h2>
+<p>回调函数就是你<strong>留个电话号码</strong>，等事情办完了"回拨"你。在代码里，就是把一个函数当作参数传进去，等任务完成时调用它。</p>
+
+<div class="example">
+<h3>📝 回调函数的基本用法</h3>
+<pre><code>// 读取文件的回调写法
+const fs = require('fs');
+
+fs.readFile('笔记.txt', 'utf8', function(err, data) {
+  if (err) {
+    console.log("出错了：", err);
+    return;
+  }
+  console.log("文件内容：", data);
+});
+
+console.log("我已经发起读文件请求了，继续干别的...");
+</code></pre>
+<p><code>function(err, data) {...}</code> 就是回调函数——等文件读完，Node.js 会"回拨"这个函数。</p>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 回调地狱（Callback Hell）</h3>
+<p>当你需要<strong>一个接一个</strong>做多个异步操作时，回调会层层嵌套，变成可怕的"回调金字塔"：</p>
+<pre><code>// 😱 回调地狱示例
+readFile('a.txt', (err, dataA) => {
+  writeFile('b.txt', dataA, (err) => {
+    readFile('c.txt', (err, dataC) => {
+      writeFile('d.txt', dataC, (err) => {
+        console.log("终于做完了...");
+        // 代码往右缩进越来越多！像倒着的金字塔！
+      });
+    });
+  });
+});
+</code></pre>
+<p>这种代码<strong>难写、难读、难改、难调试</strong>——这就是"回调地狱"。为了解决这个问题，JS 发明了 Promise！</p>
+</div>
+
+<h2>3. Promise —— 异步的"承诺卡" 🎫</h2>
+<p>Promise 就像一张<strong>承诺卡</strong>：我承诺未来会给你一个结果——要么成功（fulfilled），要么失败（rejected）。在结果出来之前，它是"等待中"（pending）。</p>
+
+<div class="animation-container"></div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<div class="example">
+<h3>📝 Promise 的三种状态</h3>
+<pre><code>// 创建一个 Promise
+const myPromise = new Promise((resolve, reject) => {
+  // 模拟耗时操作
+  setTimeout(() => {
+    const success = true;
+    if (success) {
+      resolve("✅ 成功了！");  // 从 pending → fulfilled
+    } else {
+      reject("❌ 失败了！");  // 从 pending → rejected
+    }
+  }, 2000);
+});
+
+// 使用 Promise
+myPromise
+  .then(result => console.log(result))   // 成功时执行
+  .catch(error => console.log(error));    // 失败时执行
+</code></pre>
+</div>
+
+<div class="example">
+<h3>📝 用 Promise 解决回调地狱</h3>
+<pre><code>// 😊 链式调用——扁平、清晰！
+readFilePromise('a.txt')
+  .then(dataA => writeFilePromise('b.txt', dataA))
+  .then(() => readFilePromise('c.txt'))
+  .then(dataC => writeFilePromise('d.txt', dataC))
+  .then(() => console.log("做完了！"))
+  .catch(err => console.log("出错了：", err));
+// 不再嵌套，像链条一样一环扣一环！
+</code></pre>
+<p><code>.then()</code> 的链式调用让代码<strong>从"金字塔"变成"直线"</strong>——大大提高了可读性！</p>
+</div>
+
+<div class="tip">
+<h3>💡 Promise 的快捷方法</h3>
+<pre><code>// Promise.all：同时做多件事，全部完成才算完成
+const p1 = fetch('/api/users');
+const p2 = fetch('/api/posts');
+Promise.all([p1, p2])
+  .then(results => {
+    const [users, posts] = results;
+    console.log("全部拿到了！", users, posts);
+  });
+
+// Promise.race：同时做多件事，谁先完成用谁
+Promise.race([p1, p2])
+  .then(first => console.log("最快的那个：", first));
+</code></pre>
+</div>
+
+<h2>4. async/await —— 异步的"终极方案" 🏆</h2>
+<p><code>async/await</code> 是 ES2017 引入的语法，让异步代码<strong>看起来和同步代码一模一样</strong>！它是目前写 Node.js 最主流的方式。</p>
+
+<div class="example">
+<h3>📝 async/await 基本用法</h3>
+<pre><code>// async 标记一个函数为异步函数
+async function readFileContent() {
+  try {
+    // await "等待" Promise 完成
+    const data = await readFilePromise('笔记.txt');
+    console.log("文件内容：", data);
+    
+    const data2 = await readFilePromise('作业.txt');
+    console.log("作业内容：", data2);
+  } catch (err) {
+    console.log("出错了：", err);
+  }
+}
+
+readFileContent();
+</code></pre>
+<p><strong>对比回调写法</strong>：没有嵌套，不需要 .then()，try/catch 处理错误——和写普通代码一样自然！</p>
+</div>
+
+<div class="example">
+<h3>📝 三种写法对比 —— 同一个任务</h3>
+<pre><code>// 📞 回调写法（嵌套深）
+fs.readFile('a.txt', (err, a) => {
+  fs.readFile('b.txt', (err, b) => {
+    console.log(a + b);
+  });
+});
+
+// 🎫 Promise 写法（链式调用）
+readFilePromise('a.txt')
+  .then(a => readFilePromise('b.txt'))
+  .then(b => console.log(a + b));
+
+// 🏆 async/await 写法（最清晰！）
+async function readBoth() {
+  const a = await readFilePromise('a.txt');
+  const b = await readFilePromise('b.txt');
+  console.log(a + b);
+}
+</code></pre>
+<p>async/await 胜出！✨ 代码从上往下读，逻辑清晰，错误处理自然。</p>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ await 只能在 async 函数里用！</h3>
+<p>初学者常犯的错误：直接在普通函数里写 <code>await</code>，会报错！<code>await</code> 必须在 <code>async</code> 标记的函数内部使用：</p>
+<pre><code>// ❌ 错误！普通函数不能用 await
+function getData() {
+  const result = await fetch('/api');  // SyntaxError!
+}
+
+// ✅ 正确！加 async 关键字
+async function getData() {
+  const result = await fetch('/api');  // 没问题！
+}
+</code></pre>
+<p>记住口诀：<strong>有 await 必有 async，有 async 才能用 await</strong></p>
+</div>
+
+<h2>5. 事件循环（Event Loop）—— Node.js 的心脏 💓</h2>
+<p>为什么单线程的 Node.js 能同时处理这么多请求？秘密就是<strong>事件循环</strong>！它就像一个永不停歇的快递调度员，不断检查：有没有任务完成了？有就交给对应的回调函数处理。</p>
+
+<div class="animation-container"></div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<div class="example">
+<h3>📝 事件循环的简化理解</h3>
+<pre><code>console.log("1: 开始");
+
+setTimeout(() => {
+  console.log("2: 定时器到了");  // 宏任务
+}, 0);
+
+Promise.resolve().then(() => {
+  console.log("3: Promise 微任务"); // 微任务
+});
+
+console.log("4: 结束");
+
+// 输出顺序：1 → 4 → 3 → 2
+// 为什么？因为微任务优先级高于宏任务！
+</code></pre>
+</div>
+
+<div class="tip">
+<h3>💡 宏任务 vs 微任务（了解即可）</h3>
+<p><strong>宏任务</strong>：setTimeout、setInterval、I/O 操作</p>
+<p><strong>微任务</strong>：Promise.then()、async/await</p>
+<p>每个宏任务执行完后，会<strong>先清空所有微任务</strong>，再执行下一个宏任务。微任务就像VIP通道，优先处理！</p>
+</div>
+
+<h2>🎯 小结</h2>
+<p>异步编程的演进之路：</p>
+<table>
+<tr><td>📞</td><td><strong>回调函数</strong></td><td>最原始，容易回调地狱</td></tr>
+<tr><td>🎫</td><td><strong>Promise</strong></td><td>链式调用，解决嵌套</td></tr>
+<tr><td>🏆</td><td><strong>async/await</strong></td><td>最现代，像写同步代码</td></tr>
+<tr><td>💓</td><td><strong>事件循环</strong></td><td>理解 Node.js 为什么快</td></tr>
+</table>
+<p>在 Node.js 中，你会大量使用 <code>async/await</code> 来读写文件、查询数据库、发送网络请求。把这一章学扎实了，Node.js 的学习之路就会顺畅很多！🚀</p></body>
+</html>

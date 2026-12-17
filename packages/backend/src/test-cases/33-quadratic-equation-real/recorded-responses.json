@@ -1,0 +1,197 @@
+{
+  "version": 2,
+  "recorded_at": "2026-10-30T14:31:28.307Z",
+  "llm_model": "muse-spark-1.3-contributor",
+  "prompt_hash": "sha256:d481675d8c9cc53ed32587001cd039986cc661984d7bd4766f385a06ed0cc796",
+  "header_hash": "sha256:2cecf68e3c3ea39c530ba84169a32f8ff4161cd4eb7ac518dbbc292d515be742",
+  "prompt_text_hash": "sha256:8bbc904639c0d431720f80842b27c85754c2da868bfb611798c5ec17f7974c10",
+  "steps": [
+    {
+      "user_message": "介绍一下一元二次方程",
+      "selected_node_id": "math",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户请求介绍一元二次方程，需要创建知识介绍页面",
+                  "skill": "html-authoring"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "search_nodes",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "好的，我已接单介绍一元二次方程，接下来转交执行轮来为你准备页面。"
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "search_nodes",
+                "args": {
+                  "label_contains": "二次方程",
+                  "limit": 10
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "node_id": "math-quadratic-equation",
+                  "node_label": "一元二次方程",
+                  "parent_id": "math"
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "grade": "九年级",
+                  "html": "<button class=\"back-btn\" onclick=\"goBack()\">← 返回</button><h1>一元二次方程：藏着两个答案的方程</h1><p>你已经会解一元一次方程了，比如 $x + 3 = 7$，答案只有一个。可是生活里有些问题，答案不止一个！比如：“一个数乘以它自己再减去 $5$ 倍的它，结果是 $-6$，这个数是几？”列出来就是 $x^2 - 5x + 6 = 0$，它有两个答案：$x = 2$ 和 $x = 3$。这种方程就叫<b>一元二次方程</b>。</p><div class=\"tip\">记住标准模样：$$ax^2 + bx + c = 0 \\quad (a \\ne 0)$$一元就是只有 $1$ 个未知数，一般用 $x$ 表示；二次就是 $x$ 的最高次数是 $2$；$a$ 一定不能是 $0$，不然 $x^2$ 就没了！</div><h2>1. 长什么样？三步来判断</h2><p>第一步，看个数：只含有一个未知数 $x$。第二步，看次数：$x$ 的最高次数是 $2$。第三步，看化简：把所有项移到一边化简后，$x^2$ 前面的数 $a$ 不是 $0$。</p><div class=\"example\"><p><b>例子 1：</b>$x^2 = 9$ 是吗？是！只有一个 $x$，最高是 $2$ 次。答案是 $x = 3$ 或 $x = -3$。</p><p><b>例子 2：</b>$x^2 + 2x - 3 = 0$ 是吗？是！这就是标准模样，其中 $a = 1$，$b = 2$，$c = -3$。</p><p><b>例子 3：</b>$x + 2x = 6$ 是吗？不是！最高只有 $1$ 次，它还是一元一次方程。</p><p><b>例子 4：</b>$x^2 + y^2 = 4$ 是吗？不是！它有两个未知数 $x$ 和 $y$。</p></div><h2>2. 示意图：方程的解就是抛物线落地的地方</h2><p>把 $y = x^2 - 5x + 6$ 画出来，会得到一条像碗一样的曲线，数学上叫抛物线。让 $y = 0$，曲线和横轴相交的点，横坐标正好就是方程 $x^2 - 5x + 6 = 0$ 的解。看，小球正沿着这条曲线滑行，经过的两个落地点就是 $2$ 和 $3$！</p><div class=\"animation-container\" style=\"text-align:center; padding:16px;\"><svg width=\"380\" height=\"260\" viewBox=\"0 0 380 260\" style=\"background:#f8fbff; border-radius:12px; border:1px solid #dbeafe;\"><!-- 坐标轴 --><line x1=\"30\" y1=\"200\" x2=\"360\" y2=\"200\" stroke=\"#64748b\" stroke-width=\"2\"></line><line x1=\"190\" y1=\"20\" x2=\"190\" y2=\"240\" stroke=\"#64748b\" stroke-width=\"2\"></line><text x=\"355\" y=\"195\" font-size=\"14\" fill=\"#64748b\">x</text><text x=\"198\" y=\"30\" font-size=\"14\" fill=\"#64748b\">y</text><!-- 抛物线 y = x^2 -5x +6 缩放示意 --><path id=\"paowuxian\" d=\"M 40 60 Q 190 340 340 60\" fill=\"none\" stroke=\"#2563eb\" stroke-width=\"3\" stroke-linecap=\"round\"></path><!-- 零点 --><circle cx=\"130\" cy=\"200\" r=\"6\" fill=\"#22c55e\" stroke=\"white\" stroke-width=\"2\"></circle><circle cx=\"250\" cy=\"200\" r=\"6\" fill=\"#22c55e\" stroke=\"white\" stroke-width=\"2\"></circle><text x=\"118\" y=\"225\" font-size=\"14\" fill=\"#15803d\" font-weight=\"bold\">2</text><text x=\"244\" y=\"225\" font-size=\"14\" fill=\"#15803d\" font-weight=\"bold\">3</text><text x=\"125\" y=\"150\" font-size=\"13\" fill=\"#2563eb\">碗形曲线</text><text x=\"200\" y=\"245\" font-size=\"12\" fill=\"#64748b\">两个绿点就是方程的两个解</text><!-- 会动的小球 --><circle r=\"9\" fill=\"#f59e0b\" stroke=\"white\" stroke-width=\"2\"><animateMotion dur=\"4s\" repeatCount=\"indefinite\" path=\"M 40 60 Q 190 340 340 60\"></animateMotion></circle></svg><p style=\"font-size:13px; color:#64748b; margin-top:8px;\">橙色小球在曲线上滑来滑去，它两次经过横轴的位置，就是答案 $2$ 和 $3$</p></div><h2>3. 现实里哪里用到？</h2><div class=\"real-world\"><p><b>花园围栏问题：</b>靠墙围一个长方形小花园，篱笆总长 $14$ 米，面积要是 $12$ 平方米，宽是多少？设宽是 $x$ 米，长就是 $14 - 2x$ 米，面积 $x \\times (14 - 2x) = 12$，化简就是 $2x^2 - 14x + 12 = 0$，这就是一元二次方程！</p><p><b>投篮落地问题：</b>把球向上抛，球飞行的高度会随时间变化，算它几秒落地，也要列一元二次方程。</p><p><b>手机卖货问题：</b>一件玩具涨价 $x$ 元，销量会减少，算什么时候赚得最多，也离不开它。</p></div><h2>4. 学习之前，你需要先会</h2><ul class=\"prerequisites\"><li><b>一元一次方程：</b>会移项、合并同类项，这是解所有方程的基本动作。</li><li><b>平方和乘方：</b>知道 $x^2$ 表示 $x \\times x$，会算 $3^2 = 9$，$(-2)^2 = 4$。</li><li><b>因式分解初步：</b>比如知道 $x^2 - 5x + 6 = (x-2) \\times (x-3)$，后面用它可以很快求出两个答案。</li></ul><h2>5. 最容易想错的地方</h2><div class=\"counter-intuitive\"><p><b>想错 1：方程只能有一个答案？</b>一元一次方程只有一个答案，但一元二次方程常常有两个答案！因为平方会把正负吃掉：$3^2 = 9$，$(-3)^2 = 9$，所以 $x^2 = 9$ 有两个答案 $3$ 和 $-3$。图上的碗形曲线能和横轴交于两点，就是这个道理。</p><p><b>想错 2：$a$ 可以是 $0$ 吗？</b>不行！如果 $a = 0$，比如 $0 \\times x^2 + 2x + 1 = 0$，$x^2$ 项消失了，就退化成一元一次方程了。所以定义里特别强调 $a \\ne 0$。</p><p><b>想错 3：是不是都有两个答案？</b>不一定！有的有两个不同的答案，有的时候两个答案重合在一起（比如 $x^2 - 2x + 1 = 0$ 只有 $x = 1$），有的在我们现在学的数里一个答案也没有。以后你会学到用 $b^2 - 4ac$ 来提前判断。</p></div><div class=\"tip\">小窍门：看到方程，先化简成 $ax^2 + bx + c = 0$ 的样子，再看 $a$、$b$、$c$ 是几。下一步我们就可以学“配方法”“公式法”“因式分解法”来求出 $x$ 啦！你想先试试 $x^2 = 9$ 和 $x^2 - 5x + 6 = 0$ 这两个吗？</div>",
+                  "html_filename": "math-quadratic-equation-intro",
+                  "level": "middle",
+                  "node_id": "math-quadratic-equation-intro",
+                  "node_label": "一元二次方程介绍",
+                  "node_type": "page:intro",
+                  "parent_id": "math-quadratic-equation"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "你问得正好！一元二次方程就是：\n\n只含有一个未知数 $x$，而且 $x$ 的最高次数是 $2$ 的方程，标准模样是 $ax^2 + bx + c = 0$（$a \\ne 0$）。\n\n比如 $x^2 - 5x + 6 = 0$，它有两个答案：$x = 2$ 和 $x = 3$。\n\n我给你做了一页详细的介绍，里面有：\n- 碗形曲线示意图，小球滑过的地方就是答案\n- 花园围栏、投篮落地的生活例子\n- 为什么它有两个答案，为什么 $a$ 不能是 $0$\n\n点开看看吧，适合你从头慢慢读：\n\n[一元二次方程介绍](/api/pages/case-33-quadratic-equation-real/math-quadratic-equation-intro/math-quadratic-equation-intro.html)\n"
+          }
+        },
+        {
+          "response": {
+            "text": "一元二次方程介绍"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"扔球跟它有啥关系？\",\"message\":\"一元二次方程在生活中哪里用得到？比如扔球、投篮跟它有关系吗？\"},{\"text\":\"跟一次方程啥区别？\",\"message\":\"一元二次方程和一元一次方程有啥关系？它们最大的区别是什么？\"},{\"text\":\"为啥能有两个答案？\",\"message\":\"为什么一元二次方程能有两个答案？好奇怪，一次方程不都只有一个吗？\"}]"
+          }
+        }
+      ]
+    },
+    {
+      "user_message": "我需要详细介绍一下一元二次方程",
+      "selected_node_id": "math-quadratic-equation",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户需要详细介绍一元二次方程，需创建介绍页面",
+                  "skill": "html-authoring"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "好的，我已接单要为你详细介绍一元二次方程，转交执行轮来为你准备页面。"
+          },
+          "toolResults": [
+            {
+              "toolName": "update_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "include_structure": true,
+                  "node_id": "math-quadratic-equation-intro"
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "update_node",
+                "args": {
+                  "html": "<button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>\n<h1>一元二次方程：藏着两个答案的方程</h1>\n<p>你已经会解一元一次方程了，比如 $x + 3 = 7$，移项就能得到 $x = 4$，答案只有一个。而生活中很多问题，列出来的式子里会出现 $x^2$，比如求正方形的边长、算球飞多远、算长方形面积，这时就需要请出一元二次方程。</p>\n<div class=\"tip\">一句话记住：只含有一个未知数 $x$，而且 $x$ 的最高次数是 $2$ 的整式方程，都叫一元二次方程。标准样子是 $ax^2 + bx + c = 0$，其中 $a \\ne 0$。</div>\n<h2>1. 长什么样？三步来判断</h2>\n<p>判断是不是一元二次方程，要同时满足三条，缺一条都不行。第一是看个数：只含有一个未知数，一般就设为 $x$。第二是看次数：把式子展开整理后，$x$ 的最高次数是 $2$。第三是看类型：必须是整式方程，也就是分母里不能有 $x$，根号下也不能有 $x$。</p>\n<p>这里最容易被骗的是没有整理。有的方程一开始看着有 $x^2$，整理后 $x^2$ 被消掉了，那就不是二次了。有的方程一开始很乱，整理后才露出 $x^2$，它反而是。所以一定要先去括号、移项、合并同类项，化成一般形式再判断。</p>\n<div class=\"example\">例子 1：$x^2 = 9$ 是吗？是。只有 $x$，最高次是 $2$，是整式。<br>例子 2：$x^2 + 2x - 3 = 0$ 是吗？是。这就是标准样子，其中 $a = 1$，$b = 2$，$c = -3$。<br>例子 3：$x^2 + 1 = 2x^2 - 3x$ 是吗？是。移到一边得 $x^2 - 3x - 1 = 0$，整理后仍是二次。<br>例子 4：$2x^2 - x = 2x^2 + 5$ 是吗？不是。左右的 $2x^2$ 抵消了，只剩 $-x - 5 = 0$，变成了一次方程。<br>例子 5：$x^2 + y = 5$ 是吗？不是。因为有两个未知数 $x$ 和 $y$。<br>例子 6：$\\frac{1}{x^2} + x = 1$ 是吗？不是。因为分母里有 $x$，不是整式方程。</div>\n<h2>2. 标准样子：$ax^2 + bx + c = 0$</h2>\n<p>所有一元二次方程都能化成一个统一的样子：$$ax^2 + bx + c = 0 \\quad (a \\ne 0)$$这里 $a$ 叫二次项系数，$b$ 叫一次项系数，$c$ 叫常数项。记住 $a$ 一定不能是 $0$，如果 $a = 0$，$ax^2$ 就没了，退化成 $bx + c = 0$，变成一元一次方程了。</p>\n<p>化成一般形式的方法和以前一样：去括号，移项，把右边变成 $0$，左边按 $x^2$、$x$、常数的顺序排列。比如 $3x(x - 1) = x + 5$，先展开得 $3x^2 - 3x = x + 5$，再都移到左边得 $3x^2 - 4x - 5 = 0$，这时 $a = 3$，$b = -4$，$c = -5$。注意带着符号一起认，$b$ 是 $-4$ 而不是 $4$。</p>\n<div class=\"example\">练一练化标准形：<br>$(x + 1)(x - 2) = 4$，展开得 $x^2 - x - 2 = 4$，整理得 $x^2 - x - 6 = 0$。<br>$2x^2 - 3 = 5x$，移项得 $2x^2 - 5x - 3 = 0$，其中 $a = 2$，$b = -5$，$c = -3$。</div>\n<h2>3. 示意图：解就是曲线碰到横轴的地方</h2>\n<p>为什么二次方程会有两个答案？看图就明白了。把方程 $x^2 - 5x + 6 = 0$ 的左边看成一条曲线 $y = x^2 - 5x + 6$，它的形状像一个碗，叫抛物线。让 $y = 0$，就是问这条碗形曲线在什么地方碰到横轴，碰到的点的横坐标就是方程的解。</p>\n<p>下面这条就是 $y = x^2 - 5x + 6$ 的图像，橙色小球会沿着曲线滑动，它两次穿过横轴，分别在 $x = 2$ 和 $x = 3$ 处。这正好就是方程 $x^2 - 5x + 6 = 0$ 的两个解。</p>\n<div class=\"animation-container\" style=\"text-align:center;background:#f8fbff;border-radius:12px;padding:12px;\">\n<svg viewBox=\"0 0 360 260\" width=\"100%\" height=\"260\" style=\"max-width:420px;background:#ffffff;border:1px solid #dbe7ff;border-radius:10px;\">\n<defs><marker id=\"arr\" markerWidth=\"8\" markerHeight=\"8\" refX=\"7\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 Z\" fill=\"#888\"></path></marker></defs>\n<line x1=\"20\" y1=\"200\" x2=\"340\" y2=\"200\" stroke=\"#888\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"></line>\n<line x1=\"180\" y1=\"240\" x2=\"180\" y2=\"10\" stroke=\"#888\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"></line>\n<text x=\"330\" y=\"195\" font-size=\"13\" fill=\"#666\">$x$</text>\n<text x=\"188\" y=\"20\" font-size=\"13\" fill=\"#666\">$y$</text>\n<line x1=\"20\" y1=\"160\" x2=\"340\" y2=\"160\" stroke=\"#eee\" stroke-width=\"1\"></line>\n<line x1=\"20\" y1=\"120\" x2=\"340\" y2=\"120\" stroke=\"#eee\" stroke-width=\"1\"></line>\n<line x1=\"20\" y1=\"80\" x2=\"340\" y2=\"80\" stroke=\"#eee\" stroke-width=\"1\"></line>\n<path d=\"M 40 40 Q 180 360 320 40\" fill=\"none\" stroke=\"#3a8bff\" stroke-width=\"3\" stroke-linecap=\"round\"></path>\n<circle cx=\"132\" cy=\"200\" r=\"6\" fill=\"#ff6b35\" stroke=\"#fff\" stroke-width=\"2\"></circle>\n<circle cx=\"228\" cy=\"200\" r=\"6\" fill=\"#ff6b35\" stroke=\"#fff\" stroke-width=\"2\"></circle>\n<text x=\"116\" y=\"222\" font-size=\"14\" fill=\"#d94800\" font-weight=\"bold\">$x=2$</text>\n<text x=\"218\" y=\"222\" font-size=\"14\" fill=\"#d94800\" font-weight=\"bold\">$x=3$</text>\n<text x=\"190\" y=\"215\" font-size=\"12\" fill=\"#666\">顶点 $(2.5,-0.25)$</text>\n<circle r=\"8\" fill=\"#ff9f1c\" stroke=\"#fff\" stroke-width=\"2\">\n<animateMotion dur=\"5s\" repeatCount=\"indefinite\" path=\"M 40 40 Q 180 360 320 40\"></animateMotion>\n</circle>\n</svg>\n<p style=\"font-size:13px;color:#555;margin:8px 0 0;\">橙色大球沿着碗形曲线来回滑动，小红点碰到横轴的两个位置就是答案：$x = 2$ 和 $x = 3$</p>\n</div>\n<h2>4. 有几个解？看判别式 $\\Delta$</h2>\n<p>一元一次方程一般只有一个解，一元二次方程却可能是两个、一个或没有解。到底有几个，不用解出来也能提前知道，秘密武器就是判别式：$$\\Delta = b^2 - 4ac$$把 $a$、$b$、$c$ 代进去算一算，看结果大于 $0$、等于 $0$ 还是小于 $0$，就能预知答案的个数。</p>\n<p>如果 $\\Delta \\gt 0$，曲线两次穿过横轴，有两个不一样的解。如果 $\\Delta = 0$，曲线的碗底正好碰到横轴一下，有两个相等的解，也可以说只有一个解。如果 $\\Delta \\lt 0$，整条曲线浮在横轴上面或沉在下面，碰不到横轴，在我们现在学的数范围内就没有解。</p>\n<div class=\"example\">以 $x^2 - 5x + 6 = 0$ 为例：$a = 1$，$b = -5$，$c = 6$，所以 $\\Delta = (-5)^2 - 4 \\times 1 \\times 6 = 25 - 24 = 1$。因为 $1 \\gt 0$，所以有两个不同的解，解出来正好是 $x = 2$ 和 $x = 3$。<br>再看 $x^2 - 2x + 1 = 0$：$\\Delta = (-2)^2 - 4 \\times 1 \\times 1 = 0$，所以有两个相等的解 $x = 1$。<br>再看 $x^2 + x + 1 = 0$：$\\Delta = 1^2 - 4 \\times 1 \\times 1 = -3 \\lt 0$，所以没有实数解。</div>\n<h2>5. 怎么解？三种常用方法</h2>\n<p>第一种是直接开平方法，适合 $x^2 = 9$ 这种很纯的样子。两边直接开平方得 $x = 3$ 或 $x = -3$，注意正负两个都要。第二种是因式分解法，适合能分解的样子。比如 $x^2 - 5x + 6 = 0$ 可以拆成 $(x - 2)(x - 3) = 0$，说明 $x - 2 = 0$ 或 $x - 3 = 0$，所以 $x = 2$ 或 $x = 3$。</p>\n<p>如果分解不出来，就用万能的求根公式：$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$只要把 $a$、$b$、$c$ 代进去，就能算出解。比如 $2x^2 - 5x - 3 = 0$，$a = 2$，$b = -5$，$c = -3$，代入得 $x = \\frac{5 \\pm \\sqrt{25 + 24}}{4} = \\frac{5 \\pm 7}{4}$，所以 $x = 3$ 或 $x = -\\frac{1}{2}$。</p>\n<div class=\"tip\">小窍门：先算 $\\Delta$，再选方法。能看出怎么分解就用分解法，又快又不易错；看不出就用公式法，一定能解出来，但要小心符号和计算。</div>\n<h2>6. 现实里哪里用到？</h2>\n<div class=\"real-world\"><p>花园围栏问题：靠墙围一个长方形小花园，栅栏总长 $20$ 米，设宽为 $x$ 米，长就是 $20 - 2x$ 米，面积是 $x(20 - 2x) = 42$，整理得 $2x^2 - 20x + 42 = 0$。解出来就知道宽该取多少。</p><p>投篮落地问题：把球向上抛，高度随时间变化是 $h = 5t - t^2$，问什么时候落地，就是让 $h = 0$，解 $5t - t^2 = 0$，得到 $t = 0$ 或 $t = 5$。$t = 0$ 是刚出手，$t = 5$ 就是落地时刻。</p><p>卖货利润问题：一件玩具涨价 $x$ 元后，每件赚的多了，买的人少了，利润是 $(10 + x)(100 - 5x)$。想让利润是 $1200$ 元，列出来正好是一个一元二次方程，解出来就知道该定什么价。</p></div>\n<h2>7. 学习之前，你需要先会</h2>\n<ul class=\"prerequisites\"><li>一元一次方程：会移项、合并同类项，这是整理二次方程的基础动作。</li><li>整式乘法与因式分解：比如 $(x - 2)(x - 3) = x^2 - 5x + 6$，正着会乘，反着会拆，解方程时要用。</li><li>平方根与算术平方根：知道 $x^2 = 9$ 时 $x = 3$ 或 $x = -3$，理解正负两个根。</li><li>平面直角坐标系：能看懂横轴、纵轴和抛物线的大致形状，才能理解解就是交点的横坐标。</li></ul>\n<h2>8. 最容易想错的地方</h2>\n<div class=\"counter-intuitive\"><p>想错 1：方程只能有一个答案？一元一次方程确实大多只有一个答案，但二次方程因为有 $x^2$，碗形曲线可以两次穿过横轴，所以常常有两个答案。比如 $x^2 = 9$ 就有两个答案 $3$ 和 $-3$，丢掉 $-3$ 就会失分。为什么反直觉？因为我们习惯了直线的解法，看到弯的曲线还用老经验，就会漏解。</p><p>想错 2：$a$ 可以是 $0$ 吗？不行。$a = 0$ 时，$ax^2$ 这一项消失了，方程降级成一次方程。比如 $0 \\times x^2 + 2x + 1 = 0$ 其实就是 $2x + 1 = 0$。所以定义里特别强调 $a \\ne 0$，这是二次方程的底线。</p><p>想错 3：是不是都有两个不一样的答案？不一定。要看 $\\Delta = b^2 - 4ac$。大于 $0$ 才有两个不一样的，等于 $0$ 时两个答案重合，小于 $0$ 时现在还没有解。不能一看到二次就写两个答案。</p><p>想错 4：负数解要舍掉吗？不一定，要看题目。如果求边长、时间、人数，负数不符合现实，要舍掉；如果只是解方程，负数也是合法的解，要保留。比如 $2x^2 - 5x - 3 = 0$ 解出 $x = 3$ 或 $x = -\\frac{1}{2}$，纯算术两个都对，若求边长才舍掉负的。</p></div>\n<div class=\"tip\">记住三句话：先整理再判断，认准 $a \\ne 0$；先算 $\\Delta$ 再求解，不会漏解；解完回头看看，负数合不合生活实际。</div>\n<p class=\"feedback-hint\" style=\"color:#888;font-style:italic;\">小提示：如果上面的小球动画看不见，把页面刷新一下就能正常显示了。</p>",
+                  "node_id": "math-quadratic-equation-intro"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "这次给你准备的是详细版，从头讲透了！\n\n这一页里有：\n\n- **是什么**：三步判断是不是一元二次方程，先整理再判断\n- **标准样子**：$ax^2 + bx + c = 0$，为什么 $a$ 不能是 $0$\n- **示意图**：碗形曲线两次碰到横轴，小球会沿着曲线滑动，正好落在 $x=2$ 和 $x=3$ 上\n- **有几个解**：用 $\\Delta = b^2 - 4ac$ 提前预知，大于 $0$、等于 $0$、小于 $0$ 各是什么意思\n- **怎么解**：直接开平方、因式分解、求根公式，各配了例子\n- **生活例子**：围花园、抛球落地、卖玩具定价\n- **容易想错的4个地方**：为什么有两个答案、负数解要不要舍掉\n\n点开慢慢看，看完可以告诉我你想练哪种解法：\n\n[一元二次方程介绍](/api/pages/case-33-quadratic-equation-real/math-quadratic-equation-intro/math-quadratic-equation-intro.html)\n"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"抛球跟它有啥关系？\",\"message\":\"一元二次方程在生活里哪里能用到呀？比如投篮抛球跟它有关系吗？\"},{\"text\":\"跟一次方程啥区别？\",\"message\":\"一元二次方程和一元一次方程到底有啥区别和联系呀？\"},{\"text\":\"a为啥不能是0？\",\"message\":\"为什么一元二次方程里a一定不能是0？如果a是0会变成什么呀？\"},{\"text\":\"让我试试解一道\",\"message\":\"给我出一道简单的一元二次方程让我试试解一下吧！\"}]"
+          }
+        }
+      ]
+    }
+  ]
+}

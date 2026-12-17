@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>视差效应</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🚗 为什么树跑得快，月亮跟着走？</h1>
+
+<div class="real-world">
+<p>你坐车的时候，有没有注意过窗外的风景？近处的树"嗖嗖"地往后跑，可远处的月亮却好像一直在跟着你走！这是为什么呢？今天我们就来揭开这个有趣现象的秘密！</p>
+</div>
+
+<h2>🔍 揭开视差的秘密武器</h2>
+
+<p>要理解这个现象，我们需要先认识两个重要概念：<strong>视线</strong>和<strong>视角</strong>。</p>
+
+<ul class="prerequisites">
+<li><strong>视线</strong>——我们的眼睛看东西时，就像从眼睛发射一条看不见的"光线"到物体上，这条线就叫视线。它和几何光学中光的传播方向是一样的！</li>
+<li><strong>视角</strong>——当我们从不同位置看同一个物体时，两条视线的夹角就是视角。视角变化越大，物体看起来运动得越快。</li>
+</ul>
+
+<div class="tip">
+<p>💡 关键规律：物体离你越近，你移动时视角变化越大；物体离你越远，视角变化越小。这就是"视差效应"的核心！</p>
+</div>
+
+<p>来，拖动下面的小眼睛，感受一下视角变化的差别吧！👇</p>
+
+<div class="animation-container" id="anim-visual-angle">
+  <style>
+    #anim-visual-angle { background: linear-gradient(180deg, #e8f4f8 0%, #d4eef7 50%, #c8e6c9 100%); border-radius: 12px; padding: 20px; min-height: 350px; position: relative; overflow: hidden; user-select: none; }
+    #anim-visual-angle .scene { width: 100%; height: 300px; position: relative; }
+    #anim-visual-angle .observer { position: absolute; width: 56px; height: 56px; border-radius: 50%; background: #4a90d9; cursor: grab; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 2px 10px rgba(74,144,217,0.4); transition: box-shadow 0.2s; z-index: 10; top: 160px; left: 200px; }
+    #anim-visual-angle .observer:active { cursor: grabbing; box-shadow: 0 4px 16px rgba(74,144,217,0.6); }
+    #anim-visual-angle .near-obj { position: absolute; left: 60px; top: 40px; font-size: 36px; }
+    #anim-visual-angle .far-obj { position: absolute; right: 30px; top: 20px; font-size: 28px; }
+    #anim-visual-angle .near-label { position: absolute; left: 40px; top: 82px; font-size: 13px; color: #555; font-weight: bold; }
+    #anim-visual-angle .far-label { position: absolute; right: 15px; top: 56px; font-size: 13px; color: #555; font-weight: bold; }
+    #anim-visual-angle svg.line-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    #anim-visual-angle .angle-display-near { position: absolute; font-size: 16px; font-weight: bold; color: #e74c3c; background: rgba(255,255,255,0.85); padding: 2px 8px; border-radius: 8px; }
+    #anim-visual-angle .angle-display-far { position: absolute; font-size: 16px; font-weight: bold; color: #27ae60; background: rgba(255,255,255,0.85); padding: 2px 8px; border-radius: 8px; }
+    #anim-visual-angle .hint-text { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); font-size: 14px; color: #888; }
+    #anim-visual-angle .ground-line { position: absolute; bottom: 50px; left: 0; width: 100%; height: 2px; background: #aaa; }
+  </style>
+  <div class="scene" id="va-scene">
+    <div class="near-obj">🍎</div>
+    <div class="near-label">苹果 (近处)</div>
+    <div class="far-obj">🏔️</div>
+    <div class="far-label">远山 (远处)</div>
+    <svg class="line-svg" id="va-svg"></svg>
+    <div class="observer" id="va-eye">👁️</div>
+    <div class="angle-display-near" id="va-angle-near"></div>
+    <div class="angle-display-far" id="va-angle-far"></div>
+    <div class="ground-line"></div>
+    <div class="hint-text">← 拖动蓝色眼睛左右移动 →</div>
+  </div>
+
+  <script>
+  (function() {
+    var scene = document.querySelector('#anim-visual-angle #va-scene');
+    var eye = document.querySelector('#anim-visual-angle #va-eye');
+    var svg = document.querySelector('#anim-visual-angle #va-svg');
+    var angleNear = document.querySelector('#anim-visual-angle #va-angle-near');
+    var angleFar = document.querySelector('#anim-visual-angle #va-angle-far');
+    var dragging = false;
+    var sceneRect;
+    var nearX = 80, nearY = 60;
+    var farX, farY = 42;
+    var startX = 200;
+
+    function updateFarPos() {
+      sceneRect = scene.getBoundingClientRect();
+      farX = sceneRect.width - 52;
+    }
+
+    function getEyeCenter() {
+      return { x: eye.offsetLeft + 28, y: eye.offsetTop + 28 };
+    }
+
+    function calcAngle(x1, y1, x2, y2, x3, y3) {
+      var a1 = Math.atan2(y2 - y1, x2 - x1);
+      var a2 = Math.atan2(y3 - y1, x3 - x1);
+      var diff = a1 - a2;
+      while (diff > Math.PI) diff -= 2 * Math.PI;
+      while (diff < -Math.PI) diff += 2 * Math.PI;
+      return Math.abs(diff);
+    }
+
+    function draw() {
+      updateFarPos();
+      var ec = getEyeCenter();
+      var w = scene.clientWidth;
+      var h = scene.clientHeight;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+
+      var angleN = calcAngle(ec.x, ec.y, nearX, nearY, startX, nearY) * 180 / Math.PI;
+      var angleF = calcAngle(ec.x, ec.y, farX, farY, startX, farY) * 180 / Math.PI;
+
+      svg.innerHTML = '';
+      // lines to near object
+      var line1 = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line1.setAttribute('x1', ec.x); line1.setAttribute('y1', ec.y);
+      line1.setAttribute('x2', nearX); line1.setAttribute('y2', nearY);
+      line1.setAttribute('stroke', '#e74c3c'); line1.setAttribute('stroke-width', '2');
+      line1.setAttribute('stroke-dasharray', '6,3');
+      svg.appendChild(line1);
+
+      // lines to far object
+      var line2 = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line2.setAttribute('x1', ec.x); line2.setAttribute('y1', ec.y);
+      line2.setAttribute('x2', farX); line2.setAttribute('y2', farY);
+      line2.setAttribute('stroke', '#27ae60'); line2.setAttribute('stroke-width', '2');
+      line2.setAttribute('stroke-dasharray', '6,3');
+      svg.appendChild(line2);
+
+      // reference lines (horizontal from start)
+      var refLine1 = document.createElementNS('http://www.w3.org/2000/svg','line');
+      refLine1.setAttribute('x1', startX); refLine1.setAttribute('y1', nearY);
+      refLine1.setAttribute('x2', startX + 40); refLine1.setAttribute('y2', nearY);
+      refLine1.setAttribute('stroke', '#e74c3c'); refLine1.setAttribute('stroke-width', '1');
+      refLine1.setAttribute('stroke-dasharray', '3,3'); refLine1.setAttribute('opacity', '0.5');
+      svg.appendChild(refLine1);
+
+      var refLine2 = document.createElementNS('http://www.w3.org/2000/svg','line');
+      refLine2.setAttribute('x1', startX); refLine2.setAttribute('y1', farY);
+      refLine2.setAttribute('x2', startX + 40); refLine2.setAttribute('y2', farY);
+      refLine2.setAttribute('stroke', '#27ae60'); refLine2.setAttribute('stroke-width', '1');
+      refLine2.setAttribute('stroke-dasharray', '3,3'); refLine2.setAttribute('opacity', '0.5');
+      svg.appendChild(refLine2);
+
+      // angle arcs
+      var arcR = 30;
+      var baseAngleN = Math.atan2(nearY - ec.y, nearX - ec.x);
+      var refAngleN = Math.atan2(nearY - ec.y, startX + 40 - ec.x);
+      var startAngN = Math.min(baseAngleN, refAngleN);
+      var endAngN = Math.max(baseAngleN, refAngleN);
+      var pathN = describeArc(ec.x, ec.y, arcR, startAngN, endAngN);
+      var arcN = document.createElementNS('http://www.w3.org/2000/svg','path');
+      arcN.setAttribute('d', pathN);
+      arcN.setAttribute('fill', 'rgba(231,76,60,0.15)');
+      arcN.setAttribute('stroke', '#e74c3c'); arcN.setAttribute('stroke-width', '2');
+      svg.appendChild(arcN);
+
+      var baseAngleF = Math.atan2(farY - ec.y, farX - ec.x);
+      var refAngleF = Math.atan2(farY - ec.y, startX + 40 - ec.x);
+      var startAngF = Math.min(baseAngleF, refAngleF);
+      var endAngF = Math.max(baseAngleF, refAngleF);
+      var pathF = describeArc(ec.x, ec.y, arcR * 2, startAngF, endAngF);
+      var arcF = document.createElementNS('http://www.w3.org/2000/svg','path');
+      arcF.setAttribute('d', pathF);
+      arcF.setAttribute('fill', 'rgba(39,174,96,0.1)');
+      arcF.setAttribute('stroke', '#27ae60'); arcF.setAttribute('stroke-width', '2');
+      svg.appendChild(arcF);
+
+      angleNear.textContent = '视角 ' + angleN.toFixed(1) + '°';
+      angleNear.style.left = (ec.x - 10) + 'px';
+      angleNear.style.top = (ec.y - 50) + 'px';
+      angleNear.style.color = '#e74c3c';
+
+      angleFar.textContent = '视角 ' + angleF.toFixed(1) + '°';
+      angleFar.style.left = (ec.x + 50) + 'px';
+      angleFar.style.top = (ec.y - 30) + 'px';
+      angleFar.style.color = '#27ae60';
+    }
+
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      var rad = angleDeg * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function describeArc(cx, cy, r, startAngle, endAngle) {
+      var start = polarToCartesian(cx, cy, r, startAngle * 180 / Math.PI);
+      var end = polarToCartesian(cx, cy, r, endAngle * 180 / Math.PI);
+      var largeArc = Math.abs(endAngle - startAngle) > Math.PI ? 1 : 0;
+      return 'M ' + cx + ' ' + cy + ' L ' + start.x + ' ' + start.y + ' A ' + r + ' ' + r + ' 0 ' + largeArc + ' 1 ' + end.x + ' ' + end.y + ' Z';
+    }
+
+    function onDown(e) {
+      dragging = true;
+      e.preventDefault();
+    }
+    function onMove(e) {
+      if (!dragging) return;
+      e.preventDefault();
+      var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      sceneRect = scene.getBoundingClientRect();
+      var newLeft = clientX - sceneRect.left - 28;
+      newLeft = Math.max(10, Math.min(sceneRect.width - 66, newLeft));
+      eye.style.left = newLeft + 'px';
+      draw();
+    }
+    function onUp() { dragging = false; }
+
+    eye.addEventListener('mousedown', onDown);
+    eye.addEventListener('touchstart', onDown);
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('touchmove', onMove);
+    document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchend', onUp);
+
+    updateFarPos();
+    draw();
+    window.addEventListener('resize', function() { updateFarPos(); draw(); });
+  })();
+  </script>
+</div>
+
+<div class="example">
+<p>🖱️ <strong>怎么玩：</strong>用鼠标左右拖动蓝色的小眼睛图标，观察连线到苹果和远山的"视角扇形"大小变化。你会发现——拖动同样的距离，苹果的视角变化特别大，远山的视角几乎不变！</p>
+</div>
+
+<h2>🗺️ 窗外风景大冒险</h2>
+
+<p>现在我们坐上"小车"，亲身体验视差效应！按住下方的油门按钮开车，看看近处的树、中间的房屋和远处的月亮，谁跑得最快？</p>
+
+<div class="animation-container" id="anim-driving">
+  <style>
+    #anim-driving { background: linear-gradient(180deg, #1a1a3e 0%, #2d2d5e 40%, #3a5a3a 70%, #2a4a2a 100%); border-radius: 12px; padding: 0; min-height: 400px; position: relative; overflow: hidden; user-select: none; }
+    #anim-driving .sky { position: absolute; top: 0; left: 0; width: 100%; height: 55%; pointer-events: none; }
+    #anim-driving .moon { position: absolute; top: 30px; width: 50px; height: 50px; border-radius: 50%; background: #f5f5dc; box-shadow: 0 0 20px rgba(245,245,220,0.5); cursor: pointer; transition: transform 0.2s; z-index: 2; }
+    #anim-driving .moon:hover { transform: scale(1.15); }
+    #anim-driving .mountains { position: absolute; bottom: 42%; width: 200%; height: 80px; pointer-events: none; }
+    #anim-driving .buildings { position: absolute; bottom: 30%; width: 200%; height: 70px; pointer-events: none; }
+    #anim-driving .trees { position: absolute; bottom: 18%; width: 200%; height: 60px; pointer-events: none; }
+    #anim-driving .road { position: absolute; bottom: 0; width: 100%; height: 22%; background: #444; pointer-events: none; }
+    #anim-driving .road-line { position: absolute; bottom: 10%; width: 20%; height: 3px; background: #fff; opacity: 0.5; pointer-events: none; }
+    #anim-driving .tree-item { position: absolute; bottom: 0; width: 30px; height: 50px; font-size: 32px; cursor: pointer; }
+    #anim-driving .building-item { position: absolute; bottom: 0; height: 55px; width: 35px; }
+    #anim-driving .building-item .b-body { width: 100%; height: 100%; background: #8a7a6a; border-radius: 2px 2px 0 0; position: relative; }
+    #anim-driving .building-item .window { position: absolute; width: 6px; height: 6px; background: #ff9; border-radius: 1px; }
+    #anim-driving .info-panel { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.6; pointer-events: none; }
+    #anim-driving .gas-btn { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); background: #e74c3c; color: #fff; border: none; padding: 12px 32px; border-radius: 20px; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 12px rgba(231,76,60,0.4); transition: background 0.15s; }
+    #anim-driving .gas-btn:active { background: #c0392b; }
+    #anim-driving .gas-hint { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #aaa; white-space: nowrap; }
+    #anim-driving .click-hint { position: absolute; top: 10px; left: 10px; font-size: 12px; color: #aaa; }
+    #anim-driving .view-line-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    #anim-driving .star { position: absolute; width: 3px; height: 3px; background: #fff; border-radius: 50%; }
+    #anim-driving .car { position: absolute; bottom: 4%; left: 10%; width: 130px; height: 65px; pointer-events: none; z-index: 5; }
+  </style>
+  <div class="sky" id="drv-sky"></div>
+  <div class="moon interactive" id="drv-moon" style="left: 45%;">🌙</div>
+  <div class="mountains" id="drv-mountains"></div>
+  <div class="buildings" id="drv-buildings"></div>
+  <div class="trees" id="drv-trees"></div>
+  <div class="road"></div>
+  <div class="road-line" id="drv-roadline"></div>
+  <svg class="view-line-svg" id="drv-svg"></svg>
+  <!-- 汽车朝右行驶 -->
+  <div class="car" id="drv-car">
+    <svg viewBox="0 0 130 65" width="130" height="65">
+      <!-- 车身 -->
+      <rect x="10" y="20" width="110" height="25" rx="5" fill="#4a90d9"/>
+      <!-- 车顶 -->
+      <rect x="35" y="2" width="60" height="22" rx="6" fill="#5ba0e9"/>
+      <!-- 前挡风玻璃 -->
+      <rect x="78" y="5" width="14" height="16" rx="2" fill="#b3d9ff" opacity="0.8"/>
+      <!-- 后窗 -->
+      <rect x="39" y="5" width="14" height="16" rx="2" fill="#b3d9ff" opacity="0.8"/>
+      <!-- 车灯 -->
+      <circle cx="118" cy="32" r="4" fill="#f1c40f"/>
+      <!-- 尾灯 -->
+      <rect x="11" y="29" width="5" height="6" rx="1" fill="#e74c3c"/>
+      <!-- 轮子 -->
+      <circle cx="35" cy="47" r="10" fill="#333"/>
+      <circle cx="35" cy="47" r="5" fill="#888"/>
+      <circle cx="95" cy="47" r="10" fill="#333"/>
+      <circle cx="95" cy="47" r="5" fill="#888"/>
+    </svg>
+  </div>
+  <div class="info-panel" id="drv-info">点击 🌙 或 🌳 查看视线角度</div>
+  <div class="click-hint">点击月亮/树 → 显示视线</div>
+  <div class="gas-hint">按住按钮开车 🚗</div>
+  <button class="gas-btn" id="drv-gas">🚗 踩油门</button>
+
+  <script>
+  (function() {
+    var container = document.getElementById('anim-driving');
+    var moon = document.getElementById('drv-moon');
+    var treesEl = document.getElementById('drv-trees');
+    var buildingsEl = document.getElementById('drv-buildings');
+    var mountainsEl = document.getElementById('drv-mountains');
+    var skyEl = document.getElementById('drv-sky');
+    var roadline = document.getElementById('drv-roadline');
+    var infoPanel = document.getElementById('drv-info');
+    var svg = document.getElementById('drv-svg');
+    var gasBtn = document.getElementById('drv-gas');
+
+    var speed = 0;
+    var maxSpeed = 3;
+    var treeOffset = 0;
+    var buildingOffset = 0;
+    var roadLineOffset = 0;
+    var isDriving = false;
+    var selectedObj = null;
+
+    // Create stars
+    for (var i = 0; i < 25; i++) {
+      var star = document.createElement('div');
+      star.className = 'star';
+      star.style.left = (Math.random() * 100) + '%';
+      star.style.top = (Math.random() * 50) + '%';
+      star.style.opacity = 0.3 + Math.random() * 0.7;
+      skyEl.appendChild(star);
+    }
+
+    // Create mountains (SVG)
+    var mtSvg = '<svg width="100%" height="100%" viewBox="0 0 2000 80" preserveAspectRatio="none">';
+    mtSvg += '<polygon points="0,80 100,25 200,80" fill="#2a4a2a" />';
+    mtSvg += '<polygon points="150,80 300,15 450,80" fill="#2d522d" />';
+    mtSvg += '<polygon points="400,80 520,30 650,80" fill="#2a4a2a" />';
+    mtSvg += '<polygon points="600,80 750,20 900,80" fill="#2d522d" />';
+    mtSvg += '<polygon points="850,80 980,28 1100,80" fill="#2a4a2a" />';
+    mtSvg += '<polygon points="1050,80 1200,18 1350,80" fill="#2d522d" />';
+    mtSvg += '<polygon points="1300,80 1420,32 1550,80" fill="#2a4a2a" />';
+    mtSvg += '<polygon points="1500,80 1650,22 1800,80" fill="#2d522d" />';
+    mtSvg += '<polygon points="1750,80 1900,28 2000,80" fill="#2a4a2a" />';
+    mtSvg += '</svg>';
+    mountainsEl.innerHTML = mtSvg;
+
+    // Create buildings
+    var bldHTML = '';
+    for (var b = 0; b < 16; b++) {
+      bldHTML += '<div class="building-item" style="left:' + (b * 130) + 'px"><div class="b-body" style="background:hsl(' + (30 + b*8) + ',20%,' + (35+b*2) + '%);height:' + (40 + Math.random()*25) + 'px">';
+      for (var w = 0; w < 3; w++) {
+        for (var ww = 0; ww < 3; ww++) {
+          bldHTML += '<div class="window" style="left:' + (5 + ww*11) + 'px;top:' + (6+w*16) + 'px;background:' + (Math.random()>0.4?'#ff9':'#554') + '"></div>';
+        }
+      }
+      bldHTML += '</div></div>';
+    }
+    buildingsEl.innerHTML = bldHTML;
+
+    // Create trees
+    var treeData = [];
+    for (var t = 0; t < 20; t++) {
+      treeData.push({ id: 'tree-' + t, left: t * 110, el: null });
+    }
+    var treeHTML = '';
+    for (var t2 = 0; t2 < treeData.length; t2++) {
+      treeHTML += '<div class="tree-item" id="drv-tree-' + t2 + '" style="left:' + treeData[t2].left + 'px;bottom:0;cursor:pointer">🌳</div>';
+    }
+    treesEl.innerHTML = treeHTML;
+
+    // Gas button
+    function startDrive() { isDriving = true; speed = maxSpeed; }
+    function stopDrive() { isDriving = false; }
+    gasBtn.addEventListener('mousedown', startDrive);
+    gasBtn.addEventListener('touchstart', function(e) { e.preventDefault(); startDrive(); });
+    document.addEventListener('mouseup', stopDrive);
+    document.addEventListener('touchend', stopDrive);
+
+    // Click tree or moon
+    moon.addEventListener('click', function() {
+      selectedObj = selectedObj === 'moon' ? null : 'moon';
+      updateInfo();
+    });
+    for (var ti = 0; ti < treeData.length; ti++) {
+      (function(idx) {
+        var el = document.getElementById('drv-tree-' + idx);
+        if (el) el.addEventListener('click', function() {
+          selectedObj = selectedObj === 'tree' ? null : 'tree';
+          updateInfo();
+        });
+      })(ti);
+    }
+
+    function updateInfo() {
+      if (selectedObj === 'moon') {
+        infoPanel.innerHTML = '🌙 <strong>月亮</strong><br>距离: 38万公里<br>视角变化: <span style="color:#2ecc71">$\\approx 0^\\circ$</span><br><span style="color:#2ecc71">几乎不变！像跟着你走</span>';
+        renderMath(infoPanel);
+      } else if (selectedObj === 'tree') {
+        infoPanel.innerHTML = '🌳 <strong>树</strong><br>距离: 10~30米<br>视角变化: <span style="color:#e74c3c">很大！</span><br><span style="color:#e74c3c">嗖嗖地往后飞！</span>';
+      } else {
+        infoPanel.innerHTML = '点击 🌙 或 🌳 查看视线角度';
+      }
+    }
+
+    function drawViewLines() {
+      svg.innerHTML = '';
+      var w = container.clientWidth;
+      var h = container.clientHeight;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+
+      if (!selectedObj) return;
+
+      var eyeX = w / 2;
+      var eyeY = h * 0.78;
+
+      if (selectedObj === 'moon') {
+        var moonRect = moon.getBoundingClientRect();
+        var contRect = container.getBoundingClientRect();
+        var mx = moonRect.left - contRect.left + moonRect.width / 2;
+        var my = moonRect.top - contRect.top + moonRect.height / 2;
+
+        var line = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line.setAttribute('x1', eyeX); line.setAttribute('y1', eyeY);
+        line.setAttribute('x2', mx); line.setAttribute('y2', my);
+        line.setAttribute('stroke', '#f1c40f'); line.setAttribute('stroke-width', '2');
+        line.setAttribute('stroke-dasharray', '8,4');
+        svg.appendChild(line);
+
+        var line2 = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line2.setAttribute('x1', eyeX - 20); line2.setAttribute('y1', eyeY);
+        line2.setAttribute('x2', mx); line2.setAttribute('y2', my);
+        line2.setAttribute('stroke', '#f1c40f'); line2.setAttribute('stroke-width', '1.5');
+        line2.setAttribute('stroke-dasharray', '5,4'); line2.setAttribute('opacity', '0.6');
+        svg.appendChild(line2);
+
+        // small angle label
+        var label = document.createElementNS('http://www.w3.org/2000/svg','text');
+        label.setAttribute('x', eyeX - 15); label.setAttribute('y', eyeY - 10);
+        label.setAttribute('fill', '#f1c40f'); label.setAttribute('font-size', '14');
+        label.textContent = '\u22480\u00b0';
+        svg.appendChild(label);
+      } else if (selectedObj === 'tree') {
+        var contRect2 = container.getBoundingClientRect();
+        var bestTree = null;
+        var bestDist = Infinity;
+        for (var t3 = 0; t3 < treeData.length; t3++) {
+          var tel = document.getElementById('drv-tree-' + t3);
+          if (!tel) continue;
+          var tRect = tel.getBoundingClientRect();
+          var tx = tRect.left - contRect2.left + tRect.width / 2;
+          var ty = tRect.top - contRect2.top + tRect.height / 2;
+          if (tx > 0 && tx < w) {
+            var d = Math.abs(tx - eyeX);
+            if (d < bestDist) { bestDist = d; bestTree = { x: tx, y: ty }; }
+          }
+        }
+        if (bestTree) {
+          var tline1 = document.createElementNS('http://www.w3.org/2000/svg','line');
+          tline1.setAttribute('x1', eyeX); tline1.setAttribute('y1', eyeY);
+          tline1.setAttribute('x2', bestTree.x); tline1.setAttribute('y2', bestTree.y);
+          tline1.setAttribute('stroke', '#e74c3c'); tline1.setAttribute('stroke-width', '2');
+          tline1.setAttribute('stroke-dasharray', '8,4');
+          svg.appendChild(tline1);
+
+          var tline2 = document.createElementNS('http://www.w3.org/2000/svg','line');
+          tline2.setAttribute('x1', eyeX - 20); tline2.setAttribute('y1', eyeY);
+          tline2.setAttribute('x2', bestTree.x); tline2.setAttribute('y2', bestTree.y);
+          tline2.setAttribute('stroke', '#e74c3c'); tline2.setAttribute('stroke-width', '1.5');
+          tline2.setAttribute('stroke-dasharray', '5,4'); tline2.setAttribute('opacity', '0.6');
+          svg.appendChild(tline2);
+
+          var tlabel = document.createElementNS('http://www.w3.org/2000/svg','text');
+          tlabel.setAttribute('x', eyeX - 20); tlabel.setAttribute('y', eyeY - 10);
+          tlabel.setAttribute('fill', '#e74c3c'); tlabel.setAttribute('font-size', '14');
+          tlabel.textContent = '\u5f88\u5927!';
+          svg.appendChild(tlabel);
+        }
+      }
+    }
+
+    // Animation loop
+    var frameCount = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (!isDriving && speed > 0) {
+        speed *= 0.95;
+        if (speed < 0.1) speed = 0;
+      }
+
+      if (speed > 0) {
+        treeOffset -= speed * 2.5;
+        buildingOffset -= speed * 0.6;
+        roadLineOffset -= speed * 1.5;
+
+        treesEl.style.transform = 'translateX(' + treeOffset + 'px)';
+        buildingsEl.style.transform = 'translateX(' + buildingOffset + 'px)';
+        roadline.style.transform = 'translateX(' + (roadLineOffset % (container.clientWidth * 0.4 + 100)) + 'px)';
+
+        var totalTreeWidth = 20 * 110;
+        if (treeOffset < -totalTreeWidth) treeOffset += totalTreeWidth;
+
+        var totalBldWidth = 16 * 130;
+        if (buildingOffset < -totalBldWidth) buildingOffset += totalBldWidth;
+      }
+
+      frameCount++;
+      if (frameCount % 3 === 0) drawViewLines();
+    }
+    animate();
+  })();
+  </script>
+</div>
+
+<div class="example">
+<p>🚗 <strong>怎么玩：</strong>按住"踩油门"按钮开车前进，观察三层景物的运动速度差异。点击树或月亮可以显示视线角度的变化！</p>
+</div>
+
+<h2>🤔 月亮真的在"跟踪"你吗？</h2>
+
+<div class="counter-intuitive">
+<p><strong>反直觉：</strong>月亮并没有跟着你走！它只是离你太远啦！</p>
+<p>月亮距离我们大约 <strong>38万公里</strong>。你坐在车上移动的那几百米甚至几十公里，相对月亮的距离来说简直微不足道——就像你往前走了一毫米，却想看出对面一座山离你近了还是远了一样！</p>
+<p>所以，不是月亮在"跟踪"你，而是因为你移动的距离相对于月亮的距离太小了，导致你看月亮的视角几乎没变化，月亮看起来就像一直在同一个位置。</p>
+</div>
+
+<p><strong>一句话总结：</strong>距离越近，视角变化越大，看起来跑得越快；距离越远，视角变化越小，看起来越像不动——这就是<strong>视差效应</strong>！</p>
+
+<div class="tip">
+<p>🌟 <strong>下次坐车的时候，自己试一试：</strong>先看路边的树——嗖嗖地飞！再看远处的山——慢慢地移～最后看天上的云——好像不怎么动呢！近快远慢，就是这个道理！</p>
+</div>
+
+<h2>🌟 视差超能力：测量星星的距离</h2>
+
+<p>你知道吗？天文学家也利用视差效应做了一件超级厉害的事——<strong>测量星星离我们有多远</strong>！</p>
+
+<div class="real-world">
+<p><strong>天文学家的"超级大汽车"：</strong>地球绕太阳公转的轨道直径大约有 <strong>3亿公里</strong>！天文学家把地球在轨道两端的位置当作"两个眼睛"，观察远处的星星相对于更远的背景星空的位置变化。这个位置变化的角度越小，说明星星越远。用这种方法，天文学家成功测出了许多恒星离我们的距离！</p>
+<p>这个角度变化就叫做<strong>恒星视差</strong>。即使利用3亿公里的"超大视野"，很多遥远的星星的视差角也小于千分之一度——可见宇宙有多大！</p>
+</div>
+
+<p>所以，你今天学到的"视差效应"，和天文学家测量宇宙用的是同一个原理哦！是不是觉得自己一下子变厉害了？😎</p>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</div></body>
+</html>

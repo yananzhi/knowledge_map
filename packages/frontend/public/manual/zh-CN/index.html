@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>使用说明书 - KnowledgeWorld</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    /* Override: no outer sidebar scroll, content area becomes iframe host */
+    .manual-layout {
+      flex-direction: column;
+      height: 100vh;
+    }
+    .manual-layout-inner {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    .manual-sidebar {
+      height: auto;
+      border-right: 1px solid var(--kw-border);
+      border-bottom: none;
+    }
+    .manual-content {
+      padding: 0;
+      background: #fff;
+      position: relative;
+    }
+    .manual-content iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    /* Welcome page shown when no chapter is selected */
+    .welcome-page {
+      padding: 40px 48px;
+      background: var(--kw-bg-warm);
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    /* ===== Mobile: collapsible sidebar ===== */
+    .mobile-toc-toggle {
+      display: none;
+    }
+    @media (max-width: 767px) {
+      .manual-layout-inner {
+        flex-direction: column;
+      }
+      .mobile-toc-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: var(--kw-sidebar-bg);
+        border-bottom: 1px solid var(--kw-border);
+        font-size: 14px;
+        color: var(--kw-text);
+        cursor: pointer;
+        user-select: none;
+      }
+      .mobile-toc-toggle .toc-arrow {
+        transition: transform 0.2s;
+        font-size: 12px;
+      }
+      .mobile-toc-toggle.open .toc-arrow {
+        transform: rotate(90deg);
+      }
+      .manual-sidebar {
+        display: none;
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--kw-border);
+        max-height: 45vh;
+        overflow-y: auto;
+      }
+      .manual-sidebar.open {
+        display: block;
+      }
+      .manual-content {
+        flex: 1;
+        min-height: 0;
+      }
+      .welcome-page {
+        padding: 20px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="manual-layout">
+    <!-- Top: Sidebar title (compact) -->
+    <!-- Main: Sidebar + Content -->
+    <div class="manual-layout-inner">
+      <!-- Mobile TOC toggle button (hidden on desktop) -->
+      <div class="mobile-toc-toggle" id="mobile-toc-toggle">
+        <span class="toc-arrow">▶</span>
+        <span>📖 目录</span>
+      </div>
+      <!-- Left Sidebar: Table of Contents -->
+      <nav class="manual-sidebar">
+        <div class="manual-sidebar-title">
+          <span class="icon">📖</span> 使用说明书
+        </div>
+        <ul class="manual-nav">
+          <li><a class="manual-nav-item active" data-page="welcome"><span class="nav-icon">👋</span>欢迎使用</a></li>
+          <li><a class="manual-nav-item" data-page="quick-start"><span class="nav-icon">🚀</span>快速开始</a></li>
+          <li><a class="manual-nav-item" data-page="chat-guide"><span class="nav-icon">💬</span>和AI对话</a></li>
+          <li><a class="manual-nav-item" data-page="map-guide"><span class="nav-icon">🗺️</span>知识地图</a></li>
+          <li><a class="manual-nav-item" data-page="page-guide"><span class="nav-icon">📄</span>学习页面与考试</a></li>
+          <li><a class="manual-nav-item" data-page="learning-plan"><span class="nav-icon">🗓️</span>学习计划</a></li>
+          <li><a class="manual-nav-item" data-page="batch-tasks"><span class="nav-icon">🏃</span>长程任务</a></li>
+          <li><a class="manual-nav-item" data-page="user-profile"><span class="nav-icon">🧍</span>学习画像</a></li>
+          <li><a class="manual-nav-item" data-page="skill-manage"><span class="nav-icon">🧩</span>Skill 管理</a></li>
+          <li><a class="manual-nav-item" data-page="dep-graph"><span class="nav-icon">🕸️</span>依赖图编辑器</a></li>
+          <li><a class="manual-nav-item" data-page="settings-guide"><span class="nav-icon">⚙️</span>设置说明</a></li>
+          <li><a class="manual-nav-item" data-page="import-export"><span class="nav-icon">📥</span>导入与导出</a></li>
+          <li><a class="manual-nav-item" data-page="history-guide"><span class="nav-icon">🕐</span>历史与版本</a></li>
+          <li><a class="manual-nav-item" data-page="mobile-guide"><span class="nav-icon">📱</span>手机端使用</a></li>
+          <li><a class="manual-nav-item" data-page="faq"><span class="nav-icon">❓</span>常见问题</a></li>
+        </ul>
+      </nav>
+
+      <!-- Right Content: iframe for chapter pages -->
+      <div class="manual-content">
+        <!-- Welcome page (default, shown before any chapter is selected) -->
+        <div class="welcome-page" id="welcome-page">
+          <h1><span class="h1-icon">👋</span>欢迎使用 KnowledgeWorld</h1>
+          <p class="subtitle">给孩子请一个专属的 AI 老师</p>
+
+          <p>在学校，一个老师要带几十个孩子：讲快了有人跟不上，讲慢了有人吃不饱。不可能把每个问题都讲十遍，还遍遍都像第一遍那么耐心。</p>
+
+          <div class="info-box info">
+            <div class="box-title">👩‍🏫 专属一对一的 AI 老师</div>
+            KnowledgeWorld 把大语言模型的能力用到极致，给每个孩子配一个专属老师：只围着你一个人转，按你的进度走，你问多少遍，它都一样耐心。
+          </div>
+
+          <div class="info-box tip">
+            <div class="box-title">🧱 知识点讲透，还要会用</div>
+            每个知识点都有图文并茂的学习页讲透，而且每个概念都配上现实生活中的应用和例子——学了干什么用，一看就懂。同时自动整理成知识地图——谁是谁的前置、谁和谁相关，一目了然。点是砖，结构是图纸，再加上现实应用，才是完整的学习：知行合一，记得牢、会用。
+          </div>
+
+          <div class="info-box info">
+            <div class="box-title">🤖 真正的 AI Agent，全流程自己跑完</div>
+            说一句“我想学分数”，它就自己规划路线、建地图、生成页面、出题批改、收错题、安排复习，不用你操心。
+          </div>
+
+          <div class="info-box tip">
+            <div class="box-title">🎁 定制老师，练未来的能力</div>
+            软件里藏着小彩蛋：亲手定制不同风格的老师，严格的、温柔的、只提问不给答案的……老师什么样，孩子说了算。而在折腾的过程中，孩子不知不觉就学会了指挥 AI 干活——这种“会用 AI”的能力，以后跟识字一样重要。
+          </div>
+
+          <h2>这位老师都会什么？</h2>
+
+          <div class="feature-grid">
+            <div class="feature-card">
+              <div class="card-icon">🗺️</div>
+              <div class="card-title">自动构建知识地图</div>
+              <div class="card-desc">AI 根据你的学习内容，自动整理出知识结构，用树状图展示知识点之间的关系</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📄</div>
+              <div class="card-title">生成学习页面</div>
+              <div class="card-desc">AI 生成图文并茂的 HTML 页面来讲解知识，支持公式、图片和互动元素</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📝</div>
+              <div class="card-title">生成考试页面</div>
+              <div class="card-desc">AI 根据知识点自动出题，提交后自动评分并给出正确答案和解析，错题自动加入错题本</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">💬</div>
+              <div class="card-title">智能对话引导</div>
+              <div class="card-desc">AI 了解你已经学了什么、掌握了什么，给出个性化的学习建议</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📚</div>
+              <div class="card-title">错题本</div>
+              <div class="card-desc">自动收集做错的题目，方便回顾和针对性复习</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📦</div>
+              <div class="card-title">导入与导出</div>
+              <div class="card-desc">导出知识节点分享给他人，或导入他人分享的知识包，快速积累学习内容</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🗓️</div>
+              <div class="card-title">学习计划</div>
+              <div class="card-desc">成体系的目标自动拆成路线图：摸底、补前置、批量建页、手动推进</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🏃</div>
+              <div class="card-title">长程任务</div>
+              <div class="card-desc">批量建页自动转后台运行，边跑边聊，跑完收到终态通知</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🧍</div>
+              <div class="card-title">学习画像</div>
+              <div class="card-desc">AI 记住你的掌握程度和薄弱点，推荐和出题越来越对你胃口</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🧩</div>
+              <div class="card-title">Skill 管理</div>
+              <div class="card-desc">用对话给 AI 加“技能包”，定一次规矩，以后自动照办</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🕸️</div>
+              <div class="card-title">依赖图编辑器</div>
+              <div class="card-desc">内置知识前置关系库的查看与维护，学习计划查前置的依据</div>
+            </div>
+          </div>
+
+          <h2>五分钟上手</h2>
+          <ol class="step-list">
+            <li><strong>配置 AI 模型</strong>点击左侧栏的 ⚙️ 设置图标，选一个服务商预设、填入你的 API Key（详见左侧"设置说明"）</li>
+            <li><strong>开始对话</strong>在右侧对话框输入你想学的内容，比如"我想学分数"</li>
+            <li><strong>查看知识地图</strong>AI 会自动在左侧地图中创建知识节点，你可以拖拽和缩放地图</li>
+            <li><strong>打开学习页面</strong>点击节点右上角的 📄 图标，AI 生成的学习页面会在新标签页中打开</li>
+          </ol>
+
+          <div class="info-box tip">
+            <div class="box-title">💡 小提示</div>
+            点击左侧目录中的各章节，右侧会显示对应功能的详细说明。
+          </div>
+
+          <h2>界面总览</h2>
+
+          <img src="../img/v2-overview-desktop.png" alt="桌面端界面总览：左侧栏、知识地图、对话面板" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+          <table class="manual-table">
+            <thead>
+              <tr>
+                <th>区域</th>
+                <th>功能</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>左侧栏</td>
+                <td>搜索、说明书、依赖树、调试、导入、编辑、历史、画像、计划、Skill、设置、配色、反馈</td>
+                <td>点击图标</td>
+              </tr>
+              <tr>
+                <td>中间区域</td>
+                <td>知识地图 + 标签页</td>
+                <td>拖拽/缩放地图、切换标签</td>
+              </tr>
+              <tr>
+                <td>右侧栏</td>
+                <td>AI 对话面板</td>
+                <td>输入消息、查看回复</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- iframe for chapter pages (hidden initially) -->
+        <iframe id="chapter-frame" style="display:none;" sandbox="allow-scripts allow-same-origin"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var welcomePage = document.getElementById('welcome-page');
+    var chapterFrame = document.getElementById('chapter-frame');
+    var currentPage = 'welcome';
+    var sidebar = document.querySelector('.manual-sidebar');
+    var mobileToggle = document.getElementById('mobile-toc-toggle');
+
+    // Mobile: toggle sidebar visibility
+    if (mobileToggle) {
+      mobileToggle.addEventListener('click', function() {
+        var isOpen = sidebar.classList.toggle('open');
+        mobileToggle.classList.toggle('open', isOpen);
+      });
+    }
+
+    document.querySelectorAll('.manual-nav-item[data-page]').forEach(function(item) {
+      item.addEventListener('click', function(e) {
+        e.preventDefault();
+        var page = this.getAttribute('data-page');
+
+        // Highlight active item
+        document.querySelectorAll('.manual-nav-item').forEach(function(el) {
+          el.classList.remove('active');
+        });
+        this.classList.add('active');
+
+        if (page === 'welcome') {
+          // Show welcome, hide iframe
+          welcomePage.style.display = 'block';
+          chapterFrame.style.display = 'none';
+          chapterFrame.src = 'about:blank';
+        } else {
+          // Hide welcome, show iframe with chapter
+          welcomePage.style.display = 'none';
+          chapterFrame.style.display = 'block';
+          chapterFrame.src = page + '.html';
+        }
+        currentPage = page;
+
+        // Mobile: auto-collapse sidebar after selecting a page
+        if (mobileToggle && window.innerWidth <= 767) {
+          sidebar.classList.remove('open');
+          mobileToggle.classList.remove('open');
+        }
+      });
+    });
+    // Listen for navigation messages from chapter iframes
+    window.addEventListener('message', function(event) {
+      var data = event.data || {};
+      if (data.action === 'navigate_help') {
+        var page = data.page || 'welcome';
+        // Find and click the corresponding nav item
+        var navItem = document.querySelector('.manual-nav-item[data-page="' + page + '"]');
+        if (navItem) navItem.click();
+      }
+    });
+  </script>
+</body>
+</html>

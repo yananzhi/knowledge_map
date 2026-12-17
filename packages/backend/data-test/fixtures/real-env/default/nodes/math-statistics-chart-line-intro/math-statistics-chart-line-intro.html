@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>折线图·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>📈 折线统计图——看见变化的魔法</h1>
+
+<h2>一、出发前的准备清单 🎒</h2>
+<p>学习折线统计图之前，你需要先掌握这些"老朋友"：</p>
+<ul class="prerequisites">
+  <li><strong>坐标系</strong>——折线图就画在坐标系上，横轴和纵轴就是它的舞台</li>
+  <li><strong>数据的收集与整理</strong>——有了数据，才能画图</li>
+  <li><strong>条形统计图</strong>——折线图是条形图的"亲戚"，学了条形图再学折线图会轻松很多</li>
+</ul>
+
+<h2>二、折线统计图长什么样？——认识新朋友 🤝</h2>
+<p>想象一下：你记录了每天放学后的气温，想看看这一周天气是越来越热还是越来越冷。如果你把每天的温度画成一根根柱子（条形图），当然也行——但如果你用<strong>点</strong>标出每天的温度，再用<strong>线</strong>把点连起来，一条"变化的轨迹"就出现了！</p>
+
+<div class="example">
+  <strong>举个例子：</strong>小明记录了一周中午的气温（℃）：<br>
+  周一 20 → 周二 22 → 周三 21 → 周四 24 → 周五 23 → 周六 26 → 周日 25<br><br>
+  如果用条形图，你看到的是7根高低不同的柱子；如果用折线图，你看到的是一条<strong>连绵起伏的线</strong>，一眼就能看出气温是在波动上升的！
+</div>
+
+<p>折线统计图有<strong>四大核心零件</strong>：</p>
+<ul>
+  <li>📏 <strong>横轴</strong>——通常是时间或顺序（周一、周二……）</li>
+  <li>📐 <strong>纵轴</strong>——表示数据的量（温度多少度、身高多少厘米）</li>
+  <li>⭐ <strong>数据点</strong>——每个数据在图上的位置，用小圆点标记</li>
+  <li>〰️ <strong>折线</strong>——把数据点连起来的线段，展示变化的轨迹</li>
+</ul>
+
+<p>点击下面的按钮，看看这四个零件是怎么一个个"组装"成折线图的👇</p>
+
+<div class="animation-container" id="anim-parts">
+  <style>
+    #anim-parts { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #eee; font-family: sans-serif; }
+    #anim-parts .chart-area { width: 100%; max-width: 520px; height: 280px; margin: 0 auto; position: relative; }
+    #anim-parts .chart-area svg { width: 100%; height: 100%; }
+    #anim-parts .btn-row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+    #anim-parts .part-btn { padding: 8px 18px; border: 2px solid; border-radius: 20px; background: transparent; color: #fff; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+    #anim-parts .part-btn:hover { transform: scale(1.08); box-shadow: 0 0 12px rgba(255,255,255,0.3); }
+    #anim-parts .part-btn.active { background: var(--btn-color); color: #fff; }
+    #anim-parts .btn-axis-h { --btn-color: #FF6B6B; border-color: #FF6B6B; }
+    #anim-parts .btn-axis-v { --btn-color: #4ECDC4; border-color: #4ECDC4; }
+    #anim-parts .btn-points { --btn-color: #FFD93D; border-color: #FFD93D; }
+    #anim-parts .btn-line { --btn-color: #A8E6CF; border-color: #A8E6CF; }
+    #anim-parts .bubble { position: absolute; padding: 8px 14px; border-radius: 10px; font-size: 13px; background: rgba(255,255,255,0.15); backdrop-filter: blur(4px); pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+    #anim-parts .bubble.show { opacity: 1; }
+  </style>
+  <div class="chart-area">
+    <svg viewBox="0 0 520 280" id="anim-parts-svg">
+      <!-- Grid -->
+      <line x1="60" y1="20" x2="60" y2="230" stroke="#333" stroke-width="1"/>
+      <line x1="60" y1="230" x2="490" y2="230" stroke="#333" stroke-width="1"/>
+      <!-- Y ticks -->
+      <text x="50" y="234" fill="#888" font-size="11" text-anchor="end">0</text>
+      <text x="50" y="192" fill="#888" font-size="11" text-anchor="end">5</text>
+      <text x="50" y="150" fill="#888" font-size="11" text-anchor="end">10</text>
+      <text x="50" y="108" fill="#888" font-size="11" text-anchor="end">15</text>
+      <text x="50" y="66" fill="#888" font-size="11" text-anchor="end">20</text>
+      <text x="50" y="24" fill="#888" font-size="11" text-anchor="end">25</text>
+      <!-- Grid lines -->
+      <line x1="60" y1="190" x2="490" y2="190" stroke="#222" stroke-width="0.5"/>
+      <line x1="60" y1="148" x2="490" y2="148" stroke="#222" stroke-width="0.5"/>
+      <line x1="60" y1="106" x2="490" y2="106" stroke="#222" stroke-width="0.5"/>
+      <line x1="60" y1="64" x2="490" y2="64" stroke="#222" stroke-width="0.5"/>
+      <line x1="60" y1="22" x2="490" y2="22" stroke="#222" stroke-width="0.5"/>
+
+      <!-- X labels -->
+      <text x="122" y="250" fill="#888" font-size="11" text-anchor="middle">周一</text>
+      <text x="184" y="250" fill="#888" font-size="11" text-anchor="middle">周二</text>
+      <text x="246" y="250" fill="#888" font-size="11" text-anchor="middle">周三</text>
+      <text x="308" y="250" fill="#888" font-size="11" text-anchor="middle">周四</text>
+      <text x="370" y="250" fill="#888" font-size="11" text-anchor="middle">周五</text>
+      <text x="432" y="250" fill="#888" font-size="11" text-anchor="middle">周六</text>
+      <text x="494" y="250" fill="#888" font-size="11" text-anchor="middle">周日</text>
+
+      <!-- Axis H (hidden by default) -->
+      <g id="anim-parts-axisH" opacity="0">
+        <line x1="60" y1="230" x2="490" y2="230" stroke="#FF6B6B" stroke-width="3"/>
+        <text x="510" y="234" fill="#FF6B6B" font-size="12" font-weight="bold">横轴（时间）</text>
+      </g>
+      <!-- Axis V (hidden by default) -->
+      <g id="anim-parts-axisV" opacity="0">
+        <line x1="60" y1="20" x2="60" y2="230" stroke="#4ECDC4" stroke-width="3"/>
+        <text x="20" y="16" fill="#4ECDC4" font-size="12" font-weight="bold">纵轴（温度）</text>
+      </g>
+      <!-- Data points (hidden by default) -->
+      <g id="anim-parts-points" opacity="0">
+        <circle cx="122" cy="147" r="5" fill="#FFD93D"/>
+        <circle cx="184" cy="114" r="5" fill="#FFD93D"/>
+        <circle cx="246" cy="122" r="5" fill="#FFD93D"/>
+        <circle cx="308" cy="80" r="5" fill="#FFD93D"/>
+        <circle cx="370" cy="97" r="5" fill="#FFD93D"/>
+        <circle cx="432" cy="47" r="5" fill="#FFD93D"/>
+        <circle cx="494" cy="64" r="5" fill="#FFD93D"/>
+        <text x="130" y="142" fill="#FFD93D" font-size="10">20°</text>
+        <text x="192" y="109" fill="#FFD93D" font-size="10">22°</text>
+        <text x="254" y="117" fill="#FFD93D" font-size="10">21°</text>
+        <text x="316" y="75" fill="#FFD93D" font-size="10">24°</text>
+        <text x="378" y="92" fill="#FFD93D" font-size="10">23°</text>
+        <text x="440" y="42" fill="#FFD93D" font-size="10">26°</text>
+        <text x="500" y="59" fill="#FFD93D" font-size="10">25°</text>
+      </g>
+      <!-- Line (hidden by default) -->
+      <g id="anim-parts-line" opacity="0">
+        <polyline points="122,147 184,114 246,122 308,80 370,97 432,47 494,64" fill="none" stroke="#A8E6CF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" id="anim-parts-polyline"/>
+      </g>
+    </svg>
+    <div class="bubble" id="anim-parts-bubble" style="bottom:10px; left:50%; transform:translateX(-50%);"></div>
+  </div>
+  <div class="btn-row">
+    <button class="part-btn btn-axis-h interactive" data-part="axisH">📏 横轴</button>
+    <button class="part-btn btn-axis-v interactive" data-part="axisV">📐 纵轴</button>
+    <button class="part-btn btn-points interactive" data-part="points">⭐ 数据点</button>
+    <button class="part-btn btn-line interactive" data-part="line">〰️ 折线</button>
+  </div>
+  <script>
+  (function() {
+    var parts = { axisH: false, axisV: false, points: false, line: false };
+    var bubbleEl = document.querySelector('#anim-parts-bubble');
+    var msgs = {
+      axisH: '横轴表示时间顺序：周一→周日',
+      axisV: '纵轴表示数据大小：温度0~25℃',
+      points: '每个⭐代表一天的温度数据',
+      line: '折线连起了所有点，变化轨迹出现啦！'
+    };
+    document.querySelectorAll('#anim-parts .part-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var part = btn.getAttribute('data-part');
+        parts[part] = !parts[part];
+        var el = document.getElementById('anim-parts-' + part);
+        if (parts[part]) {
+          btn.classList.add('active');
+          if (part === 'line' && !parts.points) {
+            document.querySelector('[data-part="points"]').click();
+          }
+          el.style.transition = 'opacity 0.6s';
+          el.setAttribute('opacity', '1');
+          if (part === 'line') {
+            var poly = document.getElementById('anim-parts-polyline');
+            var len = poly.getTotalLength();
+            poly.style.strokeDasharray = len;
+            poly.style.strokeDashoffset = len;
+            poly.style.transition = 'stroke-dashoffset 1.5s ease';
+            setTimeout(function() { poly.style.strokeDashoffset = '0'; }, 50);
+          }
+          bubbleEl.textContent = msgs[part];
+          bubbleEl.classList.add('show');
+          clearTimeout(bubbleEl._timer);
+          bubbleEl._timer = setTimeout(function() { bubbleEl.classList.remove('show'); }, 3000);
+        } else {
+          btn.classList.remove('active');
+          el.setAttribute('opacity', '0');
+          bubbleEl.classList.remove('show');
+        }
+      });
+    });
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p>
+
+<h2>三、折线图的超能力——看趋势与速度 🚀</h2>
+<p>折线统计图最厉害的地方是两件事：</p>
+<ul>
+  <li><strong>看趋势</strong>——线往上走📈，说明数据在<strong>增加</strong>；线往下走📉，说明数据在<strong>减少</strong>；线上上下下🌊，说明数据在<strong>波动</strong></li>
+  <li><strong>看速度</strong>——线越<strong>陡</strong>，变化越<strong>快</strong>；线越<strong>平</strong>，变化越<strong>慢</strong></li>
+</ul>
+
+<div class="tip">
+  💡 <strong>记忆口诀：</strong>线往上=在增加，线往下=在减少，线很陡=变化快，线很平=变化慢！
+</div>
+
+<p>拖动下面的滑块，感受"线越陡，变化越快"👇</p>
+
+<div class="animation-container" id="anim-trend-speed">
+  <style>
+    #anim-trend-speed { background: #0f2027; border-radius: 12px; padding: 20px; color: #eee; font-family: sans-serif; }
+    #anim-trend-speed .scene { display: flex; gap: 30px; align-items: center; justify-content: center; flex-wrap: wrap; }
+    #anim-trend-speed .chart-box { flex: 1; min-width: 260px; max-width: 400px; }
+    #anim-trend-speed .chart-box svg { width: 100%; height: auto; }
+    #anim-trend-speed .climber-box { flex: 0 0 160px; text-align: center; position: relative; height: 200px; }
+    #anim-trend-speed .climber-svg { width: 160px; height: 200px; }
+    #anim-trend-speed .controls { text-align: center; margin-top: 16px; }
+    #anim-trend-speed .slope-slider { width: 80%; max-width: 400px; margin: 10px auto; accent-color: #4ECDC4; }
+    #anim-trend-speed .speed-label { font-size: 18px; font-weight: bold; margin-top: 8px; transition: all 0.3s; }
+    #anim-trend-speed .speed-label.fast { color: #FF6B6B; }
+    #anim-trend-speed .speed-label.slow { color: #4ECDC4; }
+  </style>
+  <div class="scene">
+    <div class="chart-box">
+      <svg viewBox="0 0 300 200" id="anim-trend-chart">
+        <line x1="40" y1="10" x2="40" y2="170" stroke="#4ECDC4" stroke-width="2"/>
+        <line x1="40" y1="170" x2="280" y2="170" stroke="#FF6B6B" stroke-width="2"/>
+        <text x="25" y="174" fill="#888" font-size="10" text-anchor="end">0</text>
+        <text x="25" y="14" fill="#888" font-size="10" text-anchor="end">100</text>
+        <text x="290" y="174" fill="#FF6B6B" font-size="10">时间→</text>
+        <text x="18" y="90" fill="#4ECDC4" font-size="10" text-anchor="middle" transform="rotate(-90,18,90)">数量</text>
+        <line id="anim-trend-slope1" x1="60" y1="158" x2="150" y2="158" stroke="#FFD93D" stroke-width="3" stroke-linecap="round"/>
+        <line id="anim-trend-slope2" x1="150" y1="158" x2="260" y2="30" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="60" cy="158" r="5" fill="#FFD93D"/>
+        <circle cx="150" cy="158" r="5" fill="#FFD93D"/>
+        <circle id="anim-trend-endpt" cx="260" cy="30" r="5" fill="#FF6B6B"/>
+        <text id="anim-trend-angle-txt" x="170" y="95" fill="#fff" font-size="13" font-weight="bold">倾斜角: 45°</text>
+      </svg>
+    </div>
+    <div class="climber-box">
+      <svg class="climber-svg" viewBox="0 0 160 200" id="anim-trend-climber">
+        <defs>
+          <linearGradient id="anim-trend-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2a5298"/>
+            <stop offset="100%" stop-color="#0f2027"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="160" height="200" fill="url(#anim-trend-grad)" rx="8"/>
+        <!-- Ground -->
+        <line x1="10" y1="170" x2="150" y2="170" stroke="#4a7" stroke-width="2"/>
+        <!-- Slope path -->
+        <line id="anim-trend-path" x1="20" y1="165" x2="140" y2="50" stroke="#8B7355" stroke-width="4" stroke-linecap="round"/>
+        <!-- Climber (stick figure) -->
+        <g id="anim-trend-figure" transform="translate(20, 150)">
+          <circle cx="0" cy="-12" r="5" fill="#FFD93D"/>
+          <line x1="0" y1="-7" x2="0" y2="5" stroke="#FFD93D" stroke-width="2"/>
+          <line x1="-5" y1="-2" x2="5" y2="-2" stroke="#FFD93D" stroke-width="2"/>
+          <line x1="0" y1="5" x2="-4" y2="14" stroke="#FFD93D" stroke-width="2"/>
+          <line x1="0" y1="5" x2="4" y2="14" stroke="#FFD93D" stroke-width="2"/>
+        </g>
+        <!-- Flag at top -->
+        <text x="140" y="42" fill="#4ECDC4" font-size="18">🏁</text>
+      </svg>
+    </div>
+  </div>
+  <div class="controls">
+    <label style="font-size:14px; color:#aaa;">拖动滑块改变折线的陡峭程度：</label><br>
+    <input type="range" class="slope-slider interactive" id="anim-trend-slider" min="0" max="90" value="45" step="1">
+    <div class="speed-label" id="anim-trend-speedlabel">变化速度：中等 🚶</div>
+  </div>
+  <script>
+  (function() {
+    var slider = document.getElementById('anim-trend-slider');
+    var slope2 = document.getElementById('anim-trend-slope2');
+    var endpt = document.getElementById('anim-trend-endpt');
+    var angleTxt = document.getElementById('anim-trend-angle-txt');
+    var speedLabel = document.getElementById('anim-trend-speedlabel');
+    var figure = document.getElementById('anim-trend-figure');
+    var pathLine = document.getElementById('anim-trend-path');
+
+    function update() {
+      var angle = parseInt(slider.value);
+      var rad = angle * Math.PI / 180;
+      var endY = 170 - (260 - 150) * Math.tan(rad);
+      if (endY < 15) endY = 15;
+
+      slope2.setAttribute('y2', endY);
+      endpt.setAttribute('cy', endY);
+      angleTxt.textContent = '倾斜角: ' + angle + '°';
+
+      var pathEndY = 165 - (140 - 20) * Math.tan(rad);
+      if (pathEndY < 30) pathEndY = 30;
+      pathLine.setAttribute('y2', pathEndY);
+
+      var t = angle / 90;
+      var figX = 20 + t * 100;
+      var figY = 165 - t * (165 - pathEndY);
+      figure.setAttribute('transform', 'translate(' + figX + ',' + figY + ')');
+
+      if (angle > 60) {
+        speedLabel.textContent = '变化速度：超快！ 🚀🚀🚀';
+        speedLabel.className = 'speed-label fast';
+      } else if (angle > 35) {
+        speedLabel.textContent = '变化速度：中等 🚶';
+        speedLabel.className = 'speed-label';
+      } else if (angle > 10) {
+        speedLabel.textContent = '变化速度：慢悠悠~ 🐢';
+        speedLabel.className = 'speed-label slow';
+      } else {
+        speedLabel.textContent = '变化速度：几乎没变 😴';
+        speedLabel.className = 'speed-label slow';
+      }
+    }
+
+    slider.addEventListener('input', update);
+    update();
+  })();
+  </script>
+</div>
+
+<h2>四、和条形图比一比——谁更厉害？⚔️</h2>
+<p>条形统计图和折线统计图是一对"好兄弟"，它们擅长的事情不一样：</p>
+
+<div class="example">
+  <strong>核心区别：</strong><br>
+  📊 <strong>条形图</strong>擅长 → <strong>比多少</strong>（谁最多？谁最少？）<br>
+  📈 <strong>折线图</strong>擅长 → <strong>看变化</strong>（在增加还是减少？变化快还是慢？）
+</div>
+
+<p>同一组数据，用两种图看，感受完全不同。点击下面的按钮切换看看👇</p>
+
+<div class="animation-container" id="anim-bar-vs-line">
+  <style>
+    #anim-bar-vs-line { background: #16213e; border-radius: 12px; padding: 20px; color: #eee; font-family: sans-serif; }
+    #anim-bar-vs-line .switch-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 16px; }
+    #anim-bar-vs-line .switch-btn { padding: 10px 24px; border: 2px solid #4ECDC4; border-radius: 20px; background: transparent; color: #4ECDC4; cursor: pointer; font-size: 15px; font-weight: bold; transition: all 0.3s; }
+    #anim-bar-vs-line .switch-btn.active { background: #4ECDC4; color: #16213e; }
+    #anim-bar-vs-line .switch-btn:hover { transform: scale(1.05); }
+    #anim-bar-vs-line .chart-area { width: 100%; max-width: 520px; margin: 0 auto; }
+    #anim-bar-vs-line .chart-area svg { width: 100%; height: auto; }
+    #anim-bar-vs-line .insight { text-align: center; margin-top: 12px; font-size: 16px; font-weight: bold; min-height: 24px; transition: all 0.4s; }
+    #anim-bar-vs-line .insight.bar { color: #FF6B6B; }
+    #anim-bar-vs-line .insight.line { color: #4ECDC4; }
+  </style>
+  <div class="switch-row">
+    <button class="switch-btn interactive" id="anim-bvl-barbtn" onclick="switchBVL('bar')">📊 条形图模式</button>
+    <button class="switch-btn interactive" id="anim-bvl-linebtn" onclick="switchBVL('line')">📈 折线图模式</button>
+  </div>
+  <div class="chart-area">
+    <svg viewBox="0 0 520 280" id="anim-bvl-svg">
+      <!-- Axes -->
+      <line x1="60" y1="20" x2="60" y2="230" stroke="#4ECDC4" stroke-width="2"/>
+      <line x1="60" y1="230" x2="490" y2="230" stroke="#FF6B6B" stroke-width="2"/>
+      <text x="50" y="234" fill="#888" font-size="10" text-anchor="end">0</text>
+      <text x="50" y="14" fill="#888" font-size="10" text-anchor="end">170</text>
+      <!-- X labels: 1月~6月 -->
+      <text x="120" y="250" fill="#aaa" font-size="11" text-anchor="middle">1月</text>
+      <text x="200" y="250" fill="#aaa" font-size="11" text-anchor="middle">2月</text>
+      <text x="280" y="250" fill="#aaa" font-size="11" text-anchor="middle">3月</text>
+      <text x="360" y="250" fill="#aaa" font-size="11" text-anchor="middle">4月</text>
+      <text x="440" y="250" fill="#aaa" font-size="11" text-anchor="middle">5月</text>
+      <!-- Data: heights 120, 125, 132, 138, 145 -->
+      <!-- Bars -->
+      <g id="anim-bvl-bars" opacity="1">
+        <rect x="90" y="60" width="60" height="170" rx="4" fill="#FF6B6B" opacity="0.8"/>
+        <rect x="170" y="47" width="60" height="183" rx="4" fill="#FF8E8E" opacity="0.8"/>
+        <rect x="250" y="29" width="60" height="201" rx="4" fill="#FFA0A0" opacity="0.8"/>
+        <rect x="330" y="12" width="60" height="218" rx="4" fill="#FFB3B3" opacity="0.8"/>
+        <rect x="410" y="-18" width="60" height="248" rx="4" fill="#FFC7C7" opacity="0.8"/>
+        <!-- Bar values -->
+        <text x="120" y="54" fill="#fff" font-size="12" text-anchor="middle">120cm</text>
+        <text x="200" y="41" fill="#fff" font-size="12" text-anchor="middle">125cm</text>
+        <text x="280" y="23" fill="#fff" font-size="12" text-anchor="middle">132cm</text>
+        <text x="360" y="6" fill="#fff" font-size="12" text-anchor="middle">138cm</text>
+        <text x="440" y="-24" fill="#fff" font-size="12" text-anchor="middle">145cm</text>
+      </g>
+      <!-- Points + Line -->
+      <g id="anim-bvl-lineg" opacity="0">
+        <circle cx="120" cy="60" r="6" fill="#4ECDC4"/>
+        <circle cx="200" cy="47" r="6" fill="#4ECDC4"/>
+        <circle cx="280" cy="29" r="6" fill="#4ECDC4"/>
+        <circle cx="360" cy="12" r="6" fill="#4ECDC4"/>
+        <circle cx="440" cy="-18" r="6" fill="#4ECDC4"/>
+        <polyline points="120,60 200,47 280,29 360,12 440,-18" fill="none" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="anim-bvl-poly"/>
+        <!-- Point values -->
+        <text x="132" y="55" fill="#4ECDC4" font-size="11">120</text>
+        <text x="212" y="42" fill="#4ECDC4" font-size="11">125</text>
+        <text x="292" y="24" fill="#4ECDC4" font-size="11">132</text>
+        <text x="372" y="7" fill="#4ECDC4" font-size="11">138</text>
+        <text x="452" y="-23" fill="#4ECDC4" font-size="11">145</text>
+      </g>
+    </svg>
+  </div>
+  <div class="insight" id="anim-bvl-insight">谁最高？谁最矮？差距有多大？——条形图一目了然！</div>
+  <script>
+  (function() {
+    var mode = 'bar';
+    var barsG = document.getElementById('anim-bvl-bars');
+    var lineG = document.getElementById('anim-bvl-lineg');
+    var insight = document.getElementById('anim-bvl-insight');
+    var barBtn = document.getElementById('anim-bvl-barbtn');
+    var lineBtn = document.getElementById('anim-bvl-linebtn');
+
+    window.switchBVL = function(m) {
+      mode = m;
+      if (m === 'bar') {
+        barsG.style.transition = 'opacity 0.5s';
+        barsG.setAttribute('opacity', '1');
+        lineG.style.transition = 'opacity 0.5s';
+        lineG.setAttribute('opacity', '0');
+        barBtn.classList.add('active');
+        lineBtn.classList.remove('active');
+        insight.className = 'insight bar';
+        insight.textContent = '谁最高？谁最矮？差距有多大？——条形图一目了然！';
+      } else {
+        lineG.style.transition = 'opacity 0.5s';
+        lineG.setAttribute('opacity', '1');
+        barsG.style.transition = 'opacity 0.5s';
+        barsG.setAttribute('opacity', '0');
+        lineBtn.classList.add('active');
+        barBtn.classList.remove('active');
+        insight.className = 'insight line';
+        insight.textContent = '在长高！而且越到后面长得越快（线越陡）！';
+        var poly = document.getElementById('anim-bvl-poly');
+        var len = poly.getTotalLength();
+        poly.style.strokeDasharray = len;
+        poly.style.strokeDashoffset = len;
+        poly.style.transition = 'stroke-dashoffset 1.2s ease';
+        setTimeout(function(){ poly.style.strokeDashoffset = '0'; }, 50);
+      }
+    };
+    barBtn.classList.add('active');
+  })();
+  </script>
+</div>
+
+<div class="tip">
+  💡 <strong>选择口诀：</strong>想"比多少"用条形图📊，想"看变化"用折线图📈！<br>
+  比如期末考试各科成绩排名→条形图；半年体重变化趋势→折线图。
+</div>
+
+<h2>五、小心！视觉陷阱——被放大的变化 ⚠️</h2>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉警告：</strong>当折线图的<strong>纵轴不从0开始</strong>时，原本很小的变化会被<strong>放大</strong>，看起来特别剧烈！这可不是数据真的变化那么大，而是纵轴"截断"造成的视觉欺骗！
+</div>
+
+<p>举个真实例子：某新闻标题写"气温暴降！"配了一张折线图，从22℃降到20℃。如果纵轴从0开始画，折线几乎就是平的；但如果纵轴从19开始，折线就像悬崖一样陡！数据完全一样，观感天差地别。</p>
+
+<p>点击下面的开关，亲自体验这种"视觉欺骗"👇</p>
+
+<div class="animation-container" id="anim-visual-trap">
+  <style>
+    #anim-visual-trap { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #eee; font-family: sans-serif; }
+    #anim-visual-trap .toggle-row { display: flex; gap: 14px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
+    #anim-visual-trap .toggle-btn { padding: 10px 22px; border: 2px solid; border-radius: 20px; background: transparent; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.3s; }
+    #anim-visual-trap .toggle-btn:hover { transform: scale(1.05); }
+    #anim-visual-trap .toggle-btn.active { color: #fff; }
+    #anim-visual-trap .btn-from0 { border-color: #4ECDC4; color: #4ECDC4; }
+    #anim-visual-trap .btn-from0.active { background: #4ECDC4; }
+    #anim-visual-trap .btn-from19 { border-color: #FF6B6B; color: #FF6B6B; }
+    #anim-visual-trap .btn-from19.active { background: #FF6B6B; }
+    #anim-visual-trap .chart-area { width: 100%; max-width: 520px; margin: 0 auto; }
+    #anim-visual-trap .chart-area svg { width: 100%; height: auto; }
+    #anim-visual-trap .warning { text-align: center; margin-top: 14px; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: bold; transition: all 0.4s; }
+    #anim-visual-trap .warning.safe { background: rgba(78,205,196,0.15); color: #4ECDC4; }
+    #anim-visual-trap .warning.danger { background: rgba(255,107,107,0.15); color: #FF6B6B; }
+  </style>
+  <div class="toggle-row">
+    <button class="toggle-btn btn-from0 interactive active" id="anim-vt-btn0" onclick="switchVT(0)">📐 纵轴从0开始</button>
+    <button class="toggle-btn btn-from19 interactive" id="anim-vt-btn19" onclick="switchVT(1)">⚠️ 纵轴从19开始</button>
+  </div>
+  <div class="chart-area">
+    <svg viewBox="0 0 520 280" id="anim-vt-svg">
+      <!-- Y axis -->
+      <line x1="60" y1="20" x2="60" y2="230" stroke="#4ECDC4" stroke-width="2"/>
+      <!-- X axis -->
+      <line x1="60" y1="230" x2="490" y2="230" stroke="#FF6B6B" stroke-width="2"/>
+      <!-- Y labels (will be updated) -->
+      <g id="anim-vt-ylabels"></g>
+      <!-- Grid lines -->
+      <g id="anim-vt-grid"></g>
+      <!-- X labels -->
+      <text x="100" y="252" fill="#aaa" font-size="11" text-anchor="middle">周一</text>
+      <text x="180" y="252" fill="#aaa" font-size="11" text-anchor="middle">周二</text>
+      <text x="260" y="252" fill="#aaa" font-size="11" text-anchor="middle">周三</text>
+      <text x="340" y="252" fill="#aaa" font-size="11" text-anchor="middle">周四</text>
+      <text x="420" y="252" fill="#aaa" font-size="11" text-anchor="middle">周五</text>
+      <!-- Data: 20, 22, 21, 22, 22 -->
+      <g id="anim-vt-datag">
+        <circle cx="100" cy="50" r="5" fill="#FFD93D" id="anim-vt-p0"/>
+        <circle cx="180" cy="14" r="5" fill="#FFD93D" id="anim-vt-p1"/>
+        <circle cx="260" cy="34" r="5" fill="#FFD93D" id="anim-vt-p2"/>
+        <circle cx="340" cy="14" r="5" fill="#FFD93D" id="anim-vt-p3"/>
+        <circle cx="420" cy="14" r="5" fill="#FFD93D" id="anim-vt-p4"/>
+        <polyline points="100,50 180,14 260,34 340,14 420,14" fill="none" stroke="#FFD93D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" id="anim-vt-line"/>
+        <text x="108" y="44" fill="#FFD93D" font-size="11" id="anim-vt-v0">20°</text>
+        <text x="188" y="8" fill="#FFD93D" font-size="11" id="anim-vt-v1">22°</text>
+        <text x="268" y="28" fill="#FFD93D" font-size="11" id="anim-vt-v2">21°</text>
+        <text x="348" y="8" fill="#FFD93D" font-size="11" id="anim-vt-v3">22°</text>
+        <text x="428" y="8" fill="#FFD93D" font-size="11" id="anim-vt-v4">22°</text>
+      </g>
+      <!-- Broken axis indicator -->
+      <g id="anim-vt-break" opacity="0">
+        <path d="M54,210 L66,190 M54,190 L66,210" stroke="#FF6B6B" stroke-width="2.5" fill="none"/>
+      </g>
+    </svg>
+  </div>
+  <div class="warning safe" id="anim-vt-warn">✅ 纵轴从0开始：折线很平缓，变化只有2℃，变化很小</div>
+  <script>
+  (function() {
+    var mode = 0;
+    var ylabels = document.getElementById('anim-vt-ylabels');
+    var gridG = document.getElementById('anim-vt-grid');
+    var breakG = document.getElementById('anim-vt-break');
+    var warn = document.getElementById('anim-vt-warn');
+    var btn0 = document.getElementById('anim-vt-btn0');
+    var btn19 = document.getElementById('anim-vt-btn19');
+
+    var data = [20, 22, 21, 22, 22];
+    var points = [];
+    var vals = [];
+    for (var i = 0; i < 5; i++) {
+      points.push(document.getElementById('anim-vt-p' + i));
+      vals.push(document.getElementById('anim-vt-v' + i));
+    }
+    var lineEl = document.getElementById('anim-vt-line');
+    var xPositions = [100, 180, 260, 340, 420];
+
+    function calcY(val, yMin, yMax) {
+      var chartTop = 20, chartBot = 230;
+      return chartBot - (val - yMin) / (yMax - yMin) * (chartBot - chartTop);
+    }
+
+    function update() {
+      var yMin, yMax;
+      if (mode === 0) { yMin = 0; yMax = 25; }
+      else { yMin = 19; yMax = 23; }
+
+      // Y labels
+      ylabels.innerHTML = '';
+      var step = mode === 0 ? 5 : 1;
+      for (var v = yMin; v <= yMax; v += step) {
+        var y = calcY(v, yMin, yMax);
+        var txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', '50');
+        txt.setAttribute('y', '' + (y + 4));
+        txt.setAttribute('fill', '#888');
+        txt.setAttribute('font-size', '10');
+        txt.setAttribute('text-anchor', 'end');
+        txt.textContent = v;
+        ylabels.appendChild(txt);
+      }
+
+      // Grid
+      gridG.innerHTML = '';
+      for (var v2 = yMin; v2 <= yMax; v2 += step) {
+        var y2 = calcY(v2, yMin, yMax);
+        if (v2 === yMin) continue;
+        var ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        ln.setAttribute('x1', '60');
+        ln.setAttribute('y1', '' + y2);
+        ln.setAttribute('x2', '490');
+        ln.setAttribute('y2', '' + y2);
+        ln.setAttribute('stroke', '#222');
+        ln.setAttribute('stroke-width', '0.5');
+        gridG.appendChild(ln);
+      }
+
+      // Points
+      var pts = '';
+      for (var j = 0; j < 5; j++) {
+        var py = calcY(data[j], yMin, yMax);
+        points[j].setAttribute('cy', py);
+        vals[j].setAttribute('y', py - 6);
+        pts += xPositions[j] + ',' + py + ' ';
+      }
+      lineEl.setAttribute('points', pts.trim());
+
+      // Break indicator
+      breakG.setAttribute('opacity', mode === 0 ? '0' : '1');
+
+      // Warning
+      if (mode === 0) {
+        warn.className = 'warning safe';
+        warn.textContent = '✅ 纵轴从0开始：折线很平缓，变化只有2℃，变化很小';
+      } else {
+        warn.className = 'warning danger';
+        warn.textContent = '🚨 纵轴从19开始：折线看起来像"悬崖"！但数据没变，还是2℃的波动！';
+      }
+    }
+
+    window.switchVT = function(m) {
+      mode = m;
+      btn0.classList.toggle('active', m === 0);
+      btn19.classList.toggle('active', m === 1);
+      update();
+    };
+
+    update();
+  })();
+  </script>
+</div>
+
+<div class="tip">
+  💡 <strong>防骗口诀：</strong>看折线图之前，先看<strong>纵轴从几开始</strong>！纵轴被截断，变化被放大，不要被"看起来很陡"骗了！
+</div>
+
+<h2>六、生活中的折线统计图 🌍</h2>
+
+<div class="real-world">
+  <strong>折线图无处不在！</strong>
+  <ul>
+    <li>🌡️ <strong>天气预报</strong>——"未来7天气温走势图"就是折线图，帮你决定穿短袖还是外套</li>
+    <li>📈 <strong>股票行情</strong>——红绿跳动的K线图，本质就是折线图</li>
+    <li>📊 <strong>考试成绩</strong>——把每次考试分数画成折线图，一眼看出进步还是退步</li>
+    <li>🏃 <strong>运动数据</strong>——手机健康App里的"每日步数趋势"，就是折线图</li>
+    <li>🦠 <strong>疫情数据</strong>——每日新增确诊人数趋势图，帮助判断疫情走向</li>
+  </ul>
+  这些场景都有一个共同点：<strong>关注的是"变化"而不是"多少"</strong>——这正是折线图最擅长的事！
+</div>
+
+<div class="example">
+  <strong>动手试试：</strong>记录你接下来一周每天的睡眠时间（小时），画成折线图。看看你的睡眠是越来越规律，还是忽多忽少？线陡的地方说明什么？（答案：变化大，可能某天熬夜了！）
+</div>
+
+<h2>📝 小结</h2>
+<p>今天我们学了折线统计图的这些重点：</p>
+<ul>
+  <li>✅ 折线图四大零件：<strong>横轴</strong>（时间/顺序）、<strong>纵轴</strong>（数据量）、<strong>数据点</strong>（标记位置）、<strong>折线</strong>（连接轨迹）</li>
+  <li>✅ 折线图超能力：看<strong>趋势</strong>（增减波动）和<strong>速度</strong>（陡=快，平=慢）</li>
+  <li>✅ 条形图比多少📊，折线图看变化📈</li>
+  <li>✅ <strong>视觉陷阱</strong>：纵轴不从0开始会放大变化，看图先看纵轴！</li>
+</ul>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p>
+</body>
+</html>

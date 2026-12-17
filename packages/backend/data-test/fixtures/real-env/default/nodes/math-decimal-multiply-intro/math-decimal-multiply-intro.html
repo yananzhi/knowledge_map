@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小数乘法·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🔢 小数乘法</h1>
+
+<h2>一、出发前的小检查</h2>
+<p>学习小数乘法之前，先确认你已经带齐了这些"装备"：</p>
+<ul class="prerequisites">
+<li><strong>整数乘法</strong>：能熟练计算多位数乘法（如 $23 \times 45$），这是小数乘法的基础</li>
+<li><strong>小数的意义</strong>：知道 $0.1$ 是十分之一，$0.01$ 是百分之一，$0.001$ 是千分之一</li>
+<li><strong>小数点移动规律</strong>：小数点向右移动一位，数就扩大10倍；向左移动一位，数就缩小10倍</li>
+</ul>
+
+<h2>二、小数乘整数——变身大法</h2>
+<p>小数乘整数的秘诀就一句话：<strong>先当整数算，再找回小数点</strong>！</p>
+
+<div class="example">
+<h3>📝 例题：$0.3 \times 4 = ?$</h3>
+<p><strong>第一步·变身</strong>：把 $0.3$ 的小数点藏起来，当成 $3 \times 4 = 12$</p>
+<p><strong>第二步·找回来</strong>：因数 $0.3$ 有1位小数，所以积也要有1位小数 → $1.2$</p>
+<p style="font-size:1.2em;text-align:center;color:#e74c3c;"><strong>$0.3 \times 4 = 1.2$</strong></p>
+</div>
+
+<div class="tip">
+💡 <strong>核心口诀</strong>：因数中有几位小数，积就从右边数出几位点上小数点！
+</div>
+
+<div class="animation-container" id="anim-decimal-mul-int">
+  <style>
+    #anim-decimal-mul-int { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; position: relative; overflow: hidden; }
+    #anim-decimal-mul-int .title { text-align: center; font-size: 1.1em; color: #ffd700; margin-bottom: 12px; }
+    #anim-decimal-mul-int .calc-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0; font-size: 1.8em; font-family: monospace; }
+    #anim-decimal-mul-int .factor { padding: 8px 14px; border-radius: 8px; background: #2d2d5e; border: 2px solid #4a4a8a; transition: all 0.4s; }
+    #anim-decimal-mul-int .op { color: #ffd700; font-size: 1.5em; }
+    #anim-decimal-mul-int .result { padding: 8px 14px; border-radius: 8px; background: #2d2d5e; border: 2px solid #4a4a8a; transition: all 0.4s; min-width: 60px; text-align: center; }
+    #anim-decimal-mul-int .decimal-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ff6b6b; margin: 0 2px; transition: all 0.5s; cursor: pointer; }
+    #anim-decimal-mul-int .decimal-dot.hidden { opacity: 0; transform: scale(0); }
+    #anim-decimal-mul-int .decimal-dot.correct { background: #51cf66; box-shadow: 0 0 12px #51cf66; }
+    #anim-decimal-mul-int .decimal-dot.wrong { background: #ff6b6b; box-shadow: 0 0 12px #ff6b6b; }
+    #anim-decimal-mul-int .slider-wrap { text-align: center; margin: 16px 0; }
+    #anim-decimal-mul-int .slider-wrap label { color: #aaa; font-size: 0.9em; }
+    #anim-decimal-mul-int .slider-wrap input[type=range] { width: 200px; margin: 8px 0; accent-color: #ffd700; }
+    #anim-decimal-mul-int .dot-pos { color: #ffd700; font-size: 1.1em; font-family: monospace; }
+    #anim-decimal-mul-int .btn-row { text-align: center; margin: 12px 0; }
+    #anim-decimal-mul-int .btn { padding: 8px 20px; border-radius: 20px; border: none; cursor: pointer; font-size: 1em; margin: 0 6px; transition: all 0.3s; }
+    #anim-decimal-mul-int .btn-transform { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+    #anim-decimal-mul-int .btn-check { background: linear-gradient(135deg, #51cf66, #20c997); color: #fff; }
+    #anim-decimal-mul-int .btn-reset { background: #444; color: #ccc; }
+    #anim-decimal-mul-int .btn:hover { transform: scale(1.08); }
+    #anim-decimal-mul-int .hint { text-align: center; color: #aaa; font-size: 0.85em; margin-top: 8px; }
+    #anim-decimal-mul-int .stars { position: absolute; pointer-events: none; }
+    #anim-decimal-mul-int .star { position: absolute; width: 6px; height: 6px; background: #ffd700; border-radius: 50%; animation: star-fade 1s forwards; }
+    @keyframes star-fade { 0% { opacity:1; transform: scale(1); } 100% { opacity:0; transform: scale(0) translateY(-30px); } }
+  </style>
+  <div class="title">🪄 小数乘整数·变身大法</div>
+  <div class="calc-row">
+    <span class="factor" id="dmul-a">0.3</span>
+    <span class="op">×</span>
+    <span class="factor" id="dmul-b">4</span>
+    <span class="op">=</span>
+    <span class="result" id="dmul-result">?</span>
+  </div>
+  <div class="slider-wrap">
+    <label>调整小数乘数：</label><br>
+    <input type="range" id="dmul-slider" min="1" max="9" step="1" value="3">
+    <div class="dot-pos" id="dmul-slider-val">0.3</div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-transform" id="dmul-btn-transform">✨ 变身（藏小数点）</button>
+    <button class="btn btn-check" id="dmul-btn-check">🔍 放回小数点</button>
+    <button class="btn btn-reset" id="dmul-btn-reset">🔄 换一题</button>
+  </div>
+  <div class="hint" id="dmul-hint">先点「变身」把小数点藏起来，算出整数结果，再点「放回小数点」</div>
+  <script>
+  (function(){
+    var a=3,b=4,phase=0;
+    var sl=document.querySelector('#anim-decimal-mul-int #dmul-slider');
+    var slV=document.querySelector('#anim-decimal-mul-int #dmul-slider-val');
+    var fA=document.querySelector('#anim-decimal-mul-int #dmul-a');
+    var fB=document.querySelector('#anim-decimal-mul-int #dmul-b');
+    var res=document.querySelector('#anim-decimal-mul-int #dmul-result');
+    var btnT=document.querySelector('#anim-decimal-mul-int #dmul-btn-transform');
+    var btnC=document.querySelector('#anim-decimal-mul-int #dmul-btn-check');
+    var btnR=document.querySelector('#anim-decimal-mul-int #dmul-btn-reset');
+    var hint=document.querySelector('#anim-decimal-mul-int #dmul-hint');
+    var cont=document.getElementById('anim-decimal-mul-int');
+    function update(){a=parseInt(sl.value);slV.textContent='0.'+a;fA.textContent=phase===0?'0.'+a:''+a;res.textContent=phase>=2?'':''+a*b;res.textContent=phase===0?'?':phase===1?''+(a*b):'?';if(phase===2){res.textContent='';}}
+    sl.oninput=function(){if(phase===0){a=parseInt(sl.value);slV.textContent='0.'+a;fA.textContent='0.'+a;}};
+    btnT.onclick=function(){
+      if(phase!==0)return;
+      phase=1;fA.textContent=''+a;res.textContent=''+a*b;
+      hint.textContent='小数点藏好了！现在结果= '+a*b+'，但积应该有1位小数哦';
+    };
+    btnC.onclick=function(){
+      if(phase!==1)return;
+      phase=2;
+      var intRes=a*b;var decRes=(a*b)/10;
+      fA.textContent='0.'+a;res.textContent=decRes.toFixed(1);
+      hint.textContent='✅ 0.'+a+' × '+b+' = '+decRes.toFixed(1)+'（因数1位小数→积1位小数）';
+      for(var i=0;i<12;i++){var s=document.createElement('div');s.className='star';s.style.left=Math.random()*280+'px';s.style.top=Math.random()*40+20+'px';cont.appendChild(s);setTimeout(function(el){el.remove();}.bind(null,s),1100);}
+    };
+    btnR.onclick=function(){
+      phase=0;fA.textContent='0.'+a;res.textContent='?';
+      hint.textContent='先点「变身」把小数点藏起来，算出整数结果，再点「放回小数点」';
+    };
+  })();
+  </script>
+</div>
+
+<h2>三、小数乘小数——数位接力赛</h2>
+<p>小数乘小数，规则升级：<strong>积的小数位数 = 两个因数小数位数的和</strong></p>
+
+<div class="example">
+<h3>📝 例题：$0.3 \times 0.2 = ?$</h3>
+<p><strong>第一步</strong>：$3 \times 2 = 6$（按整数算）</p>
+<p><strong>第二步</strong>：$0.3$ 有1位小数 + $0.2$ 有1位小数 = 共2位小数</p>
+<p><strong>第三步</strong>：从 $6$ 的右边数2位 → 位数不够，前面补0 → $0.06$</p>
+<p style="font-size:1.2em;text-align:center;color:#e74c3c;"><strong>$0.3 \times 0.2 = 0.06$</strong></p>
+</div>
+
+<div class="counter-intuitive">
+⚠️ <strong>乘法不一定越乘越大！</strong><br>
+很多同学以为乘法的结果一定比原来大，但小数乘小数时恰恰相反！比如 $0.5 \times 0.3 = 0.15$，积 $0.15$ 比 $0.5$ 和 $0.3$ <strong>都要小</strong>！<br><br>
+<strong>为什么？</strong>因为 $0.5$ 是"一半"，$0.3$ 的"一半"当然更小。就像"0.3 的一半"就是 $0.15$。
+</div>
+
+<div class="animation-container" id="anim-decimal-mul-area">
+  <style>
+    #anim-decimal-mul-area { background: #1a1a2e; border-radius: 12px; padding: 16px; color: #fff; position: relative; }
+    #anim-decimal-mul-area .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 10px; }
+    #anim-decimal-mul-area .grid-wrap { display: flex; justify-content: center; margin: 10px 0; }
+    #anim-decimal-mul-area .grid10 { display: grid; grid-template-columns: repeat(10,28px); grid-template-rows: repeat(10,28px); gap: 1px; background: #2d2d5e; border: 2px solid #4a4a8a; border-radius: 4px; }
+    #anim-decimal-mul-area .cell { width: 28px; height: 28px; background: #16213e; transition: background 0.3s, transform 0.3s; }
+    #anim-decimal-mul-area .cell.filled { background: #ff6b6b; }
+    #anim-decimal-mul-area .cell.flash { animation: cell-flash 0.5s; }
+    @keyframes cell-flash { 0%,100%{transform:scale(1);} 50%{transform:scale(1.2);background:#ffd700;} }
+    #anim-decimal-mul-area .ctrl { text-align: center; margin: 12px 0; }
+    #anim-decimal-mul-area .ctrl label { color: #aaa; font-size: 0.85em; margin: 0 8px; }
+    #anim-decimal-mul-area .ctrl input[type=range] { width: 120px; accent-color: #ffd700; vertical-align: middle; }
+    #anim-decimal-mul-area .ctrl .val { color: #ffd700; font-family: monospace; font-size: 1em; }
+    #anim-decimal-mul-area .formula { text-align: center; font-family: monospace; font-size: 1.1em; margin: 8px 0; color: #ddd; }
+    #anim-decimal-mul-area .formula .highlight { color: #51cf66; font-weight: bold; }
+    #anim-decimal-mul-area .btn-row { text-align: center; margin: 8px 0; }
+    #anim-decimal-mul-area .btn { padding: 6px 16px; border-radius: 16px; border: none; cursor: pointer; font-size: 0.9em; margin: 0 4px; }
+    #anim-decimal-mul-area .btn-point { background: linear-gradient(135deg, #51cf66, #20c997); color: #fff; }
+    #anim-decimal-mul-area .btn:hover { transform: scale(1.05); }
+    #anim-decimal-mul-area .hint { text-align: center; color: #aaa; font-size: 0.8em; }
+  </style>
+  <div class="title">📐 百格图·看小数乘小数</div>
+  <div class="ctrl">
+    <label>长 = </label><input type="range" id="dmul-r1" min="1" max="9" value="7"><span class="val" id="dmul-v1">0.7</span>
+    <label>宽 = </label><input type="range" id="dmul-r2" min="1" max="9" value="6"><span class="val" id="dmul-v2">0.6</span>
+  </div>
+  <div class="grid-wrap">
+    <div class="grid10" id="dmul-grid"></div>
+  </div>
+  <div class="formula" id="dmul-formula">
+    7 × 6 = <span class="highlight">42</span> 格 → 1位+1位=2位小数 → <span class="highlight">0.42</span>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-point" id="dmul-btn-point">✨ 点小数点</button>
+  </div>
+  <div class="hint" id="dmul-area-hint">拖动滑块改变长和宽，看百格图里的面积变化</div>
+  <script>
+  (function(){
+    var r1=7,r2=6,pointed=false;
+    var grid=document.querySelector('#anim-decimal-mul-area #dmul-grid');
+    var sl1=document.querySelector('#anim-decimal-mul-area #dmul-r1');
+    var sl2=document.querySelector('#anim-decimal-mul-area #dmul-r2');
+    var v1=document.querySelector('#anim-decimal-mul-area #dmul-v1');
+    var v2=document.querySelector('#anim-decimal-mul-area #dmul-v2');
+    var fm=document.querySelector('#anim-decimal-mul-area #dmul-formula');
+    var btn=document.querySelector('#anim-decimal-mul-area #dmul-btn-point');
+    var hint=document.querySelector('#anim-decimal-mul-area #dmul-area-hint');
+    function buildGrid(){
+      grid.innerHTML='';pointed=false;
+      for(var i=0;i<100;i++){var c=document.createElement('div');c.className='cell';grid.appendChild(c);}
+      fillGrid();
+    }
+    function fillGrid(){
+      r1=parseInt(sl1.value);r2=parseInt(sl2.value);
+      v1.textContent='0.'+r1;v2.textContent='0.'+r2;
+      var cells=grid.querySelectorAll('.cell');
+      var total=r1*r2;
+      for(var row=0;row<10;row++){for(var col=0;col<10;col++){
+        var idx=row*10+col;
+        if(row<r2&&col<r1){cells[idx].classList.add('filled');}
+        else{cells[idx].classList.remove('filled');}
+      }}
+      var d1=('0.'+r1).length-2;var d2=('0.'+r2).length-2;
+      fm.innerHTML=r1+' × '+r2+' = <span class="highlight">'+total+'</span> 格 → '+d1+'位+'+d2+'位='+ (d1+d2)+'位小数 → <span class="highlight">'+(total/Math.pow(10,d1+d2)).toFixed(d1+d2)+'</span>';
+    }
+    sl1.oninput=fillGrid;sl2.oninput=fillGrid;
+    btn.onclick=function(){
+      var cells=grid.querySelectorAll('.cell.filled');
+      cells.forEach(function(c){c.classList.add('flash');});
+      setTimeout(function(){cells.forEach(function(c){c.classList.remove('flash');});},600);
+      hint.textContent='✅ 0.'+r1+' × 0.'+r2+' = '+((r1*r2)/100).toFixed(2)+'（积比两个因数都小！）';
+    };
+    buildGrid();
+  })();
+  </script>
+</div>
+
+<h2>四、精确到哪我做主——四舍五入求近似值</h2>
+<p>在实际生活中，我们经常不需要算出精确结果，只要一个"差不多"的数就行。</p>
+
+<div class="real-world">
+🛒 <strong>超市购物</strong>：买 $2.35$ 千克苹果，每千克 $4.68$ 元，算出来可能是 $11.018$ 元，但收银台只收 $11.02$ 元（精确到分，即两位小数）。
+</div>
+
+<div class="example">
+<h3>📝 例题：保留两位小数，求 $0.85 \times 1.2$ 的近似值</h3>
+<p><strong>精确计算</strong>：$0.85 \times 1.2 = 1.020 = 1.02$</p>
+<p>已经是两位小数了，不需要四舍五入！</p>
+<h3>📝 例题：保留一位小数，求 $0.85 \times 1.2$ 的近似值</h3>
+<p><strong>精确计算</strong>：$1.02$</p>
+<p><strong>看百分位</strong>：百分位是 $2$，$2 < 5$，舍去 → <strong>$1.0$</strong></p>
+</div>
+
+<div class="tip">
+💡 <strong>四舍五入口诀</strong>：看下一位——大于等于5就"入"（前一位+1），小于5就"舍"（直接扔掉）。
+</div>
+
+<div class="animation-container" id="anim-decimal-round">
+  <style>
+    #anim-decimal-round { background: #1a1a2e; border-radius: 12px; padding: 18px; color: #fff; position: relative; }
+    #anim-decimal-round .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 12px; }
+    #anim-decimal-round .num-row { display: flex; justify-content: center; gap: 2px; margin: 14px 0; font-family: monospace; font-size: 2em; }
+    #anim-decimal-round .digit { width: 36px; height: 44px; display: flex; align-items: center; justify-content: center; background: #2d2d5e; border-radius: 6px; border: 2px solid #4a4a8a; transition: all 0.5s; position: relative; }
+    #anim-decimal-round .digit.is-dot { width: 14px; background: none; border: none; color: #ffd700; }
+    #anim-decimal-round .digit.cut-after { border-color: #ff6b6b; opacity: 0.3; transform: translateY(8px); }
+    #anim-decimal-round .digit.rounded { background: #51cf66; border-color: #51cf66; transform: scale(1.15); color: #fff; }
+    #anim-decimal-round .scissors { text-align: center; font-size: 1.8em; margin: 4px 0; transition: all 0.4s; }
+    #anim-decimal-round .ctrl { text-align: center; margin: 10px 0; }
+    #anim-decimal-round .ctrl label { color: #aaa; font-size: 0.85em; margin: 0 6px; }
+    #anim-decimal-round .ctrl select { padding: 4px 10px; border-radius: 8px; background: #2d2d5e; color: #ffd700; border: 1px solid #4a4a8a; }
+    #anim-decimal-round .btn-row { text-align: center; margin: 10px 0; }
+    #anim-decimal-round .btn { padding: 7px 18px; border-radius: 16px; border: none; cursor: pointer; font-size: 0.9em; margin: 0 4px; }
+    #anim-decimal-round .btn-cut { background: linear-gradient(135deg,#ff6b6b,#ee5a24); color: #fff; }
+    #anim-decimal-round .btn-reset { background: #444; color: #ccc; }
+    #anim-decimal-round .btn:hover { transform: scale(1.06); }
+    #anim-decimal-round .result { text-align: center; font-size: 1.2em; margin: 8px 0; color: #51cf66; }
+  </style>
+  <div class="title">✂️ 四舍五入剪刀手</div>
+  <div class="num-row" id="dr-num"></div>
+  <div class="ctrl">
+    <label>保留到：</label>
+    <select id="dr-prec"><option value="1">一位小数（十分位）</option><option value="2" selected>两位小数（百分位）</option><option value="3">三位小数（千分位）</option></select>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-cut" id="dr-btn-cut">✂️ 剪一刀！</button>
+    <button class="btn btn-reset" id="dr-btn-reset">🔄 换个数</button>
+  </div>
+  <div class="result" id="dr-result"></div>
+  <script>
+  (function(){
+    var nums=['3.14159','2.71828','0.55555','1.41421','5.67890','0.12345','9.87654'];
+    var ci=0;
+    var numRow=document.querySelector('#anim-decimal-round #dr-num');
+    var sel=document.querySelector('#anim-decimal-round #dr-prec');
+    var btnCut=document.querySelector('#anim-decimal-round #dr-btn-cut');
+    var btnReset=document.querySelector('#anim-decimal-round #dr-btn-reset');
+    var result=document.querySelector('#anim-decimal-round #dr-result');
+    function render(n){
+      numRow.innerHTML='';result.textContent='';
+      for(var i=0;i<n.length;i++){
+        var d=document.createElement('div');d.className='digit';
+        if(n[i]==='.'){d.className='digit is-dot';d.textContent='.';}
+        else{d.textContent=n[i];}
+        d.setAttribute('data-i',i);numRow.appendChild(d);
+      }
+    }
+    function cut(){
+      var n=nums[ci];var p=parseInt(sel.value);
+      var dotIdx=n.indexOf('.');
+      var cutIdx=dotIdx+p;
+      var digits=numRow.querySelectorAll('.digit');
+      digits.forEach(function(d,i){
+        d.classList.remove('cut-after','rounded');
+        var di=parseInt(d.getAttribute('data-i'));
+        if(di>cutIdx){d.classList.add('cut-after');}
+        else if(di===cutIdx){
+          var nextVal=parseInt(n.charAt(cutIdx+1));
+          if(nextVal>=5){d.classList.add('rounded');var v=parseInt(d.textContent)+1;d.textContent=v;}
+        }
+      });
+      var val=parseFloat(n);
+      var rounded=val.toFixed(p);
+      result.textContent='✅ '+n+' ≈ '+rounded+'（保留'+p+'位小数）';
+    }
+    btnCut.onclick=cut;
+    btnReset.onclick=function(){ci=(ci+1)%nums.length;render(nums[ci]);};
+    render(nums[ci]);
+  })();
+  </script>
+</div>
+
+<h2>五、老朋友新技能——乘法运算定律</h2>
+<p>整数乘法的三大定律，对小数乘法同样适用！</p>
+
+<div class="example">
+<h3>🔄 交换律：$a \times b = b \times a$</h3>
+<p>$0.25 \times 4.7 = 4.7 \times 0.25$</p>
+
+<h3>🔗 结合律：$(a \times b) \times c = a \times (b \times c)$</h3>
+<p>$(0.5 \times 1.25) \times 0.8 = 0.5 \times (1.25 \times 0.8)$</p>
+<p>右边更好算！$1.25 \times 0.8 = 1$，然后 $0.5 \times 1 = 0.5$</p>
+
+<h3>📦 分配律：$a \times (b + c) = a \times b + a \times c$</h3>
+<p>$1.5 \times 2.4 = 1.5 \times (2 + 0.4) = 1.5 \times 2 + 1.5 \times 0.4 = 3 + 0.6 = 3.6$</p>
+</div>
+
+<div class="animation-container" id="anim-decimal-law">
+  <style>
+    #anim-decimal-law { background: #1a1a2e; border-radius: 12px; padding: 18px; color: #fff; position: relative; }
+    #anim-decimal-law .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 10px; }
+    #anim-decimal-law .rect-area { display: flex; justify-content: center; margin: 14px 0; }
+    #anim-decimal-law .big-rect { position: relative; width: 320px; height: 140px; border: 2px solid #4a4a8a; border-radius: 6px; overflow: hidden; background: #16213e; }
+    #anim-decimal-law .part-a { position: absolute; left: 0; top: 0; height: 100%; background: rgba(102,126,234,0.5); transition: width 0.5s; border-right: 2px dashed #ffd700; display: flex; align-items: center; justify-content: center; font-family: monospace; font-size: 0.9em; color: #ddd; }
+    #anim-decimal-law .part-b { position: absolute; right: 0; top: 0; height: 100%; background: rgba(118,75,162,0.5); transition: width 0.5s; display: flex; align-items: center; justify-content: center; font-family: monospace; font-size: 0.9em; color: #ddd; }
+    #anim-decimal-law .label-row { text-align: center; margin: 6px 0; font-family: monospace; font-size: 1em; color: #ddd; }
+    #anim-decimal-law .label-row .eq { color: #ffd700; font-weight: bold; font-size: 1.3em; }
+    #anim-decimal-law .ctrl { text-align: center; margin: 10px 0; }
+    #anim-decimal-law .ctrl label { color: #aaa; font-size: 0.85em; }
+    #anim-decimal-law .ctrl input[type=range] { width: 180px; accent-color: #ffd700; }
+    #anim-decimal-law .ctrl .val { color: #ffd700; font-family: monospace; }
+  </style>
+  <div class="title">📦 乘法分配律·面积拆分</div>
+  <div class="ctrl">
+    <label>分割位置（b + c 的分界）：</label><br>
+    <input type="range" id="dlaw-slider" min="5" max="95" value="80">
+    <span class="val" id="dlaw-val">b=2, c=0.4</span>
+  </div>
+  <div class="rect-area">
+    <div class="big-rect">
+      <div class="part-a" id="dlaw-pa" style="width:80%;">1.5 × 2</div>
+      <div class="part-b" id="dlaw-pb" style="width:20%;">1.5 × 0.4</div>
+    </div>
+  </div>
+  <div class="label-row">
+    1.5 × (b + c) <span class="eq">=</span> 1.5 × b + 1.5 × c
+  </div>
+  <div class="label-row" id="dlaw-calc" style="color:#51cf66; font-size:1.1em;">
+    1.5 × 2.4 = 1.5×2 + 1.5×0.4 = 3 + 0.6 = 3.6
+  </div>
+  <script>
+  (function(){
+    var sl=document.querySelector('#anim-decimal-law #dlaw-slider');
+    var va=document.querySelector('#anim-decimal-law #dlaw-val');
+    var pa=document.querySelector('#anim-decimal-law #dlaw-pa');
+    var pb=document.querySelector('#anim-decimal-law #dlaw-pb');
+    var calc=document.querySelector('#anim-decimal-law #dlaw-calc');
+    sl.oninput=function(){
+      var pct=parseInt(sl.value);
+      var b=(pct/100*2.4).toFixed(1);var c=((100-pct)/100*2.4).toFixed(1);
+      var bN=parseFloat(b);var cN=parseFloat(c);
+      pa.style.width=pct+'%';pa.textContent='1.5×'+b;
+      pb.style.width=(100-pct)+'%';pb.textContent='1.5×'+c;
+      va.textContent='b='+b+', c='+c;
+      calc.textContent='1.5×'+(bN+cN).toFixed(1)+' = 1.5×'+b+' + 1.5×'+c+' = '+(1.5*bN).toFixed(1)+' + '+(1.5*cN).toFixed(1)+' = '+(1.5*bN+1.5*cN).toFixed(1);
+    };
+  })();
+  </script>
+</div>
+
+<h2>六、排队算算看——运算顺序大点兵</h2>
+<p>小数乘法的运算顺序和整数完全一样：</p>
+
+<div class="example">
+<h3>📌 三条铁律</h3>
+<p>1️⃣ <strong>先乘除，后加减</strong></p>
+<p>2️⃣ <strong>从左到右</strong>算</p>
+<p>3️⃣ <strong>有括号先算括号里</strong>的</p>
+</div>
+
+<div class="example">
+<h3>📝 例题</h3>
+<p>$3.6 + 0.5 \times 2 = 3.6 + 1.0 = 4.6$（先乘后加）</p>
+<p>$(3.6 + 0.5) \times 2 = 4.1 \times 2 = 8.2$（先算括号里）</p>
+</div>
+
+<div class="tip">
+💡 注意区分！有括号和没括号，结果可能天差地别。看到括号一定要先算括号里面的！
+</div>
+
+<h2>七、生活中的小数乘法</h2>
+<p>小数乘法在生活中无处不在：</p>
+
+<div class="real-world">
+🍎 <strong>买水果</strong>：买了 $3.5$ 千克橘子，每千克 $4.6$ 元，一共 $3.5 \times 4.6 = 16.1$ 元<br><br>
+⚡ <strong>算电费</strong>：这个月用了 $48.5$ 度电，每度 $0.56$ 元，电费 $48.5 \times 0.56 = 27.16$ 元<br><br>
+📏 <strong>量面积</strong>：房间长 $4.8$ 米，宽 $3.6$ 米，面积 $4.8 \times 3.6 = 17.28$ 平方米
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</div></body>
+</html>

@@ -1,0 +1,256 @@
+{
+  "version": 2,
+  "recorded_at": "2026-10-11T07:31:25.575Z",
+  "llm_model": "muse-spark-1.3-contributor",
+  "prompt_hash": "sha256:846b0e9342f30720b90d8efd13e091877546813f2bc91989c200f3ba9e326257",
+  "header_hash": "sha256:f804150066aaff791695fe18611e5ce007580e686e9dcd58a759bee208f5936d",
+  "prompt_text_hash": "sha256:e724bed946d1b44d015ea0ea3cb4580409cc0c0ef7b72f756c114545c42a943c",
+  "steps": [
+    {
+      "user_message": "我想学习一元一次方程",
+      "selected_node_id": "math",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户想学习一元一次方程，需创建介绍页面讲解概念",
+                  "skill": "html-authoring"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "收到啦，我来帮你准备一元一次方程的学习内容，转交下一轮为你细细讲解。"
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "plan_intro_page",
+                "args": {
+                  "knowledge_desc": "一元一次方程：只含有一个未知数，未知数次数是1的等式，如 x+2=5。包括等式概念、方程的定义、解方程步骤（去分母、去括号、移项、合并、系数化为1），天平平衡原理，生活实例如买文具、年龄问题。",
+                  "node_id": "math-linear-equation-intro"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "## 页面结构规划\n\n### 章节1：上课前的小书包：我们已经会什么？\n- 内容说明：用小朋友的语言回顾前置知识，帮助建立信心。使用 `<ul class=\"prerequisites\">` 列出3点：1.认识等号=表示两边一样多 2.会算简单的加减法 3.知道用图形代表未知数，如 □+2=5。说明学完本课就能把□换成x啦。\n- 是否需要互动可视化：否\n\n### 章节2：天平不倒翁：等式的大秘密\n- 内容说明：介绍等式概念和天平平衡原理：等式就像天平，左右两边重量一样。使用 `.example` 框举例：3+2=5，x+2=5都是等式。使用 `.tip` 框总结口诀：等式两边同时加、减、乘、除同一个数，天平还是平的。\n- 是否需要互动可视化：是\n- 可视化描述：\n  - 表达的概念：等式就是平衡的天平；等式的基本性质1和2。\n  - 交互方式：放在 `.animation-container` 里。小朋友可以拖动数字方块放到天平左右盘上，还可以点按钮【两边同时+2】【两边同时-1】【两边同时×2】。\n  - 视觉效果：天平会左右摇晃，如果两边相等，天平变水平并发出绿光，顶部同步显示等式如 `x+2 = 5`，小笑脸出现。如果两边不等，天平会歪向重的一边，变红并提示“不平衡啦！”。\n\n### 章节3：认一认：什么是一元一次方程？\n- 内容说明：讲解一元一次方程的3个特征：1.是一个等式 2.只有一个未知数，一般用x表示 3.x的次数是1，没有x²。使用 `.example` 框对比：x+2=5是，2x=10是。使用 `.counter-intuitive` 框纠正误区：方程一定是等式，但等式不一定是方程，如3+2=5不是方程；x=0也是方程哦！\n- 是否需要互动可视化：是\n- 可视化描述：\n  - 表达的概念：一元一次方程的三个条件，学会分辨。\n  - 交互方式：放在 `.animation-container` + `.interactive` 的卡片分类小游戏。小朋友把飘下来的卡片拖到两个篮子里：“是一元一次方程之家”和“不是之家”。卡片有：x+2=5，2x=6，x²=4，x+y=5，3+2>4。\n  - 视觉效果：拖对了卡片会跳一下，冒出金色星星，hover时有 `.interactive` 的放大和阴影效果；拖错了卡片会弹回去，篮子摇头，并弹出小字解释，如“它有两个未知数x和y！”。\n\n### 章节4：解方程五步法：像变魔术一样找到x\n- 内容说明：一步一步教解方程步骤：去分母、去括号、移项、合并、系数化为1。以简单例子 x+2=5 和 2×(x+1)=8 为主。使用 `.example` 框展示完整步骤，使用 `.tip` 框记口诀：移项过桥要换衣裳，+变-，-变+。\n- 是否需要互动可视化：是\n- 可视化描述：\n  - 表达的概念：移项要变号，等式两边做同样的事，x最后单独留下。\n  - 交互方式：放在 `.animation-container` 里。点击【下一步】按钮，一步一步看动画。还有【回放】按钮。可以切换例题：A. x+2=5 B. 2×(x+1)=8。\n  - 视觉效果：数字“+2”会长出小翅膀飞到等号右边，飞的过程中变成“-2”，颜色从蓝色变成橙色。天平始终保持平衡。最后x=3被放大，撒花，显示“我们找到x啦！”每一步旁边同步显示文字：这是移项、这是合并。\n\n### 章节5：方程住在哪里？买文具和猜年龄\n- 内容说明：把方程用到生活里。使用 `.real-world` 框讲两个故事：1.买文具：一支笔x元，3支笔15元，列出3x=15 2.年龄问题：妹妹x岁，姐姐比妹妹大3岁，两人一共11岁。使用 `.example` 框教三步：设x、列方程、解方程。\n- 是否需要互动可视化：是\n- 可视化描述：\n  - 表达的概念：从生活问题中找等量关系，设未知数列方程。\n  - 交互方式：放在 `.animation-container` 里的文具店模拟。用 `.interactive` 的货架，小朋友点选铅笔、橡皮，拖到购物车，输入“我买了3个，一共15元”，系统自动帮他列出方程3x=15，再让他点天平按钮解出x。\n  - 视觉效果：彩色文具店货架，购物车里文具有数量显示，点击结算时跳出一个大天平，左边是3支笔，右边是15元硬币，天平平衡时显示x=5元。年龄问题用双层生日蛋糕图，姐姐妹妹小人长高对比。\n\n### 章节6：我学会了吗？小小挑战站\n- 内容说明：3道由易到难的选择小测：1.哪个是一元一次方程？2.x+3=7，x=？3.一本书x元，2本10元，方程是？题目使用 `.interactive` 类，hover有放大阴影。每题下面用 `.feedback-hint` 写灰色小字提示，如“想一想天平的故事，移项要变号哦”。\n- 是否需要互动可视化：否"
+          },
+          "toolResults": [
+            {
+              "toolName": "edit_html",
+              "args": {},
+              "accepted": false,
+              "result": "rejected",
+              "rejection_reason": "HTML 内容包含Unicode 数学符号，请改用 LaTeX 语法。具体问题：× → 用 $\\times$。行内公式用 $...$，行间公式用 $$...$$。"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "node_id": "math-linear-equation",
+                  "node_label": "一元一次方程",
+                  "parent_id": "math"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "edit_html",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "html": "<button class=\"back-btn\" onclick=\"goBack()\">← 返回</button><h1>一元一次方程：找到藏起来的数</h1><h2>一、上课前的小书包：我们已经会什么？</h2><p>小朋友，方程一点也不可怕，它就是我们玩过的填方框游戏升级啦！学完这一课，你就能把方框变成神奇的字母 $x$，像小侦探一样找到藏起来的数。</p><p>学习本节前，你需要先了解：</p><ul class=\"prerequisites\"><li>等号 $=$ 的意思：等号表示左右两边一样多，就像天平一样平平的。</li><li>简单的加减法：比如 $3+2=5$，$5-2=3$ 要算得很熟。</li><li>用图形表示不知道的数：比如 $□+2=5$，方框里是几？这和方程的想法一样。</li></ul><h2>二、天平不倒翁：等式的大秘密</h2><p>等式就像一架小天平。左边放的东西和右边放的东西一样重，天平就是平的，我们就用 $=$ 把它们连起来。</p><div class=\"example\"><p>比如 $3+2=5$ 是等式，$x+2=5$ 也是等式。左边算出来等于右边，就是等式。</p><p>天平有个大本领：两边同时做一样的事，天平还是平的！</p></div><div class=\"animation-container\" id=\"anim-balance\">加载中...</div><div class=\"tip\"><p>记住口诀：等式两边同时加、减、乘、除同一个数，天平还是平平的。这就是我们解方程的法宝！</p></div><h2>三、认一认：什么是一元一次方程？</h2><p>一元一次方程有三个特点，少一个都不行：</p><p>第一，它是一个等式，有等号 $=$。第二，只有一个不知道的数，我们一般叫它 $x$。第三，$x$ 的次数是 $1$，没有 $x^2$ 这样平方的。</p><div class=\"example\"><p>$x+2=5$ 是！只有一个 $x$，而且 $x$ 是一次的。</p><p>$2x=10$ 也是！虽然 $x$ 前面有 $2$，但 $x$ 还是只有一次。</p><p>$x+3=7$ 也是，快来玩游戏认一认吧！</p></div><div class=\"animation-container\" id=\"anim-sort\">加载中...</div><div class=\"counter-intuitive\"><p>容易想错的地方：</p><p>方程一定是等式，但等式不一定是方程！比如 $3+2=5$ 是等式，可是里面没有 $x$，所以它不是方程。</p><p>为什么 $x=0$ 也是方程？很多小朋友觉得 $0$ 就是没有，不算。其实 $x=0$ 符合三个特点，它就是方程，还告诉我们答案是 $0$ 呢！</p><p>为什么 $x+y=5$ 不是一元一次方程？因为它有两个不知道的数 $x$ 和 $y$，一元是说只有一个未知数呀。</p></div><h2>四、解方程五步法：像变魔术一样找到 $x$</h2><p>解方程就是让 $x$ 一个人站在等号左边，其他的数都搬到右边去。搬家的时候要记住：移项过桥要换衣裳，加变减，减变加！</p><div class=\"example\"><p>看 $x+2=5$ 怎么变：$+2$ 从左边飞到右边，变成 $-2$，就得到 $x=5-2$，所以 $x=3$。</p><p>再看 $2(x+1)=8$：先把括号打开，变成 $2x+2=8$，再把 $+2$ 移过去，变成 $2x=8-2=6$，最后两边都除以 $2$，得到 $x=3$。</p></div><div class=\"animation-container\" id=\"anim-move\">加载中...</div><div class=\"tip\"><p>五步口诀：去分母、去括号、移项、合并、系数化为 $1$。小朋友先学会移项和合并，就已经很厉害啦！</p></div><h2>五、方程住在哪里？买文具和猜年龄</h2><div class=\"real-world\"><p>方程就住在我们的生活里！</p><p>故事一，买文具：一支铅笔 $x$ 元，买 $3$ 支花了 $15$ 元。等量关系是：$3$ 支的钱 $=$ $15$ 元，列出方程 $3x=15$，解出 $x=5$，一支笔 $5$ 元。</p><p>故事二，猜年龄：妹妹 $x$ 岁，姐姐比妹妹大 $3$ 岁，两人一共 $11$ 岁。列出 $x+(x+3)=11$，解出 $x=4$，妹妹 $4$ 岁，姐姐 $7$ 岁。</p><p>三步法：先设 $x$，再找一样多的关系列方程，最后解方程。</p></div><div class=\"animation-container\" id=\"anim-shop\">加载中...</div><h2>六、我学会了吗？小小挑战站</h2><p>来试试你是不是小侦探吧！想一想天平的故事，移项要变号哦。</p><div class=\"example\"><p>第一题：哪个是一元一次方程？ A. $x+2=5$ B. $x^2=4$ C. $3+2=5$</p><p>第二题：$x+3=7$，$x$ 等于几？ A. $4$ B. $10$ C. $3$</p><p>第三题：一本书 $x$ 元，$2$ 本 $10$ 元，方程是？ A. $2x=10$ B. $x+2=10$ C. $x=10$</p><p>答案：第一题选 A，第二题选 A，第三题选 A。你全对了吗？</p></div><p class=\"feedback-hint\">做错没关系，回到天平和移项魔术再看一遍，你一定会明白的。把你的想法讲给爸爸妈妈听，会记得更牢哦！</p></button>",
+                  "html_filename": "math-linear-equation-intro",
+                  "node_id": "math-linear-equation-intro",
+                  "node_label": "一元一次方程介绍",
+                  "node_type": "page:intro",
+                  "parent_id": "math-linear-equation"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "edit_html",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "edit_html",
+                "args": {
+                  "new_string": "<div class=\"animation-container\" id=\"anim-balance\"><style>#anim-balance .anim-scene{text-align:center;padding:12px;background:#f8fbff;border-radius:12px}#anim-balance .balance-top{font-size:22px;font-weight:bold;margin:8px;min-height:32px}#anim-balance .balance-stage{position:relative;height:170px;margin:10px auto;max-width:420px}#anim-balance .pole{position:absolute;left:50%;top:20px;bottom:30px;width:6px;background:#8a6d3b;transform:translateX(-50%);border-radius:3px}#anim-balance .beam{position:absolute;left:50%;top:35px;width:300px;height:8px;background:#5b9bd5;border-radius:4px;transform:translateX(-50%) rotate(0deg);transition:transform 0.6s ease;transform-origin:center}#anim-balance .pan{position:absolute;top:43px;width:90px;height:60px;text-align:center;transition:transform 0.6s ease}#anim-balance .pan-left{left:calc(50% - 165px)}#anim-balance .pan-right{left:calc(50% + 75px)}#anim-balance .rope{display:block;width:2px;height:25px;background:#888;margin:0 auto}#anim-balance .bowl{margin:0 auto;width:80px;height:36px;background:#ffe9a8;border:2px solid #e6a23c;border-radius:0 0 40px 40px;line-height:36px;font-size:22px;font-weight:bold}#anim-balance .base{position:absolute;left:50%;bottom:5px;width:120px;height:12px;background:#8a6d3b;transform:translateX(-50%);border-radius:6px}#anim-balance .btnrow{margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#anim-balance button{border:none;border-radius:20px;padding:8px 14px;font-size:14px;cursor:pointer;background:#5b9bd5;color:#fff}#anim-balance button.alt{background:#ffb84d}#anim-balance button.reset{background:#999}#anim-balance .msg{min-height:28px;font-size:15px;margin-top:8px}#anim-balance .smile{font-size:28px}</style><div class=\"anim-scene\"><div class=\"balance-top\" id=\"eq-text\">5 = 5</div><div class=\"balance-stage\"><div class=\"pole\"></div><div class=\"beam\" id=\"beam\"></div><div class=\"pan pan-left\" id=\"pan-l\"><span class=\"rope\"></span><div class=\"bowl\" id=\"bowl-l\">5</div></div><div class=\"pan pan-right\" id=\"pan-r\"><span class=\"rope\"></span><div class=\"bowl\" id=\"bowl-r\">5</div></div><div class=\"base\"></div></div><div class=\"btnrow\"><button class=\"alt\" id=\"b-left\">左边 +1</button><button class=\"alt\" id=\"b-right\">右边 +1</button><button id=\"b-both-add\">两边同时 +2</button><button id=\"b-both-sub\">两边同时 -1</button><button id=\"b-both-mul\">两边同时 ×2</button><button class=\"reset\" id=\"b-reset\">重新开始</button></div><div class=\"msg\" id=\"b-msg>\"></div><div class=\"msg\" id=\"b-msg\">天平平平的！两边一样重 ✨</div><div class=\"smile\" id=\"b-smile\">😊</div><p style=\"font-size:13px;color:#666\">试一试：只给一边加，天平会歪；给两边做同样的事，天平还是平的！</p></div><script>(function(){var root=document.querySelector('#anim-balance');var L=5,R=5;var beam=root.querySelector('#beam');var bl=root.querySelector('#bowl-l');var br=root.querySelector('#bowl-r');var eq=root.querySelector('#eq-text');var msg=root.querySelector('#b-msg');var smile=root.querySelector('#b-smile');var pl=root.querySelector('#pan-l');var pr=root.querySelector('#pan-r');function draw(){bl.textContent=L;br.textContent=R;eq.textContent=L+' = '+R;var diff=L-R;var ang=0;if(diff>0)ang=-12;if(diff<0)ang=12;if(diff>10)ang=-18;if(diff<-10)ang=18;beam.style.transform='translateX(-50%) rotate('+ang+'deg)';pl.style.transform='translateY('+(diff>0?10:-10)+'px)';pr.style.transform='translateY('+(diff<0?10:-10)+'px)';if(diff===0){msg.textContent='天平平平的！两边一样重 ✨';msg.style.color='#2e9c4b';beam.style.background='#2ecc71';smile.textContent='😊';}else{msg.textContent='不平衡啦！左边 '+L+'，右边 '+R+'，歪向重的一边！';msg.style.color='#e74c3c';beam.style.background='#e74c3c';smile.textContent='😢';}}function bind(id,fn){root.querySelector(id).addEventListener('click',function(){fn();draw();});}bind('#b-left',function(){L+=1;});bind('#b-right',function(){R+=1;});bind('#b-both-add',function(){L+=2;R+=2;});bind('#b-both-sub',function(){L-=1;R-=1;});bind('#b-both-mul',function(){L*=2;R*=2;});bind('#b-reset',function(){L=5;R=5;});draw();})();</script></div>",
+                  "node_id": "math-linear-equation-intro",
+                  "old_string": "<div class=\"animation-container\" id=\"anim-balance\">加载中...</div>"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "edit_html",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "edit_html",
+                "args": {
+                  "new_string": "<div class=\"animation-container\" id=\"anim-balance\"><style>#anim-balance .anim-scene{text-align:center;padding:12px;background:#f8fbff;border-radius:12px}#anim-balance .balance-top{font-size:22px;font-weight:bold;margin:8px;min-height:32px}#anim-balance .balance-stage{position:relative;height:170px;margin:10px auto;max-width:420px}#anim-balance .pole{position:absolute;left:50%;top:20px;bottom:30px;width:6px;background:#8a6d3b;transform:translateX(-50%);border-radius:3px}#anim-balance .beam{position:absolute;left:50%;top:35px;width:300px;height:8px;background:#5b9bd5;border-radius:4px;transform:translateX(-50%) rotate(0deg);transition:transform 0.6s ease;transform-origin:center}#anim-balance .pan{position:absolute;top:43px;width:90px;height:60px;text-align:center;transition:transform 0.6s ease}#anim-balance .pan-left{left:calc(50% - 165px)}#anim-balance .pan-right{left:calc(50% + 75px)}#anim-balance .rope{display:block;width:2px;height:25px;background:#888;margin:0 auto}#anim-balance .bowl{margin:0 auto;width:80px;height:36px;background:#ffe9a8;border:2px solid #e6a23c;border-radius:0 0 40px 40px;line-height:36px;font-size:22px;font-weight:bold}#anim-balance .base{position:absolute;left:50%;bottom:5px;width:120px;height:12px;background:#8a6d3b;transform:translateX(-50%);border-radius:6px}#anim-balance .btnrow{margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#anim-balance button{border:none;border-radius:20px;padding:8px 14px;font-size:14px;cursor:pointer;background:#5b9bd5;color:#fff}#anim-balance button.alt{background:#ffb84d}#anim-balance button.reset{background:#999}#anim-balance .msg{min-height:28px;font-size:15px;margin-top:8px}#anim-balance .smile{font-size:28px}</style><div class=\"anim-scene\"><div class=\"balance-top\">5 = 5</div><div class=\"balance-stage\"><div class=\"pole\"></div><div class=\"beam\"></div><div class=\"pan pan-left\"><span class=\"rope\"></span><div class=\"bowl\">5</div></div><div class=\"pan pan-right\"><span class=\"rope\"></span><div class=\"bowl\">5</div></div><div class=\"base\"></div></div><div class=\"btnrow\"><button class=\"alt\">左边加1</button><button class=\"alt\">右边加1</button><button>两边同时加2</button><button>两边同时减1</button><button>两边同时乘2</button><button class=\"reset\">重新开始</button></div><div class=\"msg\">天平平平的！两边一样重</div><div class=\"smile\">笑脸</div><p style=\"font-size:13px;color:#666\">试一试：只给一边加，天平会歪；给两边做同样的事，天平还是平的！</p></div><script>(function(){var root=document.querySelector('#anim-balance');var L=5,R=5;var beam=root.querySelector('.beam');var bowls=root.querySelectorAll('.bowl');var eq=root.querySelector('.balance-top');var msg=root.querySelector('.msg');var smile=root.querySelector('.smile');var pans=root.querySelectorAll('.pan');var btns=root.querySelectorAll('button');function draw(){bowls[0].textContent=L;bowls[1].textContent=R;eq.textContent=L+' = '+R;var diff=L-R;var ang=0;if(diff>0)ang=-12;if(diff<0)ang=12;if(diff>10)ang=-18;if(diff<-10)ang=18;beam.style.transform='translateX(-50%) rotate('+ang+'deg)';pans[0].style.transform='translateY('+(diff>0?10:-10)+'px)';pans[1].style.transform='translateY('+(diff<0?10:-10)+'px)';if(diff===0){msg.textContent='天平平平的！两边一样重';msg.style.color='#2e9c4b';beam.style.background='#2ecc71';smile.textContent='笑脸：很开心';}else{msg.textContent='不平衡啦！左边 '+L+'，右边 '+R+'，歪向重的一边！';msg.style.color='#e74c3c';beam.style.background='#e74c3c';smile.textContent='哭脸：不平衡';}}btns[0].addEventListener('click',function(){L+=1;draw();});btns[1].addEventListener('click',function(){R+=1;draw();});btns[2].addEventListener('click',function(){L+=2;R+=2;draw();});btns[3].addEventListener('click',function(){L-=1;R-=1;draw();});btns[4].addEventListener('click',function(){L*=2;R*=2;draw();});btns[5].addEventListener('click',function(){L=5;R=5;draw();});draw();})();</script></div>",
+                  "node_id": "math-linear-equation-intro",
+                  "old_string": "<div class=\"animation-container\" id=\"anim-balance\">加载中...</div>"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "edit_html",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "edit_html",
+                "args": {
+                  "new_string": "<div class=\"animation-container\" id=\"anim-sort\"><style>#anim-sort .anim-scene{background:#fff7e6;border-radius:12px;padding:12px;text-align:center}#anim-sort .cards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0}#anim-sort .card{background:#fff;border:2px solid #5b9bd5;border-radius:10px;padding:10px 12px;min-width:110px;cursor:pointer;font-size:16px}#anim-sort .card.interactive:hover{transform:scale(1.05);box-shadow:0 4px 12px rgba(0,0,0,0.15)}#anim-sort .card.done{opacity:0.35}#anim-sort .baskets{display:flex;gap:10px;justify-content:center;margin:10px 0}#anim-sort .basket{flex:1;max-width:200px;border-radius:10px;padding:10px;cursor:pointer;border:2px dashed #999;background:#f5f5f5}#anim-sort .basket.sel{border-color:#2e9c4b;background:#e8f8ec}#anim-sort .tip-text{min-height:30px;color:#c46a00;font-size:14px;margin-top:8px}#anim-sort .score{font-weight:bold}</style><div class=\"anim-scene\"><p>先点下面的卡片，再点它该去的家！</p><div class=\"baskets\"><div class=\"basket\" id=\"home-yes\">是一元一次方程之家</div><div class=\"basket\" id=\"home-no\">不是之家</div></div><div class=\"cards\"><div class=\"card interactive\"><span>$x+2=5$</span></div><div class=\"card interactive\"><span>$2x=6$</span></div><div class=\"card interactive\"><span>$x^2=4$</span></div><div class=\"card interactive\"><span>$x+y=5$</span></div><div class=\"card interactive\"><span>$3+2=5$</span></div></div><div class=\"score\">已经答对 0 个，共 5 个</div><div class=\"tip-text\">点一张卡片试试吧！</div><script>(function(){var root=document.querySelector('#anim-sort');var cards=root.querySelectorAll('.card');var yesBox=root.querySelector('#home-yes');var noBox=root.querySelector('#home-no');var tip=root.querySelector('.tip-text');var scoreEl=root.querySelector('.score');var answers=[true,true,false,false,false];var reasons=['只有一个未知数，一次的，是方程！','只有一个未知数，一次的，是方程！','有平方，不是Quadr？不对，有平方就不是一次啦！','有两个未知数，不是一元啦！','没有未知数，只是等式，不是方程！'];var picked=-1;var ok=0;var done=[false,false,false,false,false];function clearSel(){yesBox.classList.remove('sel');noBox.classList.remove('sel');}cards.forEach(function(c,i){c.addEventListener('click',function(){if(done[i])return;picked=i;clearSel();c.style.borderColor='#ff8c00';tip.textContent='选好了第 '+(i+1)+' 张卡，再点上面的家！';});});function judge(isYes){if(picked<0){tip.textContent='先点一张下面的卡片哦！';return;}if(done[picked])return;var right=(answers[picked]===isYes);if(right){tip.textContent='答对啦！'+reasons[picked];cards[picked].classList.add('done');cards[picked].style.borderColor='#2e9c4b';done[picked]=true;ok++;scoreEl.textContent='已经答对 '+ok+' 个，共 5 个';if(ok===5){tip.textContent='太棒啦！5个全对，你是分类小能手！';}}else{tip.textContent='再想想：'+reasons[picked];if(isYes){noBox.classList.add('sel');}else{yesBox.classList.add('sel');}}picked=-1;}yesBox.addEventListener('click',function(){judge(true);});noBox.addEventListener('click',function(){judge(false);});})();</script></div></div>",
+                  "node_id": "math-linear-equation-intro",
+                  "old_string": "<div class=\"animation-container\" id=\"anim-sort\">加载中...</div>"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "edit_html",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "edit_html",
+                "args": {
+                  "new_string": "有平方就不是一次啦！",
+                  "node_id": "math-linear-equation-intro",
+                  "old_string": "有平方，不是Quadr？不对，有平方就不是一次啦！"
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "edit_html",
+                "args": {
+                  "new_string": "<div class=\"animation-container\" id=\"anim-move\"><style>#anim-move .anim-scene{background:#eef6ff;border-radius:12px;padding:12px;text-align:center}#anim-move .eqbox{font-size:26px;font-weight:bold;min-height:60px;margin:10px;padding:14px;background:#fff;border-radius:10px}#anim-move .fly{color:#ff8c00;font-weight:bold;display:inline-block;transition:all 0.8s ease}#anim-move .step-text{font-size:15px;color:#333;min-height:28px;margin:8px}#anim-move button{border:none;border-radius:20px;padding:8px 16px;margin:4px;font-size:14px;cursor:pointer;background:#5b9bd5;color:#fff}#anim-move button.alt{background:#ffb84d}#anim-move .dots{margin-top:8px;font-size:13px;color:#888}</style><div class=\"anim-scene\"><p>看加2长出翅膀飞过等号，变成减2！点下一步：</p><div class=\"eqbox\"><span>$x+2=5$</span></div><div class=\"step-text\">第 1 步：这是原方程，天平是平的</div><div><button class=\"alt\">下一步</button><button>回放</button><button>换例题</button></div><div class=\"dots\">例题 A：简单移项，例题 B：先打开括号</div><script>(function(){var root=document.querySelector('#anim-move');var box=root.querySelector('.eqbox');var txt=root.querySelector('.step-text');var btns=root.querySelectorAll('button');var idx=0;var mode=0;var stepsA=['<span>$x+2=5$</span>','<span>$x=5-2$</span>','<span>$x=3$</span>'];var wordsA=['第 1 步：这是原方程，天平是平的','第 2 步：把左边的加2搬到右边，变成减2，这叫移项','第 3 步：5减2等于3，我们找到答案啦！'];var stepsB=['<span>$2(x+1)=8$</span>','<span>$2x+2=8$</span>','<span>$2x=8-2$</span>','<span>$2x=6$</span>','<span>$x=3$</span>'];var wordsB=['第 1 步：有括号，先打开括号','第 2 步：2乘括号里每一项，变成2x加2等于8','第 3 步：把加2移到右边，变成减2','第 4 步：合并，8减2等于6','第 5 步：两边都除以2，得到答案3'];function show(){var s=mode===0?stepsA:stepsB;var w=mode===0?wordsA:wordsB;box.innerHTML=s[idx];txt.textContent=w[idx];if(window.renderMath){try{renderMath(box);}catch(e){}}}btns[0].addEventListener('click',function(){var s=mode===0?stepsA:stepsB;idx=(idx+1)%s.length;show();});btns[1].addEventListener('click',function(){idx=0;show();});btns[2].addEventListener('click',function(){mode=(mode+1)%2;idx=0;show();});show();})();</script></div></div>",
+                  "node_id": "math-linear-equation-intro",
+                  "old_string": "<div class=\"animation-container\" id=\"anim-move\">加载中...</div>"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "edit_html",
+                "args": {
+                  "new_string": "<div class=\"animation-container\" id=\"anim-shop\"><style>#anim-shop .anim-scene{background:#fff0f5;border-radius:12px;padding:12px;text-align:center}#anim-shop .shelf{display:flex;gap:10px;justify-content:center;margin:10px 0}#anim-shop .item{background:#fff;border:2px solid #ff8ca0;border-radius:10px;padding:8px 12px;cursor:pointer;font-size:15px}#anim-shop .item.interactive:hover{transform:scale(1.08);box-shadow:0 4px 10px rgba(0,0,0,0.15)}#anim-shop .cart{background:#fff;border-radius:10px;padding:10px;margin:10px auto;max-width:360px}#anim-shop button{border:none;border-radius:20px;padding:8px 16px;margin:4px;background:#ff6b8a;color:#fff;font-size:14px;cursor:pointer}#anim-shop .result{font-size:18px;font-weight:bold;min-height:30px;margin-top:8px}</style><div class=\"anim-scene\"><p>文具店开张啦！点一点，把铅笔放进购物车：</p><div class=\"shelf\"><div class=\"item interactive\">铅笔：点我加1支</div><div class=\"item interactive\">橡皮：点我加1块</div></div><div class=\"cart\"><p>购物车：铅笔 <b class=\"cnt-pen\">3</b> 支，橡皮 <b class=\"cnt-ers\">0</b> 块</p><p>一共花了 <b class=\"cnt-money\">15</b> 元 <button class=\"money-add\">加1元</button> <button class=\"money-sub\">减1元</button></p><p>设一支铅笔价钱是 $x$ 元，橡皮 1 元一块</p></div><button class=\"go\">结算：列方程并解答</button><button class=\"clear\">清空购物车</button><div class=\"result\"><span>$3x=15$</span></div><p style=\"font-size:13px;color:#666\">找一找：买的东西的钱加起来，和花的钱一样多，这就是等量关系！</p><script>(function(){var root=document.querySelector('#anim-shop');var pen=3,ers=0,money=15;var cpen=root.querySelector('.cnt-pen');var cers=root.querySelector('.cnt-ers');var cmon=root.querySelector('.cnt-money');var res=root.querySelector('.result');var items=root.querySelectorAll('.item');function drawCart(){cpen.textContent=pen;cers.textContent=ers;cmon.textContent=money;}items[0].addEventListener('click',function(){pen++;drawCart();});items[1].addEventListener('click',function(){ers++;drawCart();});root.querySelector('.money-add').addEventListener('click',function(){money++;drawCart();});root.querySelector('.money-sub').addEventListener('click',function(){if(money>0)money--;drawCart();});root.querySelector('.go').addEventListener('click',function(){var left=pen;var extra=ers*1;var use=money-extra;var ans=left>0?(use/left):0;var ansText=(Math.round(ans*100)/100);res.innerHTML='<span>方程：'+pen+'x + '+extra+' = '+money+'，解得 x = '+ansText+' 元！</span>';if(window.renderMath){try{renderMath(res);}catch(e){}}});root.querySelector('.clear').addEventListener('click',function(){pen=0;ers=0;drawCart();res.textContent='购物车空啦，再选一次吧！';});drawCart();})();</script></div></div>",
+                  "node_id": "math-linear-equation-intro",
+                  "old_string": "<div class=\"animation-container\" id=\"anim-shop\">加载中...</div>"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "太棒啦！你想学一元一次方程，我已经帮你建好了一个有趣的学习小屋。\n\n里面有四个好玩的小动画：\n1. 会摇晃的小天平，试试两边同时加减会怎样\n2. 分类小游戏，认一认谁是真正的方程\n3. 移项小魔术，看加2飞过等号变成减2\n4. 文具店，买铅笔也能列方程\n\n还有买文具、猜年龄的故事，学完你就能像小侦探一样找到藏起来的 $x$ 啦！\n\n快打开看看吧：\n\n[一元一次方程介绍](/api/pages/case-59-animation-completion/math-linear-equation-intro/math-linear-equation-intro.html)\n\n看完告诉我，你觉得哪一部分最有意思？我们再一起做几道小题试试身手吧！"
+          }
+        },
+        {
+          "response": {
+            "text": "一元一次方程学习小屋"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"买文具咋列方程？\",\"message\":\"如果我在文具店买本子和笔，能怎么用一元一次方程帮我算钱？给我出个例子讲讲吧！\"},{\"text\":\"方程算式一样吗？\",\"message\":\"一元一次方程和我以前学的加减算式是一回事吗？多了个x有啥用呀？\"},{\"text\":\"移项为啥会变号？\",\"message\":\"为什么数字飞过等号，加2就变成了减2？这是变魔术吗？给我讲讲为啥吧！\"},{\"text\":\"考考我是方程吗\",\"message\":\"来考考我吧！出几个式子让我猜猜哪个才是一元一次方程！\"}]"
+          }
+        }
+      ]
+    }
+  ]
+}

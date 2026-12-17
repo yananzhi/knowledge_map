@@ -1,0 +1,39 @@
+# milestone-smoke-m7-D.log — M7 Phase D（用户与 UI：T13/T15/T9）
+
+- 日期：2026-09-16（UTC+8）
+- 基线：Phase C 已合入（`b543b1b`）
+- 本阶段改动：
+  - 后端：新 `routes/cache-stats-routes.ts`（T13 用户态端点，全局 cookie guard 继承，
+    404 规则 = index 无此 id 且无派生文件，`_no-session` 豁免；返回体与 T8 全同构不裁剪）；
+    `routes/chat.ts` 注册一行
+  - 前端：新 `utils/cache-stats-format.ts`（formatCompact/formatHitRate，截断不凑整）；
+    新 `SessionStatsBar.tsx`（会话累计 pill + 点击展四桶，无数据整行不渲染）；
+    新 `TurnStatsFooter.tsx`（仅末条 assistant 气泡挂末轮）；
+    `services/api/cache-stats.ts`（apiGetSessionCacheStats，404/异常静默 null）；
+    `services/api/debug.ts`（debugApi.cacheHit/cacheHitSession）；
+    ChatPanel 接线（打开会话 GET 一次 + done 后再 GET；转 transport.ts onDone 零触碰）；
+    DebugPage 新 Section「会话缓存命中率」（列表 + 未归属行）；
+    i18n 三语 5 键（cacheStats/cacheStatsTitle/cacheHit/cacheTurns/cacheThisTurn）
+  - 测试：TC-M7-11（guard harness：401/400/404/200 + 与 debug 端点 deepEqual）；
+    TC-M7-9（999/1000→99.9%，1→100%，null→—，K/M）；
+    TC-M7-E2E（UI，mock view 累计/footer/四桶）；TC-M7-COMPAT（显示，null 不渲染/— 不崩）；
+    11 个 ChatPanel 测试 + DebugPage 测试补 api mock（一行）；3 个快用例进 smoke manifest
+- Step 6：
+  - 新用例：后端 4/4；前端 10/10
+  - 受影响旧用例：后端 chat-session/debug/chat-send-skillbatch 29/29；
+    前端 ChatPanel 全套 + DebugPage（20 文件 152 通过；多文件并发退出码偶发 flake，
+    逐文件复测皆 0，属环境抖动非回归）
+  - `npm run build -w @knowledge-world/frontend` exit 0；`node scripts/test.mjs smoke` TOTAL PASS（178.7s）
+  - 契约：`git status` 确认 transport.ts（onDone）/ chat-session-routes.ts / chat-service.ts 零改动
+- DEV 真机目视（2026-09-16 下午；经 Playwright + 系统 Chrome，DOM 断言 + 截图）：
+  - 插曲：端口被 8:11 陈旧 vite + 12:22 陈旧 backend 占着（pid 文件过期，lsof 在 Git Bash 下杀不掉；
+    已 kill 并全新 start.sh）。另发现新浏览器 profile 不自动加载会话（localStorage 为空即空态，
+    前端既有行为非回归）——探针预置 localStorage 后验证。
+  - desktop：「缓存 14.2K · 命中 0% · 1轮」+ footer「本轮 14.2K · 命中 0%」+ 展开「requests 1 ·
+    cache 0 · uncached 14.2K · output 0」（命中 0% 系真机测得零命中，cache_rows=1 非 n/a）
+  - mobile（390px）：Bar 同文案正常渲染
+  - debug 页：Section「会话缓存命中率」含 s_20260916_081212_077_0001 行 + 「未归属文件 N」行
+  - 截图：C:/Users/HONOR/AppData/Local/Temp/m7d-desktop-chat.png、
+    m7d-desktop-debug.png（fullPage）、m7d-mobile-chat.png（模型不可读图，未逐像素验，
+    以 DOM 断言为准；请人工打开确认）
+- 回滚：删两组件 + 一 Section + 一路由 + 两 api 函数（全加法）；i18n 键残留无害

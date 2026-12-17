@@ -1,0 +1,52 @@
+P0-1 首片：真模型读 A/B 页面指纹（E03 模型侧）· 证据归档
+日期：2026-12-08 23:50–2026-12-09 00:05（GMT+8）
+主树：dev@8b5f3300 + 未提交改动（run-case.ts V1 支持 + mm-f07 新 case/测试/录制）
+环境：node v20.19.1（%LOCALAPPDATA%\nvm\v20.19.1），CODEBUDDY_SAFE_DELETE_ENABLED=0
+模型：test-config.json real_llm（openai / opencode.ai / deepseek-v4.1-flash）
+
+[1] 落盘
+  M  packages/backend/src/test-cases/_runner/run-case.ts
+     · CaseDefinition 加 v1_space（seed 目前仅 two-maps）+ step.map_id
+     · runCase：V1 种子（createTwoMapsV1）、按 step 切 mapsDir/mapId、配置写共享 settings、
+       会话按图确保；V0 路径零行为变化；V1+mock/initial_data/缺map_id/未知seed 全部 fail-loud
+     · runCaseStreaming：遇 v1_space 直接抛错指引（CLI 入口暂不支持）
+  A  packages/backend/src/test-cases/mm-f07-read-fingerprints/case.json（mode real，2 steps）
+  A  packages/backend/src/test-real/multi-map-f07-read-real.test.ts
+     · 双通道：aiText 回显本图指纹+不含另一图指纹；llm-raw-logs 落盘含指纹（ENOENT 容忍重扫）
+  A  packages/backend/src/test-cases/mm-f07-read-fingerprints/recorded-responses.json（5149B）
+  A  packages/backend/src/test-cases/mm-f07-read-fingerprints/system-prompt.expected.md
+  A  packages/backend/src/test-cases/mm-f07-read-fingerprints/tool-schemas.expected.json
+  未登记 test-multi-map.mjs：f07/f08/release 组保持 mock、免凭据可跑；新文件由 test:real scope 自动发现。
+
+[2] 真机录制（force-real-and-record，单文件）
+  TEST_REAL_MODE=force-real-and-record node --import tsx --test src/test-real/multi-map-f07-read-real.test.ts
+  → 1/1 PASS（41.7s；两 turns 均为 get_node(function, include_html=true) → stop）
+  → step0（map-a）答复含 **KW_A_FUNCTION**；step1（map-b）答复含 **KW_B_FUNCTION**；无串图
+  → 断言全过后写盘：录制 + 双 sidecar 落盘
+  意义：多知识地图 V1 第一次真实模型调用（此前 E03–E08 的 PASS 均为真后端+真前端+真磁盘）。
+
+[3] 回放（0 token）
+  · only-cached：1/1 PASS（1.2s）
+  · mixed-cache-test（默认）：5/5 PASS（~1.2s/次，含 sidecar 校验）
+  · 途中发现回放抖动 1 个并修复：会话标题是异步真实 LLM 调用（P2-10 缺口），
+    落盘后把 <sessionId>.log 改名，恰好落在断言 readdir→readFile 之间即 ENOENT。
+    修法：dirContains() 捕获 ENOENT + 最多重扫 3 次（改名不改内容）。产品代码未动。
+
+[4] 回归（V0 零影响）
+  · tsc --noEmit：EXIT=0
+  · mock：02-create-fraction-node、36-multi-html-preserve、39-quadratic-equation-multi-page 均 PASS
+  · node scripts/test-multi-map.mjs f07 / f08 / release：均通过（5.7s / 5.6s / 22.9s）
+  · 02-create-fraction-node-real（only-cached）失败 HeaderDriftError（L125 batch 文案漂移）：
+    已用 git stash 在无改动基线上复跑，同样失败 → 改前即有的 sidecar 陈旧，与本轮无关。
+    证据：plan/tmp/case02-fail.log（含改动）/ case02-baseline.log（基线）。
+
+[5] 文档回填
+  doc 树（fix/debug-page-slow，本地提交不 push）：04-验证与发布.md §4 E03 行真实模型列 + §5 进度节。
+  主树 plan/tmp 本文件 + 2026-12-08-mm-f07-real-llm.md 按惯例不纳入提交。
+
+[6] 未覆盖 / 下一步（仍属 P0-1）
+  · E04 在 B 找到迁入页、E05 编辑后撤销阻塞：需 transfer 服务调用与 agent turn 交织，
+    runCase 单 case 表达不了，下一片另设计 harness。
+  · 本用例未开 strictToolResults（沿用多数既有用例的默认）；后续试点再议。
+
+[2026-12-09 追加] 本轮 test-real 文件已改名对齐 caseId 约定：multi-map-f07-read-real.test.ts → mm-f07-read-fingerprints-real.test.ts（内容不变，仅文件名；上文命令照旧把文件名换掉即可重跑）。

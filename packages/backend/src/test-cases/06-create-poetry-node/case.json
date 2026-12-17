@@ -1,0 +1,51 @@
+{
+  "id": "06-create-poetry-node",
+  "name": "用户说我想学古诗 → Agent创建古诗节点",
+  "description": "User says '我想学古诗' with chinese selected",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想学古诗",
+      "selected_node_id": "chinese"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "chinese-poetry",
+                "node_label": "古诗",
+                "parent_id": "chinese"
+              }
+            }
+          ]
+        },
+        {
+          "text": "古诗节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": [
+      "tool_call_start",
+      "tool_call_end",
+      "text",
+      "done"
+    ],
+    "data": {
+      "nodes/chinese-poetry/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "chinese",
+          "status": "unvisited",
+          "children": "*empty"
+        }
+      }
+    }
+  }
+}

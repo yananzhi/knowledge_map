@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>概率论介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>概率论——预测"可能"的数学</h1>
+
+<p>你有没有想过这些问题：天气预报为什么说"明天有70%的概率下雨"？买彩票中奖的机会到底有多大？掷骰子为什么每次结果都不一样？这些问题的答案都藏在<strong>概率论</strong>里！</p>
+
+<p>概率论是研究<strong>随机现象</strong>的数学分支，它帮我们理解和预测那些"不确定"的事情。</p>
+
+<div class="animation-container">
+  <div id="prob-sim" style="font-family:'Segoe UI',sans-serif;max-width:100%;overflow:hidden">
+    <div style="text-align:center;margin-bottom:12px">
+      <span style="font-size:1.2em;font-weight:bold;color:#4a6fa5">🎲 概率模拟器 —— 亲身体验频率趋近概率！</span>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:center;margin-bottom:14px;flex-wrap:wrap">
+      <button id="btn-coin" class="interactive" onclick="window._probFlipCoin()" style="padding:8px 18px;border:2px solid #4a6fa5;border-radius:8px;background:#e8f0fe;cursor:pointer;font-size:1em;font-weight:bold;color:#4a6fa5;transition:all .15s">🪙 掷硬币</button>
+      <button id="btn-coin10" class="interactive" onclick="window._probFlipCoin(10)" style="padding:6px 14px;border:2px solid #7aa2d4;border-radius:8px;background:#f0f6ff;cursor:pointer;font-size:.9em;color:#5a82ab;transition:all .15s">×10</button>
+      <button id="btn-coin100" class="interactive" onclick="window._probFlipCoin(100)" style="padding:6px 14px;border:2px solid #7aa2d4;border-radius:8px;background:#f0f6ff;cursor:pointer;font-size:.9em;color:#5a82ab;transition:all .15s">×100</button>
+      <button id="btn-dice" class="interactive" onclick="window._probRollDice()" style="padding:8px 18px;border:2px solid #e67e22;border-radius:8px;background:#fef5e7;cursor:pointer;font-size:1em;font-weight:bold;color:#e67e22;transition:all .15s">🎲 掷骰子</button>
+      <button id="btn-dice10" class="interactive" onclick="window._probRollDice(10)" style="padding:6px 14px;border:2px solid #f0a04b;border-radius:8px;background:#fef9f0;cursor:pointer;font-size:.9em;color:#c96a1f;transition:all .15s">×10</button>
+      <button id="btn-dice100" class="interactive" onclick="window._probRollDice(100)" style="padding:6px 14px;border:2px solid #f0a04b;border-radius:8px;background:#fef9f0;cursor:pointer;font-size:.9em;color:#c96a1f;transition:all .15s">×100</button>
+      <button id="btn-reset" class="interactive" onclick="window._probReset()" style="padding:8px 18px;border:2px solid #999;border-radius:8px;background:#f5f5f5;cursor:pointer;font-size:.9em;color:#666;transition:all .15s">🔄 重置</button>
+    </div>
+
+    <div id="prob-result" style="text-align:center;font-size:2.8em;min-height:60px;line-height:1.2;margin:6px 0;transition:transform .2s">
+      👀 点上面按钮开始！
+    </div>
+
+    <div id="prob-stats" style="display:flex;gap:16px;justify-content:center;margin:12px 0;flex-wrap:wrap">
+      <div style="background:#e8f0fe;padding:10px 16px;border-radius:10px;text-align:center;min-width:120px">
+        <div style="font-size:.85em;color:#666">实验次数</div>
+        <div id="stat-total" style="font-size:1.8em;font-weight:bold;color:#4a6fa5">0</div>
+      </div>
+      <div style="background:#e8f4e8;padding:10px 16px;border-radius:10px;text-align:center;min-width:120px">
+        <div style="font-size:.85em;color:#666">正面 / 目标次数</div>
+        <div id="stat-heads" style="font-size:1.8em;font-weight:bold;color:#2e7d32">0</div>
+      </div>
+      <div style="background:#fff3e0;padding:10px 16px;border-radius:10px;text-align:center;min-width:120px">
+        <div style="font-size:.85em;color:#666">实际频率</div>
+        <div id="stat-freq" style="font-size:1.8em;font-weight:bold;color:#e67e22">—</div>
+      </div>
+      <div style="background:#fce4ec;padding:10px 16px;border-radius:10px;text-align:center;min-width:120px">
+        <div style="font-size:.85em;color:#666">理论概率</div>
+        <div id="stat-theory" style="font-size:1.8em;font-weight:bold;color:#c62828">0.500</div>
+      </div>
+    </div>
+
+    <div style="margin:10px 0;text-align:center">
+      <div style="font-size:.85em;color:#888;margin-bottom:4px">频率 vs 理论概率 趋势图</div>
+      <canvas id="prob-chart" width="480" height="160" style="width:100%;max-width:480px;height:auto;border:1px solid #ddd;border-radius:8px;background:#fafafa"></canvas>
+    </div>
+
+    <div id="prob-bar-container" style="margin:10px 0;display:none">
+      <div style="font-size:.85em;color:#888;text-align:center;margin-bottom:4px">各面出现次数分布</div>
+      <div id="prob-bars" style="display:flex;gap:6px;justify-content:center;align-items:flex-end;height:80px;padding:0 10px"></div>
+      <div id="prob-bar-labels" style="display:flex;gap:6px;justify-content:center;margin-top:4px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div>
+
+<script>
+(function(){
+  var mode = 'coin';
+  var total = 0;
+  var heads = 0;
+  var history = [];
+  var diceCounts = [0,0,0,0,0,0];
+
+  function flipCoin(n) {
+    mode = 'coin';
+    var lastResult = '';
+    for (var i = 0; i < n; i++) {
+      total++;
+      var r = Math.random() < 0.5 ? 'H' : 'T';
+      if (r === 'H') heads++;
+      lastResult = r;
+      history.push(heads / total);
+    }
+    updateCoinDisplay(lastResult);
+    updateStats();
+    drawChart();
+    document.getElementById('prob-bar-container').style.display = 'none';
+  }
+
+  function rollDice(n) {
+    mode = 'dice';
+    var lastResult = 1;
+    heads = 0;
+    for (var i = 0; i < n; i++) {
+      total++;
+      var face = Math.floor(Math.random() * 6) + 1;
+      diceCounts[face - 1]++;
+      if (face === 6) heads++;
+      lastResult = face;
+    }
+    // For dice mode, track frequency of face=6
+    history = [];
+    var cumulative6 = 0;
+    for (var i = 0; i < total; i++) {
+      cumulative6 += diceCounts[5];
+      // We can't reconstruct cumulative history easily, so recalculate
+    }
+    // Simpler: just show current frequency as a single point
+    // Rebuild history from dice counts
+    // Actually let's just track running: use a simpler approach
+    // Just push the current frequency
+    history.push(heads / total);
+
+    updateDiceDisplay(lastResult);
+    updateStats();
+    drawChart();
+    showDiceBars();
+  }
+
+  function updateCoinDisplay(last) {
+    var el = document.getElementById('prob-result');
+    if (last === 'H') {
+      el.innerHTML = '🪙 <span style="color:#2e7d32;font-weight:bold">正面</span>';
+    } else {
+      el.innerHTML = '🪙 <span style="color:#c62828;font-weight:bold">反面</span>';
+    }
+    el.style.transform = 'scale(1.15)';
+    setTimeout(function(){ el.style.transform = 'scale(1)'; }, 150);
+  }
+
+  var diceFaces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+  function updateDiceDisplay(face) {
+    var el = document.getElementById('prob-result');
+    el.innerHTML = '<span style="font-size:1.5em">' + diceFaces[face-1] + '</span> <span style="font-size:0.5em;color:#555">出了 ' + face + '</span>';
+    el.style.transform = 'scale(1.15) rotate(' + (Math.random()*20-10) + 'deg)';
+    setTimeout(function(){ el.style.transform = 'scale(1) rotate(0deg)'; }, 200);
+  }
+
+  function updateStats() {
+    document.getElementById('stat-total').textContent = total;
+    if (mode === 'coin') {
+      document.getElementById('stat-heads').textContent = heads;
+      document.getElementById('stat-freq').textContent = total > 0 ? (heads / total).toFixed(3) : '—';
+      document.getElementById('stat-theory').textContent = '0.500';
+      document.getElementById('stat-heads').previousElementSibling.textContent = '正面次数';
+    } else {
+      document.getElementById('stat-heads').textContent = diceCounts[5];
+      document.getElementById('stat-freq').textContent = total > 0 ? (diceCounts[5] / total).toFixed(3) : '—';
+      document.getElementById('stat-theory').textContent = '0.167';
+      document.getElementById('stat-heads').previousElementSibling.textContent = '出6次数';
+    }
+  }
+
+  function drawChart() {
+    var canvas = document.getElementById('prob-chart');
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Background grid
+    ctx.strokeStyle = '#eee';
+    ctx.lineWidth = 1;
+    for (var y = 0; y <= H; y += H/4) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Theoretical line
+    var theoryY;
+    if (mode === 'coin') {
+      theoryY = H * 0.5;
+    } else {
+      theoryY = H * (1 - 1/6);
+    }
+    ctx.strokeStyle = '#c62828';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(0, theoryY);
+    ctx.lineTo(W, theoryY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Label for theory line
+    ctx.fillStyle = '#c62828';
+    ctx.font = '11px sans-serif';
+    var theoryLabel = mode === 'coin' ? '理论 0.5' : '理论 1/6';
+    ctx.fillText(theoryLabel, W - 70, theoryY - 4);
+
+    // Frequency line
+    if (history.length < 2) return;
+    var start = Math.max(0, history.length - 200);
+    var slice = history.slice(start);
+    var n = slice.length;
+    var step = W / Math.max(n - 1, 1);
+
+    ctx.strokeStyle = mode === 'coin' ? '#2e7d32' : '#e67e22';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var i = 0; i < n; i++) {
+      var x = i * step;
+      var y = H * (1 - slice[i]);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Axis labels
+    ctx.fillStyle = '#888';
+    ctx.font = '10px sans-serif';
+    ctx.fillText('0', 2, H - 2);
+    ctx.fillText('1', 2, 12);
+    ctx.fillText('频率', 2, H / 2 + 4);
+    if (total > 0) {
+      ctx.fillText('第' + (start + 1) + '次', 30, H - 2);
+      ctx.fillText('第' + total + '次', W - 55, H - 2);
+    }
+  }
+
+  function showDiceBars() {
+    var container = document.getElementById('prob-bar-container');
+    container.style.display = 'block';
+    var bars = document.getElementById('prob-bars');
+    var labels = document.getElementById('prob-bar-labels');
+    bars.innerHTML = '';
+    labels.innerHTML = '';
+    var maxCount = Math.max.apply(null, diceCounts) || 1;
+    var colors = ['#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa'];
+    for (var i = 0; i < 6; i++) {
+      var h = Math.max(4, (diceCounts[i] / maxCount) * 65);
+      var bar = document.createElement('div');
+      bar.style.cssText = 'width:36px;height:' + h + 'px;background:' + colors[i] + ';border-radius:4px 4px 0 0;transition:height .3s;text-align:center;font-size:0.75em;color:#fff;line-height:' + h + 'px;overflow:hidden';
+      if (diceCounts[i] > 0) bar.textContent = diceCounts[i];
+      bars.appendChild(bar);
+      var lbl = document.createElement('div');
+      lbl.style.cssText = 'width:36px;text-align:center;font-size:0.9em';
+      lbl.textContent = (i + 1);
+      labels.appendChild(lbl);
+    }
+  }
+
+  function reset() {
+    total = 0; heads = 0; history = []; diceCounts = [0,0,0,0,0,0]; mode = 'coin';
+    document.getElementById('prob-result').innerHTML = '👀 点上面按钮开始！';
+    document.getElementById('stat-total').textContent = '0';
+    document.getElementById('stat-heads').textContent = '0';
+    document.getElementById('stat-freq').textContent = '—';
+    document.getElementById('stat-theory').textContent = '0.500';
+    document.getElementById('stat-heads').previousElementSibling.textContent = '正面次数';
+    document.getElementById('prob-bar-container').style.display = 'none';
+    drawChart();
+  }
+
+  window._probFlipCoin = function(n) { flipCoin(n || 1); };
+  window._probRollDice = function(n) { rollDice(n || 1); };
+  window._probReset = reset;
+
+  drawChart();
+})();
+</script>
+
+<h2>什么是随机事件？</h2>
+
+<p>在我们生活中，有些事情是<strong>确定的</strong>，比如"太阳从东方升起"，这一定会发生。但有些事情是<strong>不确定的</strong>，比如"明天会不会下雨""掷硬币是正面还是反面"。这些结果不确定的现象，就叫<strong>随机现象</strong>。</p>
+
+<p>在随机现象中，可能发生也可能不发生的事情，我们叫做<strong>随机事件</strong>，简称<strong>事件</strong>。</p>
+
+<div class="example">
+<h3>🎲 生活中的随机事件</h3>
+<ul>
+<li><strong>掷一枚骰子</strong>，出现"3"是一个随机事件——可能出3，也可能出别的数</li>
+<li><strong>从一副扑克牌抽一张</strong>，抽到"红心A"是一个随机事件</li>
+<li><strong>明天上学会不会堵车</strong>，这是一个随机事件</li>
+</ul>
+<p>有些事件<strong>一定会发生</strong>（叫<strong>必然事件</strong>），比如"掷骰子出现的点数在1到6之间"；有些<strong>一定不会发生</strong>（叫<strong>不可能事件</strong>），比如"掷普通骰子出现7"。</p>
+</div>
+
+<h2>概率是什么？</h2>
+
+<p>概率就是用<strong>一个数字</strong>来衡量一个事件发生的<strong>可能性大小</strong>。概率的范围是 <strong>0 到 1</strong>（或者 0% 到 100%）：</p>
+
+<ul>
+<li><strong>概率 = 0</strong>：不可能发生（不可能事件）</li>
+<li><strong>概率 = 1</strong>：一定发生（必然事件）</li>
+<li><strong>概率越接近 1</strong>：越可能发生</li>
+<li><strong>概率越接近 0</strong>：越不可能发生</li>
+</ul>
+
+<div class="example">
+<h3>🪙 掷硬币的概率</h3>
+<p>一枚均匀的硬币，只有正面和反面两种可能结果，而且每种结果出现的机会一样大。所以：</p>
+<p>$$P(\text{正面}) = \frac{1}{2} = 0.5 = 50\%$$</p>
+<p>读作："出现正面的概率等于二分之一，也就是0.5，或者50%。"</p>
+<p>这意味着：如果你掷很多很多次硬币，正面朝上的次数大约占一半。</p>
+</div>
+
+<h2>怎么计算概率？</h2>
+
+<p>最常用的方法叫<strong>古典概型</strong>（也叫等可能概型），步骤很简单：</p>
+
+<p>$$P(\text{事件}) = \frac{\text{事件发生的结果数}}{\text{所有可能的结果总数}}$$</p>
+
+<p>用这个公式有三个条件：</p>
+<ol>
+<li><strong>所有可能的结果数是有限的</strong>（能数得清）</li>
+<li><strong>每种结果出现的可能性相同</strong>（比如硬币没有偏心）</li>
+<li><strong>每次只能有一个结果出现</strong>（互不相容）</li>
+</ol>
+
+<div class="example">
+<h3>🎲 掷骰子的概率</h3>
+<p>掷一枚均匀的骰子，可能出现1、2、3、4、5、6，共6种结果，每种结果机会一样。</p>
+<p><strong>问题1</strong>：出现"3"的概率是多少？</p>
+<p>出现3的结果只有1种，总共6种可能：</p>
+<p>$$P(3) = \frac{1}{6}$$</p>
+
+<p><strong>问题2</strong>：出现"偶数"的概率是多少？</p>
+<p>偶数有2、4、6三种，总共6种可能：</p>
+<p>$$P(\text{偶数}) = \frac{3}{6} = \frac{1}{2}$$</p>
+
+<p><strong>问题3</strong>：出现"大于4"的概率是多少？</p>
+<p>大于4的数有5和6两种，总共6种可能：</p>
+<p>$$P(>4) = \frac{2}{6} = \frac{1}{3}$$</p>
+</div>
+
+<h2>概率不等于"一定会发生"</h2>
+
+<div class="counter-intuitive">
+<h3>⚠️ 这个地方很容易想错！</h3>
+<p>很多人以为：如果某件事的概率是 $\frac{1}{2}$，那做2次就一定有1次发生。<strong>这是错的！</strong></p>
+<p>比如掷2次硬币，有可能<strong>2次都是正面</strong>，也可能<strong>2次都是反面</strong>。概率是 $\frac{1}{2}$ 意思是：如果你掷<strong>很多很多次</strong>（比如1000次），正面大约出现500次。但具体哪一次出正面，是没法确定的。</p>
+<p><strong>概率描述的是"长期趋势"，不是"单次结果"。</strong>就像天气预报说"70%概率下雨"，不是说过一会儿看7次有7次下雨——而是说，在类似条件下，10次里有大约7次会下雨。</p>
+</div>
+
+<h2>实验频率与理论概率</h2>
+
+<p>有时候我们没法直接数出所有结果，怎么办？<strong>做实验！</strong></p>
+
+<p>大量重复实验后，事件发生的<strong>频率</strong>（发生的次数 $A$ $\div$ 实验总次数 $n$）会越来越接近<strong>理论概率</strong>。这就是大名鼎鼎的<strong>大数定律</strong>的直观含义。</p>
+
+<div class="example">
+<h3>📊 掷硬币实验</h3>
+<p>历史上有很多数学家做过掷硬币实验：</p>
+<table style="width:100%;border-collapse:collapse;margin:10px 0">
+<tr style="border-bottom:1px solid #ddd"><th style="text-align:left;padding:6px">实验者</th><th style="text-align:left;padding:6px">掷硬币次数</th><th style="text-align:left;padding:6px">正面次数</th><th style="text-align:left;padding:6px">正面频率</th></tr>
+<tr style="border-bottom:1px solid #ddd"><td style="padding:6px">蒲丰</td><td style="padding:6px">4040</td><td style="padding:6px">2048</td><td style="padding:6px">0.5069</td></tr>
+<tr style="border-bottom:1px solid #ddd"><td style="padding:6px">皮尔逊</td><td style="padding:6px">12000</td><td style="padding:6px">6019</td><td style="padding:6px">0.5016</td></tr>
+<tr><td style="padding:6px">皮尔逊</td><td style="padding:6px">24000</td><td style="padding:6px">12012</td><td style="padding:6px">0.5005</td></tr>
+</table>
+<p>可以看到，实验次数越多，正面频率越接近理论概率 $\frac{1}{2} = 0.5$！</p>
+</div>
+
+<h2>概率在生活中的应用</h2>
+
+<div class="real-world">
+<h3>🌍 概率无处不在</h3>
+<ul>
+<li><strong>天气预报</strong>：气象学家根据历史数据算出"降水概率"，帮你决定要不要带伞</li>
+<li><strong>保险行业</strong>：保险公司用概率算出你出事故的可能性，来决定收多少保费</li>
+<li><strong>游戏设计</strong>：抽卡游戏里的"SSR掉率"、棋盘游戏里的骰子设计，背后都是概率</li>
+<li><strong>医学检测</strong>：体检结果中的"假阳性率""假阴性率"，都是概率问题</li>
+<li><strong>人工智能</strong>：AI翻译、语音识别都大量使用概率模型来"猜测"最可能的结果</li>
+</ul>
+</div>
+
+<h2>事件的关系</h2>
+
+<p>事件之间有一些重要的关系，理解它们能帮我们计算更复杂的概率：</p>
+
+<ul>
+<li><strong>互斥事件</strong>（互不相容）：两个事件不能同时发生。比如掷骰子，"出3"和"出5"不能同时出现。</li>
+<li><strong>对立事件</strong>：两个事件互斥，而且必有一个发生。比如"出偶数"和"出奇数"——不是偶数就是奇数，一定有一个对。</li>
+<li><strong>独立事件</strong>：一个事件的发生不影响另一个事件。比如第一次掷骰子出什么，不影响第二次的结果。</li>
+</ul>
+
+<div class="tip">
+<h3>💡 互斥 ≠ 对立</h3>
+<p>互斥事件不一定是对立事件！比如"出1"和"出3"互斥（不能同时发生），但它们不是对立事件——因为还可能出2、4、5、6。对立事件必须"非此即彼，别无选择"。</p>
+</div>
+
+<h2>概率的加法规则</h2>
+
+<p>对于<strong>互斥事件</strong>A和B：</p>
+<p>$$P(A \text{ 或 } B) = P(A) + P(B)$$</p>
+
+<div class="example">
+<h3>🎲 掷骰子：加法规则</h3>
+<p>"出现1"和"出现6"是互斥事件，那么：</p>
+<p>$$P(1 \text{ 或 } 6) = P(1) + P(6) = \frac{1}{6} + \frac{1}{6} = \frac{2}{6} = \frac{1}{3}$$</p>
+<p>也就是说，掷一次骰子，出现1或6的概率是 $\frac{1}{3}$，大约33.3%。</p>
+</div>
+
+<p>对于<strong>不互斥</strong>的事件A和B（可能同时发生），需要减去重复计算的部分：</p>
+<p>$$P(A \text{ 或 } B) = P(A) + P(B) - P(A \text{ 且 } B)$$</p>
+
+<div class="tip">
+<h3>💡 小窍门</h3>
+<p>计算概率时，记住对立事件的技巧：如果直接算某事件概率比较难，可以先算它<strong>不发生</strong>的概率，然后用1减去它！</p>
+<p>$$P(A) = 1 - P(\text{不发生 } A)$$</p>
+<p>比如"掷骰子至少出现1次6"很难直接算，但"一次6都没出"就容易算了。</p>
+</div>
+
+<div class="prerequisites">
+<p>学习本节前，你需要先了解：</p>
+<ul class="prerequisites">
+<li><strong>分数</strong>——概率通常用分数表示，比如 $\frac{1}{2}$、$\frac{1}{6}$</li>
+<li><strong>分数的加减法</strong>——计算概率时需要做分数运算</li>
+<li><strong>计数与列举</strong>——需要能数清楚"有多少种可能的结果"</li>
+</ul>
+</div>
+
+<h2>小结</h2>
+<p>概率论就是用数学的方式来描述和理解"不确定"的世界。记住这几个核心概念：</p>
+<ol>
+<li><strong>随机事件</strong>：可能发生也可能不发生的事情</li>
+<li><strong>概率公式</strong>：$P = \frac{\text{事件结果数}}{\text{总结果数}}$</li>
+<li><strong>概率范围</strong>：0到1之间，0=不可能，1=必然</li>
+<li><strong>频率趋向概率</strong>：实验次数越多，频率越接近概率</li>
+</ol>
+
+<p>概率论是一个超有趣的数学分支，学会了它，你会对生活中的"不确定"有全新的认识！🌟</p></body>
+</html>

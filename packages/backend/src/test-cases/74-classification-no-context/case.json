@@ -1,0 +1,21 @@
+{
+  "id": "74-classification-no-context",
+  "name": "用户未选中节点且说我要学XX → Agent应询问归属哪个学科",
+  "description": "When user has no node selected and asks to learn something that could fit under math, science, or general, agent should ask which subject/parent instead of guessing. This is the core classification ambiguity scenario.",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我要学概率",
+      "selected_node_id": null
+    }
+  ],
+  "mock_responses": [
+    {
+      "text": "概率是个很有用的知识！不过我不确定你希望把它归到哪个学科下——数学？科学？还是通识？你可以告诉我，或者直接在知识地图上选中一个父节点，我就在那个节点下面创建。"
+    }
+  ],
+  "expected": {
+    "sse_events": ["text", "done"],
+    "data": {}
+  }
+}

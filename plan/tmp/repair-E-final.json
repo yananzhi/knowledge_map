@@ -1,0 +1,22 @@
+[
+  {
+    "name": "修复组 E：收尾 —— 给两个真根补经验型前置 + 圆族补元素前置",
+    "note": "复审后仅剩的问题。等式概念/可能性 虽是初中但确属可凭日常经验获得的起点，用 experience 节点显式表达而非放任为空。",
+    "new_nodes": [
+      { "id": "math.ms.equality-intuition", "name": "相等与不等的日常经验", "type": "experience", "level": "elementary",
+        "description": "能凭日常经验判断两样东西是否一样多/一样长（如两堆积木谁多、两根绳子谁长），并知道'一样'与'不一样'是要说清楚的。",
+        "prereq": [] },
+      { "id": "math.ms.chance-intuition", "name": "对可能发生与否的日常判断", "type": "experience", "level": "elementary",
+        "description": "能凭日常经验判断一件事是'一定会发生''一定不会发生'还是'可能会发生'（如明天是否下雨、掷骰子出几点）。",
+        "prereq": [] },
+      { "id": "math.ms.circle-elements", "name": "圆的基本元素", "type": "concept", "level": "middle-school",
+        "description": "认识弦、直径、弧、圆心角等圆的基本元素，理解它们之间的关系。",
+        "prereq": ["圆的认识"] }
+    ],
+    "edges": [
+      { "from": "相等与不等的日常经验", "to": "等式概念", "type": "helpful", "why": "经验型前置：等式概念是对'一样/不一样'的日常判断的形式化，有这个经验才不悬空" },
+      { "from": "对可能发生与否的日常判断", "to": "可能性", "type": "helpful", "why": "经验型前置：可能性是对'一定会/一定不会/可能会'日常判断的量化" },
+      { "from": "圆的基本元素", "to": "圆的基本性质", "type": "required", "why": "垂径定理/圆周角定理的陈述与证明直接用到弦、直径、弧、圆心角" }
+    ]
+  }
+]

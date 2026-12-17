@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>力的三要素详解</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+  </style>
+  <script>
+    var HOST_ORIGIN = "http://localhost:5173";
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, HOST_ORIGIN); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+  </script>
+</head>
+<body><h1>力的三要素详解</h1>
+
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h2>🎯 什么是力的三要素？</h2>
+<p>每一个力都有<strong>三个要素</strong>，缺一不可：</p>
+<div class="tip">
+<p><strong>💡 记住：</strong>力的三要素 = <strong>大小 + 方向 + 作用点</strong></p>
+<p>三个要素中，只要有一个不同，力的作用效果就不一样！</p>
+</div>
+
+<h2>1️⃣ 力的大小</h2>
+<p>力有<strong>大有小</strong>。轻轻推一下，力小；用力推一下，力大。</p>
+<p>在力的示意图中，我们用<strong>箭头的长短</strong>来表示力的大小：</p>
+<div class="example">
+<p>🏹 短箭头 = 小的力 &nbsp;&nbsp;&nbsp; 🏹🏹 长箭头 = 大的力</p>
+</div>
+
+<h2>2️⃣ 力的方向</h2>
+<p>力是有<strong>方向</strong>的！同一个大小的力，方向不同，效果完全不同。</p>
+<div class="example">
+<p>👉 向右推，物体向右走 &nbsp;&nbsp; 👈 向左推，物体向左走</p>
+<p>⬆️ 向上提，物体往上走 &nbsp;&nbsp; ⬇️ 向下压，物体往下走</p>
+</div>
+
+<h3>🎨 互动：点击按钮看小车往哪跑</h3>
+<p>点击不同方向的按钮，观察小车的运动方向！</p>
+<div style="text-align:center;margin:10px 0;">
+  <svg id="carSvg" width="300" height="300" viewBox="0 0 300 300" style="display:block;margin:0 auto;background:#e8f5e9;border-radius:12px;">
+    <rect x="0" y="0" width="300" height="300" fill="#e8f5e9" rx="12"/>
+    <line x1="150" y1="0" x2="150" y2="300" stroke="#c8e6c9" stroke-width="1" stroke-dasharray="4,4"/>
+    <line x1="0" y1="150" x2="300" y2="150" stroke="#c8e6c9" stroke-width="1" stroke-dasharray="4,4"/>
+    <circle cx="150" cy="150" r="3" fill="#aaa"/>
+    <g id="carGroup">
+      <rect x="-15" y="-10" width="30" height="20" rx="4" fill="#2196F3"/>
+      <rect x="-11" y="-7" width="8" height="6" rx="1" fill="#BBDEFB"/>
+      <rect x="1" y="-7" width="8" height="6" rx="1" fill="#BBDEFB"/>
+      <circle cx="-9" cy="11" r="4" fill="#333"/>
+      <circle cx="-9" cy="11" r="1.5" fill="#888"/>
+      <circle cx="9" cy="11" r="4" fill="#333"/>
+      <circle cx="9" cy="11" r="1.5" fill="#888"/>
+    </g>
+  </svg>
+  <div style="margin-top:10px;">
+    <button onclick="moveCar('up')" style="font-size:16px;padding:6px 16px;margin:3px;border-radius:6px;background:#4CAF50;color:#fff;border:none;cursor:pointer;">⬆️ 向上</button><br>
+    <button onclick="moveCar('left')" style="font-size:16px;padding:6px 16px;margin:3px;border-radius:6px;background:#FF9800;color:#fff;border:none;cursor:pointer;">⬅️ 向左</button>
+    <button onclick="moveCar('right')" style="font-size:16px;padding:6px 16px;margin:3px;border-radius:6px;background:#2196F3;color:#fff;border:none;cursor:pointer;">➡️ 向右</button><br>
+    <button onclick="moveCar('down')" style="font-size:16px;padding:6px 16px;margin:3px;border-radius:6px;background:#F44336;color:#fff;border:none;cursor:pointer;">⬇️ 向下</button>
+    <button onclick="resetCar()" style="font-size:14px;padding:6px 16px;margin:3px;border-radius:6px;background:#9E9E9E;color:#fff;border:none;cursor:pointer;">🔄 回原点</button>
+  </div>
+</div>
+<script>
+(function(){
+  var cx=150, cy=150;
+  var dir='right', step=2;
+  var animId=null;
+  var carGroup=document.getElementById('carGroup');
+
+  function getAngle(d){
+    if(d==='right') return 0;
+    if(d==='down') return 90;
+    if(d==='left') return 180;
+    if(d==='up') return -90;
+    return 0;
+  }
+
+  function frame(){
+    var stop=false;
+    if(dir==='right'){if(cx<275) cx+=step; else stop=true;}
+    else if(dir==='left'){if(cx>25) cx-=step; else stop=true;}
+    else if(dir==='up'){if(cy>25) cy-=step; else stop=true;}
+    else if(dir==='down'){if(cy<275) cy+=step; else stop=true;}
+
+    var angle=getAngle(dir);
+    carGroup.setAttribute('transform','translate('+cx+','+cy+') rotate('+angle+')');
+
+    if(!stop) animId=requestAnimationFrame(frame);
+  }
+
+  window.moveCar=function(d){
+    if(animId) cancelAnimationFrame(animId);
+    animId=null;
+    dir=d;
+    animId=requestAnimationFrame(frame);
+  };
+
+  window.resetCar=function(){
+    if(animId) cancelAnimationFrame(animId);
+    animId=null;
+    cx=150; cy=150;
+    carGroup.setAttribute('transform','translate(150,150) rotate(0)');
+  };
+
+  carGroup.setAttribute('transform','translate(150,150) rotate(0)');
+})();
+</script>
+
+<h2>3️⃣ 力的作用点</h2>
+<p>力作用在物体的<strong>不同位置</strong>，效果也不一样！</p>
+<div class="example">
+<p>🚪 <strong>推门的例子：</strong></p>
+<p>✅ 推<strong>门把手</strong>（离门轴远）→ 门<strong>很容易转</strong></p>
+<p>⚠️ 推<strong>门中间</strong>（离门轴近一些）→ 门<strong>较难转</strong></p>
+<p>❌ 推<strong>门轴旁边</strong>（离门轴很近）→ 门<strong>几乎转不动</strong></p>
+</div>
+
+<h3>🚪 互动：点击门的不同位置试试</h3>
+<div style="text-align:center;margin:10px 0;">
+  <svg id="doorSvg" width="260" height="240" viewBox="0 0 260 240" style="display:block;margin:0 auto;">
+    <rect x="40" y="5" width="12" height="210" fill="#795548" rx="3"/>
+    <rect id="doorBody" x="52" y="10" width="200" height="200" fill="#FFE0B2" stroke="#FB8C00" stroke-width="2" rx="4" style="transform-origin:52px 110px;transition:transform 0.6s ease;"/>
+    <circle cx="240" cy="110" r="5" fill="#E65100"/>
+    <text x="240" y="100" text-anchor="middle" fill="#E65100" font-size="9">把手</text>
+    <circle cx="150" cy="55" r="5" fill="#FF6F00"/>
+    <text x="150" y="45" text-anchor="middle" fill="#FF6F00" font-size="9">中间</text>
+    <circle cx="72" cy="110" r="5" fill="#BF360C"/>
+    <text x="72" y="100" text-anchor="middle" fill="#BF360C" font-size="9">门轴旁</text>
+  </svg>
+  <div id="doorResult" style="margin-top:4px;min-height:40px;"></div>
+  <div style="margin-top:4px;">
+    <button onclick="pushDoor('handle')" style="padding:6px 14px;margin:3px;border-radius:6px;background:#4CAF50;color:#fff;border:none;cursor:pointer;">1️⃣ 推门把手</button>
+    <button onclick="pushDoor('middle')" style="padding:6px 14px;margin:3px;border-radius:6px;background:#FF9800;color:#fff;border:none;cursor:pointer;">2️⃣ 推门中间</button>
+    <button onclick="pushDoor('hinge')" style="padding:6px 14px;margin:3px;border-radius:6px;background:#F44336;color:#fff;border:none;cursor:pointer;">3️⃣ 推门轴旁</button>
+    <button onclick="resetDoor()" style="padding:6px 14px;margin:3px;border-radius:6px;background:#9E9E9E;color:#fff;border:none;cursor:pointer;">🔄 重置</button>
+  </div>
+</div>
+<script>
+  var doorAngle=0;
+  window.pushDoor=function(pos){
+    var door=document.getElementById('doorBody');
+    var res=document.getElementById('doorResult');
+    if(pos==='handle'){doorAngle=Math.min(doorAngle+25,75);door.style.transform='rotate('+doorAngle+'deg)';res.innerHTML='<p style="color:#4CAF50;font-weight:bold;">✅ 门把手处推 — 轻松转了！力臂最长，最省力</p>';}
+    else if(pos==='middle'){doorAngle=Math.min(doorAngle+10,35);door.style.transform='rotate('+doorAngle+'deg)';res.innerHTML='<p style="color:#FF9800;font-weight:bold;">⚠️ 中间推 — 有点费劲，力臂较短</p>';}
+    else if(pos==='hinge'){doorAngle=Math.min(doorAngle+2,6);door.style.transform='rotate('+doorAngle+'deg)';res.innerHTML='<p style="color:#F44336;font-weight:bold;">❌ 门轴旁推 — 几乎转不动！力臂太短了</p>';}
+  };
+  window.resetDoor=function(){
+    doorAngle=0;
+    document.getElementById('doorBody').style.transform='rotate(0deg)';
+    document.getElementById('doorResult').innerHTML='';
+  };
+</script>
+
+<h2>📐 怎么画力的示意图？</h2>
+<div class="tip">
+<p><strong>四步画法：</strong></p>
+<p>① 画一个<strong>小方块</strong>代表物体</p>
+<p>② 从作用点画一条<strong>线段</strong>，沿力的方向</p>
+<p>③ 在线段末端画<strong>箭头</strong>（表示方向）</p>
+<p>④ 在箭头旁标注<strong>力的符号和大小</strong>（如 $F = 5\,\text{N}$）</p>
+</div>
+
+<h2>🎮 闯关练习</h2>
+<div id="quizArea"></div>
+<div style="text-align:center;margin-top:10px;">
+  <button onclick="checkQuiz()" style="padding:8px 24px;border-radius:8px;background:#4CAF50;color:#fff;border:none;cursor:pointer;font-size:16px;">✅ 提交答案</button>
+</div>
+<div id="quizResult" style="text-align:center;margin-top:10px;"></div>
+
+<script>
+(function(){
+  var qs=[
+    {q:"力的三要素是什么？",opts:["大小、方向、速度","大小、方向、作用点","方向、作用点、时间","大小、速度、作用点"],ans:1},
+    {q:"画力的示意图时，箭头越长表示什么？",opts:["方向越偏","力越大","作用点越远","力越小"],ans:1},
+    {q:"推门时，推哪个位置最省力？",opts:["门轴旁","门中间","门把手处","推哪里都一样"],ans:2},
+    {q:"一个力大小为 $10\\,\\text{N}$ 方向向右，另一个力大小也是 $10\\,\\text{N}$ 方向向左，这两个力相同吗？",opts:["相同","不相同","无法判断"],ans:1},
+    {q:"力的作用效果与下列哪个无关？",opts:["力的大小","力的方向","力的作用点","力的颜色"],ans:3},
+    {q:"用同样大小的力推箱子，推底部和推顶部效果不同，这是因为什么不同？",opts:["力的大小","力的方向","力的作用点","力的单位"],ans:2}
+  ];
+  var h='<ol>';
+  for(var i=0;i<qs.length;i++){
+    h+='<li style="margin:8px 0;"><p>'+qs[i].q+'</p>';
+    for(var j=0;j<qs[i].opts.length;j++){
+      h+='<label style="display:block;margin:4px 0 4px 20px;cursor:pointer;"><input type="radio" name="q'+i+'" value="'+j+'"> '+qs[i].opts[j]+'</label>';
+    }
+    h+='</li>';
+  }
+  h+='</ol>';
+  document.getElementById('quizArea').innerHTML=h;
+  window.checkQuiz=function(){
+    var s=0;
+    for(var i=0;i<qs.length;i++){
+      var sel=document.querySelector('input[name="q'+i+'"]:checked');
+      if(sel&&parseInt(sel.value)===qs[i].ans) s++;
+    }
+    var msg='';
+    if(s===6) msg='🎉 满分！你完全掌握了力的三要素！';
+    else if(s>=4) msg='👍 不错！答对了'+s+'题，继续加油！';
+    else if(s>=2) msg='💪 答对了'+s+'题，再复习一下三要素吧！';
+    else msg='📖 只答对了'+s+'题，仔细看看上面的讲解哦！';
+    document.getElementById('quizResult').innerHTML='<p style="font-size:18px;font-weight:bold;">'+msg+'</p>';
+  };
+})();
+</script></body>
+</html>

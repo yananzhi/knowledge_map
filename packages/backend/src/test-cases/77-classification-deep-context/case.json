@@ -1,0 +1,25 @@
+{
+  "id": "77-classification-deep-context",
+  "name": "用户在深度节点下请求相关但不同分支的知识 → Agent应建议正确位置",
+  "description": "User selects math-fraction (a deep node) and asks to learn about decimals. Decimals are a sibling concept under math, not a child of fractions. Agent should suggest creating under math instead of under math-fraction.",
+  "mode": "mock",
+  "initial_data": [
+    { "id": "math-fraction", "label": "分数", "parent": "math", "status": "unvisited" },
+    { "id": "math-geometry", "label": "几何", "parent": "math", "status": "unvisited" }
+  ],
+  "steps": [
+    {
+      "user_message": "我想学小数",
+      "selected_node_id": "math-fraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "text": "小数和分数虽然有关系，但小数是一个独立的知识点，更适合放在「数学」下面而不是「分数」下面。我帮你在数学下面创建小数节点好吗？"
+    }
+  ],
+  "expected": {
+    "sse_events": ["text", "done"],
+    "data": {}
+  }
+}

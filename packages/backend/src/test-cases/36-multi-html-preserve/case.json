@@ -1,0 +1,60 @@
+{
+  "id": "36-multi-html-preserve",
+  "name": "更新HTML时保留旧文件 → 多HTML文件共存无死链接",
+  "description": "User creates a node with HTML, then adds a second page with a different filename. Old HTML file must be preserved (not deleted), and the displayed page must NOT silently switch. 注意：新文件名 fraction-practice 的字母序排在 fraction-intro 之后 —— 若排在之前（如 fraction-exercise），显示页会被抢走，guard 会拒绝（见 bug-update_node-隐式新建页面导致绑定漂移.md §6.2）。",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited",
+      "html": "<h1>分数介绍</h1><p>分数表示部分与整体的关系</p>",
+      "html_filename": "fraction-intro"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "给分数节点增加一个练习页面",
+      "selected_node_id": "math-fraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "update_node",
+              "args": {
+                "node_id": "math-fraction",
+                "html": "<h1>分数练习</h1><p>计算下列题目</p>",
+                "html_filename": "fraction-practice"
+              }
+            }
+          ]
+        },
+        {
+          "text": "好的！我给分数节点增加了一个练习页面，原来的介绍页面仍然是显示页，两个页面都在哦。"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "nodes/math-fraction/fraction-intro.html": {
+        "exists": true
+      },
+      "nodes/math-fraction/fraction-practice.html": {
+        "exists": true
+      },
+      "nodes/math-fraction/node.json": {
+        "exists": true,
+        "fields": {
+          "html_files": { "contains": "fraction-intro.html" }
+        }
+      }
+    }
+  }
+}

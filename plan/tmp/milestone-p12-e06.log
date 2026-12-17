@@ -1,0 +1,51 @@
+P1-2 第二件：E06 ZIP 导入导出（真模型版 + e2e）· 证据归档
+日期：2026-12-09 02:4x–03:1x（GMT+8）
+主树：dev@8b5f3300 + 未提交改动（P0-1/P0-2/P1-1/P1-2-E01R01 + 本轮 zip-import/E06）
+环境：node v20.19.1，CODEBUDDY_SAFE_DELETE_ENABLED=0，真机 LLM 同前；e2e 用 scoped 后端。
+
+[1] 落盘
+  M  fixtures.ts：常量 FIXTURE_PAGE_ZIP_LINEAR + createZipImport()（two-maps + A/linear 子页 →
+     exportSubtree(A/function) → forkSubtree(B/root)；断言导入数≥2；不走预览绑定 ceremony，
+     绑定由 mock+e2e 覆盖）。
+  M  run-case.ts：V1 seed 名 += "zip-import"。
+  A  test-cases/mm-e06-zip-read/（case.json + 录制 + 双 sidecar）
+  A  test-real/mm-e06-zip-read-real.test.ts：B 内一 turn 读两张导入页（KW_A_FUNCTION +
+     KW_ZIP_LINEAR）；磁盘内容扫描（id 不硬编码）+ raw-log 双通道。
+  A  frontend/e2e/multi-map-f06-zip.spec.ts（2 例，见 [3]）。
+  未登记 test-multi-map.mjs（test-real 由 scope 发现；f06 组保持 mock）。
+
+[2] 真机录制与回放
+  · force-real-and-record：1/1 PASS（首跑即过）+ 录制/sidecar 落盘。
+  · only-cached + mixed：1/1 PASS（0 token，含 sidecar 校验）。
+
+[3] e2e（scoped 后端 3001 + vendor Chromium）
+  · 用例 1「导出子树 ZIP 不含个人记录 → B 同名节点下导入 → 打开导入页」：
+    A 右键导出（UI 下载真 ZIP）→ AdmZip 断含 nodes/function+linear、不含 wrongbook/quiz-eval/mastery →
+    切 B → 导入弹窗传包 → 目标地图=B → parent 选 function → 确认 → B/function-n2 + linear 落盘、
+    指纹可读、A 不变 → B 打开导入页 iframe 真渲染指纹。
+  · 用例 2「V1 旧包过滤 + 包外软链」：手造 V1 包（wrongbook+quiz-eval+包外 relation/HTML 链接+
+    包外软链 a-link→function）→ 预览见“已忽略 2”+“包外引用：3 个”→ 确认 →
+    个人记录被滤、两页可读、link_target 原样保留 "function"、B 自有页字节不变。
+  · 结果：2 passed（12.1s，PW_EXIT=0；scoped 后端跑完即停）。
+  · 途中修 2 个用例 bug（非产品 bug）：① file input 选择器撞页内另 3 个 input → 改 accept 精确选择；
+    ② 切 parent 后 300ms 防抖重预览未落定即确认 → PREVIEW_STALE，改 waitForResponse 等重预览
+    （与 TransferModal debounce 同类，已写注释）。
+    另：初版曾用手拼 V1 显式导出 URL（404/400），改走 UI 下载（更端到端）。
+
+[4] 包外软链口径（重要）
+  E06“包外软链接不能连到 B 的同名节点”按已钉行为解读：导入不改写外部 target（原样保留，
+  share-link.test.ts 测试 B 钉“目标空间有同 id 则落盘即用”）；预览列出包外引用供用户核对；
+  解析行为归 PageViewer。本 e2e 钉：预览计数 + 落盘原样 + B 自有页无合并。评审若持异议，
+  以本用例 + mock 为行动起点。
+
+[5] 回归
+  · tsc --noEmit（backend）：EXIT=0（spec 不在 tsc 范围；adm-zip 经 root @types 解析）。
+  · test-multi-map f06：通过（8.9s）。
+
+[6] 文档回填
+  doc 树（本地提交不 push）：04 §4 新增 E06 行 + §5 进度节。
+
+[7] 口径
+  · E06 本轮 = 导出过滤 + 导入 UI 链 + 真模型读导入页 + 旧包过滤 + 包外软链；计划包/整图包 UI、
+    损坏/未来版本/容量错误已有 mock，不在 e2e 重复。
+  · 下一步：E02（双 spec + real）或 E07（Electron 部分）。

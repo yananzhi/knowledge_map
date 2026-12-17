@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>概率论综合测验</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>📊 概率论综合测验 — 50题</h1>
+<p>本测验覆盖概率论的<strong>全部核心知识</strong>：古典概型、几何概型、条件概率与独立性、随机变量与分布、期望与方差、反直觉现象。每题2分，满分100分。</p>
+
+<div class="tip">📝 小提示：概率论中很多答案和直觉相反，遇到不确定的题，不妨用数学方法推理，别靠"感觉"哦！</div>
+
+<div id="quiz-container">
+
+<!-- ===== 一、基础概念 (1-5) ===== -->
+<h2 style="color:#1565c0;margin-top:24px;border-bottom:2px solid #1565c0;padding-bottom:6px;">一、概率论基础概念</h2>
+
+<div class="q-block" data-idx="0">
+<h3>第1题</h3>
+<p>概率的取值范围是？</p>
+<label><input type="radio" name="q0" value="A"> A. 任意实数</label>
+<label><input type="radio" name="q0" value="B"> B. $[0, 1]$</label>
+<label><input type="radio" name="q0" value="C"> C. $(0, 1)$</label>
+<label><input type="radio" name="q0" value="D"> D. $[0, +\infty)$</label>
+</div>
+
+<div class="q-block" data-idx="1">
+<h3>第2题</h3>
+<p>必然事件发生的概率是多少？</p>
+<label><input type="radio" name="q1" value="A"> A. 0</label>
+<label><input type="radio" name="q1" value="B"> B. 大于0小于1</label>
+<label><input type="radio" name="q1" value="C"> C. 1</label>
+<label><input type="radio" name="q1" value="D"> D. 不确定</label>
+</div>
+
+<div class="q-block" data-idx="2">
+<h3>第3题</h3>
+<p>不可能事件发生的概率是多少？</p>
+<label><input type="radio" name="q2" value="A"> A. 0</label>
+<label><input type="radio" name="q2" value="B"> B. 1</label>
+<label><input type="radio" name="q2" value="C"> C. 大约0</label>
+<label><input type="radio" name="q2" value="D"> D. 不确定</label>
+</div>
+
+<div class="q-block" data-idx="3">
+<h3>第4题</h3>
+<p>随机试验的"样本空间"指的是什么？</p>
+<label><input type="radio" name="q3" value="A"> A. 最有可能出现的结果</label>
+<label><input type="radio" name="q3" value="B"> B. 实际发生的结果</label>
+<label><input type="radio" name="q3" value="C"> C. 人们期望的结果</label>
+<label><input type="radio" name="q3" value="D"> D. 所有可能结果组成的集合</label>
+</div>
+
+<div class="q-block" data-idx="4">
+<h3>第5题</h3>
+<p>掷一颗均匀的骰子，出现偶数点的概率是多少？</p>
+<label><input type="radio" name="q4" value="A"> A. $\frac{1}{3}$</label>
+<label><input type="radio" name="q4" value="B"> B. $\frac{1}{6}$</label>
+<label><input type="radio" name="q4" value="C"> C. $\frac{1}{2}$</label>
+<label><input type="radio" name="q4" value="D"> D. $\frac{2}{3}$</label>
+</div>
+
+<!-- ===== 二、古典概型 (6-15) ===== -->
+<h2 style="color:#1565c0;margin-top:24px;border-bottom:2px solid #1565c0;padding-bottom:6px;">二、古典概型</h2>
+
+<div class="q-block" data-idx="5">
+<h3>第6题</h3>
+<p>抛两枚均匀硬币，恰好一正一反的概率是多少？</p>
+<label><input type="radio" name="q5" value="A"> A. $\frac{1}{4}$</label>
+<label><input type="radio" name="q5" value="B"> B. $\frac{1}{2}$</label>
+<label><input type="radio" name="q5" value="C"> C. $\frac{1}{3}$</label>
+<label><input type="radio" name="q5" value="D"> D. $\frac{3}{4}$</label>
+</div>
+
+<div class="q-block" data-idx="6">
+<h3>第7题</h3>
+<p>从一副去掉大小王的扑克牌（共52张）中随机抽一张，抽到"红桃A"的概率是多少？</p>
+<label><input type="radio" name="q6" value="A"> A. $\frac{1}{13}$</label>
+<label><input type="radio" name="q6" value="B"> B. $\frac{1}{52}$</label>
+<label><input type="radio" name="q6" value="C"> C. $\frac{1}{4}$</label>
+<label><input type="radio" name="q6" value="D"> D. $\frac{13}{52}$</label>
+</div>
+
+<div class="q-block" data-idx="7">
+<h3>第8题</h3>
+<p>同时掷两颗均匀骰子，点数之和为7的概率是多少？</p>
+<label><input type="radio" name="q7" value="A"> A. $\frac{1}{12}$</label>
+<label><input type="radio" name="q7" value="B"> B. $\frac{1}{9}$</label>
+<label><input type="radio" name="q7" value="C"> C. $\frac{1}{6}$</label>
+<label><input type="radio" name="q7" value="D"> D. $\frac{7}{36}$</label>
+</div>
+
+<div class="q-block" data-idx="8">
+<h3>第9题</h3>
+<p>从 $1$ 到 $10$ 中随机选一个整数，选到 $3$ 的倍数的概率是多少？</p>
+<label><input type="radio" name="q8" value="A"> A. $\frac{1}{5}$</label>
+<label><input type="radio" name="q8" value="B"> B. $\frac{3}{10}$</label>
+<label><input type="radio" name="q8" value="C"> C. $\frac{1}{3}$</label>
+<label><input type="radio" name="q8" value="D"> D. $\frac{2}{5}$</label>
+</div>
+
+<div class="q-block" data-idx="9">
+<h3>第10题</h3>
+<p>袋中有3个红球、2个白球，随机摸出1个球，摸到红球的概率是多少？</p>
+<label><input type="radio" name="q9" value="A"> A. $\frac{1}{5}$</label>
+<label><input type="radio" name="q9" value="B"> B. $\frac{2}{5}$</label>
+<label><input type="radio" name="q9" value="C"> C. $\frac{3}{5}$</label>
+<label><input type="radio" name="q9" value="D"> D. $\frac{1}{3}$</label>
+</div>
+
+<div class="q-block" data-idx="10">
+<h3>第11题</h3>
+<p>从5个人中选2人组成一队，共有多少种选法？</p>
+<label><input type="radio" name="q10" value="A"> A. 5</label>
+<label><input type="radio" name="q10" value="B"> B. 20</label>
+<label><input type="radio" name="q10" value="C"> C. 10</label>
+<label><input type="radio" name="q10" value="D"> D. 25</label>
+</div>
+
+<div class="q-block" data-idx="11">
+<h3>第12题</h3>
+<p>抛3枚均匀硬币，全部正面向上的概率是多少？</p>
+<label><input type="radio" name="q11" value="A"> A. $\frac{1}{8}$</label>
+<label><input type="radio" name="q11" value="B"> B. $\frac{1}{6}$</label>
+<label><input type="radio" name="q11" value="C"> C. $\frac{1}{4}$</label>
+<label><input type="radio" name="q11" value="D"> D. $\frac{1}{3}$</label>
+</div>
+
+<div class="q-block" data-idx="12">
+<h3>第13题</h3>
+<p>掷一颗骰子，点数大于4的概率是多少？</p>
+<label><input type="radio" name="q12" value="A"> A. $\frac{1}{6}$</label>
+<label><input type="radio" name="q12" value="B"> B. $\frac{1}{3}$</label>
+<label><input type="radio" name="q12" value="C"> C. $\frac{1}{2}$</label>
+<label><input type="radio" name="q12" value="D"> D. $\frac{2}{3}$</label>
+</div>
+
+<div class="q-block" data-idx="13">
+<h3>第14题</h3>
+<p>袋中有3红2蓝共5个球，无放回地取出2个，两个都是红球的概率是多少？</p>
+<label><input type="radio" name="q13" value="A"> A. $\frac{1}{5}$</label>
+<label><input type="radio" name="q13" value="B"> B. $\frac{2}{5}$</label>
+<label><input type="radio" name="q13" value="C"> C. $\frac{3}{10}$</label>
+<label><input type="radio" name="q13" value="D"> D. $\frac{3}{5}$</label>
+</div>
+
+<div class="q-block" data-idx="14">
+<h3>第15题</h3>
+<p>古典概型的核心条件是什么？</p>
+<label><input type="radio" name="q14" value="A"> A. 所有基本事件发生的可能性相等</label>
+<label><input type="radio" name="q14" value="B"> B. 事件数量是有限的</label>
+<label><input type="radio" name="q14" value="C"> C. 每次试验结果唯一</label>
+<label><input type="radio" name="q14" value="D"> D. 只适用于抛硬币和掷骰子</label>
+</div>
+
+<!-- ===== 三、几何概型 (16-22) ===== -->
+<h2 style="color:#1565c0;margin-top:24px;border-bottom:2px solid #1565c0;padding-bottom:6px;">三、几何概型</h2>
+
+<div class="q-block" data-idx="15">
+<h3>第16题</h3>
+<p>在 $[0, 10]$ 的线段上随机取一个点，落在区间 $[2, 5]$ 内的概率是多少？</p>
+<label><input type="radio" name="q15" value="A"> A. 0.2</label>
+<label><input type="radio" name="q15" value="B"> B. 0.5</label>
+<label><input type="radio" name="q15" value="C"> C. 0.3</label>
+<label><input type="radio" name="q15" value="D"> D. 0.7</label>
+</div>
+
+<div class="q-block" data-idx="16">
+<h3>第17题</h3>
+<p>在边长为2的正方形内随机取一点，落到其内切圆内的概率是多少？</p>
+<label><input type="radio" name="q16" value="A"> A. $\frac{1}{2}$</label>
+<label><input type="radio" name="q16" value="B"> B. $\frac{\pi}{4}$</label>
+<label><input type="radio" name="q16" value="C"> C. $\frac{\pi}{2}$</label>
+<label><input type="radio" name="q16" value="D"> D. $\frac{1}{\pi}$</label>
+</div>
+
+<div class="q-block" data-idx="17">
+<h3>第18题</h3>
+<p>公交车每10分钟一班，你随机到达车站（到达时间均匀分布），等待时间不超过3分钟的概率是多少？</p>
+<label><input type="radio" name="q17" value="A"> A. $\frac{7}{10}$</label>
+<label><input type="radio" name="q17" value="B"> B. $\frac{3}{10}$</label>
+<label><input type="radio" name="q17" value="C"> C. $\frac{1}{3}$</label>
+<label><input type="radio" name="q17" value="D"> D. 无法确定</label>
+</div>
+
+<div class="q-block" data-idx="18">
+<h3>第19题</h3>
+<p>几何概型的核心思想是什么？</p>
+<label><input type="radio" name="q18" value="A"> A. 把所有结果一一列举出来</label>
+<label><input type="radio" name="q18" value="B"> B. 用频率来估计概率</label>
+<label><input type="radio" name="q18" value="C"> C. 用长度、面积或体积之比来计算概率</label>
+<label><input type="radio" name="q18" value="D"> D. 概率等于有利结果数除以总结果数</label>
+</div>
+
+<div class="q-block" data-idx="19">
+<h3>第20题</h3>
+<p>在半径为 $R$ 的大圆内随机取一点，落在半径为 $\frac{R}{2}$ 的同心小圆内的概率是多少？</p>
+<label><input type="radio" name="q19" value="A"> A. $\frac{1}{4}$</label>
+<label><input type="radio" name="q19" value="B"> B. $\frac{1}{2}$</label>
+<label><input type="radio" name="q19" value="C"> C. $\frac{1}{16}$</label>
+<label><input type="radio" name="q19" value="D"> D. $\frac{1}{8}$</label>
+</div>
+
+<div class="q-block" data-idx="20">
+<h3>第21题</h3>
+<p>在 $0$ 到 $60$ 分钟内随机到达，等车时间不超过 $x$ 分钟的概率为 $\frac{x}{60}$。等车时间服从什么分布？</p>
+<label><input type="radio" name="q20" value="A"> A. 正态分布</label>
+<label><input type="radio" name="q20" value="B"> B. 均匀分布</label>
+<label><input type="radio" name="q20" value="C"> C. 二项分布</label>
+<label><input type="radio" name="q20" value="D"> D. 指数分布</label>
+</div>
+
+<div class="q-block" data-idx="21">
+<h3>第22题</h3>
+<p>著名的"蒲丰投针实验"可以用来估算什么数学常数？</p>
+<label><input type="radio" name="q21" value="A"> A. $e$</label>
+<label><input type="radio" name="q21" value="B"> B. $\sqrt{2}$</label>
+<label><input type="radio" name="q21" value="C"> C. $\gamma$（欧拉常数）</label>
+<label><input type="radio" name="q21" value="D"> D. $\pi$（圆周率）</label>
+</div>
+
+<!-- ===== 四、条件概率与独立性 (23-30) ===== -->
+<h2 style="color:#1565c0;margin-top:24px;border-bottom:2px solid #1565c0;padding-bottom:6px;">四、条件概率与独立性</h2>
+
+<div class="q-block" data-idx="22">
+<h3>第23题</h3>
+<p>$P(A|B)$ 表示什么含义？</p>
+<label><input type="radio" name="q22" value="A"> A. $A$ 和 $B$ 同时发生的概率</label>
+<label><input type="radio" name="q22" value="B"> B. $A$ 发生或 $B$ 发生的概率</label>
+<label><input type="radio" name="q22" value="C"> C. 在 $B$ 发生的条件下，$A$ 发生的概率</label>
+<label><input type="radio" name="q22" value="D"> D. $A$ 发生的前提下 $B$ 也发生的概率</label>
+</div>
+
+<div class="q-block" data-idx="23">
+<h3>第24题</h3>
+<p>抛两枚硬币，已知第一枚是正面，则第二枚也是正面的概率是多少？</p>
+<label><input type="radio" name="q23" value="A"> A. $\frac{1}{4}$</label>
+<label><input type="radio" name="q23" value="B"> B. $\frac{1}{2}$</label>
+<label><input type="radio" name="q23" value="C"> C. $\frac{1}{3}$</label>
+<label><input type="radio" name="q23" value="D"> D. $\frac{3}{4}$</label>
+</div>
+
+<div class="q-block" data-idx="24">
+<h3>第25题</h3>
+<p>事件 $A$ 和 $B$ 相互独立，$P(A)=0.3$，$P(B)=0.4$，则 $P(A \cap B)=$？</p>
+<label><input type="radio" name="q24" value="A"> A. 0.7</label>
+<label><input type="radio" name="q24" value="B"> B. 0.1</label>
+<label><input type="radio" name="q24" value="C"> C. 0.12</label>
+<label><input type="radio" name="q24" value="D"> D. 0.58</label>
+</div>
+
+<div class="q-block" data-idx="25">
+<h3>第26题</h3>
+<p>从一副52张扑克牌中无放回地抽两张。已知第一张是红桃，第二张也是红桃的概率是多少？</p>
+<label><input type="radio" name="q25" value="A"> A. $\frac{12}{51}$</label>
+<label><input type="radio" name="q25" value="B"> B. $\frac{13}{52}$</label>
+<label><input type="radio" name="q25" value="C"> C. $\frac{13}{51}$</label>
+<label><input type="radio" name="q25" value="D"> D. $\frac{1}{4}$</label>
+</div>
+
+<div class="q-block" data-idx="26">
+<h3>第27题</h3>
+<p>关于"互斥事件"和"独立事件"，以下哪个说法正确？</p>
+<label><input type="radio" name="q26" value="A"> A. 互斥的事件一定独立</label>
+<label><input type="radio" name="q26" value="B"> B. 独立的事件一定互斥</label>
+<label><input type="radio" name="q26" value="C"> C. 互斥和独立是同一个概念</label>
+<label><input type="radio" name="q26" value="D"> D. 互斥一般意味着不独立（除非概率为零）</label>
+</div>
+
+<div class="q-block" data-idx="27">
+<h3>第28题</h3>
+<p>已知某家庭有两个孩子，且<strong>至少有一个是男孩</strong>。另一个孩子也是男孩的概率是多少？</p>
+<label><input type="radio" name="q27" value="A"> A. $\frac{1}{2}$</label>
+<label><input type="radio" name="q27" value="B"> B. $\frac{1}{3}$</label>
+<label><input type="radio" name="q27" value="C"> C. $\frac{1}{4}$</label>
+<label><input type="radio" name="q27" value="D"> D. $\frac{2}{3}$</label>
+</div>
+
+<div class="q-block" data-idx="28">
+<h3>第29题</h3>
+<p>条件概率的计算公式 $P(A|B)$ 等于？</p>
+<label><input type="radio" name="q28" value="A"> A. $\dfrac{P(A \cap B)}{P(B)}$</label>
+<label><input type="radio" name="q28" value="B"> B. $P(A) \times P(B)$</label>
+<label><input type="radio" name="q28" value="C"> C. $P(A) + P(B)$</label>
+<label><input type="radio" name="q28" value="D"> D. $\dfrac{P(B)}{P(A)}$</label>
+</div>
+
+<div class="q-block" data-idx="29">
+<h3>第30题</h3>
+<p>抛一枚硬币和掷一颗骰子，这两个事件是什么关系？</p>
+<label><input type="radio" name="q29" value="A"> A. 相互独立</label>
+<label><input type="radio" name="q29" value="B"> B. 互斥</label>
+<label><input type="radio" name="q29" value="C"> C. 互不独立</label>
+<label><input type="radio" name="q29" value="D"> D. 无法判断</label>
+</div>
+
+<!-- ===== 五、随机变量与分布 (31-36) ===== -->
+<h2 style="color:#1565c0;margin-top:24px;border-bottom:2px solid #1565c0;padding-bottom:6px;">五、随机变量与分布</h2>
+
+<div class="q-block" data-idx="30">
+<h3>第31题</h3>
+<p>"随机变量"是什么？</p>
+<label><input type="radio" name="q30" value="A"> A. 一个不确定的普通变量</label>
+<label><input type="radio" name="q30" value="B"> B. 每次取值都不同的变量</label>
+<label><input type="radio" name="q30" value="C"> C. 把随机试验的结果映射为实数的函数</label>
+<label><input type="radio" name="q30" value="D"> D. 一个随机生成的数字</label>
+</div>
+
+<div class="q-block" data-idx="31">
+<h3>第32题</h3>
+<p>离散型随机变量的概率分布列中，所有概率之和等于？</p>
+<label><input type="radio" name="q31" value="A"> A. 0</label>
+<label><input type="radio" name="q31" value="B"> B. 1</label>
+<label><input type="radio" name="q31" value="C"> C. 取决于具体情况</label>
+<label><input type="radio" name="q31" value="D"> D. 期望值</label>
+</div>
+
+<div class="q-block" data-idx="32">
+<h3>第33题</h3>
+<p>掷一颗均匀骰子，点数 $X$ 的分布中，$P(X=6)=$？</p>
+<label><input type="radio" name="q32" value="A"> A. $\frac{1}{6}$</label>
+<label><input type="radio" name="q32" value="B"> B. $\frac{1}{3}$</label>
+<label><input type="radio" name="q32" value="C"> C. $\frac{1}{2}$</label>
+<label><input type="radio" name="q32" value="D"> D. 不确定</label>
+</div>
+
+<div class="q-block" data-idx="33">
+<h3>第34题</h3>
+<p>两点分布（也称伯努利分布）描述的是什么类型的试验？</p>
+<label><input type="radio" name="q33" value="A"> A. 有多种可能结果的试验</label>
+<label><input type="radio" name="q33" value="B"> B. 只有"成功"和"失败"两种结果的试验</label>
+<label><input type="radio" name="q33" value="C"> C. 结果必须为数字的试验</label>
+<label><input type="radio" name="q33" value="D"> D. 连续进行多次的试验</label>
+</div>
+
+<div class="q-block" data-idx="34">
+<h3>第35题</h3>
+<p>某离散随机变量 $X$ 的分布列中，$P(X=1)=0.3$，$P(X=2)=0.5$，则 $P(X=3)=$？</p>
+<label><input type="radio" name="q34" value="A"> A. 0.3</label>
+<label><input type="radio" name="q34" value="B"> B. 0.5</label>
+<label><input type="radio" name="q34" value="C"> C. 0.2</label>
+<label><input type="radio" name="q34" value="D"> D. 无法确定</label>
+</div>
+
+<div class="q-block" data-idx="35">
+<h3>第36题</h3>
+<p>二项分布描述的是什么？</p>
+<label><input type="radio" name="q35" value="A"> A. 连续型随机变量的分布</label>
+<label><input type="radio" name="q35" value="B"> B. 只有一次试验的分布</label>
+<label><input type="radio" name="q35" value="C"> C. 均匀分布的一种</label>
+<label><input type="radio" name="q35" value="D"> D. $n$ 次独立重复试验中成功次数的分布</label>
+</div>
+
+<!-- ===== 六、期望与方差 (37-42) ===== -->
+<h2 style="color:#1565c0;margin-top:24px;border-bottom:2px solid #1565c0;padding-bottom:6px;">六、期望与方差</h2>
+
+<div class="q-block" data-idx="36">
+<h3>第37题</h3>
+<p>随机变量的"数学期望" $E(X)$ 本质是什么？</p>
+<label><input type="radio" name="q36" value="A"> A. 最可能出现的结果</label>
+<label><input type="radio" name="q36" value="B"> B. 以概率为权的加权平均值</label>
+<label><input type="radio" name="q36" value="C"> C. 最大可能的值</label>
+<label><input type="radio" name="q36" value="D"> D. 正中间的值</label>
+</div>
+
+<div class="q-block" data-idx="37">
+<h3>第38题</h3>
+<p>掷一颗均匀骰子，点数 $X$ 的期望 $E(X)$ 是多少？</p>
+<label><input type="radio" name="q37" value="A"> A. 3</label>
+<label><input type="radio" name="q37" value="B"> B. 4</label>
+<label><input type="radio" name="q37" value="C"> C. 3.5</label>
+<label><input type="radio" name="q37" value="D"> D. 无法计算</label>
+</div>
+
+<div class="q-block" data-idx="38">
+<h3>第39题</h3>
+<p>一个游戏的期望收益为0，这个游戏被称为？</p>
+<label><input type="radio" name="q38" value="A"> A. 稳赢游戏</label>
+<label><input type="radio" name="q38" value="B"> B. 公平游戏</label>
+<label><input type="radio" name="q38" value="C"> C. 必输游戏</label>
+<label><input type="radio" name="q38" value="D"> D. 高风险游戏</label>
+</div>
+
+<div class="q-block" data-idx="39">
+<h3>第40题</h3>
+<p>期望的线性性质：$E(aX + b) = ？$（$a$、$b$ 为常数）</p>
+<label><input type="radio" name="q39" value="A"> A. $aE(X) + b$</label>
+<label><input type="radio" name="q39" value="B"> B. $aE(X) - b$</label>
+<label><input type="radio" name="q39" value="C"> C. $a + bE(X)$</label>
+<label><input type="radio" name="q39" value="D"> D. $E(X) + a + b$</label>
+</div>
+
+<div class="q-block" data-idx="40">
+<h3>第41题</h3>
+<p>方差 $D(X)$（或写作 $\text{Var}(X)$）衡量的是？</p>
+<label><input type="radio" name="q40" value="A"> A. 随机变量的平均值</label>
+<label><input type="radio" name="q40" value="B"> B. 随机变量取值的大小</label>
+<label><input type="radio" name="q40" value="C"> C. 随机变量取值偏离期望的程度</label>
+<label><input type="radio" name="q40" value="D"> D. 随机变量的最大值</label>
+</div>
+
+<div class="q-block" data-idx="41">
+<h3>第42题</h3>
+<p>某彩票售价2元，返奖率65%，每买一张的期望亏损是多少？</p>
+<label><input type="radio" name="q41" value="A"> A. 1.3元</label>
+<label><input type="radio" name="q41" value="B"> B. 0.7元</label>
+<label><input type="radio" name="q41" value="C"> C. 0.65元</label>
+<label><input type="radio" name="q41" value="D"> D. 2元</label>
+</div>
+
+<!-- ===== 七、反直觉现象 (43-50) ===== -->
+<h2 style="color:#1565c0;margin-top:24px;border-bottom:2px solid #1565c0;padding-bottom:6px;">七、概率论反直觉现象</h2>
+
+<div class="q-block" data-idx="42">
+<h3>第43题</h3>
+<p>蒙提霍尔问题（三门问题）中，参赛者选一扇门后，主持人打开另一扇有山羊的门，问是否换门。换门后赢得汽车的概率是多少？</p>
+<label><input type="radio" name="q42" value="A"> A. $\frac{1}{3}$</label>
+<label><input type="radio" name="q42" value="B"> B. $\frac{1}{2}$</label>
+<label><input type="radio" name="q42" value="C"> C. $\frac{2}{3}$</label>
+<label><input type="radio" name="q42" value="D"> D. $\frac{3}{4}$</label>
+</div>
+
+<div class="q-block" data-idx="43">
+<h3>第44题</h3>
+<p>生日悖论：一个房间里至少需要多少人，才能使"至少两人同一天生日"的概率超过50%？</p>
+<label><input type="radio" name="q43" value="A"> A. 约366人</label>
+<label><input type="radio" name="q43" value="B"> B. 约183人</label>
+<label><input type="radio" name="q43" value="C"> C. 约23人</label>
+<label><input type="radio" name="q43" value="D"> D. 约50人</label>
+</div>
+
+<div class="q-block" data-idx="44">
+<h3>第45题</h3>
+<p>"赌徒谬误"指的是什么？</p>
+<label><input type="radio" name="q44" value="A"> A. 赌博一定会输钱</label>
+<label><input type="radio" name="q44" value="B"> B. 认为独立事件连续发生后，对立结果"该出现了"</label>
+<label><input type="radio" name="q44" value="C"> C. 高估自己的胜率</label>
+<label><input type="radio" name="q44" value="D"> D. 庄家总是赢</label>
+</div>
+
+<div class="q-block" data-idx="45">
+<h3>第46题</h3>
+<p>抛一枚均匀硬币，连续10次都是正面。第11次出现反面的概率是多少？</p>
+<label><input type="radio" name="q45" value="A"> A. 大于 $\frac{1}{2}$，该出反面了</label>
+<label><input type="radio" name="q45" value="B"> B. 小于 $\frac{1}{2}$，正面太多需要回调</label>
+<label><input type="radio" name="q45" value="C"> C. 等于 $\frac{1}{2}$，每次抛硬币是独立的</label>
+<label><input type="radio" name="q45" value="D"> D. 接近0，因为越来越不可能</label>
+</div>
+
+<div class="q-block" data-idx="46">
+<h3>第47题</h3>
+<p>"幸存者偏差"指的是什么？</p>
+<label><input type="radio" name="q46" value="A"> A. 只注意到"幸存"的成功案例，忽略了大量失败案例</label>
+<label><input type="radio" name="q46" value="B"> B. 存活下来的人运气更好</label>
+<label><input type="radio" name="q46" value="C"> C. 经历过失败的人更容易成功</label>
+<label><input type="radio" name="q46" value="D"> D. 失败案例不值得研究</label>
+</div>
+
+<div class="q-block" data-idx="47">
+<h3>第48题</h3>
+<p>某病房10个感冒患者中，8人昨天喝了牛奶。能因此断定"喝牛奶导致感冒"吗？</p>
+<label><input type="radio" name="q47" value="A"> A. 能，80%的感冒患者都喝了牛奶</label>
+<label><input type="radio" name="q47" value="B"> B. 不能，因为牛奶含有很多营养</label>
+<label><input type="radio" name="q47" value="C"> C. 不能，相关性不等于因果，可能只是巧合</label>
+<label><input type="radio" name="q47" value="D"> D. 能，数据已经足够说明问题</label>
+</div>
+
+<div class="q-block" data-idx="48">
+<h3>第49题</h3>
+<p>"辛普森悖论"指的是什么现象？</p>
+<label><input type="radio" name="q48" value="A"> A. 概率计算结果大于1</label>
+<label><input type="radio" name="q48" value="B"> B. 条件概率等于无条件概率</label>
+<label><input type="radio" name="q48" value="C"> C. 两个独立事件同时发生的概率很小</label>
+<label><input type="radio" name="q48" value="D"> D. 分组看时趋势一致，合并后总趋势却反转</label>
+</div>
+
+<div class="q-block" data-idx="49">
+<h3>第50题</h3>
+<p>下列关于小概率事件的说法，哪个最符合概率论观点？</p>
+<label><input type="radio" name="q49" value="A"> A. 小概率事件不可能发生</label>
+<label><input type="radio" name="q49" value="B"> B. 单次小概率事件很难发生，但大量重复后几乎必然发生</label>
+<label><input type="radio" name="q49" value="C"> C. 小概率事件一定会发生</label>
+<label><input type="radio" name="q49" value="D"> D. 小概率事件和大概率事件没有本质区别</label>
+</div>
+
+</div>
+
+<button class="submit-btn" onclick="submitAnswers(getAnswers())">提交</button>
+
+<style>
+.q-block {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  background: #fafafa;
+}
+.q-block h3 {
+  color: #1565c0;
+  margin-bottom: 8px;
+}
+.q-block label {
+  display: block;
+  padding: 5px 10px;
+  margin: 3px 0;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.6;
+}
+.q-block label:hover {
+  background: #e3f2fd;
+}
+.q-block label input[type="radio"] {
+  margin-right: 8px;
+}
+.q-block.correct {
+  border-color: #4caf50;
+  background: #e8f5e9;
+}
+.q-block.wrong {
+  border-color: #f44336;
+  background: #ffebee;
+}
+#result-box {
+  margin: 20px 0;
+  padding: 20px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 1.1em;
+}
+#result-box .score-big {
+  font-size: 2.8em;
+  font-weight: bold;
+  color: #1565c0;
+}
+#result-box .score-label {
+  color: #666;
+  margin-top: 4px;
+}
+</style>
+
+<script>
+(function() {
+  var answers = [
+    'B','C','A','D','C',
+    'B','B','C','B','C',
+    'C','A','B','C','A',
+    'C','B','B','C','A',
+    'B','D','C','B','C',
+    'A','D','B','A','A',
+    'C','B','A','B','C',
+    'D','B','C','B','A',
+    'C','B','C','C','B',
+    'C','B','A','C','D'
+  ];
+
+  window.getAnswers = function() {
+    var userAns = [];
+    for (var i = 0; i < 50; i++) {
+      var radios = document.getElementsByName('q' + i);
+      var picked = '';
+      for (var j = 0; j < radios.length; j++) {
+        if (radios[j].checked) { picked = radios[j].value; break; }
+      }
+      userAns.push(picked || '');
+    }
+    return userAns;
+  };
+
+  window.submitAnswers = function(userAns) {
+    var score = 0;
+    var blocks = document.querySelectorAll('.q-block');
+    for (var i = 0; i < 50; i++) {
+      if (userAns[i] === answers[i]) {
+        score += 2;
+        blocks[i].classList.add('correct');
+      } else {
+        blocks[i].classList.add('wrong');
+      }
+    }
+
+    var oldBox = document.getElementById('result-box');
+    if (oldBox) oldBox.remove();
+
+    var box = document.createElement('div');
+    box.id = 'result-box';
+    var color = score >= 90 ? '#4caf50' : score >= 70 ? '#ff9800' : score >= 50 ? '#f44336' : '#9e9e9e';
+    var msg = score >= 90 ? '🌟 太厉害了！你是概率论小达人！' :
+              score >= 70 ? '👍 不错！大部分概念都掌握了，继续加油！' :
+              score >= 50 ? '💪 还需巩固，回去看看介绍页面再来挑战！' :
+              '📚 别灰心，概率论本来就反直觉，多复习一定能进步！';
+    box.innerHTML = '<div class="score-big" style="color:' + color + '">' + score + '</div>' +
+      '<div class="score-label">/ 100 分</div>' +
+      '<p style="margin-top:12px">' + msg + '</p>';
+    box.style.background = score >= 90 ? '#e8f5e9' : score >= 70 ? '#fff3e0' : score >= 50 ? '#ffebee' : '#f5f5f5';
+    box.style.border = '2px solid ' + color;
+
+    var container = document.getElementById('quiz-container');
+    container.parentNode.insertBefore(box, container.nextSibling);
+    box.scrollIntoView({ behavior: 'smooth' });
+
+    if (window.postToHost) {
+      window.postToHost({ type: 'quiz_result', node_id: 'math-probability-comprehensive-quiz', score: score, total: 100 });
+    }
+  };
+})();
+</script></body>
+</html>

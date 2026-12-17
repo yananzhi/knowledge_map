@@ -1,0 +1,182 @@
+# milestone-smoke-visual-review-S1.log — S1（capture 截图能力）验证归档
+
+> Phase: **S1**
+> 日期：2026-10-05
+> 工作树：`D:\work_dir\kw_tmp_worktree`（分支 `kw_tmp`）
+> 设计文档：`plan/tmp/2026-10-05-visual-review-phase-S1.md`
+> Node：v20.19.1
+
+> 📌 **命名说明**：Skill 默认要求 `plan/tmp/milestone-smoke-{N}.log`，但该命名空间已被
+> 更早的工作占用（`milestone-smoke-1.log` 是**已跟踪**的旧产物，2026-09-30）。
+> 为避免覆盖他人产物，本功能统一使用 `milestone-smoke-visual-review-S{N}.log`。
+
+---
+
+## 1. Step 1 — Baseline
+
+沿用 S0 收尾时的 smoke 全绿结果（**PASS 203.4s / exit 0**，见
+`milestone-smoke-visual-review-S0.log`）。S1 全部代码位于全新目录 `visual-review/`，
+未触碰 S0 涉及模块，基线有效。
+
+---
+
+## 2. Step 4 — S1 交付物（10/10 子项 + 1 个编排入口）
+
+| 子项 | 文件 | 用例数 |
+|---|---|---|
+| S1.1 受管会话（fail-closed / abort 真 kill / 视口钉死） | `capture/browser.ts` | 9 |
+| S1.2 加载 + 等公式三态（none/rendered/pending 降级） | `capture/load-page.ts` | 8 |
+| S1.3 网络白名单（D-1 决策落地） | `capture/net-policy.ts` | 11 |
+| S1.4 容器发现 + 三类动画分类 + 按钮发现 | `capture/targets.ts` | 16 |
+| S1.5 三类动画确定性多帧 | `capture/frames.ts` | 19 |
+| S1.6 交互采集（点按钮逐步多帧） | `capture/interact.ts` | 9 |
+| S1.7 按容器抽代码（交互前） | `capture/code.ts` | 4 |
+| S1.8 canvas 缩放 + JPEG 阶梯（零依赖替代 sharp） | `image-encode.ts` | 10 |
+| S1.9 filmstrip 拼图（独立 page + 帧标注） | `capture/montage.ts` | 12 |
+| S1.10 落盘到 attachments（只落盘、不挂会话） | `capture/persist.ts` | 12 |
+| **编排入口（端到端）** | `capture/capture-page.ts` | 6 |
+| 审查修复回归锁 | `capture/review-fixes.test.ts` | 16 |
+| 能力探测（S0 交付，S1 复用） | `browser-availability.ts` | 15 |
+| 审查产物（S0） | `browser-pending-state.test.ts` | 3 |
+
+---
+
+## 3. Step 6 — 验证
+
+### 3.1 Smoke 全量（阶段门）
+
+```
+shared                 PASS       1.2s
+backend:manifest       PASS     174.2s
+frontend:manifest      PASS      24.1s
+electron               PASS     436ms
+audit                  PASS      66ms
+--------------------------------------------
+TOTAL                  PASS     200.0s      exit 0
+```
+
+### 3.2 本阶段新增/改动用例显式运行
+
+```
+# tests 145
+# pass 145     # fail 0     # skipped 0
+duration_ms 46.3s      exit 0
+```
+11 个 visual-review 测试文件全量（含全部新增用例 + 审查回归用例）。
+
+### 3.3 编译
+
+`shared` / `backend` / `frontend` 三包 `tsc` 全部 **exit 0**。
+
+### 3.4 S1 端到端验收（里程碑 M1）
+
+`capture-page.test.ts` 在**真实 seed 页**（`math-number-big-intro-b`）上验证：
+
+| 验收项 | 结果 |
+|---|---|
+| 整页截图 | ✅ 392.9 KB（1280×7405） |
+| 4 个容器全部发现 | ✅ |
+| 每容器拿到**交互前**的代码 | ✅ 断言"代码里是 0，不是点击后的 1" |
+| 每容器至少 1 帧 | ✅ |
+| 至少一个容器采到交互步骤，且帧有变化 | ✅ |
+| 0 尺寸容器跳过、纯文字页不报错 | ✅ |
+| 网络策略拦下非白名单外链 | ✅ |
+| **全程零 LLM 调用** | ✅ 本层可在无模型下完整验收 |
+
+---
+
+## 4. Step 5 — 隔离审查（**改进后的两步式委派**）
+
+### 4.1 委派过程
+
+| 轮次 | 方式 | 结果 |
+|---|---|---|
+| S0 第 1/2 次 | 单步委派（分析与修复混在一起） | 均未产出书面报告 |
+| **S1 第 1 步** | **只读、硬预算（~15 次工具调用）、禁止改文件、禁止跑测试** | ✅ **成功**：16 次调用，产出完整报告，6 类高危每类 ≥1 疑点 |
+
+> **结论：两步式委派是对的。** 把"只读分析"与"改代码"分开后，子代理在预算内收敛并交出可用报告。
+> **S2~S7 沿用此形态**：第一步只读出疑点清单 → 主 agent triage → 第二步单独授权修复。
+
+### 4.2 审查发现处置（16 条疑点）
+
+**真 bug 已修 + 有回归锁（9 条）**
+
+| # | 类别 | 问题 | 修法 |
+|---|---|---|---|
+| **A1** | 4/6 | **iframe 型可视化全链路失明**：`html-templates.ts:621-633` 把动画放进 sandbox iframe，页内探测不跨 frame ⇒ `animations:[]`；且 `INTERACTIVE_LIST` 会把**模板工具栏按钮 ↕/⛶** 当内容控件去点 ⇒ 触发 `requestFullscreen` 改变布局 ⇒ 产出「steps 非空、failures 空、warnings 空」的**假成功**（已核实可达：`map-tools.ts:715-735` 在非 single-file 模式会嵌 iframe，test-cases 55/56 正在测该行为） | 探测 `iframe.viz-iframe` → `hasVizIframe`；**排除 `.viz-toolbar` 内按钮**；采集时**显式 warning**「iframe 内未做帧级审核」 |
+| **C1** | 1/4 | **SMIL 时长解析了却没用**：`computeWindowMs(probe.waapi,…)` 漏传 `probe.smil` ⇒ SMIL-only 窗口恒为兜底 1200ms（6s 动画只采前 20%；200ms 被拉长到 1200ms，4 帧里 3 帧同画面） | `computeWindowMs` 增 `smilDurationsMs` 参数并在 `captureAnimationFrames` 传入 |
+| **B1+D1** | 2/4 | `reset: async () => { await reload(); }` **吞掉 reload 的布尔返回值** ⇒ 生产路径上 reset 永不失败 ⇒ `interact.ts` 的 reset 失败处理**成死代码** ⇒ 重载失败后继续点击继续截图，帧被上次按钮状态污染且与干净帧无区别（**静默错误结果**） | reset 改为 `if (!(await reload())) throw …` |
+| **B3** | 2 | **循环体内无 per-target try/catch**：任一容器抛错 ⇒ 整个 `capturePage` 抛出 ⇒ **已采素材全丢**（与 `interact` 的按钮级容错内部不一致） | 抽出 `captureOneTarget` 并逐个 try/catch |
+| **B2** | 4 | **三种处境同形**（设计跳过 / 重载失败 / 容器消失都产出"全空"），无机器可读区分 ⇒ 下游按 `staticFrames.length===0` 判"没问题"会把**采集失败读成没问题**（又一次 fail-open） | 新增 `failed` + `failureReason`，与 `skip` **正交** |
+| **K1** | 1 | `width === 0 && height === 0` 用 **`&&`** ⇒ "宽 0 高 400"不跳过 ⇒ 零面积元素截图抛错 ⇒ 放大成 B3 的整轮崩溃（父级 `display:none`/`width:0` 时常见） | 改 `width <= 0 \|\| height <= 0` |
+| **G1** | 3 | `pw.chromium === undefined` 时 `undefined !== null` 为真 ⇒ 进去调 `.launch()` 抛 TypeError ⇒ 归为 `browser-launch-failed` ⇒ **修复指引是错的**（该装依赖却提示装浏览器），「两层失败可区分」这个核心卖点在这条路径失效 | **正面验证形态**：`typeof pw.chromium.launch === "function"` |
+| **B5+J3** | 5 | `signal` 没传给任何 `loadPage` ⇒ abort 时若卡在 15s 导航里必须等满，与 `browser.ts`「真能取消、不等超时」硬要求矛盾 | 首次加载与 `reload()` 都透传 `signal` |
+| **H1/E1** | 2/6 | 多处 `catch { return null }` / `.catch(() => undefined)` **静默吞错**（项目规范禁止） | 改为记 `logWarn`（重载失败、关浏览器失败） |
+
+**主 agent 在实现/实测中自行发现并修（3 条）**
+
+| # | 问题 | 修法 |
+|---|---|---|
+| **M3** | **`waitForFunction(expr, {timeout})` 选项位置错** ⇒ 超时静默失效、走默认 30s（用例 30.7s → 0.8s，整文件 67s → 7s） | `waitForFunction(expr, undefined, {timeout})` + **耗时断言**锁 |
+| **M4** | **`saveImages` 的 `CHAT_MESSAGE_MAX_IMAGES=8` 拒掉截图批次**（实测 11 张 ⇒ 整批原子拒绝）——跨功能冲突，设计文档 §17 的预言成真 | `chunkForPersist` 自动切块 |
+| **M5** | **整页截图瞬时失败**（`Page.captureScreenshot: Unable to capture screenshot`）会让整次采集报废 | `captureFullPageWithFallback`：重试一次 → 退化视口截图 + warning |
+
+**判定为非问题（4 条，审查者亦同意）**
+- `browser.ts` 的 `onAbort`/`close` 循环引用**无 TDZ**（调用都发生在两个 const 初始化之后）
+- `frameTimes` 的 `i/n` 对 **infinite** 动画**正确**（相位混叠论证成立）
+- `net-policy` 的 hostname 解析比对**正确**（`?x=cdn.jsdelivr.net` 会被拒）
+- **CDN 清单已核对**：`html-templates.ts` 全部 4 处外链均为 `cdn.jsdelivr.net`，白名单完整
+
+**测试断言写错（非代码 bug，2 条）**
+- `targets.test.ts` 的"0 尺寸"fixture 被样式表 `padding/min-height` 撑成 16×40
+- `frames.test.ts` 的"4 帧必须互异"对 `slide 1s linear 3` 不成立（迭代边界采样）——**这条暴露了真实的采样混叠缺陷**，已改代码（`i/(n-1)` → `i/n`）
+
+### 4.3 已知残留（明确记录为待办，不在 S1 修）
+
+| # | 残留项 | 延后理由 |
+|---|---|---|
+| E2 | `montage` 新建页**不受网络策略管**（挂的是 `page.route` 而非 `context.route`） | 当前只喂 dataURL，无外链；S7 收口 |
+| F2/F3 | `image-encode` 对页内返回值用**未校验 `as`**；页内脚本无 try/catch ⇒ 解码失败时**抛出**而非按文档返回 null | 输入是自己产出的 PNG；S2 接 critic 前补 |
+| C3/C4 | id 转义只用在截图选择器，`readTimings`/`seek*`/`interact`/`code`/`targets` 仍直接拼 `#id` | 生成侧约定 `anim-{kebab}`；S7 统一收口 |
+| C7 | canvas-only 容器（无按钮）被当静态图，只 1 帧且**无 warning** | 需与交互策略一起设计（canvas 需 clock 驱动，属 P1） |
+| I1/I2 | `file:` 协议整体放行；`blocked` 跨 reload 累积、不去重无上限 | 渲染本地文件的既有取舍；S7 收口 |
+| B7/F1 | 全链路无总体积/像素上限 | 实测口径 393KB 可接受；S2 定预算时一并加 |
+| C2 | `frameTimes` 不含右端点 ⇒ **有限次动画的终态采不到**，且帧标注不含窗口总时长 ⇒ critic 无法察觉 | **有意的取舍**（保相位去混叠）；代价已记录，S2 可在标注里补窗口总时长 |
+
+---
+
+## 5. S1 实测产出（供 S2 定预算）
+
+真实 seed 页（4 容器）跑完整 `capturePage` 的实测值：
+
+| 项 | 实测 |
+|---|---|
+| 整页 PNG | **392.9 KB**（1280×7405） |
+| 整页编码后（长边 1568） | **61.4 KB @ 340×1568** ← 宽只剩 340px，**印证整页对图形细节无用** |
+| PNG 原始总量 | **679.3 KB** |
+| **发模型的图片总量** | **277.9 KB**（整页 + 4 静态 strip + 2 交互 strip） |
+| **代码总量** | **24759 字符 ≈ 7074 token** |
+| 落盘 | 11 张（切块后成功） |
+| 交互失败 | 3 个按钮中 1 个失败，**容错未中断整轮** |
+| 容器构成 | 2 个有按钮（交互驱动型）、1 个有 WAAPI、4 个都有代码；**0 个带 `data-viz-intent`**（属 S6） |
+
+→ **S2 默认预算建议**：总图 ≤ 8 张（实得 7）、总字节 ≈ 280 KB、代码 ≈ 7k token。
+
+---
+
+## 6. Flaky / 环境说明
+
+- **`packages/frontend` SettingsPanel 整目录并行运行退出码 1、全部用例通过**：已在 S0 日志 §5.1
+  记录为环境性 act() 警告伪影（串行 exit 0）。S1 未触碰前端，状态不变。
+- S1 全部新测试**不在** smoke manifest 内（起真实 chromium，属慢用例），按项目约定落 Smoke Slow；
+  阶段门由 smoke + 显式跑本阶段用例共同保证（Skill Phased Mode 明确：总覆盖不依赖 manifest）。
+
+---
+
+## 7. 结论
+
+**S1 通过。** 10/10 子项 + 编排入口全部实现；阶段门（smoke 200.0s）全绿；
+145 个本阶段用例显式跑通；三包编译通过；审查 16 条疑点中 **9 条真 bug 已修且有回归锁**；
+残留 8 条已明确记录为 S2/S7 待办。
+
+**里程碑 M1 达成**：能在**零 LLM** 条件下对真实页面产出「整页 + 每容器代码 + 静态多帧 + 交互多帧」全套审核素材。

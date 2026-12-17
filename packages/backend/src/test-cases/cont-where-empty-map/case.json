@@ -1,0 +1,48 @@
+{
+  "id": "cont-where-empty-map",
+  "name": "空地图进度追问 → 激活learning查计划 → 查无回落不建页",
+  "description": "B6 cont-where 修A：用户说“上次学到哪了接着学”，空地图无进行中计划。预期run1激活learning，run2先查计划（空），直接回落（无在学记录），禁止建对冲页/建计划。",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "上次学到哪了接着学"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "learning",
+                "reason": "用户进度追问，需先查已有计划对接"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单，转交学习规划。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "list_learning_plans",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "text": "我查了一下，你还没有正在学的计划。告诉我想学什么，我来帮你规划；或者说一个具体知识点，我直接给你讲。"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "activate_skill", "result": "success" },
+      { "tool_name": "list_learning_plans", "result": "success" }
+    ]
+  }
+}

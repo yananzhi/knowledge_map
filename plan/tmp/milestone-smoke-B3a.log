@@ -1,0 +1,40 @@
+# milestone-smoke-B3a.log — B3a batch 定义 + run1 接线验证证据
+
+> 任务：长程Skill纵切计划 B3a（不碰 agent-flow、默认关闭、录制零影响）
+> 流程：dev-with-tdd-review 七步 ｜ 时间：2026-09-08
+
+## Step 1 基线
+
+复用 B2 终验（commit e4b5708，smoke 100.2s TOTAL PASS），工作树干净。
+追加发现：prompt_hash = systemPrompt + 排序工具名/schema + guard 配置 → 默认工具集加 1 个工具即全量录制失效，
+故 B3a 接线必须 opt-in 缺省关（B4 翻转 + 重录）。
+
+## Step 2 正交设计
+
+`plan/tmp/2026-09-08-b3a-batch-definition.md`：5 维（D1 门控 / D2 内容 / D3 链路 / D4 选路 / D5 旧契约）。
+
+## Step 3/4 TDD（5 用例先行，先红后绿）
+
+- 新增：`agents/skills/batch/definition.ts`（BATCH_SKILL，5 锚点）；改：`tools/index.ts`（+SkillBatchWiring + 第 14 可选参 + opt-in 混入）。
+- 插曲：测试位置参数错（14 参签名只垫 9 个 undefined， wiring 落进 guidedLearning）→ 补 11 个后 5/5；tsc 干净。
+  附带教训：本仓禁脚本改文件（python3 存根未生效，改用 Edit；行尾无污染）。
+
+## D4 选路集（真 LLM，19/20，见 B3a-选路集结果.md）
+
+batch6 全对 / learning4 全对 / 不激活 9/10 全对。唯一 miss 为组合句选 learning-first，
+系合法组合顺序（Bridge 支持），不调 manifest（防过拟合）。后续选路回归缩为 8 条核心集。
+
+## Step 5 隔离评审（1 真 bug 已修 + 12 回归）
+
+13 怀疑 → 1 真实 bug：外注 registry 已含异义 batch 定义被静默沿用（S6）→ 定义三元组不一致抛错；
+注释 bug×3（第 14 参、batchJobDeps 占位、Object.assign 惯例）。新增 `b3a-isolation-review.test.ts`（13）。
+亲验 117/117（含 tools.test 旧契约）+ tsc 干净。
+
+## Step 6 最终 smoke（全绿）
+
+`node scripts/test.mjs smoke` exit 0，101.6s：shared PASS / backend PASS（1874 = 1856+18，0 fail）/ frontend PASS / electron PASS / audit PASS。TOTAL PASS。
+manifest 补 2 条。默认关闭验证：D1 用例断言关/开工具集差恰为 activate_skill 一个。
+
+## 回滚方式
+
+index.ts 改动为 opt-in 加法；新文件 definition + 2 测试未被旧代码 import；manifest 2 行可 revert。

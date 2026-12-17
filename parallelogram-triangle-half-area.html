@@ -1,0 +1,98 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>平行四边形一边为底的三角形面积</title>
+<style>
+:root{--ink:#203149;--muted:#62748b;--blue:#315f9c;--teal:#18a985;--paper:#fff;--line:#dce6f1;--gold:#d59a34}
+*{box-sizing:border-box}body{margin:0;padding:30px 16px 48px;background:linear-gradient(145deg,#eff5fc,#f8fbff 54%,#edf8f4);font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);line-height:1.7}main{max-width:1000px;margin:auto}.card{background:var(--paper);border:1px solid #e1eaf3;border-radius:22px;box-shadow:0 14px 36px #31577d1a,0 3px 9px #31577d0b;padding:25px;margin-bottom:20px}.tag{font-size:13px;letter-spacing:.12em;color:var(--blue);font-weight:700}h1{font-size:clamp(27px,4vw,39px);line-height:1.28;margin:6px 0 9px}h2{font-size:20px;margin:0 0 12px}.intro{font-size:17px;color:var(--muted);margin:0}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start}.stage{background:#f7fbff;border:1px solid #e6eef6;border-radius:17px;padding:12px}.stage svg{width:100%;height:auto;display:block}.caption{font-size:14px;color:var(--muted);margin:10px 3px 0}.slider-box{padding:15px 16px;background:#f7fbff;border:1px solid #e6eef6;border-radius:15px;margin:14px 0}.slider-head{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:650}.slider-head output{color:var(--blue);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--teal);margin:12px 0 3px}.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.math{font:20px Cambria,"Times New Roman",serif;color:#173c68}.formula{padding:16px;border-radius:15px;background:linear-gradient(120deg,#e5faf1,#f0f7ff);border:1px solid #ceeee2;margin-top:14px}.formula strong{color:#11775e;font-size:22px}.steps{display:grid;gap:11px}.step{border:1px solid #e5edf5;background:#f9fbfe;border-radius:14px;padding:13px 15px}.step b{color:var(--blue);display:block;font-size:14px;margin-bottom:2px}.step p{margin:0}.equation{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:15px;border-radius:15px;background:#f7fbff;font:19px Cambria,"Times New Roman",serif}.pill{background:#e8f2ff;color:#28588f;padding:5px 11px;border-radius:99px;font-weight:700}.note{color:var(--muted);font-size:14px;margin:12px 0 0}.footer{font-size:13px;color:#74839a;text-align:center;margin-top:18px}
+@media(max-width:760px){body{padding:16px 11px 30px}.card{padding:19px}.grid{grid-template-columns:1fr}.intro{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<header class="card">
+<div class="tag">面积不变的原因</div>
+<h1>平行四边形的一边作底，顶点在对边上移动</h1>
+<p class="intro">无论顶点 P 在对边 CD 的什么位置，△ABP 的面积都等于平行四边形 ABCD 面积的一半。</p>
+</header>
+<div class="grid">
+<section class="card">
+<h2>拖动 P，观察三角形</h2>
+<div class="stage">
+<svg viewBox="0 0 760 430" role="img" aria-labelledby="svgTitle svgDesc">
+<title id="svgTitle">平行四边形内三角形面积示意图</title>
+<desc id="svgDesc">平行四边形 ABCD 中，底边 AB 与对边 CD 平行。点 P 可沿 CD 移动。三角形 ABP 的底边 AB 固定，高等于两条平行线的距离。</desc>
+<defs>
+<filter id="shadow" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#168568" flood-opacity=".2"/></filter>
+<marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#d59a34"/></marker>
+</defs>
+<!-- A(100,340), B(610,340), D(180,105), C(690,105) -->
+<polygon points="100,340 610,340 690,105 180,105" fill="#eaf2fb" stroke="#315f9c" stroke-width="3" stroke-linejoin="round"/>
+<polygon id="triangle" points="100,340 610,340 435,105" fill="#70dfb8" fill-opacity=".78" filter="url(#shadow)"/>
+<!-- AB baseline and its extension, because the altitude foot can lie beyond B -->
+<path d="M100 340H610" stroke="#203954" stroke-width="5" stroke-linecap="round"/>
+<path d="M610 340H710" stroke="#8798ad" stroke-width="2" stroke-dasharray="7 7"/>
+<path d="M180 105H690" stroke="#315f9c" stroke-width="3"/>
+<path d="M100 340L180 105M610 340L690 105" stroke="#315f9c" stroke-width="3"/>
+<path id="altitude" d="M435 105V340" stroke="#d59a34" stroke-width="2.5" stroke-dasharray="7 6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<path id="rightAngle" d="M435 340h16v-16" fill="none" stroke="#d59a34" stroke-width="2"/>
+<circle cx="100" cy="340" r="5" fill="#203149"/><circle cx="610" cy="340" r="5" fill="#203149"/><circle cx="180" cy="105" r="5" fill="#203149"/><circle cx="690" cy="105" r="5" fill="#203149"/>
+<circle id="point" cx="435" cy="105" r="8" fill="#e39724" stroke="#fff" stroke-width="3"/>
+<g font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="20" font-weight="700" fill="#203149"><text x="78" y="370">A</text><text x="610" y="373">B</text><text x="160" y="91">D</text><text x="696" y="99">C</text><text id="pLabel" x="444" y="93" fill="#a36512">P</text><text x="342" y="374" fill="#28588f">底边 AB</text><text x="457" y="225" fill="#9a6a1d">高 h</text></g>
+<text x="263" y="191" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="18" font-weight="700" fill="#11775e">△ABP</text>
+<text x="400" y="77" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="15" fill="#62748b">对边 CD（与 AB 平行）</text>
+</svg>
+</div>
+<div class="slider-box">
+<div class="slider-head"><label for="position">移动顶点 P</label><output id="positionValue" for="position">50%</output></div>
+<input id="position" type="range" min="0" max="100" value="50" aria-label="沿对边 CD 移动顶点 P">
+<div class="ends"><span>P 在 D 处</span><span>P 在 C 处</span></div>
+</div>
+<p class="caption">黄色虚线表示 P 到底边所在直线 AB 的垂直距离 h。P 移动时，这个距离保持不变。</p>
+</section>
+<section class="card">
+<h2>为什么面积不变？</h2>
+<div class="steps">
+<div class="step"><b>① 三角形和大平行四边形共用底边</b><p>△ABP 的底边就是 AB；平行四边形 ABCD 的底边也取 AB。设 <span class="math">AB=b</span>。</p></div>
+<div class="step"><b>② 顶点 P 始终在一条平行线上</b><p>因为 <span class="math">CD∥AB</span>，所以 P 到直线 AB 的垂直距离始终等于两条平行线之间的距离，记作 <span class="math">h</span>。这也是平行四边形的高。</p></div>
+<div class="step"><b>③ 分别写出面积</b><p><span class="math">S平行四边形=b×h</span>；<span class="math">S△ABP=½×b×h</span>。</p></div>
+</div>
+<div class="formula"><span class="math">S△ABP=½×b×h=½S平行四边形</span><br><strong>所以三角形面积始终是平行四边形的一半。</strong></div>
+</section>
+</div>
+<section class="card">
+<h2>用数字看一遍</h2>
+<div class="equation"><span class="pill">底边 b=10</span><span class="pill">高 h=6</span><span>→</span><span class="pill">平行四边形面积=60</span><span>→</span><span class="pill">三角形面积=30</span></div>
+<p class="note">把 P 沿 CD 左右移动，只会改变三角形的形状；底边 b 和高 h 都没变，因此面积不变。即使垂足落在 AB 线段外，底和高仍按底边所在直线计算，面积公式依然成立。</p>
+</section>
+<p class="footer">关键不是 P 在对边的哪个位置，而是它始终处在与底边平行、距离固定的直线上。</p>
+</main>
+<script>
+const slider = document.getElementById('position');
+const point = document.getElementById('point');
+const pLabel = document.getElementById('pLabel');
+const altitude = document.getElementById('altitude');
+const rightAngle = document.getElementById('rightAngle');
+const triangle = document.getElementById('triangle');
+const positionValue = document.getElementById('positionValue');
+const leftX = 180;
+const rightX = 690;
+const pointY = 105;
+const baseY = 340;
+function updateDiagram() {
+  const ratio = Number(slider.value) / 100;
+  const x = leftX + (rightX - leftX) * ratio;
+  point.setAttribute('cx', String(x));
+  pLabel.setAttribute('x', String(x + 12));
+  altitude.setAttribute('d', `M${x} ${pointY}V${baseY}`);
+  rightAngle.setAttribute('d', `M${x} ${baseY}h16v-16`);
+  triangle.setAttribute('points', `100,340 610,340 ${x},105`);
+  positionValue.value = `${slider.value}%`;
+}
+slider.addEventListener('input', updateDiagram);
+updateDiagram();
+</script>
+</body>
+</html>

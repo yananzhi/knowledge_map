@@ -1,0 +1,47 @@
+# milestone-smoke-m8-sn1.log — M8 S-N1（通道 A 回推）实施记录
+
+> 对应 M8 详细设计 §12 实施记录。S-N2/S-N1b 记录见 milestone-smoke-m8-sn2.log
+> 与 milestone-smoke-m8-sn1b.log（本文件只保留 S-N1 部分）。
+
+## 环境偏差（必读）
+
+- 本 session 运行在受限沙箱：Node 子进程 spawn（具名管道）被拒（EPERM）。
+  `node --test`（runner 起子进程）与 `tsx`（esbuild 起 service 进程）均不可用，
+  连既有测试（如 cache-stats-service.test.ts）也同错 → 环境限制，非本片引入。
+- 替代验证链（等价性说明）：
+  1. `tsc --noEmit` 类型检查（单进程，tsc 纯 JS 无 spawn）；
+  2. `tsc` 把测试闭包编译到临时目录（已删），`node <test>.js` 进程内直接执行
+     （node:test 文件作主入口时自动跑 suite，无需 runner spawn），TAP 断言。
+- `node --version` = v22.23.2（plan 要求 v20.19.1；本机无 nvm 可切）。
+  S-N1 改动为纯后端逻辑（无版本敏感 API），但提交前仍需在 v20.19.1 下重跑 smoke。
+- `node scripts/test.mjs smoke` 在本沙箱不可跑（test.mjs 内部 spawn 子进程）。
+  **提交前必须在用户本机实跑 smoke 全绿，再按总 plan §13.5 amend/push。**
+
+## T 项
+
+| T | commit | 命令 | 数字 | 结论 |
+|---|---|---|---|---|
+| T0 | （未提交） | tsc --noEmit batch-terminal-followup.test.ts | 1 error TS2307（模块缺失） | 红：实现缺失，测试先行 |
+| T1-T3 | （未提交） | 同上（实现后） | 0 error | 绿：buildBatchTerminalSummary + reportBatchTerminal + marker |
+| T0 红→绿 | （未提交） | node .tmp/batch-terminal-followup.test.js | 9/9 pass | TC-M8-1..9 全绿 |
+| T4 | （未提交） | 同上 + background-batch.test.js | 13/13（新）+ 11/11（既有） | onTerminal/skipTerminalFollowup 接线无回归 |
+| T5 | （未提交） | tsc --noEmit -p packages/backend | 0 error | resume.ts 接线一行编译通过 |
+| T6 | （未提交） | 新文件 TC-M8-13 | pass | prebuild 只走旧通道、S-N1 marker 未碰（M8-D10 物理隔离 pin 住） |
+| T7 | — | — | — | 不适用：S-N1 零前端改动（靠既有 useChatSyncPoller 浮现）；TC-M8-14 记待用户本机随 smoke 覆盖 |
+| T8 | — | tsc 全量 + 单文件 3 套 | 后端全量 0 error；9+4+11+7 全绿 | 全量 smoke 待用户本机跑（含 manifest 新注册项） |
+| TC-M8-12 | — | — | 推迟 | 需经 resumeUserBatches（走 ConfigService 真 LLM 配置，无 override 注入点），属 real-LLM 集成；终态跳过已有既有测试覆盖（task-batch-service"completed 跳过"）+ TC-M8-5 marker 幂等。S-N2 阶段若补 harness 再收敛 |
+
+## 金丝雀（M8 §6）
+
+- 未碰 system/tools/messages 装配：diff 仅 background-batch.ts（.then 成功分支 + 2 可选字段）、
+  resume.ts（1 行调用）、新文件 2 个、manifest 1 行。
+- `SKILL.md` / 工具 description / context-prompts 零改动；`CURRENT_DATA_VERSION` 未动；
+  marker 为 tasks/ 下旁路文件（.gitignore 已覆盖 packages/backend/data/*）。
+- 三元组断言待用户本机 smoke（含 skill-batch-flow / tool-order-snapshot）复核。
+
+## 文件
+
+- 新：packages/backend/src/agents/orchestrator/batch-terminal-followup.ts（~200 行内）
+- 新：packages/backend/src/agents/orchestrator/batch-terminal-followup.test.ts（13 用例）
+- 改：background-batch.ts（T4）、resume.ts（T5）、scripts/smoke.manifest.json（注册 1 行）
+- 结论：plan/tmp/2026-09-17-m8-orthogonal.md

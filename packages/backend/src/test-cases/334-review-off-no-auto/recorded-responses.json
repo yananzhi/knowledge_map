@@ -1,0 +1,211 @@
+{
+  "version": 2,
+  "recorded_at": "2026-10-30T14:39:34.605Z",
+  "llm_model": "muse-spark-1.3-contributor",
+  "prompt_hash": "sha256:d481675d8c9cc53ed32587001cd039986cc661984d7bd4766f385a06ed0cc796",
+  "header_hash": "sha256:2cecf68e3c3ea39c530ba84169a32f8ff4161cd4eb7ac518dbbc292d515be742",
+  "prompt_text_hash": "sha256:8bbc904639c0d431720f80842b27c85754c2da868bfb611798c5ec17f7974c10",
+  "steps": [
+    {
+      "user_message": "介绍一下光合作用",
+      "selected_node_id": null,
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户想了解光合作用，需要创建介绍页面",
+                  "skill": "html-authoring"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "search_nodes",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "我已经接到要为你介绍光合作用的需求，接下来会为你准备好介绍内容。"
+          },
+          "toolResults": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "search_nodes",
+                "args": {
+                  "limit": 20
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "plan_intro_page",
+                "args": {
+                  "knowledge_desc": "光合作用：绿色植物在叶子里的叶绿体中，利用阳光能量，把水和二氧化碳变成葡萄糖（养料）和氧气的过程。核心概念包括光能、叶绿素、气孔、水分运输、葡萄糖和氧气产物。生活实例：阳台的绿萝越晒越绿、森林制造新鲜空气、粮食蔬菜的生长。",
+                  "node_id": "science-photosynthesis-intro"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "## 页面结构规划\n\n### 章节1：小脑袋大问题：植物要吃饭吗？\n- 内容说明：引入页，提一个小学生熟悉的问题“人要吃饭，植物吃啥？”。使用 `<ul class=\"prerequisites\">` 列前置知识：1.植物有根、茎、叶 2.人需要吃食物获得能量 3.太阳会发光发热。再用 `<div class=\"counter-intuitive\">` 放反直觉点：植物不用嘴吃饭，它会在白天自己“做饭”，这顿饭就叫光合作用。\n- 是否需要互动可视化：否\n- 可视化类型：无，理由是本节是提问引入，重在唤起生活经验，不需要讲结构或过程。\n\n### 章节2：光合作用是什么？植物的阳光厨房\n- 内容说明：给出一句话定义：绿色植物在叶子里，用阳光能量，把水+二氧化碳变成葡萄糖+氧气。使用 `<div class=\"example\">` 放简化版“菜谱公式”：水 + 二氧化碳 + 阳光 → 葡萄糖（养料） + 氧气。用 `<div class=\"animation-container\">` 放总览图。\n- 是否需要互动可视化：是\n- 可视化描述：\n  - 表达的概念：原料是什么、产物是什么，两组一一对应关系：进去的是水、二氧化碳，出来的是葡萄糖、氧气，中间需要阳光能量驱动。\n  - 交互方式：静态示意图上的4张卡片都是 `<div class=\"interactive\">`，鼠标悬停会放大+阴影，点击水滴、灰色烟雾、小太阳、糖块、氧气泡会弹出名字和一句话介绍。\n  - 视觉效果：中间画一个大叶子厨房，左边两个蓝色/灰色箭头指进来，右边黄色糖块和蓝色氧气泡箭头指出去，阳光画成黄色光芒照在叶子上。\n- 可视化类型：静态示意图，理由是一张图讲清“进来什么、出去什么”的静态对应分类关系，没有时间变化。\n\n### 章节3：走进叶子小工厂：光合作用在哪里发生？\n- 内容说明：讲地点和工具：叶子是工厂，叶脉运水、气孔吸进二氧化碳、叶绿体里的叶绿素抓住阳光。使用 `<div class=\"tip\">` 记口诀：绿叶是工厂，叶绿素是小厨师。用 `<div class=\"animation-container\">` 放叶子剖面图。\n- 是否需要互动可视化：是\n- 可视化描述：\n  - 表达的概念：叶子的空间结构关系：上表皮-叶肉-叶脉-下表皮气孔，放大后看到细胞里的绿色小颗粒叶绿体就是做饭的地方。\n  - 交互方式：静态分层剖面示意图，带3个可点热点（气孔小门、叶脉水管、叶绿体小颗粒），点击热点放大显示，并有文字标签，热点本身用 `.interactive` 实现 hover 放大效果。\n  - 视觉效果：左侧整片叶子绿色，右侧放大镜效果显示剖面，叶绿素是小绿点闪光，气孔是一开一合的小嘴，水流是蓝色小点沿叶脉流动，静态分层清晰。\n- 可视化类型：静态示意图，理由是重点表达叶子内部各部分的空间位置和结构层次，属于静态关系。\n\n### 章节4：神奇大变身：阳光一照就变出养料\n- 内容说明：讲核心过程：阳光能量如何推动变化，水从根运上来，二氧化碳从气孔进来，在叶绿体里变成葡萄糖和氧气。用 `<div class=\"animation-container\">` 放过程动图，旁边加 `<p class=\"feedback-hint\">` 提示：试着关掉太阳，看看会发生什么？\n- 是否需要互动可视化：是\n- 可视化描述：\n  - 表达的概念：光能转化为化学能的时序运动过程：有光→制造养料+放氧气；无光→停止制造。\n  - 交互方式：操作演示类动图，有一个阳光滑块/开关和浇水按钮。用户拖大太阳、点开关灯：光强变强，葡萄糖小球生成变快，氧气泡泡冒出变多；关掉阳光，生产停止，叶子变暗。小学生可以直接看到“缺一不可”。\n  - 视觉效果：黄色光粒子射入叶绿体，蓝色水滴和灰色二氧化碳小球碰撞融合成黄色糖块，能量光环扩散，绿色氧气泡泡从气孔飘出上升，开灯时整片叶子发亮，关灯时变灰。\n- 可视化类型：动图，理由是需要表现能量流动和分子转化的连续运动和随时间变化的过程。\n\n### 章节5：光合作用帮了我们大忙\n- 内容说明：联系生活，用 `<div class=\"real-world\">` 放3个实例：1.阳台绿萝越晒越绿 2.森林制造新鲜空气 3.粮食蔬菜长大靠它。再用 `<div class=\"example\">` 举例：一碗米饭的能量，最早都来自阳光。\n- 是否需要互动可视化：否\n- 可视化类型：无，理由是本节是生活实例列举，用真实联系框文字+照片即可，不需讲新结构或过程。\n\n### 章节6：记住它！小窍门和挑战赛\n- 内容说明：总结+自测。用 `<div class=\"tip\">` 放记忆口诀：阳光厨房三件宝：水、空气加光照。用 `<div class=\"counter-intuitive\">` 纠误区：晚上植物只呼吸不做饭；氧气对植物是“呼出的气”，对我们却很宝贵。用3张 `<div class=\"interactive\">` 选择卡做小挑战，答错答对都用 `<p class=\"feedback-hint\">` 给灰色小字提示。\n- 是否需要互动可视化：否\n- 可视化类型：无，理由是本节是口诀总结和点击答题互动，重在巩固记忆，不需新增动画或示意图。\n"
+          },
+          "toolResults": [
+            {
+              "toolName": "edit_html",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "level": "primary",
+                  "node_id": "science-photosynthesis",
+                  "node_label": "光合作用",
+                  "parent_id": "science"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "edit_html",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "html": "<button class=\"back-btn\" onclick=\"goBack()\">← 返回</button><h1>光合作用：植物的阳光厨房</h1><h2>学习本节前，你需要先了解：</h2><ul class=\"prerequisites\"><li>植物有根、茎、叶：根喝水，叶子是做饭的地方</li><li>人要吃食物才有力气：食物里藏着能量</li><li>太阳会发光发热：阳光里藏着很大的能量</li></ul><div class=\"counter-intuitive\">你可能以为：植物和我们一样要张嘴吃饭。其实不用！植物白天会自己“做饭”，这顿神奇的饭就叫光合作用。</div><h2>一、小脑袋大问题：植物要吃饭吗？</h2><p>我们每天要吃饭，才有力气跑步、学习。那阳台上的绿萝、公园里的大树，它们吃啥呢？</p><p>它们不去买菜，也不用嘴巴。它们有一间神奇的厨房，就藏在绿色的叶子里面，只要有阳光，就能开工做饭啦！</p><h2>二、光合作用是什么？植物的阳光厨房</h2><p>光合作用就是：绿色植物在叶子里面，用阳光的能量，把水和二氧化碳变成葡萄糖和氧气。</p><p>葡萄糖是植物的养料，就像我们的米饭。氧气是植物呼出的气，却是我们呼吸需要的新鲜空气。</p><div class=\"example\">植物的做饭菜谱：水 + 二氧化碳 + 阳光 → 葡萄糖（养料） + 氧气。阳光是火，水和二氧化碳是食材，葡萄糖和氧气是做好的饭菜和香气。</div><div class=\"animation-container\" id=\"anim-kitchen\">加载中...</div><h2>三、走进叶子小工厂：饭在哪里做？</h2><p>绿色的叶子就是小工厂。叶脉像水管，把根喝到的水送到叶子。叶子背面有许多小门，叫气孔，二氧化碳就从小门飘进来。</p><p>叶子里面有许多绿色小颗粒，叫叶绿体，里面的叶绿素就像小厨师，专门抓住阳光来做饭。</p><div class=\"tip\">记住口诀：绿叶是工厂，叶绿素是小厨师，叶脉送水，气孔透气。</div><div class=\"animation-container\" id=\"anim-leaf-factory\">加载中...</div><h2>四、神奇大变身：阳光一照就变出养料</h2><p>做饭开始啦！阳光照进叶绿体，小厨师叶绿素马上开工。水珠和二氧化碳碰到一起，被阳光一照，就变成了甜甜的葡萄糖。</p><p>同时，还有许多氧气泡泡从气孔飘出去，飞到空气中。有光就有饭，没光就停工，水、空气、阳光少一样都不行。</p><p class=\"feedback-hint\">试着按下下面的太阳开关，关掉太阳，看看小工厂会发生什么？</p><div class=\"animation-container\" id=\"anim-sun-cooking\">加载中...</div><h2>五、光合作用帮了我们大忙</h2><div class=\"real-world\"><p>1. 阳台的绿萝越晒太阳，叶子越绿，长得越快，就是因为它吃了更多的阳光饭。</p><p>2. 大森林是天然的空气工厂，我们在树林里觉得空气特别新鲜，就是植物送出的氧气。</p><p>3. 我们吃的米饭、苹果、白菜，最早的能量都来自阳光，是植物先把阳光变成养料，再送给我们。</p></div><div class=\"example\">你中午吃的一碗米饭，里面的能量最早就是天上的阳光，是水稻的叶子用光合作用存起来的。所以我们也是在吃阳光呀！</div><h2>六、记住它！小窍门和挑战赛</h2><div class=\"tip\">阳光厨房三件宝：水、空气加光照。叶子工厂真奇妙，养料氧气都造好。</div><div class=\"counter-intuitive\">别弄错啦：晚上没有阳光，植物只呼吸，不做饭。氧气是植物呼出的气，对植物是废气，对我们却是最宝贵的新鲜空气。</div><div class=\"example\"><p><b>小挑战：光合作用需要什么？</b></p><p>1. 做饭的地方在哪里？（叶子 / 树根）</p><p>2. 小厨师是谁？（叶绿素 / 花瓣）</p><p>3. 晚上植物还在做饭吗？（不在 / 在）</p><p class=\"feedback-hint\">先自己想一想，再翻上去找答案，你一定能答对！</p></div>",
+                  "html_filename": "science-photosynthesis-intro",
+                  "level": "primary",
+                  "node_id": "science-photosynthesis-intro",
+                  "node_label": "光合作用介绍",
+                  "node_type": "page:intro",
+                  "parent_id": "science-photosynthesis"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "edit_html",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "edit_html",
+                "args": {
+                  "new_string": "<div class=\"animation-container\" id=\"anim-kitchen\"><style>#anim-kitchen .anim-scene{background:#f0f9ff;border-radius:12px;padding:12px;text-align:center}#anim-kitchen .anim-sun{font-size:42px;animation:#anim-kitchen-glow 2s infinite alternate}#anim-kitchen .anim-leaf{font-size:70px;margin:6px}#anim-kitchen .anim-row{display:flex;justify-content:space-around;flex-wrap:wrap;gap:8px;margin:8px 0}#anim-kitchen .anim-card{background:#fff;border:2px solid #90cdf4;border-radius:10px;padding:8px 10px;min-width:90px;cursor:pointer;font-size:14px}#anim-kitchen .anim-card.interactive:hover{transform:scale(1.08);box-shadow:0 4px 12px rgba(0,0,0,.15)}#anim-kitchen .anim-arrow{font-size:26px;color:#2b6cb0}#anim-kitchen .anim-info{background:#fffff0;border:1px dashed #d69e2e;border-radius:8px;padding:8px;margin-top:8px;min-height:40px;font-size:14px}@keyframes anim-kitchen-glow{from{filter:drop-shadow(0 0 2px gold)}to{filter:drop-shadow(0 0 12px orange)}}</style><div class=\"anim-scene\"><div class=\"anim-sun\">☀️</div><div style=\"font-size:13px;color:#975a16\">阳光照进来，给能量</div><div class=\"anim-row\"><div class=\"anim-card interactive\" data-info=\"💧 水：根从土里喝水，叶脉把水送到叶子。\">💧 水<br><small>进去</small></div><div class=\"anim-arrow\">➡️</div><div class=\"anim-leaf\">🍃</div><div class=\"anim-arrow\">➡️</div><div class=\"anim-card interactive\" data-info=\"🍬 葡萄糖：植物的养料，就像我们的米饭，让植物长大。\">🍬 葡萄糖<br><small>出来</small></div></div><div class=\"anim-row\"><div class=\"anim-card interactive\" data-info=\"💨 二氧化碳：空气里的一种气，从叶子背面的小门气孔飘进来。\">💨 二氧化碳<br><small>进去</small></div><div class=\"anim-arrow\">➡️</div><div style=\"font-size:14px;color:#2f855a\">叶子厨房</div><div class=\"anim-arrow\">➡️</div><div class=\"anim-card interactive\" data-info=\"🫧 氧气：植物呼出的气，飘到空气中，我们呼吸就需要它。\">🫧 氧气<br><small>出来</small></div></div><div class=\"anim-info\" id=\"anim-kitchen-info\">点一点上面的卡片，看看它们是谁！</div></div><script>(function(){var box=document.querySelector('#anim-kitchen .anim-scene');var info=document.querySelector('#anim-kitchen-info');var cards=box.querySelectorAll('.anim-card');cards.forEach(function(c){c.addEventListener('click',function(){info.textContent=c.getAttribute('data-info');});});})();</script></div>",
+                  "node_id": "science-photosynthesis-intro",
+                  "old_string": "<div class=\"animation-container\" id=\"anim-kitchen\">加载中...</div>"
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "edit_html",
+                "args": {
+                  "new_string": "<div class=\"animation-container\" id=\"anim-leaf-factory\"><style>#anim-leaf-factory .anim-scene{background:#f0fff4;border-radius:12px;padding:12px;text-align:center}#anim-leaf-factory .anim-layers{display:flex;flex-direction:column;gap:6px;margin:10px auto;max-width:380px}#anim-leaf-factory .anim-layer{border-radius:8px;padding:6px;font-size:14px;border:2px solid transparent}#anim-leaf-factory .anim-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}#anim-leaf-factory .anim-btn{border:2px solid #68d391;background:#fff;border-radius:20px;padding:6px 12px;cursor:pointer;font-size:14px}#anim-leaf-factory .anim-btn.interactive:hover{transform:scale(1.1);box-shadow:0 4px 10px rgba(0,0,0,.15)}#anim-leaf-factory .anim-btn.active{background:#c6f6d5}#anim-leaf-factory .anim-info{background:#fff;border:1px dashed #2f855a;border-radius:8px;padding:8px;margin-top:8px;min-height:48px;font-size:14px}</style><div class=\"anim-scene\"><div style=\"font-size:50px\">🍃🔍</div><div style=\"font-size:13px;color:#276749\">放大看叶子里面，分了好几层</div><div class=\"anim-layers\"><div class=\"anim-layer\" style=\"background:#c6f6d5\">上表皮：叶子的皮肤，保护里面</div><div class=\"anim-layer\" style=\"background:#9ae6b4\">叶肉 + 叶绿体🟢：小厨师住这里，抓住阳光</div><div class=\"anim-layer\" style=\"background:#90cdf4\">叶脉水管💧：运水的小管子</div><div class=\"anim-layer\" style=\"background:#fed7d7\">下表皮 + 气孔小门🚪：二氧化碳进来的门</div></div><div class=\"anim-btns\"><button class=\"anim-btn interactive\" data-info=\"🚪 气孔小门：在叶子背面，像小嘴巴一样一开一合。二氧化碳从这里飘进来，氧气从这里飘出去。\">🚪 气孔小门</button><button class=\"anim-btn interactive\" data-info=\"💧 叶脉水管：像吸管一样，把根喝到的水送到每一片叶子。水不够，植物就没法做饭。\">💧 叶脉水管</button><button class=\"anim-btn interactive\" data-info=\"🟢 叶绿体小颗粒：叶子里的绿色小厨房，里面的叶绿素是小厨师，专门抓住阳光的能量来做饭。\">🟢 叶绿体</button></div><div class=\"anim-info\" id=\"anim-leaf-factory-info\">点一点三个按钮，看看它们是干什么的！</div></div><script>(function(){var root=document.querySelector('#anim-leaf-factory');var info=root.querySelector('#anim-leaf-factory-info');var btns=root.querySelectorAll('.anim-btn');btns.forEach(function(b){b.addEventListener('click',function(){btns.forEach(function(x){x.classList.remove('active');});b.classList.add('active');info.textContent=b.getAttribute('data-info');});});})();</script></div>",
+                  "node_id": "science-photosynthesis-intro",
+                  "old_string": "<div class=\"animation-container\" id=\"anim-leaf-factory\">加载中...</div>"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "edit_html",
+                "args": {
+                  "new_string": "<div class=\"animation-container\" id=\"anim-sun-cooking\"><style>#anim-sun-cooking .anim-scene{background:#fffff0;border-radius:12px;padding:12px;text-align:center}#anim-sun-cooking .anim-top{display:flex;justify-content:center;align-items:center;gap:12px}#anim-sun-cooking .anim-sunbtn{font-size:44px;cursor:pointer;border:3px solid #ecc94b;border-radius:50%;width:70px;height:70px;line-height:64px;background:#fefcbf}#anim-sun-cooking .anim-sunbtn.off{background:#e2e8f0;border-color:#a0aec0;filter:grayscale(1)}#anim-sun-cooking .anim-leafbox{font-size:64px;transition:filter .5s}#anim-sun-cooking .anim-leafbox.dark{filter:grayscale(1) brightness(.7)}#anim-sun-cooking .anim-rays{height:18px;font-size:16px;color:#d69e2e}#anim-sun-cooking.on .anim-rays{animation:anim-sun-cooking-blink 1s infinite alternate}#anim-sun-cooking .anim-count{font-size:15px;margin:6px}#anim-sun-cooking .anim-bubbles{min-height:36px;font-size:22px}#anim-sun-cooking .anim-switch{margin-top:8px;background:#4299e1;color:#fff;border:none;border-radius:20px;padding:8px 18px;font-size:15px;cursor:pointer}#anim-sun-cooking .anim-info{font-size:13px;color:#744210;margin-top:6px}@keyframes anim-sun-cooking-blink{from{opacity:.3}to{opacity:1}}</style><div class=\"anim-scene on\" id=\"anim-sun-cooking-scene\"><div class=\"anim-top\"><div><div class=\"anim-sunbtn\" id=\"anim-sun-cooking-sun\">☀️</div><div style=\"font-size:12px\">点我开关太阳</div></div><div class=\"anim-rays\">✨ ☀️ 光照下来啦 ☀️ ✨</div><div><div class=\"anim-leafbox\" id=\"anim-sun-cooking-leaf\">🍃</div><div style=\"font-size:12px\">叶子小工厂</div></div></div><div class=\"anim-count\">🍬 葡萄糖：<span id=\"anim-sun-cooking-sugar\">0</span> 个 &nbsp;&nbsp; 🫧 氧气：<span id=\"anim-sun-cooking-oxy\">0</span> 个</div><div class=\"anim-bubbles\" id=\"anim-sun-cooking-bubbles\"></div><button class=\"anim-switch\" id=\"anim-sun-cooking-btn\">关掉太阳</button><div class=\"anim-info\">开着太阳，小工厂不停做饭；关掉太阳，做饭马上停止！</div></div><script>(function(){var scene=document.querySelector('#anim-sun-cooking-scene');var sunBtn=document.querySelector('#anim-sun-cooking-sun');var btn=document.querySelector('#anim-sun-cooking-btn');var leaf=document.querySelector('#anim-sun-cooking-leaf');var sugarEl=document.querySelector('#anim-sun-cooking-sugar');var oxyEl=document.querySelector('#anim-sun-cooking-oxy');var bub=document.querySelector('#anim-sun-cooking-bubbles');var on=true;var sugar=0;var oxy=0;var timer=setInterval(tick,900);function tick(){if(!on) return;sugar++;oxy++;sugarEl.textContent=sugar;oxyEl.textContent=oxy;bub.textContent+='🫧';if(bub.textContent.length>30){bub.textContent='🫧';}}function setOn(v){on=v;if(on){scene.classList.add('on');sunBtn.classList.remove('off');leaf.classList.remove('dark');btn.textContent='关掉太阳';}else{scene.classList.remove('on');sunBtn.classList.add('off');leaf.classList.add('dark');btn.textContent='打开太阳';}}sunBtn.addEventListener('click',function(){setOn(!on);});btn.addEventListener('click',function(){setOn(!on);});})();</script></div>",
+                  "node_id": "science-photosynthesis-intro",
+                  "old_string": "<div class=\"animation-container\" id=\"anim-sun-cooking\">加载中...</div>"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "你好呀！光合作用是植物的超级本领，我已经帮你做好了一页图文并茂的介绍啦！\n\n简单来说：\n- 植物不用嘴吃饭，它们在绿色的叶子里面开了一间**阳光厨房**\n- 用阳光的能量，把**水 + 二氧化碳**变成**葡萄糖 + 氧气**\n- 葡萄糖是植物的养料，氧气是我们呼吸的新鲜空气\n\n页面里有三个好玩的小动画，你可以点一点水滴、气孔，还可以亲手开关太阳，看看小工厂是怎么开工和停工的！\n\n快打开看看吧：\n\n[光合作用介绍](/api/pages/case-334-review-off-no-auto/science-photosynthesis-intro/science-photosynthesis-intro.html)\n"
+          }
+        },
+        {
+          "response": {
+            "text": "光合作用·阳光厨房"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"植物晚上吃饭吗?\",\"message\":\"植物晚上没有太阳光，它们还能进行光合作用吗？晚上靠什么活着呀？\"},{\"text\":\"和人呼吸相反吗?\",\"message\":\"光合作用是不是跟我们人呼吸刚好反过来的呀？它们有啥关系？\"},{\"text\":\"我能光合作用吗?\",\"message\":\"如果人也会光合作用，是不是晒晒太阳就不用吃饭了？为什么我们不行呀？\"}]"
+          }
+        }
+      ]
+    }
+  ]
+}

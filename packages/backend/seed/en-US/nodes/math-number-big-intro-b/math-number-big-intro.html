@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Introduction to Large Numbers</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, "*"); }
+      catch (e) { console.warn("[page] postMessage failed:", e.name, e.message, "origin:", window.location.origin, "parentClosed:", window.parent === window, "sandbox:", document.hasFocus); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-number-big-intro", htmlFile: "math-number-big-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' ⏳ Pending AI review'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' ✓'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' ✗'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">Correct answer: </span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">Explanation: </span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '</div>' +
+        '<div class="detail">Total ' + total + ' questions: ' + correct + ' correct, ' + wrong + ' wrong, ' + pending + ' pending review</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = 'Evaluating...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-number-big-intro", htmlFile: "math-number-big-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><h1>🔢 Large Numbers</h1>
+<button class="back-btn" onclick="goBack()">← Back to Knowledge Map</button>
+
+<p>Have you ever wondered — how many people are there in the whole world? How far is it to the Moon? How heavy is a blue whale? The answers to all these questions are <strong>really BIG numbers</strong>! Today we'll get to know these "giant" numbers.</p>
+
+<ul class="prerequisites">
+  <li><strong>Numbers up to 10,000</strong>: You already know ones, tens, hundreds, thousands — that's our starting point.</li>
+  <li><strong>Multiplication concept</strong>: Every time you move left one place, you multiply by 10 — this rule still applies to big numbers.</li>
+  <li><strong>Basic place values</strong>: Ones, tens, hundreds, thousands — you need to have their "seats" arranged in your head.</li>
+</ul>
+
+<h2>🚀 The Amazing Journey from "One" to "Hundred Million"</h2>
+<p>We already know: 10 ones make a ten, 10 tens make a hundred, 10 hundreds make a thousand, 10 thousands make a <strong>ten-thousand</strong>. What comes after ten-thousand? Let's hop on a rocket and fly to even bigger numbers!</p>
+
+<p>The rule is simple — <strong>every time you move left one place, multiply by 10</strong>:</p>
+
+<div class="example">
+  <p>10 ten-thousands is <strong>hundred thousand</strong></p>
+  <p>10 hundred thousands is <strong>million</strong></p>
+  <p>10 millions is <strong>ten million</strong></p>
+  <p>10 ten millions is <strong>hundred million</strong> 🎉</p>
+</div>
+
+<p>The animation below shows you visually how counting units get bigger, one layer at a time. Click the button and watch the numbers grow!</p>
+
+<div class="animation-container" id="anim-count-journey">
+  <style>
+    #anim-count-journey { text-align:center; padding:16px; }
+    #anim-count-journey .stage {
+      font-size:2.2em; font-weight:bold; color:#333;
+      min-height:60px; display:flex; align-items:center; justify-content:center;
+      transition:all 0.5s ease;
+    }
+    #anim-count-journey .stage .num { color:#e74c3c; }
+    #anim-count-journey .stage .unit { color:#2980b9; margin-left:6px; }
+    #anim-count-journey .dots {
+      display:flex; justify-content:center; gap:4px; margin:12px 0;
+      flex-wrap:wrap; min-height:60px; align-items:center;
+    }
+    #anim-count-journey .dot {
+      width:12px; height:12px; border-radius:50%; background:#3498db;
+      display:inline-block; transition:all 0.4s ease;
+    }
+    #anim-count-journey .dot.bump { transform:scale(1.5); background:#e74c3c; }
+    #anim-count-journey .bar-wrap {
+      width:100%; max-width:400px; margin:10px auto; height:10px;
+      background:#eee; border-radius:5px; overflow:hidden;
+    }
+    #anim-count-journey .bar {
+      height:100%; background:linear-gradient(90deg,#3498db,#e74c3c);
+      border-radius:5px; transition:width 0.5s ease;
+    }
+    #anim-count-journey .btn {
+      background:#3498db; color:white; border:none; padding:10px 28px;
+      border-radius:20px; font-size:16px; cursor:pointer; margin:6px;
+      transition:all 0.2s;
+    }
+    #anim-count-journey .btn:hover { transform:scale(1.05); background:#2980b9; }
+    #anim-count-journey .btn:disabled { background:#ccc; cursor:not-allowed; }
+    #anim-count-journey .hint { color:#888; font-size:14px; margin-top:8px; }
+    #anim-count-journey .label {
+      font-size:15px; color:#555; margin:8px 0;
+    }
+    #anim-count-journey .label .arrow { color:#e74c3c; font-weight:bold; }
+  </style>
+  <div class="anim-scene">
+    <div class="label" id="cj-label">Current: <span class="num">One</span> (1)</div>
+    <div class="stage" id="cj-stage"><span class="num">1</span><span class="unit"> one is one</span></div>
+    <div class="dots" id="cj-dots"></div>
+    <div class="bar-wrap"><div class="bar" id="cj-bar" style="width:12.5%;"></div></div>
+    <button class="btn" id="cj-btn" onclick="window.cjNext()">👉 Multiply by 10!</button>
+    <button class="btn" id="cj-reset" style="background:#95a5a6;" onclick="window.cjReset()">🔄 Start Over</button>
+    <div class="hint" id="cj-hint">Click the button to see numbers grow!</div>
+  </div>
+  <script>
+  (function() {
+    var steps = [
+      {text:'1', unit:' one is one', dots:1, bar:11},
+      {text:'10', unit:' ones is ten', dots:10, bar:22},
+      {text:'10', unit:' tens is hundred', dots:0, bar:33},
+      {text:'10', unit:' hundreds is thousand', dots:0, bar:44},
+      {text:'10', unit:' thousands is ten thousand', dots:0, bar:55},
+      {text:'10', unit:' ten thousands is hundred thousand', dots:0, bar:66},
+      {text:'10', unit:' hundred thousands is million', dots:0, bar:77},
+      {text:'10', unit:' millions is ten million', dots:0, bar:88},
+      {text:'10', unit:' ten millions is hundred million 🎉', dots:0, bar:100}
+    ];
+    var idx = 0;
+    var labels = ['one','ten','hundred','thousand','ten thousand','hundred thousand','million','ten million','hundred million'];
+
+    function render() {
+      var s = steps[idx];
+      var stage = document.querySelector('#anim-count-journey #cj-stage');
+      stage.innerHTML = '<span class="num">' + s.text + '</span><span class="unit">' + s.unit + '</span>';
+      var label = document.querySelector('#anim-count-journey #cj-label');
+      label.innerHTML = 'Current: <span class="num">' + labels[idx] + '</span> (' + ['1','10','100','1,000','10,000','100,000','1,000,000','10,000,000','100,000,000'][idx] + ')';
+      var bar = document.querySelector('#anim-count-journey #cj-bar');
+      bar.style.width = s.bar + '%';
+
+      var dotsContainer = document.querySelector('#anim-count-journey #cj-dots');
+      dotsContainer.innerHTML = '';
+      if (s.dots > 0 && s.dots <= 12) {
+        for (var i = 0; i < s.dots; i++) {
+          var d = document.createElement('span');
+          d.className = 'dot';
+          d.style.transitionDelay = (i * 0.05) + 's';
+          dotsContainer.appendChild(d);
+          (function(dd){ setTimeout(function(){ dd.classList.add('bump'); }, 50); })(d);
+        }
+        setTimeout(function(){
+          var allDots = dotsContainer.querySelectorAll('.dot');
+          for (var j = 0; j < allDots.length; j++) allDots[j].classList.remove('bump');
+          setTimeout(function(){
+            var big = document.createElement('span');
+            big.className = 'dot bump';
+            big.style.background = '#e74c3c';
+            big.style.width = '24px';
+            big.style.height = '24px';
+            dotsContainer.innerHTML = '';
+            dotsContainer.appendChild(big);
+          }, 300);
+        }, 600);
+      } else {
+        var note = document.createElement('span');
+        note.style.cssText = 'color:#888;font-size:14px;';
+        note.textContent = s.dots === 0 ? 'Too many dots — using numbers instead!' : '';
+        dotsContainer.appendChild(note);
+      }
+
+      var btn = document.querySelector('#anim-count-journey #cj-btn');
+      var hint = document.querySelector('#anim-count-journey #cj-hint');
+      if (idx >= steps.length - 1) {
+        btn.disabled = true;
+        btn.textContent = '🎉 Reached hundred million!';
+        hint.textContent = 'From one to hundred million, each step multiplies by 10 — that\'s 8 steps total!';
+      } else {
+        btn.disabled = false;
+        btn.textContent = '👉 Multiply by 10!';
+        hint.textContent = 'Step ' + (idx+1) + ' → Step ' + (idx+2) + ': 10 ' + labels[idx] + 's = ' + labels[idx+1];
+      }
+    }
+
+    window.cjNext = function() {
+      if (idx < steps.length - 1) { idx++; render(); }
+    };
+    window.cjReset = function() {
+      idx = 0; render();
+    };
+
+    render();
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">If the animation doesn't work properly, you can tell me in the chat and I'll fix it.</p>
+
+<h2>📋 The Place Value Chart — Seats for Numbers</h2>
+<p>Every digit has its own "seat" — that seat is called a <strong>place value</strong>. From smallest to largest: ones, tens, hundreds, thousands, ten thousands, hundred thousands, millions, ten millions, hundred millions, billions... Every 4 places make a <strong>period</strong>: ones period, thousands period, millions period.</p>
+
+<p>Click on any place below to see what value it represents!</p>
+
+<div class="animation-container" id="anim-place-value">
+  <style>
+    #anim-place-value { padding:16px; }
+    #anim-place-value .pv-table {
+      display:flex; flex-direction:row-reverse; justify-content:center; gap:2px; flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+    #anim-place-value .pv-cell {
+      width:62px; height:80px; border:2px solid #bdc3c7; border-radius:8px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      cursor:pointer; transition:all 0.3s ease; background:#fff; font-size:13px;
+    }
+    #anim-place-value .pv-cell:hover { transform:translateY(-4px); box-shadow:0 4px 12px rgba(0,0,0,0.15); }
+    #anim-place-value .pv-cell.active {
+      border-color:#e74c3c; background:#fff5f5; transform:translateY(-4px) scale(1.08);
+      box-shadow:0 6px 16px rgba(231,76,60,0.3);
+    }
+    #anim-place-value .pv-cell .pos { font-size:11px; color:#888; }
+    #anim-place-value .pv-cell .name { font-weight:bold; color:#333; font-size:13px; }
+    #anim-place-value .pv-cell .val { font-size:18px; color:#3498db; margin-top:2px; }
+    #anim-place-value .pv-cell.active .val { color:#e74c3c; }
+    #anim-place-value .pv-cell.group-ge { border-top:4px solid #2ecc71; }
+    #anim-place-value .pv-cell.group-wan { border-top:4px solid #f39c12; }
+    #anim-place-value .pv-cell.group-yi { border-top:4px solid #9b59b6; }
+    #anim-place-value .pv-info {
+      text-align:center; min-height:60px; padding:12px; border-radius:10px;
+      background:#f8f9fa; margin-top:10px; font-size:15px; transition:all 0.3s;
+    }
+    #anim-place-value .pv-info .highlight { color:#e74c3c; font-weight:bold; font-size:18px; }
+    #anim-place-value .pv-info .desc { color:#555; }
+    #anim-place-value .pv-legend {
+      display:flex; justify-content:center; gap:16px; margin-top:8px; font-size:13px;
+    }
+    #anim-place-value .legend-item { display:flex; align-items:center; gap:4px; }
+    #anim-place-value .legend-dot { width:12px; height:12px; border-radius:3px; }
+    #anim-place-value .num-display {
+      text-align:center; font-size:28px; font-weight:bold; color:#333; margin:10px 0;
+      letter-spacing:3px;
+    }
+  </style>
+  <div class="anim-scene">
+    <div class="num-display" id="pv-display">5 2 0 3 1 4 7 6 0 0</div>
+    <div style="text-align:center; font-size:13px; color:#888; margin-bottom:6px;">← Largest to smallest &nbsp;｜&nbsp; Smallest to largest → (ones is 1st place, on the right)</div>
+    <div class="pv-table" id="pv-table"></div>
+    <div class="pv-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#2ecc71;"></div>Ones period</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f39c12;"></div>Thousands period</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#9b59b6;"></div>Millions period</div>
+    </div>
+    <div class="pv-info" id="pv-info">
+      <span class="desc">👆 Click any place to see what value it represents!</span>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var positions = [
+      {name:'Ones', short:'one', group:'ge', value:1, color:'#2ecc71', idx:0},
+      {name:'Tens', short:'ten', group:'ge', value:10, color:'#2ecc71', idx:1},
+      {name:'Hundreds', short:'hundred', group:'ge', value:100, color:'#2ecc71', idx:2},
+      {name:'Thousands', short:'thousand', group:'ge', value:1000, color:'#2ecc71', idx:3},
+      {name:'Ten thousands', short:'ten thousand', group:'wan', value:10000, color:'#f39c12', idx:4},
+      {name:'Hundred thousands', short:'hundred thousand', group:'wan', value:100000, color:'#f39c12', idx:5},
+      {name:'Millions', short:'million', group:'wan', value:1000000, color:'#f39c12', idx:6},
+      {name:'Ten millions', short:'ten million', group:'wan', value:10000000, color:'#f39c12', idx:7},
+      {name:'Hundred millions', short:'hundred million', group:'yi', value:100000000, color:'#9b59b6', idx:8},
+      {name:'Billions', short:'billion', group:'yi', value:1000000000, color:'#9b59b6', idx:9}
+    ];
+    var digits = [0,0,6,7,4,1,3,0,2,5];
+    var tableEl = document.querySelector('#anim-place-value #pv-table');
+    var infoEl = document.querySelector('#anim-place-value #pv-info');
+
+    positions.forEach(function(p, i) {
+      var cell = document.createElement('div');
+      cell.className = 'pv-cell group-' + p.group;
+      cell.dataset.idx = i;
+      cell.innerHTML = '<div class="pos">Place ' + (i+1) + '</div><div class="name">' + p.name + '</div><div class="val">' + digits[i] + '</div>';
+      cell.onclick = function() {
+        var all = tableEl.querySelectorAll('.pv-cell');
+        for (var j = 0; j < all.length; j++) all[j].classList.remove('active');
+        cell.classList.add('active');
+        var d = digits[i];
+        var actual = d * p.value;
+        infoEl.innerHTML = '<span class="highlight">' + d + '</span> is in the <span class="highlight">' + p.name + '</span> place' +
+          '<br><span class="desc">It represents: <span class="highlight">' + actual.toLocaleString() + '</span>' +
+          ' (which is ' + d + ' $\\times$ ' + p.value.toLocaleString() + ')</span>';
+      };
+      tableEl.appendChild(cell);
+    });
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">If the animation doesn't work properly, you can tell me in the chat and I'll fix it.</p>
+
+<h2>📖 How to Read Large Numbers</h2>
+<p>There's a secret to reading big numbers! Remember these 3 steps:</p>
+
+<div class="tip">
+  <p><strong>Step 1</strong>: First group the digits — from right to left, separate every 4 digits.</p>
+  <p><strong>Step 2</strong>: Read starting from the highest place, group by group.</p>
+  <p><strong>Step 3</strong>: After reading each group, say the period name (thousand, million). Zeros at the end of a group are silent; zeros in the middle are read as "zero".</p>
+</div>
+
+<p>Let's look at an example: Read <strong>61,000,000</strong></p>
+<div class="example">
+  <p>Grouping: 61 | 000 | 000 → millions=61, thousands=000, ones=000</p>
+  <p>Reads as: <strong>Sixty-one million</strong></p>
+  <p>Explanation: Millions group "61" reads "sixty-one million", thousands and ones groups are all zeros, so they are silent.</p>
+</div>
+
+<p>Another example: Read <strong>308,050,000</strong></p>
+<div class="example">
+  <p>Grouping: 308 | 050 | 000</p>
+  <p>Reads as: <strong>Three hundred eight million, fifty thousand</strong></p>
+  <p>Explanation: Millions "308" → "three hundred eight million", thousands "050" → leading zero is read as "oh/zero", so "fifty thousand", ones are all zeros and silent.</p>
+</div>
+
+<div class="animation-container" id="anim-read-big-number">
+  <style>
+    #anim-read-big-number { padding:16px; text-align:center; }
+    #anim-read-big-number .rn-number {
+      font-size:36px; font-weight:bold; letter-spacing:6px; margin:10px 0;
+      display:flex; justify-content:center; gap:2px; flex-wrap:wrap;
+    }
+    #anim-read-big-number .digit-box {
+      display:inline-block; width:40px; height:48px; line-height:48px;
+      border-radius:8px; transition:all 0.4s ease; font-size:28px;
+    }
+    #anim-read-big-number .digit-box.group-ge { background:#e8f8f5; color:#27ae60; border:2px solid #2ecc71; }
+    #anim-read-big-number .digit-box.group-wan { background:#fef9e7; color:#e67e22; border:2px solid #f39c12; }
+    #anim-read-big-number .digit-box.group-yi { background:#f4ecf7; color:#8e44ad; border:2px solid #9b59b6; }
+    #anim-read-big-number .digit-box .zero { color:#bbb; }
+    #anim-read-big-number .sep {
+      width:3px; height:48px; background:#333; margin:0 4px; border-radius:2px;
+      opacity:0; transition:opacity 0.5s ease;
+    }
+    #anim-read-big-number .sep.show { opacity:1; }
+    #anim-read-big-number .read-result {
+      font-size:22px; color:#333; margin:16px 0; min-height:36px;
+      font-weight:bold; transition:all 0.3s;
+    }
+    #anim-read-big-number .read-result .colored { color:#e74c3c; }
+    #anim-read-big-number .read-result .muted { color:#aaa; font-weight:normal; font-size:16px; }
+    #anim-read-big-number .step-info {
+      font-size:14px; color:#888; margin:8px 0; min-height:24px;
+    }
+    #anim-read-big-number .btn {
+      background:#3498db; color:white; border:none; padding:10px 24px;
+      border-radius:20px; font-size:15px; cursor:pointer; margin:4px;
+      transition:all 0.2s;
+    }
+    #anim-read-big-number .btn:hover { transform:scale(1.05); background:#2980b9; }
+    #anim-read-big-number .btn:disabled { background:#ccc; cursor:not-allowed; transform:none; }
+    #anim-read-big-number .btn.next { background:#e74c3c; }
+    #anim-read-big-number .btn.next:hover { background:#c0392b; }
+    #anim-read-big-number .number-selector {
+      margin:8px 0; font-size:14px; color:#666;
+    }
+    #anim-read-big-number .number-selector select {
+      padding:4px 10px; border-radius:6px; border:1px solid #ccc; font-size:14px;
+    }
+  </style>
+  <div class="anim-scene">
+    <div class="number-selector">
+      Choose a number to practice reading:
+      <select id="rn-select" onchange="window.rnSelect()">
+        <option value="0">61,000,000 (Sixty-one million)</option>
+        <option value="1">308,050,000 (Three hundred eight million, fifty thousand)</option>
+        <option value="2">2,040,100,700 (Two billion, forty million, one hundred thousand, seven hundred)</option>
+      </select>
+    </div>
+    <div class="rn-number" id="rn-number"></div>
+    <div class="step-info" id="rn-step">👆 Click "Start grouping" button</div>
+    <div class="read-result" id="rn-result"></div>
+    <button class="btn" id="rn-btn1" onclick="window.rnStart()">1️⃣ Start grouping</button>
+    <button class="btn next" id="rn-btn2" onclick="window.rnRead()" disabled>2️⃣ Read it aloud</button>
+    <button class="btn" id="rn-btn3" style="background:#95a5a6;" onclick="window.rnReset()">🔄 Reset</button>
+  </div>
+  <script>
+  (function() {
+    var examples = [
+      {num:'61000000', groups:['61','000','000'], levels:['million','thousand','one'], read:'Sixty-one million', parts:['Sixty-one million']},
+      {num:'308050000', groups:['308','050','000'], levels:['million','thousand','one'], read:'Three hundred eight million, fifty thousand', parts:['Three hundred eight million', 'fifty thousand']},
+      {num:'2040100700', groups:['2','040','100','700'], levels:['billion','million','thousand','one'], read:'Two billion, forty million, one hundred thousand, seven hundred', parts:['Two billion', 'forty million', 'one hundred thousand', 'seven hundred']}
+    ];
+    var groupClass = ['group-ge','group-wan','group-yi'];
+    var curIdx = 0;
+    var phase = 0;
+
+    function buildNumber(numStr) {
+      var container = document.querySelector('#anim-read-big-number #rn-number');
+      container.innerHTML = '';
+      var len = numStr.length;
+      for (var i = 0; i < len; i++) {
+        if (i > 0 && (len - i) % 3 === 0) {
+          var sep = document.createElement('div');
+          sep.className = 'sep';
+          sep.id = 'rn-sep-' + i;
+          container.appendChild(sep);
+        }
+        var box = document.createElement('div');
+        var fromRight = len - 1 - i;
+        var groupIdx = Math.floor(fromRight / 3);
+        box.className = 'digit-box ' + groupClass[Math.min(groupIdx, 2)];
+        box.textContent = numStr[i];
+        if (numStr[i] === '0') box.classList.add('zero');
+        container.appendChild(box);
+      }
+    }
+
+    function showSeparators(show) {
+      var seps = document.querySelectorAll('#anim-read-big-number .sep');
+      for (var i = 0; i < seps.length; i++) {
+        if (show) seps[i].classList.add('show');
+        else seps[i].classList.remove('show');
+      }
+    }
+
+    function reset() {
+      phase = 0;
+      showSeparators(false);
+      document.querySelector('#anim-read-big-number #rn-step').textContent = '👆 Click "Start grouping" button';
+      document.querySelector('#anim-read-big-number #rn-result').innerHTML = '';
+      document.querySelector('#anim-read-big-number #rn-btn1').disabled = false;
+      document.querySelector('#anim-read-big-number #rn-btn2').disabled = true;
+    }
+
+    function start() {
+      phase = 1;
+      showSeparators(true);
+      var ex = examples[curIdx];
+      var stepEl = document.querySelector('#anim-read-big-number #rn-step');
+      stepEl.innerHTML = '✅ Grouped into ' + ex.groups.length + ' periods: ' + ex.groups.join(' | ');
+      document.querySelector('#anim-read-big-number #rn-btn1').disabled = true;
+      document.querySelector('#anim-read-big-number #rn-btn2').disabled = false;
+      document.querySelector('#anim-read-big-number #rn-result').innerHTML = '<span class="muted">Grouping complete! Click "Read it aloud"</span>';
+    }
+
+    function read() {
+      phase = 2;
+      var ex = examples[curIdx];
+      var resultEl = document.querySelector('#anim-read-big-number #rn-result');
+      var stepEl = document.querySelector('#anim-read-big-number #rn-step');
+      stepEl.innerHTML = 'Read from highest to lowest; zeros at the end of groups are silent, zeros in the middle are read as "zero"';
+      resultEl.innerHTML = '';
+      var parts = ex.parts;
+      var i = 0;
+      function showPart() {
+        if (i >= parts.length) {
+          resultEl.innerHTML += '<br><span class="muted">Complete reading 👆</span>';
+          return;
+        }
+        var span = document.createElement('span');
+        span.className = 'colored';
+        span.textContent = parts[i];
+        span.style.opacity = '0';
+        span.style.transition = 'opacity 0.4s ease';
+        resultEl.appendChild(span);
+        if (i < parts.length - 1) {
+          var sep = document.createElement('span');
+          sep.textContent = ' + ';
+          sep.className = 'muted';
+          resultEl.appendChild(sep);
+        }
+        setTimeout(function(){ span.style.opacity = '1'; }, 50);
+        i++;
+        setTimeout(showPart, 700);
+      }
+      showPart();
+      document.querySelector('#anim-read-big-number #rn-btn2').disabled = true;
+    }
+
+    function selectExample() {
+      var sel = document.querySelector('#anim-read-big-number #rn-select');
+      curIdx = parseInt(sel.value);
+      buildNumber(examples[curIdx].num);
+      reset();
+    }
+
+    window.rnStart = start;
+    window.rnRead = read;
+    window.rnReset = reset;
+    window.rnSelect = selectExample;
+
+    buildNumber(examples[0].num);
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">If the animation doesn't work properly, you can tell me in the chat and I'll fix it.</p>
+
+<h2>⚖️ Comparing Large Numbers</h2>
+<p>Remember two rules for comparing big numbers:</p>
+
+<div class="tip">
+  <p><strong>① Different digit counts</strong>: The number with more digits is larger. For example, 99,999 (5 digits) &lt; 100,000 (6 digits). Even all 9s can't beat one extra digit!</p>
+  <p><strong>② Same digit count</strong>: Compare starting from the highest place. If the highest digit is bigger, that number is bigger; if they're the same, compare the next digit... and so on.</p>
+</div>
+
+<div class="example">
+  <p>Compare <strong>12,345,678</strong> and <strong>9,876,543</strong></p>
+  <p>The first number has 8 digits, the second has 7 digits.</p>
+  <p>More digits means bigger, so 9,876,543 &lt; 12,345,678</p>
+</div>
+
+<h2>✂️ Rewriting and Rounding Large Numbers</h2>
+<p>Sometimes numbers are so big they're a pain to write out. We have two "shortcut" methods:</p>
+
+<div class="example">
+  <p><strong>Rewriting</strong> (for whole thousands/millions): Just drop the trailing zeros and add "thousand" or "million".</p>
+  <p>Example: 30,000 = 30 thousand, 500,000,000 = 500 million</p>
+</div>
+
+<div class="example">
+  <p><strong>Rounding</strong>: Look at the digit one place below. If it's 0-4, round down; if it's 5-9, round up.</p>
+  <p>Example: 234,5600 $\approx$ 2,350,000 (the thousands digit is 5, so round up)</p>
+  <p>Example: 7,892,000,000 $\approx$ 7.9 billion (the hundred millions digit is 9, so round up)</p>
+</div>
+
+<div class="counter-intuitive">
+  <p><strong>🤔 You might wonder: Why does 5 round up?</strong></p>
+  <p>0, 1, 2, 3, 4 are five numbers (round down), and 5, 6, 7, 8, 9 are also five numbers (round up). 5 is exactly in the middle. To be fair, 5 goes with the higher numbers. It's like when a scale is perfectly balanced, we tend to give a little extra.</p>
+  <p>There's also one small trap: <strong>Rewriting</strong> and <strong>rounding</strong> are different! Rewriting is exact (uses "="), rounding is approximate (uses "$\approx$"). For example, 30,000 = 30 thousand (rewriting, exact), but 31,200 $\approx$ 30 thousand (rounding, approximate). Don't mix up those two symbols!</p>
+</div>
+
+<h2>🌍 Large Numbers in Real Life</h2>
+<p>Big numbers aren't just on textbook pages — they're everywhere in life!</p>
+
+<div class="real-world">
+  <p>🌐 <strong>World population</strong>: About 8 billion people — if everyone gave you $1, you'd have 8 billion dollars!</p>
+  <p>🏔️ <strong>Mount Everest</strong>: About 8,848 meters tall — that's nearly 9 kilometers, or almost 9 km stacked up!</p>
+  <p>🌕 <strong>Earth to the Moon</strong>: About 384,400 km — if you drove at 100 km/h nonstop, it would take 160 days!</p>
+  <p>🐋 <strong>Blue whale</strong>: About 150,000 kg — that's as heavy as about 2,500 of you!</p>
+  <p>⭐ <strong>Stars in the Milky Way</strong>: About 100 billion to 400 billion — so many you could never count them all!</p>
+</div>
+
+<div class="animation-container" id="anim-real-numbers">
+  <style>
+    #anim-real-numbers { padding:16px; }
+    #anim-real-numbers .rn-cards {
+      display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-bottom:14px;
+    }
+    #anim-real-numbers .rn-card {
+      width:130px; border-radius:14px; padding:14px 10px; text-align:center;
+      cursor:pointer; transition:all 0.3s ease; background:#fff;
+      border:2px solid #ecf0f1; position:relative; overflow:hidden;
+    }
+    #anim-real-numbers .rn-card:hover {
+      transform:translateY(-6px); box-shadow:0 8px 20px rgba(0,0,0,0.12);
+    }
+    #anim-real-numbers .rn-card.active {
+      border-color:#e74c3c; box-shadow:0 8px 20px rgba(231,76,60,0.25);
+    }
+    #anim-real-numbers .rn-card .emoji { font-size:36px; }
+    #anim-real-numbers .rn-card .title { font-size:13px; color:#666; margin-top:6px; font-weight:bold; }
+    #anim-real-numbers .rn-card .num { font-size:16px; color:#3498db; margin-top:4px; font-weight:bold; }
+    #anim-real-numbers .rn-card.active .num { color:#e74c3c; }
+    #anim-real-numbers .rn-detail {
+      border-radius:12px; padding:16px; background:#f8f9fa; text-align:center;
+      min-height:80px; transition:all 0.4s ease;
+    }
+    #anim-real-numbers .rn-detail .big-num {
+      font-size:28px; font-weight:bold; color:#e74c3c; margin:8px 0;
+    }
+    #anim-real-numbers .rn-detail .desc { font-size:15px; color:#555; line-height:1.6; }
+    #anim-real-numbers .rn-detail .fun-fact {
+      margin-top:10px; padding:8px 14px; background:#fff3cd; border-radius:8px;
+      display:inline-block; font-size:14px; color:#856404;
+    }
+    #anim-real-numbers .rn-detail .compare-bar {
+      margin:10px auto; max-width:300px; height:8px; background:#eee; border-radius:4px; overflow:hidden;
+    }
+    #anim-real-numbers .rn-detail .compare-fill {
+      height:100%; border-radius:4px; transition:width 0.8s ease;
+    }
+    #anim-real-numbers .rn-detail .compare-label {
+      font-size:13px; color:#888; margin-top:4px;
+    }
+  </style>
+  <div class="anim-scene">
+    <div class="rn-cards" id="rn-cards"></div>
+    <div class="rn-detail" id="rn-detail">
+      <span style="color:#888;">👆 Click a card above to see how amazing these big numbers are!</span>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var items = [
+      {emoji:'🌐', title:'World Population', num:'8,000,000,000', display:'8 billion', desc:'There are about 8 billion people in the world', fact:'If everyone gave you $1, you\'d have $8 billion! Spending $100,000 a year, it would last 80,000 years!', color:'#3498db', fillPct:100},
+      {emoji:'🏔️', title:'Mt. Everest', num:'8,848', display:'8,848 m', desc:'Mount Everest is about 8,848 meters tall', fact:'That\'s about 29 Eiffel Towers stacked up! If you climbed 1 meter per second nonstop, it would take nearly 2.5 hours!', color:'#27ae60', fillPct:88},
+      {emoji:'🌕', title:'Earth-Moon Distance', num:'384,400', display:'384,400 km', desc:'The Moon is about 384,400 km from Earth', fact:'A high-speed train (300 km/h) would take 53 days! A plane (800 km/h) would take 20 days! Light gets there in just 1.3 seconds!', color:'#f39c12', fillPct:95},
+      {emoji:'🐋', title:'Blue Whale Weight', num:'150,000', display:'150,000 kg', desc:'A blue whale weighs about 150,000 kg', fact:'That\'s as heavy as about 2,500 elementary school kids! Its heart is as big as a small car!', color:'#9b59b6', fillPct:60},
+      {emoji:'⭐', title:'Milky Way Stars', num:'~200,000,000,000', display:'~100-400 billion', desc:'The Milky Way has hundreds of billions of stars', fact:'If you counted 1 per second, it would take over 6,000 years! That\'s longer than all of recorded human history!', color:'#e74c3c', fillPct:100}
+    ];
+
+    var cardsEl = document.querySelector('#anim-real-numbers #rn-cards');
+    var detailEl = document.querySelector('#anim-real-numbers #rn-detail');
+    var activeCard = null;
+
+    items.forEach(function(item, i) {
+      var card = document.createElement('div');
+      card.className = 'rn-card';
+      card.innerHTML = '<div class="emoji">' + item.emoji + '</div><div class="title">' + item.title + '</div><div class="num">' + item.display + '</div>';
+      card.onclick = function() {
+        if (activeCard) activeCard.classList.remove('active');
+        card.classList.add('active');
+        activeCard = card;
+        detailEl.style.opacity = '0';
+        setTimeout(function() {
+          detailEl.innerHTML =
+            '<div class="big-num">' + item.num + '</div>' +
+            '<div class="desc">' + item.desc + '</div>' +
+            '<div class="compare-bar"><div class="compare-fill" style="width:0%;background:' + item.color + ';"></div></div>' +
+            '<div class="compare-label">Sense of scale</div>' +
+            '<div class="fun-fact">💡 ' + item.fact + '</div>';
+          detailEl.style.opacity = '1';
+          setTimeout(function() {
+            var fill = detailEl.querySelector('.compare-fill');
+            if (fill) fill.style.width = item.fillPct + '%';
+          }, 100);
+        }, 200);
+      };
+      cardsEl.appendChild(card);
+    });
+
+    setTimeout(function() {
+      var first = cardsEl.querySelector('.rn-card');
+      if (first) first.click();
+    }, 300);
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">If the animation doesn't work properly, you can tell me in the chat and I'll fix it.</p>
+
+<div class="tip">
+  <p>💡 <strong>Learning tips</strong>:</p>
+  <p>1. When reading large numbers, first draw grouping separators — it makes it much harder to misread.</p>
+  <p>2. When writing large numbers, start from the highest place. If a place has nothing in it, write 0 as a placeholder.</p>
+  <p>3. Remember the golden rule: "Every adjacent counting unit has a ratio of 10."</p>
+  <p>4. Rewriting uses "=", rounding uses "$\approx$" — this difference is very commonly tested!</p>
+</div>
+
+<h2>🎯 Summary</h2>
+<div class="example">
+  <p>✅ Counting units: ones, tens, hundreds, thousands, ten thousands, hundred thousands, millions, ten millions, hundred millions...</p>
+  <p>✅ Place value chart: ones period → thousands period → millions period, every 4 places per period</p>
+  <p>✅ Reading: Group first, read from the top, end-of-group zeros are silent, middle zeros are read</p>
+  <p>✅ Comparing: Different digit counts — more digits means bigger; same count — compare from the highest place</p>
+  <p>✅ Rewriting: Whole thousands/millions — just rewrite directly (use "=")</p>
+  <p>✅ Rounding: Round to nearest (use "$\approx$")</p>
+</div></body>
+</html>

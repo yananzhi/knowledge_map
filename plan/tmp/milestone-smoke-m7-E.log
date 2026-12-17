@@ -1,0 +1,26 @@
+# milestone-smoke-m7-E.log — M7 Phase E（收尾：T11/T10 回归/最终门）
+
+- 日期：2026-09-16（UTC+8）
+- 基线：Phase D 已合入（`44305f5`）
+- 本阶段改动：
+  - 新 `scripts/rebuild-trace-index.test.mjs`（T11：删 index→重建映射一致 + 幂等字节一致）
+  - `scripts/cache-hit-report-groupby.test.mjs` 加 T10 回归（git 取 `b543b1b^` 改前脚本，
+    table/json 双格式默认输出逐字节比对；旧脚本 main 守卫要求文件名以后缀结尾，另存保留后缀）
+  - `TC-M7-11` 修正（seed 签名错位致 parity 空转→逐行正确 seed + 真实数字断言 requests=1/cacheRead=60/input=100/hitRate=0.6）
+  - 主文档 §12 实施记录（结论 + 命令 + 数字）
+- 最终门（本阶段执行，全绿）：
+  - `node scripts/test.mjs smoke` → TOTAL PASS
+  - `node scripts/test.mjs smoke-slow` → backend:slow 724/724（742.1s）+ frontend:slow 585（61.2s）
+  - `node scripts/test.mjs pre-commit` → shared/backend/frontend/electron/audit 全 PASS（528.9s）
+  - E2E/COMPAT 重跑：后端 7 文件 27/27（含 TC-M7-E2E 后端、TC-M7-COMPAT 后端、TC-M7-11 修正版）；
+    脚本 6/6；前端新用例 exit 0
+- 最终门挖出的两个旧用例回归（M7 布局变更的迟到债，均当场按 TDD 修绿）：
+  1. `agent-flow.test.ts:wrapTool trace log includes duration_ms`——legacy t_ 文件只剩未路由事件，
+     改走 `readTraceLog` 合并读（意图不变）
+  2. `m6-infra-harness.test.ts:TC-M6-1 batch`——后台 planner finalize 行迟到致 OFF/ON 行数抖动
+     （diag：ON 7 vs OFF 6，首 6 行逐项相同，多 1 行 `{step:20, agent:main}`）；
+     runTurn 加读端静默等待（4×200ms 稳定窗，15s 超时 fail-open），基线对照（stash 后）同样失败，
+     证非本次引入；修复后连跑 3 遍绿
+- §11 出口对账（见主文档 §12）：1✓ 2✓（探针 PARITY:MATCH：requests/cacheRead/input/
+  hitRate=0.5714/cache_rows 五字段）3✓ 4✓ 5✓ 6✓ 7✓；T12 转 backlog
+- 回滚：本阶段只加测试 + 文档段，删文件即回；两个旧用例修复各自独立可 revert

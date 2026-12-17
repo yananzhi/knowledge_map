@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>概率论反直觉现象</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>概率论中的反直觉现象 🤯</h1>
+
+<p>概率论里有很多违背直觉的结论，连数学家和医生都会搞错！掌握这些"反直觉"现象，能让你不再被直觉欺骗。</p>
+
+<h2>1. 蒙提霍尔问题 —— 三门悖论 🚪</h2>
+
+<p>这是概率论最著名的反直觉问题，曾经让上千封读者来信质疑数学家的答案！</p>
+
+<div class="example">
+<h3>🎮 游戏规则</h3>
+<p>想象你参加一个电视节目，面前有<strong>3扇门</strong>：</p>
+<ul>
+<li>1扇门后面是<strong>跑车</strong>🚗</li>
+<li>2扇门后面是<strong>山羊</strong>🐐</li>
+</ul>
+<p>你选了1号门。然后主持人（他知道跑车在哪）打开了3号门，露出一只山羊。主持人问：<strong>"你要不要换到2号门？"</strong></p>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 大多数人的直觉：换不换都一样</h3>
+<p>很多人觉得：现在只剩2扇门，1辆跑车，所以每扇门的概率都是 $\frac{1}{2}$，换不换无所谓。</p>
+<p><strong>这是错的！</strong></p>
+<p>正确答案：<strong>换门后获胜概率是 $\frac{2}{3}$，不换只有 $\frac{1}{3}$，换了赢的概率翻倍！</strong></p>
+</div>
+
+<p><strong>为什么？</strong>关键在于<strong>主持人不是随机开门的</strong>——他故意避开了跑车！</p>
+
+<ul>
+<li>你一开始选中的概率：$\frac{1}{3}$</li>
+<li>跑车在另外两扇门之一的概率：$\frac{2}{3}$</li>
+<li>主持人帮你排除了其中一只山羊——所以 $\frac{2}{3}$ 的概率全部"集中"到了剩下的那扇门上</li>
+</ul>
+
+<div class="tip">
+<h3>💡 极端思维法</h3>
+<p>如果还是觉得不对，试试<strong>100扇门</strong>的版本：</p>
+<ul>
+<li>你选1号门（概率 $\frac{1}{100}$）</li>
+<li>主持人打开98扇全是山羊的门，只剩你的1号门和另一个门</li>
+<li>现在你换不换？——当然换！跑车有 $\frac{99}{100}$ 的概率在那扇门后面！</li>
+</ul>
+</div>
+
+<div class="animation-container">
+  <div id="monty-hall-sim" style="font-family:'Segoe UI',sans-serif;max-width:100%;overflow:hidden">
+    <div style="text-align:center;margin-bottom:10px">
+      <span style="font-size:1.1em;font-weight:bold;color:#e65100">🚪 蒙提霍尔问题模拟器</span>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-bottom:10px">
+      <button class="interactive" onclick="window._mhPick(1)" style="padding:12px 20px;border:3px solid #7aa2d4;border-radius:12px;background:#e8f0fe;cursor:pointer;font-size:1.3em;width:80px;height:80px;transition:all .15s" id="mh-door1">🚪1</button>
+      <button class="interactive" onclick="window._mhPick(2)" style="padding:12px 20px;border:3px solid #7aa2d4;border-radius:12px;background:#e8f0fe;cursor:pointer;font-size:1.3em;width:80px;height:80px;transition:all .15s" id="mh-door2">🚪2</button>
+      <button class="interactive" onclick="window._mhPick(3)" style="padding:12px 20px;border:3px solid #7aa2d4;border-radius:12px;background:#e8f0fe;cursor:pointer;font-size:1.3em;width:80px;height:80px;transition:all .15s" id="mh-door3">🚪3</button>
+    </div>
+    <div id="mh-message" style="text-align:center;font-size:1em;color:#333;min-height:40px;padding:8px"></div>
+    <div style="display:flex;gap:8px;justify-content:center;margin:8px 0;flex-wrap:wrap">
+      <button class="interactive" id="mh-swap" onclick="window._mhSwap()" style="display:none;padding:8px 16px;border:2px solid #e67e22;border-radius:8px;background:#fef5e7;cursor:pointer;font-size:1em;font-weight:bold;color:#e67e22">✋ 换门！</button>
+      <button class="interactive" id="mh-stay" onclick="window._mhStay()" style="display:none;padding:8px 16px;border:2px solid #2e7d32;border-radius:8px;background:#e8f4e8;cursor:pointer;font-size:1em;font-weight:bold;color:#2e7d32">👌 不换</button>
+      <button class="interactive" id="mh-reset" onclick="window._mhReset()" style="display:none;padding:8px 16px;border:2px solid #999;border-radius:8px;background:#f5f5f5;cursor:pointer;font-size:0.9em;color:#666">🔄 再来一次</button>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center;margin:10px 0;flex-wrap:wrap">
+      <div style="background:#e8f4e8;padding:8px 14px;border-radius:10px;text-align:center;min-width:100px">
+        <div style="font-size:.8em;color:#666">换门获胜</div>
+        <div id="mh-swap-wins" style="font-size:1.5em;font-weight:bold;color:#2e7d32">0</div>
+      </div>
+      <div style="background:#fce4ec;padding:8px 14px;border-radius:10px;text-align:center;min-width:100px">
+        <div style="font-size:.8em;color:#666">不换获胜</div>
+        <div id="mh-stay-wins" style="font-size:1.5em;font-weight:bold;color:#c62828">0</div>
+      </div>
+      <div style="background:#fff3e0;padding:8px 14px;border-radius:10px;text-align:center;min-width:100px">
+        <div style="font-size:.8em;color:#666">总次数</div>
+        <div id="mh-total" style="font-size:1.5em;font-weight:bold;color:#e67e22">0</div>
+      </div>
+    </div>
+    <div style="text-align:center;font-size:0.85em;color:#888">试试多玩几次，看换门和不换门谁赢得更多！</div>
+  </div>
+</div>
+
+<h2>2. 生日悖论 🎂</h2>
+
+<div class="counter-intuitive">
+<h3>⚠️ 直觉告诉你：365天一年，至少30个人才可能有相同生日吧？</h3>
+<p>正确答案：<strong>只需要23个人</strong>，就有超过50%的概率至少有两个人生日相同！</p>
+<p>如果是50个人，概率高达<strong>97%</strong>！</p>
+</div>
+
+<p><strong>为什么这么"快"？</strong>因为我们算的不是"某人和你同一天生日"（那确实要很多人），而是<strong>"任意两个人同一天生日"</strong>。</p>
+
+<div class="example">
+<h3>🧮 关键在于"配对数"</h3>
+<p>23个人之间，两两配对有多少种？</p>
+<p>$$C_{23}^{2} = \frac{23 \times 22}{2} = 253 \text{ 对}$$</p>
+<p>253对，每对都有 $\frac{364}{365}$ 的概率生日不同。所以所有人生日都不同的概率：</p>
+<p>$$P(\text{全不同}) = \left(\frac{364}{365}\right)^{253} \approx 0.499$$</p>
+<p>所以至少有一对相同的概率 = $1 - 0.499 = 0.501$，超过50%！</p>
+</div>
+
+<div class="tip">
+<h3>💡 记忆口诀</h3>
+<p><strong>23人过半，50人九成七，70人99.9%</strong>——下次班级里可以试试，一定有人同一天生日！</p>
+</div>
+
+<h2>3. 辛普森悖论 —— 数据会"骗人" 📊</h2>
+
+<div class="counter-intuitive">
+<h3>⚠️ 直觉告诉你：A组每个子类都比B组好，那A组整体一定比B组好</h3>
+<p>不一定！这叫<strong>辛普森悖论</strong>：每个部分A都赢，但合起来A反而输了！</p>
+</div>
+
+<div class="example">
+<h3>🏥 医疗数据之谜</h3>
+<table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:0.95em">
+<tr style="border-bottom:2px solid #ddd"><th style="padding:6px;text-align:left"></th><th style="padding:6px">大手术治愈率</th><th style="padding:6px">小手术治愈率</th></tr>
+<tr style="border-bottom:1px solid #eee"><td style="padding:6px"><strong>大医院A</strong></td><td style="padding:6px;color:#2e7d32"><strong>90%</strong> (270/300)</td><td style="padding:6px;color:#2e7d32"><strong>95%</strong> (19/20)</td></tr>
+<tr><td style="padding:6px"><strong>小医院B</strong></td><td style="padding:6px;color:#c62828">80% (16/20)</td><td style="padding:6px;color:#c62828">90% (270/300)</td></tr>
+</table>
+<p>A医院大手术90% > B医院80%，A医院小手术95% > B医院90%——<strong>A全面领先！</strong></p>
+<p>但是整体算：</p>
+<ul>
+<li>A医院总治愈率 = $\frac{270 + 19}{300 + 20} = \frac{289}{320} = 90.3\%$</li>
+<li>B医院总治愈率 = $\frac{16 + 270}{20 + 320} = \frac{286}{320} = 89.4\%$</li>
+</ul>
+<p>呃，这里A还是赢了...但如果我们调整数据比例（A做300大+20小，B做20大+300小），就能构造出A每个子类都赢但整体输的情况！关键就是<strong>样本量分配不同</strong>。</p>
+</div>
+
+<div class="real-world">
+<h3>🌍 现实中的辛普森悖论</h3>
+<ul>
+<li><strong>大学录取</strong>：每个院系女生录取率都高于男生，但整体看女生录取率更低——因为女生更多申请了难录取的院系</li>
+<li><strong>药物实验</strong>：轻度患者和重度患者分开看新药都更好，但合并数据反而显示新药更差——因为新药组分到了更多重度患者</li>
+</ul>
+<p><strong>教训</strong>：看数据一定要看分组，不能只看合计！</p>
+</div>
+
+<h2>4. 赌徒谬误 —— "该来了吧？" 🎰</h2>
+
+<div class="counter-intuitive">
+<h3>⚠️ 直觉告诉你：连续出了10次红色，下一次黑色"该来了"</h3>
+<p><strong>错！</strong>轮盘没有记忆，每次都是独立事件。下一次出黑色的概率依然是 $\frac{18}{37}$（欧式轮盘），和之前出了多少次红色<strong>毫无关系</strong>。</p>
+</div>
+
+<p>这就是<strong>赌徒谬误</strong>：认为独立的随机事件之间有"补偿效应"——输多了就应该赢，出多了反面就"该出正面了"。</p>
+
+<div class="example">
+<h3>🎰 真实惨剧</h3>
+<p>1913年，蒙特卡洛赌场的轮盘连续出了<strong>26次黑色</strong>！无数赌徒押红色，觉得"红色总该来了吧"，结果输掉了几百万法郎。</p>
+<p>每一次旋转都是独立的，轮盘不记得之前发生了什么！</p>
+</div>
+
+<div class="tip">
+<h3>💡 大数定律 ≠ 赌徒谬误</h3>
+<p>大数定律说的是"次数足够多时频率趋近概率"，不是"短期内会自我纠正"。1000次里前10次全是正面，后面990次正反各半，整体频率照样趋向0.5——不需要任何"补偿"！</p>
+</div>
+
+<h2>5. 小样本的"欺骗性" 📉</h2>
+
+<div class="counter-intuitive">
+<h3>⚠️ 直觉告诉你：小样本也能反映总体趋势</h3>
+<p><strong>不一定！</strong>样本太小，随机波动会产生各种"假规律"。</p>
+</div>
+
+<div class="example">
+<h3>🏫 学校成绩排名的陷阱</h3>
+<p>假设某校只有<strong>3个学生</strong>参加考试，平均分90。另一校<strong>300个学生</strong>参加，平均分85。</p>
+<p>你能说第一个学校更好吗？——<strong>完全不能！</strong>3个学生可能恰好都是尖子生，但换3个人结果可能完全不同。而300人的数据稳定得多。</p>
+<p>这就是为什么统计调查要<strong>大样本</strong>——样本越小，被随机性"骗"的概率越大。</p>
+</div>
+
+<h2>6. 幸存者偏差 —— 你只看到了"赢家" 👀</h2>
+
+<div class="counter-intuitive">
+<h3>⚠️ 直觉告诉你：成功人士的方法一定有效</h3>
+<p><strong>不一定！</strong>你可能只看到了成功的案例，没看到用同样方法失败的人——他们没有机会被你看到。</p>
+</div>
+
+<div class="example">
+<h3>✈️ 二战飞机的弹孔</h3>
+<p>二战时，军方看到返回的飞机机翼上弹孔多，机舱弹孔少，决定给<strong>机翼加固</strong>。</p>
+<p>统计学家亚伯拉罕·沃尔德说：<strong>"应该加固机舱！"</strong>因为机舱中弹的飞机<strong>根本没有飞回来</strong>——它们已经坠毁了。你看到的弹孔数据来自<strong>幸存者</strong>，不是全部！</p>
+</div>
+
+<div class="real-world">
+<h3>🌍 生活中的幸存者偏差</h3>
+<ul>
+<li><strong>辍学创业</strong>：你只听说比尔·盖茨辍学成功了，没看到千千万万辍学后失败的人</li>
+<li><strong>古代建筑</strong>：觉得"古建筑就是好"——其实差的古建筑早已坍塌消失，留下来的都是精品</li>
+<li><strong>健康调查</strong>：只调查长寿老人的生活习惯？别忘了去世的人无法被调查</li>
+</ul>
+</div>
+
+<h2>反直觉清单速查 📋</h2>
+
+<table style="width:100%;border-collapse:collapse;margin:10px 0;font-size:0.95em">
+<tr style="border-bottom:2px solid #ddd;background:#f5f5f5"><th style="padding:8px;text-align:left">现象</th><th style="padding:8px;text-align:left">直觉答案</th><th style="padding:8px;text-align:left;color:#c62828">正确答案</th></tr>
+<tr style="border-bottom:1px solid #eee"><td style="padding:8px">三门问题换不换？</td><td style="padding:8px">无所谓</td><td style="padding:8px;color:#c62828"><strong>换！赢率翻倍</strong></td></tr>
+<tr style="border-bottom:1px solid #eee"><td style="padding:8px">23人有相同生日？</td><td style="padding:8px">不太可能</td><td style="padding:8px;color:#c62828"><strong>超过50%概率</strong></td></tr>
+<tr style="border-bottom:1px solid #eee"><td style="padding:8px">连红10次该出黑？</td><td style="padding:8px">该出了</td><td style="padding:8px;color:#c62828"><strong>概率没变！</strong></td></tr>
+<tr style="border-bottom:1px solid #eee"><td style="padding:8px">每部分都赢=整体赢？</td><td style="padding:8px">当然</td><td style="padding:8px;color:#c62828"><strong>不一定（辛普森悖论）</strong></td></tr>
+<tr><td style="padding:8px">成功者的方法有效？</td><td style="padding:8px">必须有效</td><td style="padding:8px;color:#c62828"><strong>可能幸存者偏差</strong></td></tr>
+</table>
+
+<div class="tip">
+<h3>💡 应对反直觉的方法</h3>
+<ol>
+<li><strong>用数学</strong>，不要靠感觉——概率论的直觉经常是错的</li>
+<li><strong>画图列举</strong>，把所有可能列出来，不要脑补</li>
+<li><strong>警惕小样本</strong>——数据少的时候什么都可能发生</li>
+<li><strong>问自己</strong>：我有没有漏看什么？（幸存者偏差的本质）</li>
+</ol>
+</div>
+
+<div class="prerequisites">
+<p>学习本节前，你需要先了解：</p>
+<ul class="prerequisites">
+<li><strong>概率基本概念</strong>——理解"概率论介绍"中的基本定义和公式</li>
+<li><strong>条件概率</strong>——三门问题需要条件概率来精确计算</li>
+<li><strong>独立事件</strong>——赌徒谬误正是因为不理解独立性</li>
+</ul>
+</div>
+
+<script>
+(function(){
+  var carDoor, pick, opened, swapWins=0, stayWins=0, total=0;
+  function init(){
+    carDoor = Math.floor(Math.random()*3)+1;
+    pick = 0; opened = 0;
+    document.getElementById('mh-message').innerHTML = '👆 <strong>选一扇门！</strong>一扇门后是跑车🚗，两扇是山羊🐐';
+    document.getElementById('mh-swap').style.display='none';
+    document.getElementById('mh-stay').style.display='none';
+    document.getElementById('mh-reset').style.display='none';
+    for(var i=1;i<=3;i++){
+      var btn = document.getElementById('mh-door'+i);
+      btn.textContent='🚪'+i;
+      btn.style.borderColor='#7aa2d4';
+      btn.style.background='#e8f0fe';
+      btn.disabled=false;
+    }
+  }
+  window._mhPick=function(d){
+    if(pick>0)return;
+    pick=d;
+    // Open a door that's not pick and not car
+    var choices=[];
+    for(var i=1;i<=3;i++){
+      if(i!==pick && i!==carDoor) choices.push(i);
+    }
+    opened=choices[Math.floor(Math.random()*choices.length)];
+    var openBtn=document.getElementById('mh-door'+opened);
+    openBtn.textContent='🐐';
+    openBtn.style.borderColor='#ccc';
+    openBtn.style.background='#f0f0f0';
+    openBtn.disabled=true;
+    // Highlight picked door
+    document.getElementById('mh-door'+pick).style.borderColor='#e67e22';
+    document.getElementById('mh-door'+pick).style.background='#fef5e7';
+    document.getElementById('mh-message').innerHTML='你选了'+pick+'号门。'+opened+'号门是山羊🐐。要<strong>换门</strong>还是<strong>不换</strong>？';
+    document.getElementById('mh-swap').style.display='inline-block';
+    document.getElementById('mh-stay').style.display='inline-block';
+    document.getElementById('mh-reset').style.display='inline-block';
+  };
+  window._mhSwap=function(){
+    var newPick;
+    for(var i=1;i<=3;i++){
+      if(i!==pick && i!==opened) newPick=i;
+    }
+    total++;
+    if(newPick===carDoor){swapWins++;document.getElementById('mh-message').innerHTML='🎉 你换了'+newPick+'号门——是跑车🚗！换门赢了！';}
+    else{document.getElementById('mh-message').innerHTML='😢 你换了'+newPick+'号门——是山羊🐐！不换就赢了...';}
+    reveal();
+    updateStats();
+  };
+  window._mhStay=function(){
+    total++;
+    if(pick===carDoor){stayWins++;document.getElementById('mh-message').innerHTML='🎉 你坚持'+pick+'号门——是跑车🚗！不换赢了！';}
+    else{document.getElementById('mh-message').innerHTML='😢 你坚持'+pick+'号门——是山羊🐐！换门就赢了...';}
+    reveal();
+    updateStats();
+  };
+  function reveal(){
+    for(var i=1;i<=3;i++){
+      var btn=document.getElementById('mh-door'+i);
+      btn.disabled=true;
+      if(i===carDoor){btn.textContent='🚗';btn.style.borderColor='#2e7d32';btn.style.background='#e8f4e8';}
+      else if(i!==opened){btn.textContent='🐐';btn.style.borderColor='#ccc';btn.style.background='#f0f0f0';}
+    }
+    document.getElementById('mh-swap').style.display='none';
+    document.getElementById('mh-stay').style.display='none';
+    document.getElementById('mh-reset').style.display='inline-block';
+  }
+  function updateStats(){
+    document.getElementById('mh-swap-wins').textContent=swapWins;
+    document.getElementById('mh-stay-wins').textContent=stayWins;
+    document.getElementById('mh-total').textContent=total;
+  }
+  window._mhReset=function(){init();};
+  init();
+})();
+</script>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div></body>
+</html>

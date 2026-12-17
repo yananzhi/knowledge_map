@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Manual - KnowledgeWorld</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    /* Override: no outer sidebar scroll, content area becomes iframe host */
+    .manual-layout {
+      flex-direction: column;
+      height: 100vh;
+    }
+    .manual-layout-inner {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    .manual-sidebar {
+      height: auto;
+      border-right: 1px solid var(--kw-border);
+      border-bottom: none;
+    }
+    .manual-content {
+      padding: 0;
+      background: #fff;
+      position: relative;
+    }
+    .manual-content iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    /* Welcome page shown when no chapter is selected */
+    .welcome-page {
+      padding: 40px 48px;
+      background: var(--kw-bg-warm);
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    /* ===== Mobile: collapsible sidebar ===== */
+    .mobile-toc-toggle {
+      display: none;
+    }
+    @media (max-width: 767px) {
+      .manual-layout-inner {
+        flex-direction: column;
+      }
+      .mobile-toc-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: var(--kw-sidebar-bg);
+        border-bottom: 1px solid var(--kw-border);
+        font-size: 14px;
+        color: var(--kw-text);
+        cursor: pointer;
+        user-select: none;
+      }
+      .mobile-toc-toggle .toc-arrow {
+        transition: transform 0.2s;
+        font-size: 12px;
+      }
+      .mobile-toc-toggle.open .toc-arrow {
+        transform: rotate(90deg);
+      }
+      .manual-sidebar {
+        display: none;
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--kw-border);
+        max-height: 45vh;
+        overflow-y: auto;
+      }
+      .manual-sidebar.open {
+        display: block;
+      }
+      .manual-content {
+        flex: 1;
+        min-height: 0;
+      }
+      .welcome-page {
+        padding: 20px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="manual-layout">
+    <!-- Top: Sidebar title (compact) -->
+    <!-- Main: Sidebar + Content -->
+    <div class="manual-layout-inner">
+      <!-- Mobile TOC toggle button (hidden on desktop) -->
+      <div class="mobile-toc-toggle" id="mobile-toc-toggle">
+        <span class="toc-arrow">▶</span>
+        <span>📖 Contents</span>
+      </div>
+      <!-- Left Sidebar: Table of Contents -->
+      <nav class="manual-sidebar">
+        <div class="manual-sidebar-title">
+          <span class="icon">📖</span> User Manual
+        </div>
+        <ul class="manual-nav">
+          <li><a class="manual-nav-item active" data-page="welcome"><span class="nav-icon">👋</span>Welcome</a></li>
+          <li><a class="manual-nav-item" data-page="quick-start"><span class="nav-icon">🚀</span>Quick Start</a></li>
+          <li><a class="manual-nav-item" data-page="chat-guide"><span class="nav-icon">💬</span>Chatting with AI</a></li>
+          <li><a class="manual-nav-item" data-page="map-guide"><span class="nav-icon">🗺️</span>Knowledge Map</a></li>
+          <li><a class="manual-nav-item" data-page="page-guide"><span class="nav-icon">📄</span>Learning Pages & Quizzes</a></li>
+          <li><a class="manual-nav-item" data-page="learning-plan"><span class="nav-icon">🗓️</span>Learning Plan</a></li>
+          <li><a class="manual-nav-item" data-page="batch-tasks"><span class="nav-icon">🏃</span>Long-running Tasks</a></li>
+          <li><a class="manual-nav-item" data-page="user-profile"><span class="nav-icon">🧍</span>Learning Profile</a></li>
+          <li><a class="manual-nav-item" data-page="skill-manage"><span class="nav-icon">🧩</span>Skill Management</a></li>
+          <li><a class="manual-nav-item" data-page="dep-graph"><span class="nav-icon">🕸️</span>Dependency Graph Editor</a></li>
+          <li><a class="manual-nav-item" data-page="settings-guide"><span class="nav-icon">⚙️</span>Settings</a></li>
+          <li><a class="manual-nav-item" data-page="import-export"><span class="nav-icon">📥</span>Import & Export</a></li>
+          <li><a class="manual-nav-item" data-page="history-guide"><span class="nav-icon">🕐</span>History & Versions</a></li>
+          <li><a class="manual-nav-item" data-page="mobile-guide"><span class="nav-icon">📱</span>Mobile Usage</a></li>
+          <li><a class="manual-nav-item" data-page="faq"><span class="nav-icon">❓</span>FAQ</a></li>
+        </ul>
+      </nav>
+
+      <!-- Right Content: iframe for chapter pages -->
+      <div class="manual-content">
+        <!-- Welcome page (default, shown before any chapter is selected) -->
+        <div class="welcome-page" id="welcome-page">
+          <h1><span class="h1-icon">👋</span>Welcome to KnowledgeWorld</h1>
+          <p class="subtitle">A dedicated AI tutor for your child</p>
+
+          <p>In school, one teacher looks after dozens of kids: too fast and some fall behind, too slow and others get bored. And no one can explain the same problem ten times over, every time with the patience of the first.</p>
+
+          <div class="info-box info">
+            <div class="box-title">👩‍🏫 A dedicated one-on-one AI tutor</div>
+            KnowledgeWorld pushes large language models to their full potential, giving every child a dedicated tutor: focused only on you, paced to you, equally patient no matter how many times you ask.
+          </div>
+
+          <div class="info-box tip">
+            <div class="box-title">🧱 Concepts mastered — and applied</div>
+            Every concept gets a rich, illustrated page that explains it thoroughly, each paired with real-life applications and examples, so what it's for is clear at a glance. Meanwhile everything is organized into a knowledge map — what comes before what, what relates to what. Points are bricks, structure is the blueprint, and real-world application completes the picture: the unity of knowing and doing, knowledge that sticks and transfers.
+          </div>
+
+          <div class="info-box info">
+            <div class="box-title">🤖 A true AI Agent that runs the whole loop itself</div>
+            Say "I want to learn fractions" and it plans the route, builds the map, generates pages, writes quizzes, grades answers, collects mistakes, and schedules review — no hand-holding needed.
+          </div>
+
+          <div class="info-box tip">
+            <div class="box-title">🎁 Custom teachers, future-ready skills</div>
+            Hidden easter eggs wait to be discovered: customizing teachers in different styles — the strict one, the gentle one, the one who only asks questions... And along the way, kids pick up how to direct AI — a "knowing how to use AI" skill that will matter as much as literacy.
+          </div>
+
+          <h2>What can this tutor do?</h2>
+
+          <div class="feature-grid">
+            <div class="feature-card">
+              <div class="card-icon">🗺️</div>
+              <div class="card-title">Auto-build a Knowledge Map</div>
+              <div class="card-desc">The AI organizes what you're learning into a knowledge structure and shows how concepts relate using a tree diagram</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📄</div>
+              <div class="card-title">Generate Learning Pages</div>
+              <div class="card-desc">The AI creates richly illustrated HTML pages to explain topics, with support for formulas, images, and interactive elements</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📝</div>
+              <div class="card-title">Generate Quiz Pages</div>
+              <div class="card-desc">The AI generates questions from your topics, auto-scores submissions, shows correct answers with explanations, and adds missed questions to your mistake book</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">💬</div>
+              <div class="card-title">Smart Conversational Guidance</div>
+              <div class="card-desc">The AI knows what you've studied and what you've mastered, and gives personalized study suggestions</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📚</div>
+              <div class="card-title">Mistake Book</div>
+              <div class="card-desc">Automatically collects questions you got wrong, making it easy to review and target your weak spots</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📦</div>
+              <div class="card-title">Import & Export</div>
+              <div class="card-desc">Export knowledge nodes to share with others, or import knowledge packs others have shared to quickly build up learning material</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🗓️</div>
+              <div class="card-title">Learning Plan</div>
+              <div class="card-desc">Systematic goals are auto-broken into a roadmap: diagnostics, prerequisite fill-in, batch page creation, manual advancement</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🏃</div>
+              <div class="card-title">Long-running Tasks</div>
+              <div class="card-desc">Batch page creation runs in the background automatically — chat while it runs, and get a final-state notification when done</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🧍</div>
+              <div class="card-title">Learning Profile</div>
+              <div class="card-desc">The AI remembers your mastery and weak spots, so recommendations and questions suit you better and better</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🧩</div>
+              <div class="card-title">Skill Management</div>
+              <div class="card-desc">Add "skill packs" to the AI by chatting — set a rule once, and it's followed automatically from then on</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🕸️</div>
+              <div class="card-title">Dependency Graph Editor</div>
+              <div class="card-desc">View and maintain the built-in knowledge prerequisite library that learning plans consult for prerequisites</div>
+            </div>
+          </div>
+
+          <h2>Get started in five minutes</h2>
+          <ol class="step-list">
+            <li><strong>Configure an AI model</strong>Click the ⚙️ Settings icon in the left sidebar, pick a provider preset, and enter your API Key (see "Settings" on the left)</li>
+            <li><strong>Start chatting</strong>Type what you want to learn in the chat panel on the right, for example "I want to learn fractions"</li>
+            <li><strong>View the knowledge map</strong>The AI will automatically create knowledge nodes in the map on the left — you can drag and zoom the map</li>
+            <li><strong>Open a learning page</strong>Click the 📄 icon at a node's top-right corner, and the AI-generated learning page opens in a new tab</li>
+          </ol>
+
+          <div class="info-box tip">
+            <div class="box-title">💡 Tip</div>
+            Click any chapter in the left sidebar to see detailed explanations of that feature on the right.
+          </div>
+
+          <h2>Interface overview</h2>
+
+          <img src="../img/v2-overview-desktop.png" alt="Desktop interface overview: left sidebar, knowledge map, chat panel" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+          <table class="manual-table">
+            <thead>
+              <tr>
+                <th>Region</th>
+                <th>Function</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Left sidebar</td>
+                <td>Search, User Manual, Dependency Graph, Debug, Import, Edit, History, Profile, Learning Plans, Skills, Settings, Color Scheme, Feedback</td>
+                <td>Click icon</td>
+              </tr>
+              <tr>
+                <td>Center area</td>
+                <td>Knowledge map + tabs</td>
+                <td>Drag/zoom map, switch tabs</td>
+              </tr>
+              <tr>
+                <td>Right sidebar</td>
+                <td>AI chat panel</td>
+                <td>Type a message, view replies</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- iframe for chapter pages (hidden initially) -->
+        <iframe id="chapter-frame" style="display:none;" sandbox="allow-scripts allow-same-origin"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var welcomePage = document.getElementById('welcome-page');
+    var chapterFrame = document.getElementById('chapter-frame');
+    var currentPage = 'welcome';
+    var sidebar = document.querySelector('.manual-sidebar');
+    var mobileToggle = document.getElementById('mobile-toc-toggle');
+
+    // Mobile: toggle sidebar visibility
+    if (mobileToggle) {
+      mobileToggle.addEventListener('click', function() {
+        var isOpen = sidebar.classList.toggle('open');
+        mobileToggle.classList.toggle('open', isOpen);
+      });
+    }
+
+    document.querySelectorAll('.manual-nav-item[data-page]').forEach(function(item) {
+      item.addEventListener('click', function(e) {
+        e.preventDefault();
+        var page = this.getAttribute('data-page');
+
+        // Highlight active item
+        document.querySelectorAll('.manual-nav-item').forEach(function(el) {
+          el.classList.remove('active');
+        });
+        this.classList.add('active');
+
+        if (page === 'welcome') {
+          // Show welcome, hide iframe
+          welcomePage.style.display = 'block';
+          chapterFrame.style.display = 'none';
+          chapterFrame.src = 'about:blank';
+        } else {
+          // Hide welcome, show iframe with chapter
+          welcomePage.style.display = 'none';
+          chapterFrame.style.display = 'block';
+          chapterFrame.src = page + '.html';
+        }
+        currentPage = page;
+
+        // Mobile: auto-collapse sidebar after selecting a page
+        if (mobileToggle && window.innerWidth <= 767) {
+          sidebar.classList.remove('open');
+          mobileToggle.classList.remove('open');
+        }
+      });
+    });
+    // Listen for navigation messages from chapter iframes
+    window.addEventListener('message', function(event) {
+      var data = event.data || {};
+      if (data.action === 'navigate_help') {
+        var page = data.page || 'welcome';
+        // Find and click the corresponding nav item
+        var navItem = document.querySelector('.manual-nav-item[data-page="' + page + '"]');
+        if (navItem) navItem.click();
+      }
+    });
+  </script>
+</body>
+</html>

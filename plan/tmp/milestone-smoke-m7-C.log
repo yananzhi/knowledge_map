@@ -1,0 +1,37 @@
+# milestone-smoke-m7-C.log — M7 Phase C（派生与读端：T6/T7/T8/T14/T10）
+
+- 日期：2026-09-16（UTC+8）
+- 基线：Phase B 已合入（`87fd114`，smoke 全绿 168.1s）
+- 本阶段改动：
+  - 新 `services/cache-stats-service.ts`（T6：rebuild/readSessionStats/listSessionSummaries，
+    原子发布/ver 丢弃/.bak/水位懒补/_no-session 桶）
+  - `services/cache-hit-aggregate.ts` 扩展（T7：groupStepFinishRows/prefixStableRate；
+    `summarizeStepFinishRows` 公式未动）
+  - `routes/debug-routes.ts`（T8/T14：GET /api/debug/cache-hit，单会话/全量列表）
+  - `routes/chat-send-routes.ts`（turn 收尾派生刷新，fail-soft）
+  - `agents/trace.ts`（加法：readAgentHeader；legacy 坏行按行跳过，替代整文件→[]）
+  - `services/git-state-service.ts`（GITIGNORE_CONTENT 加 cache-stats/；§10-7 关闭）
+  - `scripts/cache-hit-report.mjs`（T10：--group-by；默认走原循环逐字，字节一致）
+  - 新测试 6 个文件：cache-hit-group / cache-stats-service（TC-M7-5/12）/
+    cache-hit-routes（T8/T14）/ cache-stats-e2e（TC-M7-E2E 后端 + TC-M7-10）/
+    cache-stats-compat（TC-M7-COMPAT 后端）/ scripts T10 锁定测试
+- Step 6（改良版）：
+  - 显式新用例：group 6/6（TC-M7-13a/b 在内）；service 6/6（TC-M7-5a/b/c/d + TC-M7-12 + rebuild）；
+    routes 3/3；compat 2/2；e2e 2/2（批量 3 子 + 普通 turn）；T10 脚本 3/3
+  - 直接受影响旧用例 111/111：trace + runner + trace-routes + debug-routes + chat-send-skillbatch
+    + git-state + skill-batch-flow + t0-parent-link + usage-capture + cache-hit-report
+    + aggregate + background-batch
+  - `node scripts/test.mjs smoke` → TOTAL PASS（182.7s）
+- 途中红过三次，均根因定位后修绿：
+  1. COMPAT 旧路由 404： ancestry 一是测试没覆 config.dataDir（惯例暂覆），二是 legacy 坏行整文件→[]
+     与"仍 200"冲突 → legacy 改按行跳过（无用例 pin 老行为，好文件逐字节同结果）
+  2. TC-M7-12 bucket 为 0：归属 null 没映射到 _no-session → `(fileSession ?? BUCKET) !== sessionId`
+  3. E2E totals.requests 为 0：测试 setup 没建活跃会话（沿 skill-batch-flow setupUser 补 createSession）
+- DEV 真机验证（2026-09-16 11:2x，backend 重启加载新代码）：
+  - 列表模式（老数据）：`sessions: 0, unattributed_files: 23`（COMPAT 活体）
+  - 真机问候 turn（deepseek-v4.1-flash，14253 tokens）→ 单会话三件套：
+    totals `{requests:1, input:14208, cacheRead:0, cache_rows:1}`，`hitRate: 0`（测得零命中，
+    非 null——n/a≠0 纪律在真机上活着），agents 1 主节点 `usage_recorded: true`，
+    turns 1 轮 `prefix_hit: null`（首轮无前驱）
+- 回滚：删 cache-stats/ + revert service/路由/钩子（纯派生 + 加法）；trace.ts legacy
+  跳过逻辑回退即回老行为；脚本删 group-by 分支即回

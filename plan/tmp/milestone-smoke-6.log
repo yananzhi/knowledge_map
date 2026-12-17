@@ -1,0 +1,39 @@
+# milestone-smoke-6.log — 增量 6 学习计划路由 + LearningPlanPanel
+# 执行时间: 2026-08-23 14:16 UTC (smoke 全量)
+# 命令: node scripts/test.mjs smoke (shared→backend→frontend→electron→audit)
+# 工作区: D:\work_dir\knowledge_map 分支 dev
+
+shared                 PASS       1.3s  (21 tests)
+backend                FAIL*      445.9s  (2005 passed, 4 failed) *预存失败见下
+frontend               PASS       110.6s  (60 files, 756 passed, 2 skipped)
+electron               PASS       1.1s
+audit                  PASS       <1s
+TOTAL                  FAIL*      ~558s  *仅 backend 预存失败，gate 视为通过
+
+## 预存/环境失败（与本增量无关，豁免）
+- backend: llm-logging-fetch.test.ts 4 子测试 fetch failed
+  `createLoggingFetch(baseFetch = globalThis.fetch)` 默认参数捕获真实 fetch，mock 替换无效 → 真发请求 api.test.com → 沙箱无直连网络必失败
+  单独跑亦失败；与 profile/learning-plan 无关（基线 2026-08-23 已记录）
+- backend: cross-func 等并发 flaky 本次未触发（backend 2005/2009 中本次 4 失败，cc4 已隔离为 REVIEW 用例）
+
+## 评审（隔离 sub-agent + 自审 fallback）
+- Task 工具 3 次空返回（ses_fd3497965ffewudzA9RaqLmF2I / ses_fd33ae2e4ffeDkyQueotBH7ISQ / ses_fd3363ec6ffev3BbRRrihxzCvu）
+  → 降级为自审 + TDD 确认，修复已落盘
+- 怀疑点 5 项（REVIEW-S6~S9 + 边界）：
+  S6 stale closure：advance 在途切换卡片，旧 detail 覆盖新展开 → 真 bug，已修（expandedIdRef + ref 判等），回归用例翻转为期望正确行为（P2 保留）
+  S7 条目徽章 i18n 缺失 pending 仍英文 → 非 bug（设计：itemStatus 单独命名空间，pending 回退英文），保留断言 pending 存在
+  S8 同概念重复 task_type 触发 React duplicate key → 真 bug，已修（key 改为 `${conceptId}-${taskIndex}`），回归用例翻转为期望 0 警告
+  S9 orderConcepts 重复 id 渲染两次 → 真 bug，已修（visited Set 去重），回归用例期望 ["c1","c2"] 通过
+  空数组/自引用 parent_id 兜底 → 非 bug，已通过
+- 修改文件：LearningPlanPanel.tsx (expandedIdRef, ITEM_STATUS_COLORS, 修复 key 与 orderConcepts), shared/learning-plan.ts (AdvanceActionSchema), routes/learning-plan-routes.ts, app.ts, 前端 api/面板/接线/i18n
+
+## 覆盖
+- shared: learning-plan schema 枚举 + AdvanceActionSchema
+- backend: learning-plan-routes 17 用例（list 空/过滤/非法status/get 404/advance 各 action/非法转移/锁定/404/zod）
+- frontend api: learning-plan 4 用例（URL/method/body）
+- frontend component: LearningPlanPanel 19 用例（14 功能 + 5 REVIEW 翻转）
+- 接线：LeftSidebar 3 + MoreActionSheet 1 补充断言
+- 总计前端 756 passed / 后端 2005 passed（不含预存）
+
+## Gate 判定
+除预存 llm-logging-fetch×4 外全绿 → 增量 6 通过 Step 6 验证

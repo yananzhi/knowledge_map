@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JavaScript 基础介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>JavaScript 基础 🚀</h1>
+
+<p>JavaScript（简称 JS）是让网页"动起来"的魔法语言！它是整个互联网最流行的编程语言之一。学 Node.js 之前，必须先把 JS 基础打牢——因为 <strong>Node.js 就是 JavaScript 在浏览器之外运行</strong>，你写的每一行代码都是 JS！</p>
+
+<div class="real-world">
+<h3>🌍 为什么要学 JavaScript？</h3>
+<p>想象一下：你每天用的网页——B站视频弹幕、淘宝购物车、微信网页版聊天——全部都是 JavaScript 在背后工作的！学会了 JS，你就能自己做出这些有趣的互动功能。而且有了 Node.js，JS 还能做服务端、做命令行工具、做机器人控制……一门语言，打遍天下！</p>
+</div>
+
+<ul class="prerequisites">
+<li>基本的电脑操作 —— 你会用键盘打字就行</li>
+<li>好奇心和耐心 —— 编程就像学做菜，多练几次就会了</li>
+</ul>
+
+<h2>1. 变量 —— 给数据起个名字 🏷️</h2>
+<p>变量就像一个<strong>贴了标签的盒子</strong>，你可以往里面放东西、换东西、拿出来用。在 JS 里，我们用 <code>let</code>、<code>const</code> 和 <code>var</code> 来声明变量。</p>
+
+<div class="example">
+<h3>📝 声明变量的三种方式</h3>
+<pre><code>// let：可以改变的变量
+let age = 12;
+age = 13; // ✅ 可以重新赋值
+
+// const：不能改变的常量
+const PI = 3.14;
+PI = 3;   // ❌ 报错！const 不能重新赋值
+
+// var：老式写法（现在不推荐）
+var name = "小明";
+</code></pre>
+<p><strong>小口诀</strong>：<code>let</code> 能改，<code>const</code> 不变，<code>var</code> 是老古董别再念！</p>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 为什么不推荐 var？</h3>
+<p>你可能会觉得 <code>var</code> 能用就行，为什么不用？因为 <code>var</code> 有一个很坑的"特性"叫<strong>变量提升</strong>——你还没声明它，它就已经存在了！这会导致很多难以发现的 bug：</p>
+<pre><code>console.log(cat); // var：输出 undefined（不报错但也没意义）
+console.log(dog); // let/const：直接报错，提醒你先声明再使用 ✅
+
+var cat = "喵";
+let dog = "汪";
+</code></pre>
+<p>用 <code>let</code>/<code>const</code>，JS 会在你犯错时立刻提醒你，而不是默默给你一个 <code>undefined</code> 让你不知不觉踩坑。</p>
+</div>
+
+<h2>2. 数据类型 —— 数据长什么样？ 🎭</h2>
+<p>JS 里的数据有很多种"形态"，就像动物有哺乳类、鸟类、鱼类一样，数据也分类型。搞清楚类型，才能正确操作数据！</p>
+
+<div class="animation-container"></div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<div class="example">
+<h3>📝 六种基本数据类型</h3>
+<pre><code>// 1. 数字 Number —— 能做加减乘除
+let score = 100;
+let temperature = -5.5;
+
+// 2. 字符串 String —— 用引号包起来的文字
+let greeting = "你好世界";
+let char = 'A';
+
+// 3. 布尔值 Boolean —— 只有 true 或 false
+let isStudent = true;
+let isAdult = false;
+
+// 4. undefined —— 声明了但还没赋值
+let mystery;           // 此时 mystery 是 undefined
+
+// 5. null —— 故意设为"空"
+let empty = null;
+
+// 6. BigInt / Symbol —— 暂时了解即可
+let bigNum = 9007199254740991n;
+</code></pre>
+</div>
+
+<div class="tip">
+<h3>💡 typeof —— 检查数据类型</h3>
+<p>不确定一个变量是什么类型？用 <code>typeof</code> 问问它：</p>
+<pre><code>typeof 42        // "number"
+typeof "hello"   // "string"
+typeof true      // "boolean"
+typeof undefined // "undefined"
+typeof null      // "object" ← 这是一个历史遗留的 bug！null 其实不是对象
+</code></pre>
+</div>
+
+<h2>3. 函数 —— 可重复使用的"菜谱" 🍳</h2>
+<p>函数就像一份<strong>菜谱</strong>：你把步骤写好，需要的时候"调用"它，还可以传不同的"食材"（参数）进去，做出不同的"菜"（返回值）。</p>
+
+<div class="example">
+<h3>📝 函数的两种写法</h3>
+<pre><code>// 写法1：函数声明（传统写法）
+function sayHello(name) {
+  return "你好，" + name + "！";
+}
+sayHello("小明"); // "你好，小明！"
+
+// 写法2：箭头函数（现代写法，Node.js 中超常用！）
+const add = (a, b) => {
+  return a + b;
+};
+add(3, 5); // 8
+
+// 箭头函数简写（只有一行时可以省略大括号和 return）
+const double = (n) => n * 2;
+double(4); // 8
+</code></pre>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 箭头函数 vs 普通函数，不只是写法不同！</h3>
+<p>你可能以为箭头函数只是"短一点"，但其实它有一个重要的区别：<strong>this 指向不同</strong>！普通函数的 <code>this</code> 取决于谁调用了它，而箭头函数没有自己的 <code>this</code>，它会直接"借用"外层的 <code>this</code>。在 Node.js 和 React 开发中，这个区别非常重要。</p>
+<pre><code>const obj = {
+  name: "小明",
+  sayHi: function() { console.log(this.name); },  // ✅ "小明"
+  sayBye: () => { console.log(this.name); }       // ❌ undefined
+};
+obj.sayHi();  // "小明" —— 普通函数 this 指向 obj
+obj.sayBye(); // undefined —— 箭头函数 this 指向外层（全局）
+</code></pre>
+</div>
+
+<h2>4. 数组 —— 数据排队站好 📋</h2>
+<p>数组就像一排<strong>编号储物柜</strong>，每个柜子可以放一个数据，用编号（索引）来找到它。注意：JS 的编号从 <strong>0</strong> 开始！</p>
+
+<div class="example">
+<h3>📝 数组基本操作</h3>
+<pre><code>const fruits = ["🍎苹果", "🍌香蕉", "🍊橘子"];
+
+// 读取：用索引（从0开始）
+fruits[0];    // "🍎苹果"
+fruits[2];    // "🍊橘子"
+
+// 添加元素
+fruits.push("🍇葡萄");  // 加到末尾
+fruits.unshift("🍓草莓"); // 加到开头
+
+// 删除元素
+fruits.pop();      // 删掉末尾的 "🍇葡萄"
+fruits.shift();    // 删掉开头的 "🍓草莓"
+
+// 数组长度
+fruits.length;     // 3
+</code></pre>
+</div>
+
+<div class="tip">
+<h3>💡 Node.js 中最常用的数组方法</h3>
+<pre><code>const nums = [1, 2, 3, 4, 5];
+
+// map：把每个元素"变身"——返回新数组
+const doubled = nums.map(n => n * 2);  // [2, 4, 6, 8, 10]
+
+// filter：筛选符合条件的元素
+const big = nums.filter(n => n > 3);   // [4, 5]
+
+// forEach：遍历每个元素做事情
+nums.forEach(n => console.log(n));      // 1 2 3 4 5
+
+// reduce：把数组"浓缩"成一个值
+const sum = nums.reduce((acc, n) => acc + n, 0); // 15
+</code></pre>
+<p><code>map</code>、<code>filter</code>、<code>reduce</code> 是 JS 数组的<strong>三剑客</strong>，在 Node.js 后端处理数据时天天用到！</p>
+</div>
+
+<h2>5. 对象 —— 现实世界的缩影 🏠</h2>
+<p>对象就像一张<strong>信息卡</strong>，用"键值对"（key: value）来描述一个事物。比如描述一只猫：名字叫小白、3岁、会抓老鼠。</p>
+
+<div class="example">
+<h3>📝 对象基本操作</h3>
+<pre><code>// 创建对象
+const cat = {
+  name: "小白",
+  age: 3,
+  color: "白色",
+  skills: ["抓老鼠", "卖萌", "睡觉"],
+  meow: function() {
+    return "喵~";
+  }
+};
+
+// 读取属性
+cat.name;       // "小白"
+cat["age"];     // 3
+
+// 修改属性
+cat.age = 4;
+
+// 添加属性
+cat.fur = "长毛";
+
+// 删除属性
+delete cat.fur;
+
+// 调用方法
+cat.meow();     // "喵~"
+</code></pre>
+</div>
+
+<div class="real-world">
+<h3>🌍 对象无处不在</h3>
+<p>在 Node.js 开发中，<strong>几乎所有东西都是对象</strong>！服务器收到的请求是一个对象（<code>req</code>），发出的响应是一个对象（<code>res</code>），npm 包的配置文件（<code>package.json</code>）也是一个对象。理解对象，就是理解 Node.js 的世界。</p>
+</div>
+
+<h2>6. 条件判断 —— 让程序做选择 🚦</h2>
+<p>程序不是一直走直线的，有时候需要<strong>做选择</strong>——就像走到十字路口，要看红绿灯决定往哪走。</p>
+
+<div class="example">
+<h3>📝 if...else 和三元运算符</h3>
+<pre><code>// if...else：多行选择
+let score = 85;
+if (score >= 90) {
+  console.log("优秀！");
+} else if (score >= 60) {
+  console.log("及格！");
+} else {
+  console.log("需要努力！");
+}
+
+// 三元运算符：一行搞定简单选择
+let result = score >= 60 ? "通过" : "不通过";
+</code></pre>
+</div>
+
+<h2>7. 循环 —— 重复劳动交给电脑 🔄</h2>
+<p>如果要在屏幕上打印 100 次"你好"，你不会写 100 行代码吧？<strong>循环</strong>让电脑帮你做重复的事！</p>
+
+<div class="example">
+<h3>📝 for 循环和 while 循环</h3>
+<pre><code>// for 循环：知道要重复几次时用
+for (let i = 0; i < 5; i++) {
+  console.log("第" + (i + 1) + "次");
+}
+
+// while 循环：不知道要重复几次时用
+let coin = 0;
+while (coin < 10) {
+  coin++;
+}
+console.log("终于攒够10个金币了！");
+
+// for...of 循环：遍历数组（超好用！）
+const pets = ["🐱", "🐶", "🐰"];
+for (const pet of pets) {
+  console.log(pet);
+}
+</code></pre>
+</div>
+
+<div class="tip">
+<h3>💡 在 Node.js 中，数组方法 > 循环</h3>
+<p>虽然 <code>for</code> 循环很经典，但在 Node.js 开发中，大家更爱用 <code>map</code>、<code>filter</code>、<code>forEach</code> 这些数组方法，代码更简洁、更易读。记住：<strong>能用数组方法的，就不用 for 循环！</strong></p>
+</div>
+
+<h2>🎯 小结</h2>
+<p>JavaScript 基础的 7 大核心知识点：</p>
+<table>
+<tr><td>🏷️</td><td><strong>变量</strong></td><td>let 可改，const 不变，var 别用</td></tr>
+<tr><td>🎭</td><td><strong>数据类型</strong></td><td>数字、字符串、布尔、undefined、null</td></tr>
+<tr><td>🍳</td><td><strong>函数</strong></td><td>普通函数和箭头函数，注意 this 区别</td></tr>
+<tr><td>📋</td><td><strong>数组</strong></td><td>map/filter/reduce 三剑客</td></tr>
+<tr><td>🏠</td><td><strong>对象</strong></td><td>键值对，Node.js 万物皆对象</td></tr>
+<tr><td>🚦</td><td><strong>条件判断</strong></td><td>if...else 和三元运算符</td></tr>
+<tr><td>🔄</td><td><strong>循环</strong></td><td>for、while、for...of</td></tr>
+</table>
+<p>这些就是学 Node.js 之前必须掌握的 JS 基础！掌握了它们，你学 Node.js 就会轻松很多很多 💪</p></body>
+</html>

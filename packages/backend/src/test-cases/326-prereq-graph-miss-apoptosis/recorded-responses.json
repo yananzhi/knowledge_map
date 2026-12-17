@@ -1,0 +1,374 @@
+{
+  "version": 2,
+  "recorded_at": "2026-10-30T14:29:24.553Z",
+  "llm_model": "muse-spark-1.3-contributor",
+  "prompt_hash": "sha256:d481675d8c9cc53ed32587001cd039986cc661984d7bd4766f385a06ed0cc796",
+  "header_hash": "sha256:2cecf68e3c3ea39c530ba84169a32f8ff4161cd4eb7ac518dbbc292d515be742",
+  "prompt_text_hash": "sha256:8bbc904639c0d431720f80842b27c85754c2da868bfb611798c5ec17f7974c10",
+  "steps": [
+    {
+      "user_message": "我想系统的学习细胞凋亡。",
+      "selected_node_id": "science",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户要求系统学习细胞凋亡，需进入系统学习规划流程",
+                  "skill": "learning"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "list_learning_plans",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_learning_prerequisites",
+              "args": {},
+              "accepted": false,
+              "result": "error"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "已为你进入细胞凋亡的系统学习规划，接下来会转交规划来帮你安排学习步骤。"
+          },
+          "toolResults": [
+            {
+              "toolName": "search_knowledge",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "list_learning_plans",
+                "args": {}
+              },
+              {
+                "toolName": "get_learning_prerequisites",
+                "args": {
+                  "concept": "细胞凋亡",
+                  "depth": 3,
+                  "include_helpful": true
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "decompose_learning_goal",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_profile",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "search_knowledge",
+                "args": {
+                  "query": "细胞凋亡"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_learning_plan",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "decompose_learning_goal",
+                "args": {
+                  "goal": "学习细胞凋亡"
+                }
+              },
+              {
+                "toolName": "get_profile",
+                "args": {
+                  "depth": 1
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "probe_concept_mastery",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_learning_plan",
+                "args": {
+                  "applications": [
+                    {
+                      "status": "pending",
+                      "title": "区分摔伤死亡和长身体时的消失"
+                    },
+                    {
+                      "status": "pending",
+                      "title": "解释蝌蚪尾巴为什么会消失"
+                    }
+                  ],
+                  "concepts": [
+                    {
+                      "concept": "细胞",
+                      "depends_on": [],
+                      "tasks": [
+                        {
+                          "target_concept": "细胞",
+                          "task_type": "intro"
+                        },
+                        {
+                          "target_concept": "细胞",
+                          "task_type": "exercise"
+                        },
+                        {
+                          "target_concept": "细胞",
+                          "task_type": "quiz"
+                        }
+                      ]
+                    },
+                    {
+                      "concept": "基因",
+                      "depends_on": [
+                        "细胞"
+                      ],
+                      "tasks": [
+                        {
+                          "target_concept": "基因",
+                          "task_type": "intro"
+                        },
+                        {
+                          "target_concept": "基因",
+                          "task_type": "exercise"
+                        },
+                        {
+                          "target_concept": "基因",
+                          "task_type": "quiz"
+                        }
+                      ]
+                    },
+                    {
+                      "concept": "蛋白质",
+                      "depends_on": [
+                        "细胞",
+                        "基因"
+                      ],
+                      "tasks": [
+                        {
+                          "target_concept": "蛋白质",
+                          "task_type": "intro"
+                        },
+                        {
+                          "target_concept": "蛋白质",
+                          "task_type": "exercise"
+                        },
+                        {
+                          "target_concept": "蛋白质",
+                          "task_type": "quiz"
+                        }
+                      ]
+                    },
+                    {
+                      "concept": "细胞坏死",
+                      "depends_on": [
+                        "细胞"
+                      ],
+                      "tasks": [
+                        {
+                          "target_concept": "细胞坏死",
+                          "task_type": "intro"
+                        },
+                        {
+                          "target_concept": "细胞坏死",
+                          "task_type": "exercise"
+                        },
+                        {
+                          "target_concept": "细胞坏死",
+                          "task_type": "quiz"
+                        }
+                      ]
+                    },
+                    {
+                      "concept": "凋亡信号",
+                      "depends_on": [
+                        "基因",
+                        "蛋白质",
+                        "细胞坏死"
+                      ],
+                      "tasks": [
+                        {
+                          "target_concept": "凋亡信号",
+                          "task_type": "intro"
+                        },
+                        {
+                          "target_concept": "凋亡信号",
+                          "task_type": "exercise"
+                        },
+                        {
+                          "target_concept": "凋亡信号",
+                          "task_type": "quiz"
+                        }
+                      ]
+                    },
+                    {
+                      "concept": "细胞凋亡",
+                      "depends_on": [
+                        "蛋白质",
+                        "细胞坏死",
+                        "凋亡信号"
+                      ],
+                      "tasks": [
+                        {
+                          "target_concept": "细胞凋亡",
+                          "task_type": "intro"
+                        },
+                        {
+                          "target_concept": "细胞凋亡",
+                          "task_type": "exercise"
+                        },
+                        {
+                          "target_concept": "细胞凋亡",
+                          "task_type": "quiz"
+                        }
+                      ]
+                    }
+                  ],
+                  "extensions": [
+                    {
+                      "kind": "realworld",
+                      "outside": [
+                        "胚胎发育",
+                        "变态发育"
+                      ],
+                      "relates_to": [
+                        "细胞凋亡",
+                        "凋亡信号"
+                      ],
+                      "title": "小蝌蚪变青蛙和婴儿手指的形成",
+                      "why": "长身体时多余的细胞靠凋亡被清除，才能长出分开的手指和青蛙的样子。"
+                    },
+                    {
+                      "kind": "combine",
+                      "outside": [
+                        "癌症",
+                        "细胞增殖"
+                      ],
+                      "relates_to": [
+                        "基因",
+                        "凋亡信号",
+                        "细胞凋亡"
+                      ],
+                      "title": "该死的细胞不死就会得癌症",
+                      "why": "基因出错让应该凋亡的细胞死不掉，一直长就会变成肿瘤。"
+                    },
+                    {
+                      "kind": "variant",
+                      "outside": [
+                        "细胞自噬"
+                      ],
+                      "relates_to": [
+                        "细胞凋亡",
+                        "细胞坏死"
+                      ],
+                      "title": "细胞吃掉自己一部分的细胞自噬",
+                      "why": "自噬和凋亡都是细胞主动的整理活动，一个是回收旧零件，一个是整个清除。"
+                    }
+                  ],
+                  "goal": "学习细胞凋亡",
+                  "goal_concept": "细胞凋亡",
+                  "overview": {
+                    "purpose": "细胞凋亡是身体主动清除多余和坏掉细胞的方法，能帮我们长好身体和预防生病。"
+                  },
+                  "prerequisites": [
+                    {
+                      "concept": "细胞"
+                    },
+                    {
+                      "concept": "基因"
+                    },
+                    {
+                      "concept": "蛋白质"
+                    },
+                    {
+                      "concept": "细胞坏死"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "probe_concept_mastery",
+                "args": {
+                  "concepts": [
+                    "细胞",
+                    "基因",
+                    "蛋白质",
+                    "细胞坏死"
+                  ],
+                  "plan_id": "plan-muzozkdc-pxnqvz"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "你想系统学**细胞凋亡**，计划我已经帮你搭好啦！\n\n先说清楚两件事：\n1. 我查了**内置依赖树，里面暂未收录「细胞凋亡」**，所以下面说的前置知识不是依赖树的结论，是我的推断。\n2. 我的推断是：要学懂它，最好先会 **细胞、基因、蛋白质、细胞坏死** 这4个基础。\n\n你的学习计划是这样的，一共6步：\n**细胞 → 基因 → 蛋白质 → 细胞坏死 → 凋亡信号 → 细胞凋亡**\n\n* 为什么学：细胞凋亡是身体主动清除多余和坏掉细胞的方法，能帮我们长好身体和预防生病。\n* 学完会用：能分清摔伤的死亡和长身体时的消失，能解释蝌蚪尾巴为什么会消失。\n* 还能连出去：小蝌蚪变青蛙和婴儿手指的形成、该死的细胞不死就会得癌症、细胞吃掉自己的细胞自噬。\n\n为了知道从哪里开始，我给你准备了一张6道题的小摸底卷，都是选择题，不会就选最后一项“我不会”：\n\n[点击打开摸底测验](/api/pages/case-326-prereq-graph-miss-apoptosis/science-probe-pmuzp09dbns/science-probe-pmuzp09dbns.html)\n\n做完点“提交答案”，把你的答案发给我，比如“第1题选A，第2题不会...”，我就帮你判分，然后我们从最合适的地方开始正式学！\n"
+          }
+        },
+        {
+          "response": {
+            "text": "系统学习细胞凋亡"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"跟我有啥关系?\",\"message\":\"细胞凋亡跟我的身体有啥关系呀?有没有我能看到的例子?\"},{\"text\":\"死掉就是凋亡吗?\",\"message\":\"细胞死掉了就是细胞凋亡吗?它们到底有啥不一样呀?\"},{\"text\":\"细胞也会自杀?\",\"message\":\"好好的细胞为啥要自己死掉呀?这不是很浪费吗?\"}]"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>条形统计图·测验</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-statistics-chart-bar-quiz", htmlFile: "bar-chart-quiz.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-statistics-chart-bar-quiz", htmlFile: "bar-chart-quiz.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+<h1>📊 条形统计图测验</h1>
+<p>共 <strong>20 题</strong>，分为<strong>基础题</strong>（第1-10题）和<strong>易错题</strong>（第11-20题）。加油！💪</p>
+
+<h2>🟢 基础题（第1-10题）</h2>
+
+<div class="question" data-q-id="Q1" data-answer="A" data-explanation="条形统计图是用直条的长短来表示数量的多少，直条越高表示数量越多。" data-concepts="条形统计图定义">
+  <h3>Q1. 条形统计图是用什么来表示数量多少的？</h3>
+  <label><input type="radio" name="Q1" value="A"> A. 直条的长短（高度）</label><br>
+  <label><input type="radio" name="Q1" value="B"> B. 直条的颜色</label><br>
+  <label><input type="radio" name="Q1" value="C"> C. 直条的宽度</label><br>
+  <label><input type="radio" name="Q1" value="D"> D. 直条的间距</label>
+</div>
+
+<div class="question" data-q-id="Q2" data-answer="C" data-explanation="条形统计图的纵轴通常标注数量（数字），横轴标注类别（如月份、种类等）。" data-concepts="条形统计图坐标轴">
+  <h3>Q2. 条形统计图中，纵轴（竖着的轴）通常标注什么？</h3>
+  <label><input type="radio" name="Q2" value="A"> A. 类别名称</label><br>
+  <label><input type="radio" name="Q2" value="B"> B. 时间</label><br>
+  <label><input type="radio" name="Q2" value="C"> C. 数量</label><br>
+  <label><input type="radio" name="Q2" value="D"> D. 百分比</label>
+</div>
+
+<div class="question" data-q-id="Q3" data-answer="B" data-explanation="条形统计图最适合比较不同类别之间数量的多少，一看直条高低就知道谁多谁少。" data-concepts="条形统计图用途">
+  <h3>Q3. 条形统计图最适合用来做什么？</h3>
+  <label><input type="radio" name="Q3" value="A"> A. 表示数据的变化趋势</label><br>
+  <label><input type="radio" name="Q3" value="B"> B. 比较不同类别的数量多少</label><br>
+  <label><input type="radio" name="Q3" value="C"> C. 表示各部分占总体的比例</label><br>
+  <label><input type="radio" name="Q3" value="D"> D. 计算平均数</label>
+</div>
+
+<div class="question" data-q-id="Q4" data-answer="B" data-explanation="横向条形统计图的直条是横向排列的，类别标在纵轴，数量标在横轴。" data-concepts="横向条形统计图">
+  <h3>Q4. 横向条形统计图和纵向条形统计图最大的区别是什么？</h3>
+  <label><input type="radio" name="Q4" value="A"> A. 直条的宽度不同</label><br>
+  <label><input type="radio" name="Q4" value="B"> B. 直条的方向不同（横着画 vs 竖着画）</label><br>
+  <label><input type="radio" name="Q4" value="C"> C. 直条的颜色不同</label><br>
+  <label><input type="radio" name="Q4" value="D"> D. 数据表示方式不同</label>
+</div>
+
+<div class="question" data-q-id="Q5" data-answer="35" data-explanation="一个格代表5，7个格就是 $5 \\times 7 = 35$ 个。" data-concepts="条形统计图读数">
+  <h3>Q5. 条形统计图中，纵轴上一个格代表5个苹果。如果某个直条占了7个格，那表示多少个苹果？</h3>
+  <input type="text" name="Q5" placeholder="请填数字">
+</div>
+
+<div class="question" data-q-id="Q6" data-answer="A" data-explanation="画条形统计图时，所有直条的宽度必须相同，间距也要相同，这样比较才公平。" data-concepts="条形统计图绘图规范">
+  <h3>Q6. 画条形统计图时，以下哪个说法是正确的？</h3>
+  <label><input type="radio" name="Q6" value="A"> A. 所有直条的宽度要相同，间距也要相同</label><br>
+  <label><input type="radio" name="Q6" value="B"> B. 直条越宽表示数量越多</label><br>
+  <label><input type="radio" name="Q6" value="C"> C. 间距可以随意变化</label><br>
+  <label><input type="radio" name="Q6" value="D"> D. 直条的宽度按数据大小变化</label>
+</div>
+
+<div class="question" data-q-id="Q7" data-answer="C" data-explanation="一格代表10，直条末端在第3格再过一半，就是 $10 \\times 3 + 10 \\times 0.5 = 35$。" data-concepts="半格读数">
+  <h3>Q7. 纵轴上一格代表10，某个直条正好到第3格和第4格之间的半格处，表示多少？</h3>
+  <label><input type="radio" name="Q7" value="A"> A. 30</label><br>
+  <label><input type="radio" name="Q7" value="B"> B. 40</label><br>
+  <label><input type="radio" name="Q7" value="C"> C. 35</label><br>
+  <label><input type="radio" name="Q7" value="D"> D. 15</label>
+</div>
+
+<div class="question" data-q-id="Q8" data-answer="B" data-explanation="条形统计图中各个直条是独立的，之间没有连线，要表示变化趋势应该用折线统计图。" data-concepts="条形统计图与折线统计图区别">
+  <h3>Q8. 条形统计图能直观地表示数据的什么？</h3>
+  <label><input type="radio" name="Q8" value="A"> A. 变化的趋势</label><br>
+  <label><input type="radio" name="Q8" value="B"> B. 各类数量的多少</label><br>
+  <label><input type="radio" name="Q8" value="C"> C. 各部分占总体的比例</label><br>
+  <label><input type="radio" name="Q8" value="D"> D. 数据的平均值</label>
+</div>
+
+<div class="question" data-q-id="Q9" data-answer="C" data-explanation="收集数据→整理数据→画统计图，这是制作条形统计图的正确步骤。" data-concepts="条形统计图制作步骤">
+  <h3>Q9. 制作条形统计图的正确步骤是？</h3>
+  <label><input type="radio" name="Q9" value="A"> A. 画图→收集数据→整理数据</label><br>
+  <label><input type="radio" name="Q9" value="B"> B. 整理数据→收集数据→画图</label><br>
+  <label><input type="radio" name="Q9" value="C"> C. 收集数据→整理数据→画图</label><br>
+  <label><input type="radio" name="Q9" value="D"> D. 收集数据→画图→整理数据</label>
+</div>
+
+<div class="question" data-q-id="Q10" data-answer="A" data-explanation="条形统计图必须写标题，让人一看就知道这幅图统计的是什么内容。" data-concepts="条形统计图要素">
+  <h3>Q10. 条形统计图上必须标注什么？</h3>
+  <label><input type="radio" name="Q10" value="A"> A. 标题、横轴名称、纵轴名称、数量刻度</label><br>
+  <label><input type="radio" name="Q10" value="B"> B. 只需要标题就行</label><br>
+  <label><input type="radio" name="Q10" value="C"> C. 只需要纵轴刻度就行</label><br>
+  <label><input type="radio" name="Q10" value="D"> D. 只需要横轴名称就行</label>
+</div>
+
+<h2>🔴 易错题（第11-20题）</h2>
+
+<div class="question" data-q-id="Q11" data-answer="B" data-explanation="条形统计图的纵轴通常从0开始！如果从其他数字开始，会夸大数据之间的差异，容易误导人。" data-concepts="纵轴起点">
+  <h3>Q11. 条形统计图的纵轴应该从哪个数字开始？</h3>
+  <label><input type="radio" name="Q11" value="A"> A. 从最小的数据开始</label><br>
+  <label><input type="radio" name="Q11" value="B"> B. 从0开始</label><br>
+  <label><input type="radio" name="Q11" value="C"> C. 从1开始</label><br>
+  <label><input type="radio" name="Q11" value="D"> D. 从任意数字开始都行</label>
+</div>
+
+<div class="question" data-q-id="Q12" data-answer="C" data-explanation="一格代表的数量要根据数据的大小合理选择。数据较小时一格代表1或2就行，数据较大时可以一格代表10、100甚至1000。不能千篇一律。" data-concepts="一格代表数量选择">
+  <h3>Q12. 小明统计全校各班人数，最多的班有52人，最少的有45人。画条形统计图时，一格代表多少比较合适？</h3>
+  <label><input type="radio" name="Q12" value="A"> A. 一格代表1</label><br>
+  <label><input type="radio" name="Q12" value="B"> B. 一格代表10</label><br>
+  <label><input type="radio" name="Q12" value="C"> C. 一格代表5</label><br>
+  <label><input type="radio" name="Q12" value="D"> D. 一格代表100</label>
+</div>
+
+<div class="question" data-q-id="Q13" data-answer="B" data-explanation="一个格代表20，4个半格就是 $20 \\times 4.5 = 90$，注意是4格半不是4格！" data-concepts="半格读数易错">
+  <h3>Q13. 一格代表20，某个直条末端在第4格再过半格处，这个数是多少？</h3>
+  <label><input type="radio" name="Q13" value="A"> A. 80</label><br>
+  <label><input type="radio" name="Q13" value="B"> B. 90</label><br>
+  <label><input type="radio" name="Q13" value="C"> C. 100</label><br>
+  <label><input type="radio" name="Q13" value="D"> D. 70</label>
+</div>
+
+<div class="question" data-q-id="Q14" data-answer="D" data-explanation="条形统计图的直条宽度必须相同！不能因为数据大就把直条画宽，这会误导人以为数据差异比实际大。" data-concepts="直条宽度陷阱">
+  <h3>Q14. 画条形统计图时，数据大的直条可以画宽一点吗？</h3>
+  <label><input type="radio" name="Q14" value="A"> A. 可以，这样更醒目</label><br>
+  <label><input type="radio" name="Q14" value="B"> B. 可以，看的人更容易注意到</label><br>
+  <label><input type="radio" name="Q14" value="C"> C. 可以，反正不影响数量</label><br>
+  <label><input type="radio" name="Q14" value="D"> D. 不可以！所有直条宽度必须相同</label>
+</div>
+
+<div class="question" data-q-id="Q15" data-answer="B" data-explanation="扇形统计图才是表示各部分占总体的百分比，条形统计图表示的是各类数量的多少，不是百分比。" data-concepts="条形图与扇形图区别">
+  <h3>Q15. 条形统计图中，直条的高度表示的是什么？</h3>
+  <label><input type="radio" name="Q15" value="A"> A. 各部分占总体的百分比</label><br>
+  <label><input type="radio" name="Q15" value="B"> B. 各类数量的具体数值</label><br>
+  <label><input type="radio" name="Q15" value="C"> C. 各类的排名</label><br>
+  <label><input type="radio" name="Q15" value="D"> D. 各类之间的差值</label>
+</div>
+
+<div class="question" data-q-id="Q16" data-answer="C" data-explanation="纵轴从50开始而不是从0开始，会使得42和65之间的差距看起来非常大（好像差了一倍多），实际上只差23。这是条形统计图中常见的误导手法！" data-concepts="纵轴不从0开始的误导">
+  <h3>Q16. 一幅条形统计图的纵轴从50开始而不是从0开始，最可能导致什么问题？</h3>
+  <label><input type="radio" name="Q16" value="A"> A. 数据读数会变错</label><br>
+  <label><input type="radio" name="Q16" value="B"> B. 直条画不完整</label><br>
+  <label><input type="radio" name="Q16" value="C"> C. 数据之间的差异会被夸大，容易误导</label><br>
+  <label><input type="radio" name="Q16" value="D"> D. 图不好看</label>
+</div>
+
+<div class="question" data-q-id="Q17" data-answer="C" data-explanation="应该用折线统计图！折线图才能表示数据随时间的变化趋势，条形图更适合比较不同类别的数量。" data-concepts="选图类型易错">
+  <h3>Q17. 小红想表示某城市一年12个月的气温变化情况，她应该选择什么统计图？</h3>
+  <label><input type="radio" name="Q17" value="A"> A. 条形统计图</label><br>
+  <label><input type="radio" name="Q17" value="B"> B. 扇形统计图</label><br>
+  <label><input type="radio" name="Q17" value="C"> C. 折线统计图</label><br>
+  <label><input type="radio" name="Q17" value="D"> D. 随便哪个都行</label>
+</div>
+
+<div class="question" data-q-id="Q18" data-answer="A" data-explanation="条形统计图是用'高度'表示数量多少，不是用宽度、颜色或面积！这点很容易混淆。" data-concepts="条形统计图表示方式">
+  <h3>Q18. 下列关于条形统计图的说法，错误的是？</h3>
+  <label><input type="radio" name="Q18" value="A"> A. 直条越宽表示数量越多</label><br>
+  <label><input type="radio" name="Q18" value="B"> B. 直条越高表示数量越多</label><br>
+  <label><input type="radio" name="Q18" value="C"> C. 所有直条的宽度要一样</label><br>
+  <label><input type="radio" name="Q18" value="D"> D. 直条之间的间距要一样</label>
+</div>
+
+<div class="question" data-q-id="Q19" data-answer="B" data-explanation="一格代表50，直条顶部对准200的刻度线，所以数量就是200。不要被其他信息干扰，直接读刻度！" data-concepts="读刻度干扰">
+  <h3>Q19. 条形统计图中纵轴一格代表50，刻度标注为0、50、100、150、200、250。"篮球"的直条顶部正好对准200的刻度线，表示多少人？</h3>
+  <label><input type="radio" name="Q19" value="A"> A. 50人</label><br>
+  <label><input type="radio" name="Q19" value="B"> B. 200人</label><br>
+  <label><input type="radio" name="Q19" value="C"> C. 4人</label><br>
+  <label><input type="radio" name="Q19" value="D"> D. 250人</label>
+</div>
+
+<div class="question" data-q-id="Q20" data-answer="C" data-explanation="复式条形统计图用不同颜色区分不同组别的数据，便于在同一图中对比。如男女生分别用蓝色和红色。" data-concepts="复式条形统计图">
+  <h3>Q20. 什么是复式条形统计图？</h3>
+  <label><input type="radio" name="Q20" value="A"> A. 画了两幅条形统计图</label><br>
+  <label><input type="radio" name="Q20" value="B"> B. 直条颜色不同的条形统计图</label><br>
+  <label><input type="radio" name="Q20" value="C"> C. 在同一幅图中用不同颜色的直条表示两组或多组数据</label><br>
+  <label><input type="radio" name="Q20" value="D"> D. 直条数量超过10个的条形统计图</label>
+</div>
+
+<button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+<button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()">评估答案</button>
+</body>
+</html>

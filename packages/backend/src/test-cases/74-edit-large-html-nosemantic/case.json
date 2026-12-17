@@ -1,0 +1,36 @@
+{
+  "id": "74-edit-large-html-nosemantic",
+  "name": "编辑无语义ID的大HTML文件（验证search_html/explore_html路径）",
+  "description": "HTML使用非语义化ID（c1/c2/c3），骨架无法帮助定位，Agent必须通过search_html或explore_html找到目标代码",
+  "mode": "real",
+  "steps": [
+    {
+      "user_message": "这个页面的折射动画有问题，水里那根棒的角度偏折太大了，帮我调小一点",
+      "selected_node_id": "high-optics-geometric-refraction-intro"
+    }
+  ],
+  "initial_data": [
+    {
+      "id": "high-optics-geometric-refraction",
+      "label": "光的折射",
+      "parent": "science",
+      "status": "unvisited",
+      "children": ["high-optics-geometric-refraction-intro"]
+    },
+    {
+      "id": "high-optics-geometric-refraction-intro",
+      "label": "光的折射介绍",
+      "parent": "high-optics-geometric-refraction",
+      "status": "need_review",
+      "node_type": "page:intro",
+      "html_files": ["high-optics-geometric-refraction-intro.html"],
+      "html_content_file": "refraction-intro-nosemantic.html",
+      "html_filename": "high-optics-geometric-refraction-intro"
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "edit_html", "result": "success" }
+    ]
+  }
+}

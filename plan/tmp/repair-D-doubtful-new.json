@@ -1,0 +1,44 @@
+[
+  {
+    "name": "修复组 D：修正可疑边（降级/删除）",
+    "note": "audit 报 questionable_edge 的项。逐条独立判断，不一律采信。",
+    "retype": [
+      { "from": "小数运算", "to": "小数乘法", "type": "helpful", "why": "小数乘法是小数运算的下位技能，作 required 有包含之嫌；但概念关联真实，降 helpful" }
+    ],
+    "drops": [
+      { "from": "移项", "to": "合并同类项", "why": "移项是解方程中依赖合并同类项的后续步骤，作其前置方向反了；合并同类项本身不需要移项" },
+      { "from": "分数乘法", "to": "倒数", "why": "倒数定义（乘积为1）要用分数乘法，方向反了。改为 倒数→分数乘法 已在组A/B处理，此处删残留反向边" }
+    ]
+  },
+  {
+    "name": "修复组 D2：新增缺失节点（含 experience 经验型）",
+    "note": "图中确实不存在、但被多个节点需要的知识载体。experience 类型允许零前置。",
+    "new_nodes": [
+      { "id": "math.ms.power", "name": "乘方与幂的意义", "type": "concept", "level": "middle-school",
+        "description": "理解乘方是相同因数连乘的简记，认识底数、指数、幂，会计算有理数的乘方。",
+        "prereq": ["整数乘法含义"] },
+      { "id": "math.ms.object-classify-standard", "name": "按确定标准分类", "type": "experience", "level": "elementary",
+        "description": "能按一个明确、不含糊的标准把物体归堆，并判断某个物体属于还是不属于某一堆（标准不明确时能指出来）。",
+        "prereq": [] },
+      { "id": "math.hs.limit-concept", "name": "极限的概念", "type": "concept", "level": "high-school",
+        "description": "理解无限逼近与极限的直观含义，能判断数列或函数值随自变量变化趋于哪个值。",
+        "prereq": ["函数的概念"] },
+      { "id": "math.hs.prob.mutually-exclusive", "name": "互斥事件与概率的加法公式", "type": "concept", "level": "high-school",
+        "description": "理解互斥事件与对立事件的含义，会用概率的加法公式计算互斥事件和的概率。",
+        "prereq": ["古典概型"] }
+    ],
+    "edges": [
+      { "from": "乘方与幂的意义", "to": "幂的运算", "type": "required", "why": "幂的运算以乘方（a^n）为载体" },
+      { "from": "乘方与幂的意义", "to": "平方的非负性", "type": "required", "why": "m²≥0 以乘方为载体" },
+      { "from": "乘方与幂的意义", "to": "方差", "type": "required", "why": "方差公式要对偏差平方" },
+      { "from": "乘方与幂的意义", "to": "勾股定理", "type": "required", "why": "勾股定理要用平方运算" },
+      { "from": "按确定标准分类", "to": "集合的概念", "type": "helpful", "why": "经验型前置：先有'按明确标准归堆并判定属于/不属于'的日常经验，集合概念才不悬空" },
+      { "from": "按确定标准分类", "to": "随机事件", "type": "helpful", "why": "经验型前置：先有对'一定会/一定不会/可能会'的日常判定经验" },
+      { "from": "按确定标准分类", "to": "数据收集", "type": "helpful", "why": "经验型前置：先有清点、询问、取样等收集数据的日常经验" },
+      { "from": "按确定标准分类", "to": "命题与真假", "type": "helpful", "why": "经验型前置：先有区分'陈述一件事'与'提问/请求'的日常语言经验" },
+      { "from": "按确定标准分类", "to": "两个计数原理", "type": "helpful", "why": "经验型前置：先有按类别清点、分步骤完成的日常计数经验" },
+      { "from": "极限的概念", "to": "导数的概念", "type": "required", "why": "导数定义是 Δy/Δx 的极限" },
+      { "from": "互斥事件与概率的加法公式", "to": "条件概率", "type": "required", "why": "全概率公式依赖互斥事件与加法公式" }
+    ]
+  }
+]

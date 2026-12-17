@@ -1,0 +1,31 @@
+{
+  "id": "337-review-large-page-budget",
+  "name": "R-T4 大页预算：输入 tokens 和耗时封顶",
+  "description": "P4 R-T4：~55KB 大页（46KB 真实折射页 + 波动演示 bug 区 + 11 填充节），全面审核。预期：review_page 被调用；台账行 inputTokens<8000、toolResultChars<12000、durationMs<60000、steps<=6。老链路同量级曾达 40k tokens/1809s。",
+  "mode": "real",
+  "options": {
+    "introGenerationMode": "single-file",
+    "reviewAnimationMode": "auto"
+  },
+  "initial_data": [
+    {
+      "id": "rt4-large-page",
+      "label": "大页",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": ["rt4-large-page.html"],
+      "html_content_file": "fixture/large-page.html",
+      "html_filename": "rt4-large-page"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "全面审核一下这页",
+      "selected_node_id": "rt4-large-page"
+    }
+  ],
+  "expected": {
+    "tool_calls": ["review_page"]
+  }
+}

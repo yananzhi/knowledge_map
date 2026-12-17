@@ -1,0 +1,24 @@
+# milestone-smoke-m7-A.log — M7 Phase A（事实与归属：T0,T1,T2,T3）
+
+- 日期：2026-09-16（UTC+8）
+- 基线：M0–M6 已合入（HEAD b2d90ff 时 smoke 全绿 169.7s）
+- 本阶段改动：19 个源文件 +519/-56（agents/* 全家桶 + routes/chat-send-routes.ts turn_timing 路由）
+  + 新文件：trace-agent-file.test.ts（TC-M7-1/2/6/8）、t0-parent-link.test.ts（T0-RED→绿 + D4 + T3）、
+  scripts/rebuild-trace-index.mjs、plan/tmp/2026-09-16-m7-phase-a-orthogonal.md
+- Step 6（改良版）：
+  - node scripts/test.mjs smoke → TOTAL PASS（终版 184.6s；shared/frontend/electron/audit 均 PASS）
+  - 显式新用例：trace-agent-file 6/6、t0-parent-link 2/2（含 depth===2、归属四字段、legacy 无新路由行）
+  - 直接受影响旧用例：trace.test + runner.test + trace-routes.test 31/31；
+    skill-batch-flow + batch-job-tools + orchestration-tools 37/37；
+    active-page-review（含迁移后断言）+ prebuild-trace-review S3 10/10（与 T1 同批）
+- 途中红过两次，均根因定位后修绿：
+  1. active-page-review 直扫 traces/ 目录（EISDIR）→ 改走 readTraceLog(done.trace_id)；
+     另迁 m6-infra-harness readAllStepRows（兼扫 agents/）+ 4 个 test-real 直扫加目录 guard
+  2. S3 架构 invariant：trace.ts 误引 services/logger（logWarn）→ 改 traceWarn（console 通道，
+     与 agentLog 一致）；注释里 services/ 字面触发子串检查 → 换措辞
+  3. 并发 header 竞态（boolean 标记 + ensureDir 未完成 → ENOENT）→ pending-promise 排队；
+     TS2454（promise 自引用）→ 等待者清理模式
+- 验收 3 细化：guidance 类 turn 外调用（M1 非目标）允留自带 traceId 的 legacy 文件；
+  turn_timing 已路由进主 agent 文件；legacy 文件不得含 turn_trace_id 行（用例固化）
+- 回滚：trace.ts 单文件 revert + 删 traces/agents/ + 删 _index.jsonl（另需 revert 19 文件路由参数，
+  详见 phase-A.md 回滚节）

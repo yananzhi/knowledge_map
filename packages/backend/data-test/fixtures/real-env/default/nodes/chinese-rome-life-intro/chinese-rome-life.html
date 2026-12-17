@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>古罗马生活方式介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "chinese-rome-life-intro", htmlFile: "chinese-rome-life.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "chinese-rome-life-intro", htmlFile: "chinese-rome-life.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<h1>🏛️ 古罗马人的生活方式</h1>
+<p>想象一下：两千多年前，在地中海边，有一座无比辉煌的城市——罗马。从一个小村庄发展成横跨欧亚非三大洲的超级帝国，罗马人创造了令人惊叹的文明。他们的生活方式影响了整个西方世界，甚至今天我们还在用他们的发明！让我们一起穿越时空，看看古罗马人到底怎么生活吧！</p>
+
+<div class="prerequisites">
+<p>学习本节前，你需要先了解：</p>
+<ul class="prerequisites">
+<li><strong>古代文明</strong>——知道"古代"和"现代"的区别，了解两千多年前和现在完全不同</li>
+<li><strong>地中海</strong>——罗马位于地中海边，这片海对罗马人的生活至关重要</li>
+<li><strong>帝国</strong>——罗马不只是一个城市，它征服了很多地方，组成了一个庞大的帝国</li>
+</ul>
+</div>
+
+<!-- 互动时间轴 -->
+<div id="anim-timeline" style="background: linear-gradient(135deg, #2c1810 0%, #4a2c17 50%, #2c1810 100%); border-radius: 16px; padding: 24px; margin: 20px 0; color: #f0e6d3; position: relative; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+  <h3 style="text-align:center; color: #d4a574; margin-bottom: 16px; font-size: 1.2em;">⏳ 古罗马时间轴 — 点击查看各时期</h3>
+  <div style="position: relative; height: 80px; margin: 10px 0 20px;">
+    <div style="position: absolute; top: 35px; left: 5%; right: 5%; height: 4px; background: linear-gradient(90deg, #8B4513, #D2691E, #8B4513); border-radius: 2px;"></div>
+    <div class="interactive" id="era-wang" onclick="showEra('wang')" style="position: absolute; left: 12%; top: 20px; width: 20px; height: 20px; background: #CD853F; border: 3px solid #FFD700; border-radius: 50%; cursor: pointer; transform: translateX(-50%); transition: all 0.3s; z-index: 2;"></div>
+    <div style="position: absolute; left: 12%; top: 55px; transform: translateX(-50%); font-size: 0.7em; color: #D2B48C; text-align: center; width: 60px;">王政时期<br>前753-前509</div>
+    <div class="interactive" id="era-rep" onclick="showEra('rep')" style="position: absolute; left: 38%; top: 20px; width: 20px; height: 20px; background: #CD853F; border: 3px solid #FFD700; border-radius: 50%; cursor: pointer; transform: translateX(-50%); transition: all 0.3s; z-index: 2;"></div>
+    <div style="position: absolute; left: 38%; top: 55px; transform: translateX(-50%); font-size: 0.7em; color: #D2B48C; text-align: center; width: 60px;">共和国<br>前509-前27</div>
+    <div class="interactive" id="era-emp" onclick="showEra('emp')" style="position: absolute; left: 68%; top: 20px; width: 20px; height: 20px; background: #CD853F; border: 3px solid #FFD700; border-radius: 50%; cursor: pointer; transform: translateX(-50%); transition: all 0.3s; z-index: 2;"></div>
+    <div style="position: absolute; left: 68%; top: 55px; transform: translateX(-50%); font-size: 0.7em; color: #D2B48C; text-align: center; width: 60px;">帝国时期<br>前27-476年</div>
+    <div class="interactive" id="era-fall" onclick="showEra('fall')" style="position: absolute; left: 90%; top: 20px; width: 20px; height: 20px; background: #8B0000; border: 3px solid #FF6347; border-radius: 50%; cursor: pointer; transform: translateX(-50%); transition: all 0.3s; z-index: 2;"></div>
+    <div style="position: absolute; left: 90%; top: 55px; transform: translateX(-50%); font-size: 0.7em; color: #CD5C5C; text-align: center; width: 60px;">西罗马灭亡<br>476年</div>
+  </div>
+  <div id="era-info" style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 16px; min-height: 80px; border-left: 4px solid #D2691E; transition: all 0.3s;">
+    <p style="margin:0; color: #f0e6d3;">👆 点击时间轴上的圆点，了解古罗马各个时期的故事！</p>
+  </div>
+</div>
+
+<script>
+function showEra(era) {
+  const info = {
+    wang: '<h4 style="color:#FFD700; margin:0 0 8px;">👑 王政时期（前753-前509年）</h4><p style="margin:0; line-height:1.6;">传说罗马由罗慕路斯建立，他杀了自己的兄弟瑞摩斯，成为第一任国王。这个时期共有7位国王，最后一位国王"骄傲者塔克文"因为暴虐被人民赶走，罗马从此变成了共和国。</p>',
+    rep: '<h4 style="color:#FFD700; margin:0 0 8px;">🏛️ 罗马共和国（前509-前27年）</h4><p style="margin:0; line-height:1.6;">没有国王了！罗马人发明了"共和制"——由选举产生的执政官来管理国家，还有元老院帮忙出主意。这个时期罗马不断打仗扩张，打败了迦太基（布匿战争），征服了希腊、西班牙、高卢……地盘越来越大！</p>',
+    emp: '<h4 style="color:#FFD700; margin:0 0 8px;">🦅 罗马帝国（前27-476年）</h4><p style="margin:0; line-height:1.6;">屋大维成为第一位皇帝，称号"奥古斯都"（意思是"神圣的"）。帝国时期是罗马最辉煌的时代！疆域最大时环绕整个地中海，被称为"罗马人的内湖"。道路、水渠、竞技场遍布各地，人口超过100万。</p>',
+    fall: '<h4 style="color:#FF6347; margin:0 0 8px;">💀 西罗马帝国灭亡（476年）</h4><p style="margin:0; line-height:1.6;">帝国太大了，管不过来，被分成了东罗马和西罗马。日耳曼人不断入侵，西罗马终于在476年灭亡。但东罗马帝国（拜占庭帝国）又坚持了近1000年！罗马虽然灭亡了，但它留下的法律、语言、建筑……至今还在影响我们。</p>'
+  };
+  document.getElementById('era-info').innerHTML = info[era];
+  document.querySelectorAll('[id^="era-"]').forEach(el => {
+    if (el.id.startsWith('era-') && el.id !== 'era-info') {
+      el.style.transform = el.id === 'era-' + era ? 'translateX(-50%) scale(1.5)' : 'translateX(-50%) scale(1)';
+      el.style.boxShadow = el.id === 'era-' + era ? '0 0 12px #FFD700' : 'none';
+    }
+  });
+}
+</script>
+
+<h2>🙏 信仰与宗教</h2>
+
+<p>古罗马人的宗教信仰经历了一个很大的变化——从多神教到基督教。这个变化彻底改变了罗马，也改变了整个西方世界。</p>
+
+<h3>多神教：万物皆有神</h3>
+<p>早期的罗马人信奉<strong>多神教</strong>，他们认为世界上到处都是神。不是只有一个神管所有事，而是每个神都有自己的"工作岗位"：</p>
+
+<div class="example">
+<p><strong>🏛️ 罗马十二主神（对应希腊十二神）</strong></p>
+<table style="width:100%; border-collapse: collapse; margin: 10px 0;">
+<tr style="background: rgba(0,100,200,0.1);"><th style="padding:8px; border:1px solid #ddd; text-align:left;">罗马神名</th><th style="padding:8px; border:1px solid #ddd; text-align:left;">对应的希腊神</th><th style="padding:8px; border:1px solid #ddd; text-align:left;">掌管什么</th></tr>
+<tr><td style="padding:8px; border:1px solid #ddd;">朱庇特（Jupiter）</td><td style="padding:8px; border:1px solid #ddd;">宙斯</td><td style="padding:8px; border:1px solid #ddd;">众神之王、天空与雷电</td></tr>
+<tr><td style="padding:8px; border:1px solid #ddd;">朱诺（Juno）</td><td style="padding:8px; border:1px solid #ddd;">赫拉</td><td style="padding:8px; border:1px solid #ddd;">婚姻与家庭</td></tr>
+<tr><td style="padding:8px; border:1px solid #ddd;">玛尔斯（Mars）</td><td style="padding:8px; border:1px solid #ddd;">阿瑞斯</td><td style="padding:8px; border:1px solid #ddd;">战争（罗马人最崇拜的神之一）</td></tr>
+<tr><td style="padding:8px; border:1px solid #ddd;">维纳斯（Venus）</td><td style="padding:8px; border:1px solid #ddd;">阿佛洛狄忒</td><td style="padding:8px; border:1px solid #ddd;">爱与美</td></tr>
+<tr><td style="padding:8px; border:1px solid #ddd;">密涅瓦（Minerva）</td><td style="padding:8px; border:1px solid #ddd;">雅典娜</td><td style="padding:8px; border:1px solid #ddd;">智慧与手工艺</td></tr>
+<tr><td style="padding:8px; border:1px solid #ddd;">尼普顿（Neptune）</td><td style="padding:8px; border:1px solid #ddd;">波塞冬</td><td style="padding:8px; border:1px solid #ddd;">海洋</td></tr>
+</table>
+<p>你会发现罗马神和希腊神几乎一模一样！没错，罗马人征服希腊后，把希腊神话"搬"了过来，只是换了个罗马名字。罗马人很务实——他们觉得希腊的神灵验，就直接"请"过来用了。</p>
+</div>
+
+<p>除了大神，罗马人还信奉很多<strong>家神</strong>：</p>
+<ul>
+<li><strong>拉尔（Lares）</strong>——保护家庭和房屋的小神，每个家庭都有自己的拉尔</li>
+<li><strong>佩纳特（Penates）</strong>——看守粮仓和食物的神，确保家里不挨饿</li>
+<li><strong>维斯塔（Vesta）</strong>——灶神，守护家里的火炉。罗马城还有维斯塔神庙，由6位处女祭司守护圣火，火绝不能灭！</li>
+</ul>
+
+<h3>基督教的兴起</h3>
+<p>公元1世纪，在罗马帝国统治下的巴勒斯坦地区，一个叫<strong>耶稣</strong>的人开始传教。他教导人们要爱人如己、宽恕敌人。这和罗马传统的多神教完全不同——基督教只信一个神，而且认为所有人都是平等的。</p>
+
+<div class="counter-intuitive">
+<p><strong>🤔 反直觉：罗马人一开始疯狂迫害基督徒！</strong></p>
+<p>你可能会想：基督教教人做好事，罗马人为什么不欢迎？原因是：</p>
+<ul>
+<li>基督教只信一个神，拒绝祭拜罗马的神和皇帝——罗马人觉得这会激怒神灵，给国家带来灾难</li>
+<li>基督徒拒绝参加罗马的宗教仪式，被认为"不爱国"</li>
+<li>基督徒秘密聚会，罗马人怀疑他们在密谋造反</li>
+</ul>
+<p>但迫害反而让基督教传播得更快！因为基督徒面对酷刑和死亡时的勇敢，让很多人觉得"这信仰一定很真"。公元313年，皇帝君士坦丁颁布<strong>米兰敕令</strong>，允许基督教合法存在。到了公元380年，基督教甚至成了罗马的<strong>国教</strong>！从被迫害到成为国教，只用了不到300年。</p>
+</div>
+
+<!-- 神庙互动卡片 -->
+<div id="anim-gods" style="background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 16px; padding: 24px; margin: 20px 0; color: #e0e0e0; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+  <h3 style="text-align:center; color: #ffd700; margin-bottom: 16px;">⚡ 点击神像，了解罗马众神</h3>
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 500px; margin: 0 auto;">
+    <div class="interactive" onclick="showGod('jupiter')" style="background: rgba(255,215,0,0.1); border: 2px solid rgba(255,215,0,0.3); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.3s;">
+      <div style="font-size: 2em;">⚡</div><div style="font-size: 0.85em; margin-top: 4px;">朱庇特</div>
+    </div>
+    <div class="interactive" onclick="showGod('mars')" style="background: rgba(220,20,60,0.1); border: 2px solid rgba(220,20,60,0.3); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.3s;">
+      <div style="font-size: 2em;">⚔️</div><div style="font-size: 0.85em; margin-top: 4px;">玛尔斯</div>
+    </div>
+    <div class="interactive" onclick="showGod('venus')" style="background: rgba(255,105,180,0.1); border: 2px solid rgba(255,105,180,0.3); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.3s;">
+      <div style="font-size: 2em;">🌹</div><div style="font-size: 0.85em; margin-top: 4px;">维纳斯</div>
+    </div>
+    <div class="interactive" onclick="showGod('minerva')" style="background: rgba(100,149,237,0.1); border: 2px solid rgba(100,149,237,0.3); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.3s;">
+      <div style="font-size: 2em;">🦉</div><div style="font-size: 0.85em; margin-top: 4px;">密涅瓦</div>
+    </div>
+    <div class="interactive" onclick="showGod('neptune')" style="background: rgba(0,191,255,0.1); border: 2px solid rgba(0,191,255,0.3); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.3s;">
+      <div style="font-size: 2em;">🔱</div><div style="font-size: 0.85em; margin-top: 4px;">尼普顿</div>
+    </div>
+    <div class="interactive" onclick="showGod('vesta')" style="background: rgba(255,140,0,0.1); border: 2px solid rgba(255,140,0,0.3); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.3s;">
+      <div style="font-size: 2em;">🔥</div><div style="font-size: 0.85em; margin-top: 4px;">维斯塔</div>
+    </div>
+  </div>
+  <div id="god-info" style="margin-top: 16px; background: rgba(255,255,255,0.05); border-radius: 10px; padding: 16px; min-height: 60px; border-left: 4px solid #ffd700; transition: all 0.3s;">
+    <p style="margin:0; color: #aaa;">👆 点击上方的神像，了解他们的故事！</p>
+  </div>
+</div>
+
+<script>
+function showGod(god) {
+  const gods = {
+    jupiter: {name:'朱庇特（Jupiter）', emoji:'⚡', color:'#ffd700', text:'众神之王！掌管天空、雷电和法律。他的武器是雷电锤，坐在奥林匹斯山的宝座上统治一切。罗马人认为朱庇特保护着罗马城，最重要的神庙就建在卡比托利欧山上。星期四（Thursday）的词源"Thor"日，在罗曼语系中就是"朱庇特之日"，比如法语的jeudi、意大利语的giovedì。'},
+    mars: {name:'玛尔斯（Mars）', emoji:'⚔️', color:'#dc143c', text:'战神！罗马人特别崇拜玛尔斯，因为罗马是一个靠打仗起家的民族。传说罗马的建立者罗慕路斯就是玛尔斯的儿子！每年3月（March就是以玛尔斯命名的）罗马人都会举行盛大的庆典来祭祀他。玛尔斯不仅代表战争，还代表农业——因为春天既是播种的季节，也是出征的季节。'},
+    venus: {name:'维纳斯（Venus）', emoji:'🌹', color:'#ff69b4', text:'爱与美之女神！传说她从海中的泡沫里诞生。罗马的尤利乌斯家族（就是凯撒大帝那个家族）自称是维纳斯的后代。维纳斯不仅管爱情，还管花园和春天。著名的雕像"断臂维纳斯"就是她的形象——虽然那是希腊时期的作品。'},
+    minerva: {name:'密涅瓦（Minerva）', emoji:'🦉', color:'#6495ed', text:'智慧女神！她的象征是猫头鹰和橄榄树。她同时掌管手工艺、医药和音乐。有趣的是，密涅瓦也是战略之神——但她代表的是"用脑子打仗"，而玛尔斯代表的是"用拳头打仗"。罗马学生在开学时会向密涅瓦献祭，求她保佑学业进步！'},
+    neptune: {name:'尼普顿（Neptune）', emoji:'🔱', color:'#00bfff', text:'海神！掌管海洋、河流和马匹。他的武器是三叉戟，能掀起海浪也能让大海平静。罗马是地中海霸主，海军非常重要，所以尼普顿很受水手和商人的崇拜。海王星的英文名Neptune就是以他命名的！'},
+    vesta: {name:'维斯塔（Vesta）', emoji:'🔥', color:'#ff8c00', text:'灶神！守护家庭和城市的火。维斯塔的祭司叫"维斯塔贞女"，由6位30年不结婚的女子担任，她们最重要的任务就是守护罗马城中央维斯塔神庙里的圣火——火灭了就意味着灾难降临！如果贞女失职，会被活埋！这是罗马最古老、最神圣的信仰。'}
+  };
+  const g = gods[god];
+  document.getElementById('god-info').innerHTML = `<h4 style="color:${g.color}; margin:0 0 8px;">${g.emoji} ${g.name}</h4><p style="margin:0; line-height:1.6; color:#e0e0e0;">${g.text}</p>`;
+  document.getElementById('god-info').style.borderLeftColor = g.color;
+}
+</script>
+
+<h2>🏛️ 政治制度</h2>
+
+<p>罗马的政治制度在古代世界非常特别——它不是一直由国王统治，而是经历了三种完全不同的政体，每一种都对后世产生了深远影响。</p>
+
+<h3>王政时期：国王说了算</h3>
+<p>最早的罗马有国王，但和中国的皇帝不同，罗马的国王权力没那么绝对。国王旁边有一个<strong>元老院</strong>，由各大家族的族长组成，给国王出主意。国王也不能随便传位给儿子，需要元老院同意。最后一位国王太残暴，被人民赶走了，从此罗马人发誓：再也不要有国王！</p>
+
+<h3>共和国：人民的事情人民管</h3>
+<p>"共和国"这个词来自拉丁语<strong>Res Publica</strong>，意思是"公共的事务"。这是罗马最伟大的发明之一！</p>
+
+<div class="example">
+<p><strong>🏛️ 罗马共和国的权力结构</strong></p>
+<ul>
+<li><strong>执政官（2人）</strong>——最高长官，由公民投票选举，任期只有1年！两个人互相牵制，谁也不能独揽大权。遇到紧急情况可以任命"独裁官"，但任期只有6个月</li>
+<li><strong>元老院（约300人）</strong>——由退休长官组成，终身制。虽然不直接立法，但掌管国库和外交，说话最有分量</li>
+<li><strong>公民大会</strong>——所有成年男性公民都可以参加，投票决定战争、法律等大事</li>
+</ul>
+<p>注意：这里的"公民"不包括女性、奴隶和外邦人。罗马的民主是有限的民主。</p>
+</div>
+
+<h3>帝国时期：皇帝说了算</h3>
+<p>共和国后期，将军们权力越来越大，互相打仗。最后<strong>屋大维</strong>赢了，他虽然名义上叫"第一公民"，实际上就是皇帝。从此罗马进入帝国时期，皇帝拥有至高无上的权力。</p>
+
+<div class="counter-intuitive">
+<p><strong>🤔 反直觉：罗马皇帝不是"皇帝"！</strong></p>
+<p>罗马皇帝的正式头衔是<strong>Imperator</strong>（统帅）和<strong>Augustus</strong>（奥古斯都，意思是"受尊敬的"），从来没有一个头衔叫"皇帝"。他们不像中国皇帝那样自称"天子"，而是强调自己是"第一公民"。但实际上，他们比中国皇帝的权力还大——既是军队统帅，又是大祭司长，还能否决任何法律！</p>
+</div>
+
+<!-- 政体对比动画 -->
+<div id="anim-politics" style="background: linear-gradient(135deg, #1a0a2e, #2d1b4e); border-radius: 16px; padding: 24px; margin: 20px 0; color: #e0d0f0; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+  <h3 style="text-align:center; color: #da70d6; margin-bottom: 16px;">👑 三种政体对比 — 点击切换</h3>
+  <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 16px;">
+    <button class="interactive" onclick="showPolity('king')" style="padding: 10px 20px; border: 2px solid #ffd700; background: rgba(255,215,0,0.1); color: #ffd700; border-radius: 8px; cursor: pointer; font-size: 0.9em;">👑 王政</button>
+    <button class="interactive" onclick="showPolity('rep')" style="padding: 10px 20px; border: 2px solid #00ff7f; background: rgba(0,255,127,0.1); color: #00ff7f; border-radius: 8px; cursor: pointer; font-size: 0.9em;">🏛️ 共和</button>
+    <button class="interactive" onclick="showPolity('emp')" style="padding: 10px 20px; border: 2px solid #ff6347; background: rgba(255,99,71,0.1); color: #ff6347; border-radius: 8px; cursor: pointer; font-size: 0.9em;">🦅 帝国</button>
+  </div>
+  <div id="polity-info" style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 20px; min-height: 120px; transition: all 0.3s;">
+    <p style="margin:0; color: #aaa; text-align: center;">👆 点击上方按钮，对比三种政体！</p>
+  </div>
+</div>
+
+<script>
+function showPolity(type) {
+  const data = {
+    king: {
+      title: '👑 王政时期（前753-前509年）',
+      color: '#ffd700',
+      content: `
+        <h4 style="color:#ffd700; margin:0 0 12px;">权力结构</h4>
+        <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+          <div style="text-align:center; flex:1; min-width:100px;">
+            <div style="font-size:2.5em;">👑</div>
+            <div style="color:#ffd700; font-weight:bold;">国王</div>
+            <div style="font-size:0.8em; color:#aaa;">最高权力</div>
+          </div>
+          <div style="color:#888; font-size:1.5em;">↕</div>
+          <div style="text-align:center; flex:1; min-width:100px;">
+            <div style="font-size:2.5em;">🧓</div>
+            <div style="color:#daa520; font-weight:bold;">元老院</div>
+            <div style="font-size:0.8em; color:#aaa;">顾问机构</div>
+          </div>
+          <div style="color:#888; font-size:1.5em;">↕</div>
+          <div style="text-align:center; flex:1; min-width:100px;">
+            <div style="font-size:2.5em;">👥</div>
+            <div style="color:#b8860b; font-weight:bold;">公民大会</div>
+            <div style="font-size:0.8em; color:#aaa;">投票表决</div>
+          </div>
+        </div>
+        <p style="margin-top:12px; line-height:1.6;">国王是终身制，但不是世袭的。新国王需要元老院批准。国王掌管军事、司法和宗教大权。7位国王中，有些是明君（如努马制定了历法和宗教制度），最后一位塔克文是暴君，被人民推翻。</p>`
+    },
+    rep: {
+      title: '🏛️ 罗马共和国（前509-前27年）',
+      color: '#00ff7f',
+      content: `
+        <h4 style="color:#00ff7f; margin:0 0 12px;">权力结构</h4>
+        <div style="display:flex; align-items:center; gap:15px; flex-wrap:wrap;">
+          <div style="text-align:center; flex:1; min-width:80px;">
+            <div style="font-size:2em;">👥</div>
+            <div style="color:#00ff7f; font-weight:bold; font-size:0.9em;">执政官 $\\times$ 2</div>
+            <div style="font-size:0.75em; color:#aaa;">任期1年</div>
+          </div>
+          <div style="text-align:center; flex:1; min-width:80px;">
+            <div style="font-size:2em;">🧓</div>
+            <div style="color:#32cd32; font-weight:bold; font-size:0.9em;">元老院300人</div>
+            <div style="font-size:0.75em; color:#aaa;">终身制</div>
+          </div>
+          <div style="text-align:center; flex:1; min-width:80px;">
+            <div style="font-size:2em;">🗳️</div>
+            <div style="color:#228b22; font-weight:bold; font-size:0.9em;">公民大会</div>
+            <div style="font-size:0.75em; color:#aaa;">投票立法</div>
+          </div>
+          <div style="text-align:center; flex:1; min-width:80px;">
+            <div style="font-size:2em;">⚖️</div>
+            <div style="color:#00ced1; font-weight:bold; font-size:0.9em;">保民官</div>
+            <div style="font-size:0.75em; color:#aaa;">保护平民</div>
+          </div>
+        </div>
+        <p style="margin-top:12px; line-height:1.6;">共和国最精妙的设计是<strong>权力制衡</strong>：两个执政官互相否决，元老院管钱和外交，公民大会投票，保民官可以替平民说话。但后来贫富差距越来越大，平民和贵族的矛盾激化，最终导致内战和共和国的崩溃。</p>`
+    },
+    emp: {
+      title: '🦅 罗马帝国（前27-476年）',
+      color: '#ff6347',
+      content: `
+        <h4 style="color:#ff6347; margin:0 0 12px;">权力结构</h4>
+        <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+          <div style="text-align:center; flex:1; min-width:100px;">
+            <div style="font-size:2.5em;">🦅</div>
+            <div style="color:#ff6347; font-weight:bold;">皇帝</div>
+            <div style="font-size:0.8em; color:#aaa;">至高无上</div>
+          </div>
+          <div style="color:#888; font-size:1.5em;">↓</div>
+          <div style="text-align:center; flex:1; min-width:100px;">
+            <div style="font-size:2.5em;">🧓</div>
+            <div style="color:#cd5c5c; font-weight:bold;">元老院</div>
+            <div style="font-size:0.8em; color:#aaa;">名义顾问</div>
+          </div>
+          <div style="color:#888; font-size:1.5em;">↓</div>
+          <div style="text-align:center; flex:1; min-width:100px;">
+            <div style="font-size:2.5em;">🏛️</div>
+            <div style="color:#8b4513; font-weight:bold;">行省总督</div>
+            <div style="font-size:0.8em; color:#aaa;">管理各地</div>
+          </div>
+        </div>
+        <p style="margin-top:12px; line-height:1.6;">皇帝集军权、政权、神权于一身。元老院还在，但只是橡皮图章。帝国最大的问题是<strong>继承</strong>——没有明确的继承制度！有的皇帝传给儿子，有的传给养子，有的被军队推上台，有的被暗杀。罗马帝国200多年里，超过一半的皇帝死于非命！</p>`
+    }
+  };
+  const d = data[type];
+  document.getElementById('polity-info').innerHTML = `<h4 style="color:${d.color}; margin:0 0 12px;">${d.title}</h4>${d.content}`;
+  document.getElementById('polity-info').style.borderLeft = `4px solid ${d.color}`;
+}
+</script>
+
+<h2>🎭 文化与娱乐</h2>
+
+<p>罗马人可不只是会打仗！他们的文化生活丰富多彩，有些娱乐方式让人惊叹，也有些让人不寒而栗。</p>
+
+<h3>角斗士：生死搏斗的"明星"</h3>
+<p>角斗士是古罗马最独特的文化现象。这些人在竞技场里当众搏斗，打得你死我活，而几万观众在看台上疯狂欢呼！</p>
+
+<div class="example">
+<p><strong>⚔️ 角斗士的种类</strong></p>
+<ul>
+<li><strong>色雷斯角斗士</strong>——戴圆盔，拿弯刀和小盾，最著名的角斗士斯巴达克斯就是这个类型</li>
+<li><strong>网斗士（Retiarius）</strong>——拿渔网和三叉戟，像渔夫一样先撒网缠住对手，再用叉攻击</li>
+<li><strong>战车角斗士</strong>——站在战车上用长矛攻击，像古代的赛车手兼战士</li>
+<li><strong>重装角斗士（Murmillo）</strong>——全副武装，戴鱼形头盔，拿大盾和短剑</li>
+</ul>
+<p>角斗士大多是奴隶或战俘，但也有自愿参加的自由人——因为如果赢了，可以赢得巨额奖金和巨大名声，就像今天的体育明星！</p>
+</div>
+
+<div class="counter-intuitive">
+<p><strong>🤔 反直觉：角斗士不是"打到死"！</strong></p>
+<p>电影里角斗士总是打到一方死亡，但真实情况并非如此。角斗士训练非常昂贵，一个角斗士的价格相当于一栋房子！角斗士学校的老板可不想自己的"投资"随便死掉。实际上，大约只有10%-20%的角斗士死在竞技场。当一方倒下后，可以举手请求投降，由观众和赞助人决定生死——大拇指朝上表示饶命，朝下表示处死（不过这个手势的含义在学者中还有争议）。</p>
+</div>
+
+<h3>罗马竞技场</h3>
+<p><strong>罗马斗兽场（Colosseum）</strong>是古罗马最壮观的建筑之一！它能容纳5万到8万名观众，比很多现代体育场还大。它建于公元70-80年，有80个入口，观众可以在10分钟内全部疏散——这个设计至今仍被现代体育场沿用！</p>
+<p>斗兽场不仅有角斗，还有：</p>
+<ul>
+<li><strong>动物狩猎</strong>——从非洲运来狮子、大象、鳄鱼，让猎人在场内追杀</li>
+<li><strong>海战模拟</strong>——把斗兽场灌满水，真的在里面划船打仗！</li>
+<li><strong>处决表演</strong>——把罪犯放在场内，让猛兽撕咬（非常残忍）</li>
+</ul>
+
+<h3>公共浴场：罗马人的社交中心</h3>
+<p>罗马人爱洗澡爱到疯狂！公共浴场不只是洗澡的地方，更像是今天的<strong>综合休闲中心</strong>：</p>
+
+<div class="example">
+<p><strong>🛁 罗马浴场里有什么？</strong></p>
+<ul>
+<li><strong>更衣室</strong>——脱衣服存放物品</li>
+<li><strong>运动场</strong>——先锻炼出汗，摔跤、打球</li>
+<li><strong>温水室</strong>——让身体慢慢适应热度</li>
+<li><strong>热水室</strong>——像桑拿房，奴隶会用金属刮板帮你刮掉身上的泥（罗马人不用肥皂！）</li>
+<li><strong>冷水室</strong>——最后跳进冷水池，收缩毛孔</li>
+<li><strong>图书馆、花园、餐厅、按摩室</strong>——洗完澡还可以看书、吃饭、做生意</li>
+</ul>
+<p>最大的浴场——卡拉卡拉浴场，每天能接待1600人！而且浴场的水是由<strong>水渠</strong>从几十公里外引来的，罗马人修了11条水渠，每天向罗马城输送100万立方米的水——这个供水量直到19世纪才被伦敦超越！</p>
+</div>
+
+<h3>文学与语言</h3>
+<p>罗马人使用<strong>拉丁语</strong>，这门语言影响了整个西方世界：</p>
+<ul>
+<li>今天的<strong>法语、意大利语、西班牙语、葡萄牙语、罗马尼亚语</strong>都是从拉丁语演变来的，它们叫"罗曼语族"</li>
+<li>英语虽然不是拉丁语的后代，但超过一半的英语单词来自拉丁语（特别是科学、法律、医学词汇）</li>
+<li>我们今天用的<strong>拉丁字母</strong>（A, B, C...）就是罗马人发明的！</li>
+</ul>
+<p>著名的罗马文学家：</p>
+<ul>
+<li><strong>维吉尔</strong>——写了史诗《埃涅阿斯纪》，讲罗马人祖先的故事，地位相当于希腊的荷马</li>
+<li><strong>奥维德</strong>——写了《变形记》，收集了大量希腊罗马神话故事</li>
+<li><strong>西塞罗</strong>——伟大的演说家，他的演讲词至今还是学习拉丁语的教材</li>
+</ul>
+
+<h2>🍞 饮食文化</h2>
+
+<p>罗马人吃什么？答案取决于你是富人还是穷人——两者的差距大得惊人！</p>
+
+<h3>一日三餐</h3>
+<p>罗马人通常一天吃三顿：</p>
+<ul>
+<li><strong>早餐（ientaculum）</strong>——非常简单，穷人就吃一块面包蘸酒，富人可能加点奶酪和蜂蜜</li>
+<li><strong>午餐（prandium）</strong>——也比较随意，吃剩菜、冷肉、水果</li>
+<li><strong>晚餐（cena）</strong>——最重要的一顿！富人会吃好几个小时，穷人则尽量吃饱</li>
+</ul>
+
+<h3>富人的盛宴</h3>
+<div class="example">
+<p><strong>🍽️ 罗马富人的晚餐菜单（想象一下！）</strong></p>
+<p><em>前菜：</em></p>
+<ul>
+<li>腌制的海胆、牡蛎</li>
+<li>蜂蜜浇的睡鼠（是的，他们吃老鼠！）</li>
+<li>火烈鸟舌头（超级奢侈的菜）</li>
+</ul>
+<p><em>主菜：</em></p>
+<ul>
+<li>烤野猪</li>
+<li>炖鹦鹉</li>
+<li>用鱼内脏发酵制成的酱（garum，罗马人最爱的调味料，味道据说非常臭！）</li>
+</ul>
+<p><em>甜点：</em></p>
+<ul>
+<li>蜂蜜蛋糕</li>
+<li>新鲜无花果和葡萄</li>
+</ul>
+</div>
+
+<div class="counter-intuitive">
+<p><strong>🤔 反直觉：罗马人躺着吃饭！</strong></p>
+<p>富人的晚餐不是坐在椅子上吃的，而是<strong>斜躺在卧榻上</strong>！通常3个人一张榻，用左手撑着身体，右手拿食物。只有男人可以躺着吃，女人要坐着。而且吃饭时经常吃到吐——不是因为他们吃坏了肚子，而是有些人故意催吐，好腾出肚子继续吃！罗马哲学家塞内加批评说："他们为了吃而吐，为了吐而吃。"</p>
+</div>
+
+<h3>穷人的日常</h3>
+<p>普通罗马人可没有这么奢侈。他们的主食是<strong>面包</strong>，政府有时会免费发放面包（"面包与马戏"政策——给穷人免费面包和竞技表演，让他们不造反）。穷人还吃豆子、蔬菜、橄榄、奶酪，偶尔能吃点咸鱼。肉是奢侈品，只有过节才吃得上。</p>
+
+<!-- 食物对比动画 -->
+<div id="anim-food" style="background: linear-gradient(135deg, #2d1b00, #4a2c00); border-radius: 16px; padding: 24px; margin: 20px 0; color: #f5deb3; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+  <h3 style="text-align:center; color: #ffa500; margin-bottom: 16px;">🍽️ 富人 vs 穷人的一餐 — 点击切换</h3>
+  <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 16px;">
+    <button class="interactive" onclick="showMeal('rich')" style="padding: 10px 20px; border: 2px solid #ffd700; background: rgba(255,215,0,0.1); color: #ffd700; border-radius: 8px; cursor: pointer;">👑 富人晚餐</button>
+    <button class="interactive" onclick="showMeal('poor')" style="padding: 10px 20px; border: 2px solid #cd853f; background: rgba(205,133,63,0.1); color: #cd853f; border-radius: 8px; cursor: pointer;">👷 穷人晚餐</button>
+  </div>
+  <div id="meal-info" style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 20px; min-height: 100px; transition: all 0.3s;">
+    <p style="margin:0; color: #aaa; text-align: center;">👆 点击按钮，看看富人和穷人的餐桌有多不同！</p>
+  </div>
+</div>
+
+<script>
+function showMeal(type) {
+  const meals = {
+    rich: {
+      color: '#ffd700',
+      content: `
+        <h4 style="color:#ffd700; margin:0 0 12px;">👑 富人的晚餐（cena）</h4>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div style="background:rgba(255,215,0,0.1); border-radius:8px; padding:12px;">
+            <div style="font-size:1.5em;">🦪</div>
+            <strong>前菜</strong>
+            <p style="font-size:0.85em; margin:4px 0 0; color:#ccc;">生蚝、海胆、蜗牛、蜂蜜睡鼠</p>
+          </div>
+          <div style="background:rgba(255,215,0,0.1); border-radius:8px; padding:12px;">
+            <div style="font-size:1.5em;">🐗</div>
+            <strong>主菜</strong>
+            <p style="font-size:0.85em; margin:4px 0 0; color:#ccc;">烤野猪、炖鹦鹉、火烈鸟舌、garum鱼酱</p>
+          </div>
+          <div style="background:rgba(255,215,0,0.1); border-radius:8px; padding:12px;">
+            <div style="font-size:1.5em;">🍷</div>
+            <strong>饮品</strong>
+            <p style="font-size:0.85em; margin:4px 0 0; color:#ccc;">掺水的葡萄酒（纯饮被认为粗鲁）</p>
+          </div>
+          <div style="background:rgba(255,215,0,0.1); border-radius:8px; padding:12px;">
+            <div style="font-size:1.5em;">🍯</div>
+            <strong>甜点</strong>
+            <p style="font-size:0.85em; margin:4px 0 0; color:#ccc;">蜂蜜蛋糕、无花果、葡萄、松子</p>
+          </div>
+        </div>
+        <p style="margin-top:12px; font-size:0.9em; color:#daa520;">💡 富人斜躺在卧榻上吃，有奴隶伺候，一顿饭可以吃3-4个小时！</p>`
+    },
+    poor: {
+      color: '#cd853f',
+      content: `
+        <h4 style="color:#cd853f; margin:0 0 12px;">👷 穷人的晚餐</h4>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div style="background:rgba(205,133,63,0.1); border-radius:8px; padding:12px;">
+            <div style="font-size:1.5em;">🍞</div>
+            <strong>主食</strong>
+            <p style="font-size:0.85em; margin:4px 0 0; color:#ccc;">粗面包（有时政府免费发放）</p>
+          </div>
+          <div style="background:rgba(205,133,63,0.1); border-radius:8px; padding:12px;">
+            <div style="font-size:1.5em;">🫘</div>
+            <strong>配菜</strong>
+            <p style="font-size:0.85em; margin:4px 0 0; color:#ccc;">豆子、卷心菜、橄榄</p>
+          </div>
+          <div style="background:rgba(205,133,63,0.1); border-radius:8px; padding:12px;">
+            <div style="font-size:1.5em;">🧀</div>
+            <strong>偶尔</strong>
+            <p style="font-size:0.85em; margin:4px 0 0; color:#ccc;">一点奶酪、咸鱼、稀罕的鸡蛋</p>
+          </div>
+          <div style="background:rgba(205,133,63,0.1); border-radius:8px; padding:12px;">
+            <div style="font-size:1.5em;">🍺</div>
+            <strong>饮品</strong>
+            <p style="font-size:0.85em; margin:4px 0 0; color:#ccc;">掺水的酸葡萄酒或清水</p>
+          </div>
+        </div>
+        <p style="margin-top:12px; font-size:0.9em; color:#b8860b;">💡 穷人站着或坐在凳子上吃，肉几乎吃不到，只有节日才可能有。很多人依赖政府发放的免费面包生存。</p>`
+    }
+  };
+  const m = meals[type];
+  document.getElementById('meal-info').innerHTML = m.content;
+  document.getElementById('meal-info').style.borderLeft = `4px solid ${m.color}`;
+}
+</script>
+
+<h2>🏠 日常生活与用品</h2>
+
+<h3>罗马人的家</h3>
+<p>罗马人的住房也分贫富：</p>
+
+<div class="example">
+<p><strong>🏠 富人的独栋别墅（Domus）</strong></p>
+<ul>
+<li><strong>中庭（Atrium）</strong>——进门就是大厅，屋顶中间有个开口，下面有个水池接雨水</li>
+<li><strong>内院（Peristylium）</strong>——被柱子环绕的花园，有喷泉和雕像</li>
+<li><strong>餐厅（Triclinium）</strong>——放着三张卧榻的房间，躺着吃饭的地方</li>
+<li><strong>书房、卧室、厨房、奴隶房</strong>——一栋别墅可能有20多个房间</li>
+</ul>
+<p>地板上铺着精美的<strong>马赛克拼画</strong>，墙壁上画着壁画，有些别墅还有地暖系统（叫hypocaust，在地板下烧火，热气从地下管道通过）！</p>
+</div>
+
+<p><strong>穷人的公寓（Insula）</strong>——类似今天的出租楼，5-6层高，一个房间挤一家人。用木头建造，很容易着火，而且没有厕所和自来水——要用公共厕所和公共水泉。最惨的是顶层，没有电梯，还容易塌！</p>
+
+<h3>罗马人的发明与日常用品</h3>
+<p>罗马人发明了很多东西，有些我们今天还在用：</p>
+
+<div class="real-world">
+<p><strong>🌍 至今仍在使用的罗马发明</strong></p>
+<ul>
+<li><strong>混凝土</strong>——罗马人发明的火山灰混凝土比现代混凝土还耐久！罗马万神殿的穹顶已经2000年了，至今仍是世界上最大的无钢筋混凝土穹顶</li>
+<li><strong>道路</strong>——"条条大路通罗马"不是夸张！罗马修了超过40万公里的道路，很多路2000年后还能用</li>
+<li><strong>水渠</strong>——利用重力把水从远处引到城市，有些水渠的拱桥至今还矗立在欧洲各地</li>
+<li><strong>公共厕所</strong>——罗马人有公共厕所，一排人坐在一起"办事"，还能聊天！用海绵棒代替卫生纸</li>
+<li><strong>日历</strong>——我们用的公历来自罗马的儒略历（凯撒制定的），7月July以凯撒Julius命名，8月August以奥古斯都Augustus命名</li>
+<li><strong>报纸</strong>——罗马有《每日纪事》（Acta Diurna），刻在金属或石板上张贴在广场，是最早的"报纸"</li>
+<li><strong>邮递系统</strong>——罗马帝国的邮政网络覆盖全国，信件可以快速传递</li>
+</ul>
+</div>
+
+<h3>服装与穿着</h3>
+<p>罗马人最经典的服装是<strong>托加（Toga）</strong>——一块半圆形的白色大布，巧妙地缠绕在身上。但托加穿起来很麻烦，需要人帮忙，所以只有正式场合才穿。平时罗马人穿<strong>突尼卡（Tunica）</strong>，就是简单的长衫，用腰带束起来。</p>
+<p>有趣的是，托加的颜色代表身份：</p>
+<ul>
+<li><strong>白色托加</strong>——普通公民</li>
+<li><strong>紫色镶边托加</strong>——元老院议员（紫色染料从一种海螺中提取，极其昂贵！）</li>
+<li><strong>全紫色托加</strong>——只有皇帝和凯旋的将军才能穿</li>
+</ul>
+
+<!-- 发明轮盘 -->
+<div id="anim-inventions" style="background: linear-gradient(135deg, #0a1628, #1a2a4a); border-radius: 16px; padding: 24px; margin: 20px 0; color: #b0c4de; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+  <h3 style="text-align:center; color: #87ceeb; margin-bottom: 16px;">💡 罗马发明大转盘 — 点击旋转！</h3>
+  <div style="text-align: center; margin-bottom: 16px;">
+    <button class="interactive" onclick="spinInvention()" style="padding: 12px 30px; border: 2px solid #87ceeb; background: rgba(135,206,235,0.15); color: #87ceeb; border-radius: 25px; cursor: pointer; font-size: 1em; transition: all 0.3s;">🎲 随机发现一个罗马发明</button>
+  </div>
+  <div id="invention-display" style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 20px; min-height: 80px; text-align: center; transition: all 0.3s;">
+    <p style="margin:0; color: #aaa;">👆 点击按钮，看看罗马人还发明了什么！</p>
+  </div>
+</div>
+
+<script>
+const inventions = [
+  {emoji:'🏗️', name:'混凝土', desc:'罗马人把火山灰、石灰和碎石混合，发明了超级耐用的混凝土。用这种材料建的万神殿穹顶直径43米，2000年不倒！现代科学家发现，罗马混凝土遇到海水反而会变得更坚固——这技术至今都没完全破解！'},
+  {emoji:'🛤️', name:'公路系统', desc:'罗马修了40多万公里的道路！他们先挖沟，铺沙石，再铺石板，路面微微拱起方便排水。路边还有里程碑，告诉你到下一个城市有多远。"条条大路通罗马"是真的——所有道路真的都通向罗马！'},
+  {emoji:'💧', name:'引水渠', desc:'罗马城每天消耗100万立方米水！水从几十公里外的山泉引来，通过石砌的拱桥跨越山谷。有些水渠高达50米，长达几十公里。水到了城市后分配到公共喷泉、浴场和富人家中——穷人去公共喷泉取水。'},
+  {emoji:'📅', name:'儒略历', desc:'凯撒请天文学家制定的新日历：一年365天，每4年加1天（闰年）。7月用凯撒的名字Julius命名，8月用奥古斯都的名字Augustus命名。这个日历用了1600多年，直到1582年才被微调为今天的公历。'},
+  {emoji:'🏥', name:'军医院', desc:'罗马军队有专门的野战医院，医生会处理伤口、做手术、配药。他们发明了止血带、手术钳、导尿管等医疗器械。罗马的公共医疗系统也很先进——有国家资助的诊所为穷人看病。'},
+  {emoji:'🔥', name:'地暖系统', desc:'叫Hypocaust。在地板下建柱子，把地板架空，然后在地下室烧火，热气从地板下通过，再从墙里的烟道排出。富人家的别墅和公共浴场都有地暖！北方行省的罗马人冬天也能光脚走在温暖的地板上。'},
+  {emoji:'🗳️', name:'投票制度', desc:'罗马共和国的公民可以投票选举执政官和通过法律。他们用一种叫"百人团"的投票单位，虽然不是一人一票（富人票的权重更大），但在2000多年前就有投票制度，已经非常了不起了！'},
+  {emoji:'📜', name:'法律体系', desc:'罗马法是西方所有法律的基础！《十二铜表法》是罗马最早的成文法，刻在铜板上放在广场让所有人看到。罗马法提出了很多我们今天还在用的概念：无罪推定、合同、遗产继承、法人……你的很多法律权利，根源都在罗马！'},
+  {emoji:'🚿', name:'公共浴场', desc:'罗马人发明了集中供热的公共浴场系统。冷水、温水、热水三个池子，通过锅炉和地下管道控制水温。最大的浴场占地11公顷，相当于15个足球场！浴场还有图书馆、健身房、花园——是古代的"休闲中心"。'},
+  {emoji:'✉️', name:'邮政系统', desc:'罗马帝国建立了覆盖全国的邮递网络，叫Cursus Publicus。沿着罗马大道每隔一定距离就有驿站，换人换马，信件可以日行80公里！皇帝的命令几天内就能传遍帝国。'}
+];
+let lastInvention = -1;
+function spinInvention() {
+  let idx;
+  do { idx = Math.floor(Math.random() * inventions.length); } while (idx === lastInvention);
+  lastInvention = idx;
+  const inv = inventions[idx];
+  const display = document.getElementById('invention-display');
+  display.style.opacity = '0';
+  setTimeout(() => {
+    display.innerHTML = `<div style="font-size:3em; margin-bottom:8px;">${inv.emoji}</div><h4 style="color:#87ceeb; margin:0 0 8px;">${inv.name}</h4><p style="margin:0; line-height:1.6; text-align:left;">${inv.desc}</p>`;
+    display.style.borderLeft = '4px solid #87ceeb';
+    display.style.opacity = '1';
+  }, 200);
+}
+</script>
+
+<h2>👨‍👩‍👧‍👦 社会等级</h2>
+
+<p>罗马社会等级分明，你的出身几乎决定了一切：</p>
+
+<div class="example">
+<p><strong>📊 罗马社会等级（从高到低）</strong></p>
+<ol>
+<li><strong>皇帝</strong>——站在金字塔顶端，拥有至高无上的权力</li>
+<li><strong>元老院阶层</strong>——最富有的贵族家族，财产须达到100万塞斯特斯（罗马货币）</li>
+<li><strong>骑士阶层</strong>——富裕的商人、包税人，财产须达到40万塞斯特斯</li>
+<li><strong>平民</strong>——普通公民，包括手工业者、小商人、农民</li>
+<li><strong>被释放奴隶</strong>——获得自由的奴隶，虽然自由了但地位低</li>
+<li><strong>奴隶</strong>——完全没有权利，是主人的"财产"，可以买卖甚至处死</li>
+</ol>
+</div>
+
+<div class="counter-intuitive">
+<p><strong>🤔 反直觉：奴隶有时比自由人过得好！</strong></p>
+<p>奴隶的处境取决于主人。主人的贴身仆人、管家、家庭教师（很多是希腊奴隶）可能吃得好、住得好，甚至能攒钱赎身。但矿场和农场的奴隶就惨了——每天干重活，寿命很短。讽刺的是，有些富人家的奴隶比穷苦的自由人吃得还好、住得还好！不过，奴隶再怎么"过得好"，终究是别人的财产，随时可能被卖掉或处死。</p>
+</div>
+
+<h3>罗马家庭</h3>
+<p>罗马家庭的<strong>家父长（Paterfamilias）</strong>权力大得惊人——他是全家之主，对妻子、孩子、奴隶有<strong>生杀大权</strong>！他可以决定要不要留下新生儿（把不要的婴儿遗弃在路边是合法的），可以卖掉孩子当奴隶，甚至可以处死家人。当然，实际生活中大多数父亲不会这么极端，但法律确实给了他们这种权力。</p>
+
+<h2>🎓 罗马的教育</h2>
+<p>罗马的教育也分阶层：</p>
+<ul>
+<li><strong>小学（Ludus）</strong>——7-12岁，学习读写算。老师叫litterator，用蜡板和铁笔写字</li>
+<li><strong>中学</strong>——12-16岁，学习文学、语法、几何，读希腊和罗马的经典作品</li>
+<li><strong>高等教育</strong>——16岁以上，学习修辞学（演讲术），这是从政的必备技能</li>
+</ul>
+<p>但只有男孩和富裕家庭才能接受完整教育。女孩通常只学读写和家务，穷人家的孩子根本上不起学。</p>
+
+<div class="real-world">
+<p><strong>🌍 罗马留给今天的世界</strong></p>
+<p>罗马虽然灭亡了，但它的影响无处不在：</p>
+<ul>
+<li>你用的<strong>字母</strong>（A, B, C...）是罗马人发明的</li>
+<li>你看的<strong>日历</strong>来自罗马（月份名称January-December都是罗马语）</li>
+<li>很多<strong>法律概念</strong>来自罗马法（合同、遗产、无罪推定）</li>
+<li>很多<strong>城市</strong>是罗马人建的（伦敦、巴黎、维也纳最初都是罗马军营）</li>
+<li>很多<strong>语言</strong>从拉丁语演变而来（法语、意大利语、西班牙语）</li>
+<li>甚至<strong>共和国</strong>这个政治概念，也是罗马人发明的！</li>
+</ul>
+<p>有人说："罗马不是一天建成的"——但罗马的影响，确实延续到了每一天。</p>
+</div>
+
+<div class="tip">
+<p><strong>💡 小知识：为什么医生用拉丁语开处方？</strong></p>
+<p>中世纪时，拉丁语是欧洲所有学者的共同语言。医学文献都用拉丁语写成，这个传统一直延续到今天。所以你在医院看到的处方上那些奇怪的缩写（如bid=每天两次，tid=每天三次），其实都是拉丁语！</p>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</p>
+</body>
+</html>

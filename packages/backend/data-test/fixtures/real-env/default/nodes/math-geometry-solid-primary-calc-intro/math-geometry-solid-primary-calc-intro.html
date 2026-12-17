@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>体积与表面积计算介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-geometry-solid-primary-calc-intro", htmlFile: "math-geometry-solid-primary-calc-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-geometry-solid-primary-calc-intro", htmlFile: "math-geometry-solid-primary-calc-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>体积与表面积计算 🧮📦</h1>
+
+<p>你知道一个鱼缸能装多少水吗？包装一个礼物盒需要多大包装纸？这些问题都需要用到<strong>体积</strong>和<strong>表面积</strong>的知识！今天，我们就来揭开这些计算的秘密！</p>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦~</div>
+
+<h2>一、什么是体积和表面积？🤔</h2>
+
+<p><strong>体积</strong>就是物体<strong>占了多大空间</strong>。就像你往杯子里倒水，水越多，占的空间越大——那就是体积！</p>
+
+<p><strong>表面积</strong>就是物体<strong>表面一共有多大</strong>。就像你给礼物盒包包装纸，包装纸的面积就是表面积！</p>
+
+<div class="real-world">
+  <strong>生活小实验：</strong>把一块石头丢进装满水的水杯里，水面会上升——这就是石头"挤"走了水，石头占的空间就是它的<strong>体积</strong>！给一个盒子包包装纸，用的纸就是盒子的<strong>表面积</strong>！
+</div>
+
+<div class="counter-intuitive">
+  <strong>长得不一样，体积可能一样大！</strong>一个矮胖的长方体和一个高瘦的长方体，看起来很不一样，但如果它们的长 $\times$ 宽 $\times$ 高算出来结果相同，体积就一样大！更反直觉的是：<strong>体积一样大的物体，表面积可能差很多！</strong>矮胖的物体表面积更小，这就是为什么保温杯做成圆柱矮胖形——同样的容量，表面积小，散热少！
+</div>
+
+<div class="animation-container" id="anim-volume-surface">
+  <style>
+    #anim-volume-surface { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-volume-surface .demo-area { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+    #anim-volume-surface .demo-card { width: 200px; text-align: center; }
+    #anim-volume-surface .demo-card h4 { color: #90caf9; font-size: 14px; margin: 0 0 8px; }
+    #anim-volume-surface .water-tank { width: 120px; height: 140px; border: 2px solid #42a5f5; border-radius: 4px; margin: 0 auto; position: relative; overflow: hidden; }
+    #anim-volume-surface .water { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(66,165,245,0.4); transition: height 1s ease; }
+    #anim-volume-surface .object-in-tank { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); transition: bottom 1s ease, opacity 0.5s; }
+    #anim-volume-surface .tank-label { position: absolute; right: -30px; font-size: 11px; color: #ffd54f; }
+    #anim-volume-surface .btn-row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+    #anim-volume-surface .demo-btn { padding: 6px 14px; border: 2px solid rgba(255,255,255,0.3); border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 12px; transition: all 0.3s; }
+    #anim-volume-surface .demo-btn:hover { background: rgba(255,255,255,0.2); }
+    #anim-volume-surface .demo-btn.active { border-color: #66bb6a; color: #66bb6a; }
+    #anim-volume-surface .result-text { margin-top: 8px; font-size: 13px; color: #ffd54f; min-height: 18px; text-align: center; }
+    #anim-volume-surface .paint-card { width: 180px; text-align: center; }
+    #anim-volume-surface .paint-box { width: 80px; height: 80px; margin: 0 auto; position: relative; transition: all 0.5s; }
+    #anim-volume-surface .paint-box.painted { box-shadow: 0 0 20px rgba(255,152,0,0.5); }
+    #anim-volume-surface .paint-count { font-size: 24px; color: #ff9800; margin-top: 4px; }
+  </style>
+  <div class="demo-area">
+    <div class="demo-card">
+      <h4>🔵 浸入水缸看体积</h4>
+      <div class="water-tank" id="vs-tank1">
+        <div class="water" id="vs-water1" style="height:30%;"></div>
+      </div>
+      <div class="water-tank" id="vs-tank2">
+        <div class="water" id="vs-water2" style="height:30%;"></div>
+      </div>
+      <div class="btn-row">
+        <button class="demo-btn" id="vs-drop">💧 放入物体</button>
+        <button class="demo-btn" id="vs-reset1">🔄 重置</button>
+      </div>
+      <div class="result-text" id="vs-vol-result"></div>
+    </div>
+    <div class="paint-card">
+      <h4>🟠 刷漆看表面积</h4>
+      <div style="display:flex;gap:20px;justify-content:center;">
+        <div style="text-align:center;">
+          <div class="paint-box" id="vs-box1" style="width:70px;height:50px;background:rgba(66,133,244,0.3);border:2px solid #42a5f5;border-radius:4px;"></div>
+          <div class="paint-count" id="vs-paint1">0</div>
+          <div style="font-size:11px;color:#90caf9;">矮胖</div>
+        </div>
+        <div style="text-align:center;">
+          <div class="paint-box" id="vs-box2" style="width:40px;height:90px;background:rgba(239,83,80,0.3);border:2px solid #ef5350;border-radius:4px;"></div>
+          <div class="paint-count" id="vs-paint2">0</div>
+          <div style="font-size:11px;color:#90caf9;">高瘦</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="demo-btn" id="vs-paint">🎨 刷漆</button>
+        <button class="demo-btn" id="vs-reset2">🔄 重置</button>
+      </div>
+      <div class="result-text" id="vs-surf-result"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var dropped = false, painted = false;
+    var dropBtn = document.getElementById('vs-drop');
+    var reset1 = document.getElementById('vs-reset1');
+    var water1 = document.getElementById('vs-water1');
+    var water2 = document.getElementById('vs-water2');
+    var volResult = document.getElementById('vs-vol-result');
+    var paintBtn = document.getElementById('vs-paint');
+    var reset2 = document.getElementById('vs-reset2');
+    var box1 = document.getElementById('vs-box1');
+    var box2 = document.getElementById('vs-box2');
+    var paint1 = document.getElementById('vs-paint1');
+    var paint2 = document.getElementById('vs-paint2');
+    var surfResult = document.getElementById('vs-surf-result');
+
+    dropBtn.addEventListener('click', function() {
+      if (dropped) return;
+      dropped = true;
+      dropBtn.classList.add('active');
+      water1.style.height = '55%';
+      water2.style.height = '55%';
+      volResult.textContent = '两个物体体积相同 → 水面上升一样高！';
+    });
+
+    reset1.addEventListener('click', function() {
+      dropped = false;
+      dropBtn.classList.remove('active');
+      water1.style.height = '30%';
+      water2.style.height = '30%';
+      volResult.textContent = '';
+    });
+
+    var paintStep = 0;
+    paintBtn.addEventListener('click', function() {
+      if (painted) return;
+      paintStep++;
+      if (paintStep >= 3) {
+        painted = true;
+        paintBtn.classList.add('active');
+        box1.classList.add('painted');
+        box2.classList.add('painted');
+        box1.style.background = 'rgba(255,152,0,0.6)';
+        box2.style.background = 'rgba(255,152,0,0.6)';
+        paint1.textContent = '4';
+        paint2.textContent = '6';
+        surfResult.textContent = '体积相同，但矮胖的表面积更小！';
+      } else {
+        paint1.textContent = Math.round(paintStep * 4 / 3);
+        paint2.textContent = Math.round(paintStep * 6 / 3);
+        if (paintStep === 1) {
+          box1.style.background = 'rgba(255,152,0,0.2)';
+          box2.style.background = 'rgba(255,152,0,0.2)';
+        } else {
+          box1.style.background = 'rgba(255,152,0,0.4)';
+          box2.style.background = 'rgba(255,152,0,0.4)';
+        }
+        surfResult.textContent = '继续刷漆...';
+      }
+    });
+
+    reset2.addEventListener('click', function() {
+      painted = false;
+      paintStep = 0;
+      paintBtn.classList.remove('active');
+      box1.classList.remove('painted');
+      box2.classList.remove('painted');
+      box1.style.background = 'rgba(66,133,244,0.3)';
+      box2.style.background = 'rgba(239,83,80,0.3)';
+      paint1.textContent = '0';
+      paint2.textContent = '0';
+      surfResult.textContent = '';
+    });
+  })();
+  </script>
+</div>
+
+<h2>二、出发前的装备 🎒</h2>
+
+<p>学习体积和表面积之前，你需要先掌握这些基础知识：</p>
+
+<ul class="prerequisites">
+  <li><strong>长方形面积 = 长 $\times$ 宽</strong>——长方体的面就是长方形，必须会算面积！</li>
+  <li><strong>正方形面积 = 边长 $\times$ 边长</strong>——正方体的面就是正方形！</li>
+  <li><strong>圆的面积 = $\pi r^2$</strong>——圆柱和圆锥的底面是圆形，这个公式是关键！</li>
+  <li><strong>乘法运算</strong>——体积计算需要连乘，比如 $3 \times 4 \times 5 = 60$</li>
+</ul>
+
+<div class="tip">
+  <strong>那个神奇的 $\pi$！</strong>$\pi$（读作"派"）约等于3.14，它是圆的周长和直径的比值。计算圆柱和圆锥时，$\pi$ 会大显身手哦！在小学做题时，通常取 $\pi \approx 3.14$。
+</div>
+
+<h2>三、方方正正的世界——长方体与正方体 📦</h2>
+
+<p><strong>长方体体积公式：</strong></p>
+$$V = \text{长} \times \text{宽} \times \text{高} = a \times b \times c$$
+
+<p>想象把小方块一个一个地排成长、宽、高——总共排了多少个，体积就是多少！</p>
+
+<p><strong>长方体表面积公式：</strong></p>
+$$S = 2 \times (\text{长} \times \text{宽} + \text{长} \times \text{高} + \text{宽} \times \text{高}) = 2(ab + ac + bc)$$
+
+<p>把长方体"拆"成6个面，分别算出每个面的面积再加起来，别忘了有3对面，所以要乘2！</p>
+
+<div class="example">
+  <strong>例题：</strong>一个长方体的长=4cm，宽=3cm，高=2cm<br>
+  体积 = $4 \times 3 \times 2 = 24$ cm$^3$<br>
+  表面积 = $2 \times (4 \times 3 + 4 \times 2 + 3 \times 2) = 2 \times (12 + 8 + 6) = 2 \times 26 = 52$ cm$^2$
+</div>
+
+<p><strong>正方体</strong>是特殊的长方体（长=宽=高=棱长$a$）：</p>
+$$V = a \times a \times a = a^3$$
+$$S = 6 \times a^2$$
+
+<div class="tip">
+  <strong>记忆口诀：</strong>正方体体积——"棱长立方"（棱长 $\times$ 棱长 $\times$ 棱长）；正方体表面积——"6个面，面面积 $\times$ 6"。
+</div>
+
+<div class="animation-container" id="anim-cuboid-calc">
+  <style>
+    #anim-cuboid-calc { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-cuboid-calc .main { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+    #anim-cuboid-calc .scene { perspective: 600px; width: 220px; height: 200px; position: relative; }
+    #anim-cuboid-calc .box { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; }
+    #anim-cuboid-calc .face { position: absolute; border: 1.5px solid rgba(255,255,255,0.4); transition: all 0.3s; }
+    #anim-cuboid-calc .face-f { background: rgba(66,133,244,0.4); }
+    #anim-cuboid-calc .face-b { background: rgba(66,133,244,0.25); }
+    #anim-cuboid-calc .face-l { background: rgba(251,188,4,0.4); }
+    #anim-cuboid-calc .face-r { background: rgba(251,188,4,0.25); }
+    #anim-cuboid-calc .face-t { background: rgba(171,71,188,0.4); }
+    #anim-cuboid-calc .face-bt { background: rgba(171,71,188,0.25); }
+    #anim-cuboid-calc .ctrl { display: flex; flex-direction: column; gap: 6px; min-width: 180px; }
+    #anim-cuboid-calc .slider-row { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    #anim-cuboid-calc .slider-row label { width: 30px; color: #90caf9; font-weight: bold; }
+    #anim-cuboid-calc .slider-row input[type=range] { width: 100px; accent-color: #ffd54f; }
+    #anim-cuboid-calc .slider-row .val { width: 22px; color: #ffd54f; font-weight: bold; }
+    #anim-cuboid-calc .formula-box { margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 8px; font-size: 13px; line-height: 1.6; }
+    #anim-cuboid-calc .formula-box .label { color: #90caf9; }
+    #anim-cuboid-calc .formula-box .num { color: #ffd54f; font-weight: bold; }
+    #anim-cuboid-calc .unfold-btn { margin-top: 8px; padding: 6px 14px; border: 2px solid rgba(255,255,255,0.3); border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 12px; transition: all 0.3s; }
+    #anim-cuboid-calc .unfold-btn:hover { background: rgba(255,255,255,0.2); }
+    #anim-cuboid-calc .unfold-btn.active { border-color: #66bb6a; color: #66bb6a; }
+    #anim-cuboid-calc .drag-hint { font-size: 11px; color: rgba(255,255,255,0.35); text-align: center; }
+  </style>
+  <div class="main">
+    <div>
+      <div class="scene" id="cbc-scene">
+        <div class="box" id="cbc-box"></div>
+      </div>
+      <div class="drag-hint">拖拽旋转</div>
+    </div>
+    <div class="ctrl">
+      <div class="slider-row"><label>长</label><input type="range" min="1" max="5" step="1" value="4" id="cbc-a"><span class="val" id="cbc-av">4</span></div>
+      <div class="slider-row"><label>宽</label><input type="range" min="1" max="5" step="1" value="3" id="cbc-b"><span class="val" id="cbc-bv">3</span></div>
+      <div class="slider-row"><label>高</label><input type="range" min="1" max="5" step="1" value="2" id="cbc-c"><span class="val" id="cbc-cv">2</span></div>
+      <button class="unfold-btn" id="cbc-unfold">📦 展开/折叠</button>
+      <div class="formula-box" id="cbc-formula"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var scene = document.getElementById('cbc-scene');
+    var box = document.getElementById('cbc-box');
+    var sa = document.getElementById('cbc-a');
+    var sb = document.getElementById('cbc-b');
+    var sc = document.getElementById('cbc-c');
+    var va = document.getElementById('cbc-av');
+    var vb = document.getElementById('cbc-bv');
+    var vc = document.getElementById('cbc-cv');
+    var formula = document.getElementById('cbc-formula');
+    var unfoldBtn = document.getElementById('cbc-unfold');
+    var rotX = -20, rotY = 35, dragging = false, lx = 0, ly = 0, unfolded = false;
+
+    function buildBox() {
+      var a = parseInt(sa.value), b = parseInt(sb.value), c = parseInt(sc.value);
+      va.textContent = a; vb.textContent = b; vc.textContent = c;
+      var l = a * 24, w = b * 24, h = c * 24;
+      box.innerHTML = '';
+      box.style.marginLeft = (-l/2) + 'px';
+      box.style.marginTop = (-h/2) + 'px';
+      var faces = [
+        { cls: 'face-f', cw: l, ch: h, tx: 'translateZ('+(w/2)+'px)' },
+        { cls: 'face-b', cw: l, ch: h, tx: 'rotateY(180deg) translateZ('+(w/2)+'px)' },
+        { cls: 'face-l', cw: w, ch: h, tx: 'rotateY(-90deg) translateZ('+(l/2)+'px)' },
+        { cls: 'face-r', cw: w, ch: h, tx: 'rotateY(90deg) translateZ('+(l/2)+'px)' },
+        { cls: 'face-t', cw: l, ch: w, tx: 'rotateX(90deg) translateZ('+(h/2)+'px)' },
+        { cls: 'face-bt', cw: l, ch: w, tx: 'rotateX(-90deg) translateZ('+(h/2)+'px)' }
+      ];
+      faces.forEach(function(f) {
+        var el = document.createElement('div');
+        el.className = 'face ' + f.cls;
+        el.style.width = f.cw + 'px'; el.style.height = f.ch + 'px';
+        el.style.transform = f.tx;
+        el.style.left = (l/2 - f.cw/2) + 'px'; el.style.top = (h/2 - f.ch/2) + 'px';
+        box.appendChild(el);
+      });
+      updateT();
+      var vol = a * b * c;
+      var surf = 2 * (a*b + a*c + b*c);
+      var isSq = (a === b && b === c);
+      formula.innerHTML =
+        '<div><span class="label">体积</span> = ' + (isSq ? a + ' \u00D7 ' + a + ' \u00D7 ' + a + ' = ' : a + ' \u00D7 ' + b + ' \u00D7 ' + c + ' = ') + '<span class="num">' + vol + '</span> cm\u00B3</div>' +
+        '<div><span class="label">表面积</span> = ' + (isSq ? '6 \u00D7 ' + a + '\u00B2 = ' : '2(' + a + '\u00D7' + b + '+' + a + '\u00D7' + c + '+' + b + '\u00D7' + c + ') = ') + '<span class="num">' + surf + '</span> cm\u00B2</div>' +
+        (isSq ? '<div style="color:#66bb6a;margin-top:4px;">正方体！长=宽=高</div>' : '');
+    }
+
+    function updateT() { box.style.transform = 'rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg)'; }
+
+    scene.addEventListener('mousedown', function(e) { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('mousemove', function(e) { if (!dragging) return; rotY += (e.clientX - lx)*0.5; rotX -= (e.clientY - ly)*0.5; lx = e.clientX; ly = e.clientY; updateT(); });
+    window.addEventListener('mouseup', function() { dragging = false; });
+    scene.addEventListener('touchstart', function(e) { dragging = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY; }, {passive:true});
+    window.addEventListener('touchmove', function(e) { if (!dragging) return; rotY += (e.touches[0].clientX - lx)*0.5; rotX -= (e.touches[0].clientY - ly)*0.5; lx = e.touches[0].clientX; ly = e.touches[0].clientY; updateT(); }, {passive:true});
+    window.addEventListener('touchend', function() { dragging = false; });
+
+    sa.addEventListener('input', buildBox); sb.addEventListener('input', buildBox); sc.addEventListener('input', buildBox);
+
+    unfoldBtn.addEventListener('click', function() {
+      unfolded = !unfolded;
+      unfoldBtn.classList.toggle('active', unfolded);
+      var faces = box.querySelectorAll('.face');
+      if (unfolded) {
+        rotX = 0; rotY = 0; updateT();
+        setTimeout(function() {
+          var a = parseInt(sa.value)*24, b = parseInt(sb.value)*24, c = parseInt(sc.value)*24;
+          var fData = [
+            { tx: 'translateZ(0) translateX(0) translateY(0)', w: a, h: c, l: a, t: c },
+            { tx: 'translateZ(0) translateX('+a+'px) translateY(0)', w: a, h: c, l: 2*a, t: c },
+            { tx: 'translateZ(0) translateX(-'+b+'px) translateY(0)', w: b, h: c, l: -b, t: c },
+            { tx: 'translateZ(0) translateX(0) translateY(-'+b+'px)', w: a, h: b, l: 0, t: 0 },
+            { tx: 'translateZ(0) translateX(0) translateY('+c+'px)', w: a, h: b, l: 0, t: 2*c },
+            { tx: 'translateZ(0) translateX('+a+'px) translateY('+c+'px)', w: a, h: b, l: 2*a, t: 2*c }
+          ];
+          faces.forEach(function(f, i) {
+            f.style.transition = 'all 0.8s ease';
+            f.style.transform = fData[i].tx;
+            f.style.width = fData[i].w + 'px'; f.style.height = fData[i].h + 'px';
+            f.style.left = fData[i].l + 'px'; f.style.top = fData[i].t + 'px';
+            f.style.opacity = '0.8';
+          });
+        }, 100);
+      } else {
+        buildBox();
+      }
+    });
+
+    buildBox();
+  })();
+  </script>
+</div>
+
+<h2>四、圆圆滚滚的世界——圆柱的体积与表面积 🥫</h2>
+
+<p><strong>圆柱体积公式：</strong></p>
+$$V = \text{底面积} \times \text{高} = \pi r^2 h$$
+
+<p>想象把圆柱切成无数个薄薄的圆片，每片的面积都是 $\pi r^2$，叠起来就是体积！</p>
+
+<p><strong>圆柱表面积公式：</strong></p>
+$$S = 2\pi r^2 + 2\pi rh$$
+
+<p>表面积 = 2个底面的面积（$2\pi r^2$）+ 侧面的面积（$2\pi rh$）</p>
+
+<div class="tip">
+  <strong>侧面积的秘密：</strong>圆柱的侧面展开后是一个<strong>长方形</strong>！长方形的长 = 底面圆的周长 = $2\pi r$，宽 = 圆柱的高 = $h$。所以侧面积 = $2\pi r \times h = 2\pi rh$。
+</div>
+
+<div class="example">
+  <strong>例题：</strong>一个圆柱的底面半径=3cm，高=5cm<br>
+  体积 = $\pi \times 3^2 \times 5 = 3.14 \times 9 \times 5 = 141.3$ cm$^3$<br>
+  表面积 = $2\pi \times 3^2 + 2\pi \times 3 \times 5 = 56.52 + 94.2 = 150.72$ cm$^2$
+</div>
+
+<div class="animation-container" id="anim-cylinder-calc">
+  <style>
+    #anim-cylinder-calc { background: #1b2838; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-cylinder-calc .main { display: flex; gap: 24px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+    #anim-cylinder-calc .cyl-vis { width: 180px; text-align: center; }
+    #anim-cylinder-calc .cyl-vis svg { width: 160px; height: 180px; }
+    #anim-cylinder-calc .ctrl { min-width: 200px; }
+    #anim-cylinder-calc .slider-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 6px; }
+    #anim-cylinder-calc .slider-row label { width: 40px; color: #90caf9; font-weight: bold; }
+    #anim-cylinder-calc .slider-row input { width: 120px; accent-color: #ffd54f; }
+    #anim-cylinder-calc .slider-row .val { color: #ffd54f; font-weight: bold; width: 28px; }
+    #anim-cylinder-calc .btn-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    #anim-cylinder-calc .act-btn { padding: 6px 14px; border: 2px solid rgba(255,255,255,0.3); border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 12px; transition: all 0.3s; }
+    #anim-cylinder-calc .act-btn:hover { background: rgba(255,255,255,0.2); }
+    #anim-cylinder-calc .act-btn.active { border-color: #66bb6a; color: #66bb6a; }
+    #anim-cylinder-calc .formula-box { margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 8px; font-size: 13px; line-height: 1.6; }
+    #anim-cylinder-calc .formula-box .label { color: #90caf9; }
+    #anim-cylinder-calc .formula-box .num { color: #ffd54f; font-weight: bold; }
+    #anim-cylinder-calc .slice-info { margin-top: 6px; font-size: 12px; color: #ce93d8; min-height: 16px; }
+  </style>
+  <div class="main">
+    <div class="cyl-vis">
+      <svg viewBox="0 0 160 180" id="cyl-svg">
+        <defs>
+          <linearGradient id="cg" x1="0%" y1="0%" x2="100%">
+            <stop offset="0%" style="stop-color:#42a5f5;stop-opacity:0.5"/>
+            <stop offset="50%" style="stop-color:#42a5f5;stop-opacity:0.8"/>
+            <stop offset="100%" style="stop-color:#1565c0;stop-opacity:0.5"/>
+          </linearGradient>
+        </defs>
+        <g id="cyl-body">
+          <ellipse cx="80" cy="30" rx="45" ry="12" fill="rgba(100,181,246,0.5)" stroke="#64b5f6" stroke-width="1.5" id="cyl-top"/>
+          <rect x="35" y="30" width="90" height="100" fill="url(#cg)" id="cyl-rect"/>
+          <line x1="35" y1="30" x2="35" y2="130" stroke="#64b5f6" stroke-width="1.5"/>
+          <line x1="125" y1="30" x2="125" y2="130" stroke="#64b5f6" stroke-width="1.5"/>
+          <ellipse cx="80" cy="130" rx="45" ry="12" fill="rgba(66,165,245,0.3)" stroke="#64b5f6" stroke-width="1.5"/>
+        </g>
+        <g id="cyl-slices" style="display:none;"></g>
+        <g id="cyl-unfolded" style="display:none;">
+          <rect x="5" y="45" width="100" height="60" fill="rgba(66,165,245,0.3)" stroke="#64b5f6" stroke-width="2" rx="2"/>
+          <ellipse cx="5" cy="75" rx="6" ry="22" fill="rgba(100,181,246,0.5)" stroke="#64b5f6" stroke-width="1.5"/>
+          <ellipse cx="115" cy="75" rx="6" ry="22" fill="rgba(100,181,246,0.5)" stroke="#64b5f6" stroke-width="1.5"/>
+          <text x="55" y="80" text-anchor="middle" fill="#ffd54f" font-size="11">侧面=2πrh</text>
+          <text x="5" y="110" text-anchor="middle" fill="#90caf9" font-size="9">底面</text>
+          <text x="115" y="110" text-anchor="middle" fill="#90caf9" font-size="9">底面</text>
+        </g>
+      </svg>
+    </div>
+    <div class="ctrl">
+      <div class="slider-row"><label>半径r</label><input type="range" min="1" max="5" step="1" value="3" id="cyl-r"><span class="val" id="cyl-rv">3</span></div>
+      <div class="slider-row"><label>高 h</label><input type="range" min="1" max="8" step="1" value="5" id="cyl-h"><span class="val" id="cyl-hv">5</span></div>
+      <div class="btn-row">
+        <button class="act-btn" id="cyl-slice-btn">🍞 切片叠叠</button>
+        <button class="act-btn" id="cyl-unfold-btn">📄 侧面展开</button>
+      </div>
+      <div class="formula-box" id="cyl-formula"></div>
+      <div class="slice-info" id="cyl-info"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var rSlider = document.getElementById('cyl-r');
+    var hSlider = document.getElementById('cyl-h');
+    var rv = document.getElementById('cyl-rv');
+    var hv = document.getElementById('cyl-hv');
+    var formula = document.getElementById('cyl-formula');
+    var info = document.getElementById('cyl-info');
+    var sliceBtn = document.getElementById('cyl-slice-btn');
+    var unfoldBtn = document.getElementById('cyl-unfold-btn');
+    var body = document.getElementById('cyl-body');
+    var slices = document.getElementById('cyl-slices');
+    var unfolded = document.getElementById('cyl-unfolded');
+    var topEl = document.getElementById('cyl-top');
+    var rectEl = document.getElementById('cyl-rect');
+    var sliceMode = false, unfoldMode = false;
+
+    function update() {
+      var r = parseInt(rSlider.value), h = parseInt(hSlider.value);
+      rv.textContent = r; hv.textContent = h;
+      var rx = r * 9;
+      var hScale = h * 12;
+      rectEl.setAttribute('height', hScale);
+      rectEl.parentNode.querySelector('line:nth-of-type(1)').setAttribute('y2', 30 + hScale);
+      rectEl.parentNode.querySelector('line:nth-of-type(2)').setAttribute('y2', 30 + hScale);
+      rectEl.parentNode.querySelectorAll('ellipse')[1].setAttribute('cy', 30 + hScale);
+
+      var vol = (3.14 * r * r * h).toFixed(1);
+      var surf = (2 * 3.14 * r * r + 2 * 3.14 * r * h).toFixed(1);
+      formula.innerHTML =
+        '<div><span class="label">体积</span> = π \u00D7 ' + r + '\u00B2 \u00D7 ' + h + ' = <span class="num">' + vol + '</span> cm\u00B3</div>' +
+        '<div><span class="label">表面积</span> = 2π \u00D7 ' + r + '\u00B2 + 2π \u00D7 ' + r + ' \u00D7 ' + h + ' = <span class="num">' + surf + '</span> cm\u00B2</div>';
+      info.textContent = '';
+
+      if (sliceMode) showSlices(r, h);
+      if (unfoldMode) showUnfold();
+    }
+
+    function showSlices(r, h) {
+      body.style.display = 'none';
+      slices.style.display = '';
+      unfolded.style.display = 'none';
+      slices.innerHTML = '';
+      var n = Math.min(h, 8);
+      var gap = 3;
+      var ry = 12;
+      var rx = r * 9;
+      for (var i = 0; i < n; i++) {
+        var cy = 30 + i * (12 + gap);
+        var el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        el.setAttribute('cx', '80'); el.setAttribute('cy', cy);
+        el.setAttribute('rx', rx); el.setAttribute('ry', ry);
+        el.setAttribute('fill', 'rgba(100,181,246,' + (0.3 + i * 0.05) + ')');
+        el.setAttribute('stroke', '#64b5f6'); el.setAttribute('stroke-width', '1');
+        slices.appendChild(el);
+      }
+      info.textContent = '体积 = 底面积(πr\u00B2) \u00D7 高(片数) — 把圆片叠起来！';
+    }
+
+    function showUnfold() {
+      body.style.display = 'none';
+      slices.style.display = 'none';
+      unfolded.style.display = '';
+      info.textContent = '侧面展开成长方形：长=2πr，宽=h';
+    }
+
+    function resetView() {
+      body.style.display = '';
+      slices.style.display = 'none';
+      unfolded.style.display = 'none';
+    }
+
+    sliceBtn.addEventListener('click', function() {
+      sliceMode = !sliceMode;
+      if (sliceMode) unfoldMode = false;
+      unfoldBtn.classList.toggle('active', false);
+      sliceBtn.classList.toggle('active', sliceMode);
+      if (!sliceMode && !unfoldMode) { resetView(); info.textContent = ''; }
+      else update();
+    });
+
+    unfoldBtn.addEventListener('click', function() {
+      unfoldMode = !unfoldMode;
+      if (unfoldMode) sliceMode = false;
+      sliceBtn.classList.toggle('active', false);
+      unfoldBtn.classList.toggle('active', unfoldMode);
+      if (!sliceMode && !unfoldMode) { resetView(); info.textContent = ''; }
+      else update();
+    });
+
+    rSlider.addEventListener('input', update);
+    hSlider.addEventListener('input', update);
+
+    update();
+  })();
+  </script>
+</div>
+
+<h2>五、圆锥的"三分之一"秘密 🍦</h2>
+
+<p><strong>圆锥体积公式：</strong></p>
+$$V = \frac{1}{3} \times \text{底面积} \times \text{高} = \frac{1}{3}\pi r^2 h$$
+
+<p>看到那个 $\frac{1}{3}$ 了吗？这是圆锥体积公式中最关键的数字！</p>
+
+<div class="counter-intuitive">
+  <strong>圆锥体积只有等底等高圆柱的 $\frac{1}{3}$！</strong>直觉上，圆锥看起来只是"比圆柱少了一个角"，好像体积应该差不了太多。但实际做实验会发现：用同一个圆锥装满沙子，往等底等高的圆柱里倒，<strong>需要倒3次才能把圆柱装满！</strong>也就是说，圆锥体积 = 圆柱体积 $\div$ 3。差了足足一大半呢！
+</div>
+
+<div class="real-world">
+  <strong>做实验验证：</strong>找一个圆锥形的量杯和一个等底等高的圆柱量杯。用圆锥量杯装满水，往圆柱里倒——你会发现确实要倒3次才满！这就是 $\frac{1}{3}$ 的来源。
+</div>
+
+<div class="animation-container" id="anim-cone-third">
+  <style>
+    #anim-cone-third { background: #0a1628; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-cone-third .scene { display: flex; gap: 30px; justify-content: center; align-items: flex-end; flex-wrap: wrap; min-height: 220px; }
+    #anim-cone-third .vessel { text-align: center; position: relative; }
+    #anim-cone-third .vessel svg { width: 120px; height: 200px; }
+    #anim-cone-third .vessel h4 { color: #90caf9; font-size: 13px; margin: 0 0 4px; }
+    #anim-cone-third .pour-btn { display: block; margin: 12px auto; padding: 10px 24px; border: 2px solid #ff9800; border-radius: 16px; background: rgba(255,152,0,0.15); color: #ff9800; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.3s; }
+    #anim-cone-third .pour-btn:hover { background: rgba(255,152,0,0.3); }
+    #anim-cone-third .pour-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #anim-cone-third .progress { margin-top: 8px; font-size: 16px; color: #ffd54f; text-align: center; }
+    #anim-cone-third .bar { width: 120px; height: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; margin: 6px auto; overflow: hidden; }
+    #anim-cone-third .bar-fill { height: 100%; background: #ff9800; border-radius: 5px; transition: width 0.8s ease; width: 0%; }
+    #anim-cone-third .msg { margin-top: 8px; font-size: 13px; color: #ce93d8; min-height: 18px; text-align: center; }
+    #anim-cone-third .reset-btn { display: block; margin: 8px auto; padding: 6px 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 12px; }
+  </style>
+  <div class="scene">
+    <div class="vessel">
+      <h4>🍦 圆锥</h4>
+      <svg viewBox="0 0 120 200">
+        <defs>
+          <clipPath id="cone-clip"><path d="M60,10 L20,170 Q60,185 100,170 Z"/></clipPath>
+        </defs>
+        <path d="M60,10 L20,170 Q60,185 100,170 Z" fill="rgba(229,57,53,0.15)" stroke="#ef9a9a" stroke-width="1.5"/>
+        <rect id="cone-sand" x="0" y="170" width="120" height="0" fill="rgba(255,193,7,0.6)" clip-path="url(#cone-clip)">
+          <animate attributeName="y" from="170" to="60" dur="0.5s" fill="freeze" begin="indefinite" id="cone-fill-anim"/>
+        </rect>
+        <line x1="60" y1="10" x2="60" y2="175" stroke="#ffd54f" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="60" cy="10" r="3" fill="#ffd54f"/>
+      </svg>
+    </div>
+    <div class="vessel">
+      <h4>🥫 圆柱（等底等高）</h4>
+      <svg viewBox="0 0 120 200">
+        <defs>
+          <clipPath id="cyl-clip"><rect x="20" y="20" width="80" height="150" rx="2"/></clipPath>
+        </defs>
+        <rect x="20" y="20" width="80" height="150" fill="rgba(66,165,245,0.1)" stroke="#64b5f6" stroke-width="1.5" rx="2"/>
+        <rect id="cyl-sand" x="20" y="170" width="80" height="0" fill="rgba(255,193,7,0.6)" clip-path="url(#cyl-clip)"/>
+        <ellipse cx="60" cy="20" rx="40" ry="8" fill="rgba(100,181,246,0.4)" stroke="#64b5f6" stroke-width="1"/>
+        <ellipse cx="60" cy="170" rx="40" ry="8" fill="rgba(66,165,245,0.2)" stroke="#64b5f6" stroke-width="1"/>
+      </svg>
+    </div>
+  </div>
+  <div class="progress">
+    <span id="ct-count">0</span> / 3 次
+  </div>
+  <div class="bar"><div class="bar-fill" id="ct-bar"></div></div>
+  <button class="pour-btn" id="ct-pour">🏜️ 装沙并倒沙</button>
+  <div class="msg" id="ct-msg"></div>
+  <button class="reset-btn" id="ct-reset">🔄 重置实验</button>
+  <script>
+  (function() {
+    var count = 0;
+    var pourBtn = document.getElementById('ct-pour');
+    var countEl = document.getElementById('ct-count');
+    var bar = document.getElementById('ct-bar');
+    var msg = document.getElementById('ct-msg');
+    var cylSand = document.getElementById('cyl-sand');
+    var resetBtn = document.getElementById('ct-reset');
+
+    pourBtn.addEventListener('click', function() {
+      if (count >= 3) return;
+      pourBtn.disabled = true;
+      count++;
+      countEl.textContent = count;
+      bar.style.width = (count * 33.3) + '%';
+
+      var targetH = count * 50;
+      cylSand.setAttribute('height', targetH);
+      cylSand.setAttribute('y', 170 - targetH);
+
+      if (count === 1) msg.textContent = '第1次倒沙 → 圆柱装了 1/3';
+      else if (count === 2) msg.textContent = '第2次倒沙 → 圆柱装了 2/3';
+      else {
+        msg.textContent = '🎉 第3次倒沙 → 圆柱装满了！圆锥体积 = 1/3 圆柱体积！';
+        pourBtn.disabled = true;
+        pourBtn.textContent = '✅ 实验完成！';
+        for (var i = 0; i < 8; i++) {
+          var sp = document.createElement('span');
+          sp.textContent = '✨';
+          sp.style.cssText = 'position:absolute;left:'+(30+Math.random()*60)+'%;top:'+(20+Math.random()*30)+'%;font-size:16px;opacity:0;transition:all 1s;pointer-events:none;';
+          document.getElementById('anim-cone-third').appendChild(sp);
+          (function(s) { setTimeout(function() { s.style.opacity='1'; s.style.transform='translateY(-20px)'; setTimeout(function(){s.style.opacity='0';},600); }, 50); })(sp);
+        }
+        setTimeout(function() { pourBtn.disabled = false; }, 0);
+        return;
+      }
+
+      setTimeout(function() { pourBtn.disabled = false; }, 600);
+    });
+
+    resetBtn.addEventListener('click', function() {
+      count = 0;
+      countEl.textContent = '0';
+      bar.style.width = '0%';
+      msg.textContent = '';
+      cylSand.setAttribute('height', 0);
+      cylSand.setAttribute('y', 170);
+      pourBtn.disabled = false;
+      pourBtn.textContent = '🏜️ 装沙并倒沙';
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+  <strong>例题：</strong>一个圆锥的底面半径=3cm，高=5cm<br>
+  体积 = $\frac{1}{3}\pi \times 3^2 \times 5 = \frac{1}{3} \times 3.14 \times 9 \times 5 = \frac{1}{3} \times 141.3 = 47.1$ cm$^3$<br>
+  <strong>对比</strong>：同样底面半径和高的圆柱体积=141.3 cm$^3$，确实是圆锥的3倍！
+</div>
+
+<h2>六、生活中的数学魔法 ✨</h2>
+
+<p>体积和表面积在生活中无处不在！关键是要判断：这道题求的是<strong>体积</strong>（占多少空间/装多少东西）还是<strong>表面积</strong>（表面有多大/用多少材料）？</p>
+
+<div class="real-world">
+  <strong>求体积的场景：</strong>鱼缸能装多少水、游泳池能蓄多少水、盒子能装多少东西、沙堆有多少沙子<br>
+  <strong>求表面积的场景：</strong>给盒子包包装纸、游泳池贴瓷砖、刷墙需要多少油漆、做通风管需要多少铁皮
+</div>
+
+<div class="animation-container" id="anim-life-math">
+  <style>
+    #anim-life-math { background: #162447; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-life-math .cards { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    #anim-life-math .scene-card { width: 180px; padding: 14px; background: rgba(255,255,255,0.04); border-radius: 10px; text-align: center; cursor: pointer; transition: all 0.3s; border: 2px solid rgba(255,255,255,0.15); }
+    #anim-life-math .scene-card:hover { background: rgba(255,255,255,0.1); transform: scale(1.04); border-color: rgba(255,255,255,0.3); }
+    #anim-life-math .scene-card.selected { border-color: #66bb6a; background: rgba(102,187,106,0.08); }
+    #anim-life-math .scene-icon { font-size: 40px; margin-bottom: 6px; }
+    #anim-life-math .scene-title { font-size: 14px; color: #90caf9; font-weight: bold; }
+    #anim-life-math .scene-desc { font-size: 12px; color: #b0bec5; margin-top: 4px; }
+    #anim-life-math .result { margin-top: 14px; padding: 12px; background: rgba(255,255,255,0.05); border-radius: 8px; font-size: 14px; min-height: 20px; text-align: center; }
+    #anim-life-math .result .highlight { color: #ffd54f; font-weight: bold; }
+    #anim-life-math .result .type-tag { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; margin-left: 4px; }
+    #anim-life-math .result .type-vol { background: rgba(66,165,245,0.2); color: #90caf9; }
+    #anim-life-math .result .type-surf { background: rgba(255,152,0,0.2); color: #ffb74d; }
+  </style>
+  <div class="cards">
+    <div class="scene-card" data-scene="fish">
+      <div class="scene-icon">🐠</div>
+      <div class="scene-title">鱼缸装水</div>
+      <div class="scene-desc">鱼缸能装多少水？</div>
+    </div>
+    <div class="scene-card" data-scene="pool">
+      <div class="scene-icon">🏊</div>
+      <div class="scene-title">游泳池贴砖</div>
+      <div class="scene-desc">贴多少瓷砖？</div>
+    </div>
+    <div class="scene-card" data-scene="gift">
+      <div class="scene-icon">🎁</div>
+      <div class="scene-title">包装礼物盒</div>
+      <div class="scene-desc">需要多大包装纸？</div>
+    </div>
+    <div class="scene-card" data-scene="pipe">
+      <div class="scene-icon">🔧</div>
+      <div class="scene-title">做通风管</div>
+      <div class="scene-desc">需要多少铁皮？</div>
+    </div>
+  </div>
+  <div class="result" id="life-result">👆 点击上面的场景，判断求体积还是表面积！</div>
+  <script>
+  (function() {
+    var cards = document.querySelectorAll('#anim-life-math .scene-card');
+    var result = document.getElementById('life-result');
+    var data = {
+      fish: { type: 'vol', label: '体积', explain: '装多少水 = 鱼缸占了多大空间 → 求<strong class="highlight">体积</strong><span class="type-tag type-vol">体积</span><br>公式：V = 长 \u00D7 宽 \u00D7 高' },
+      pool: { type: 'surf', label: '表面积', explain: '贴瓷砖 = 覆盖游泳池内壁表面 → 求<strong class="highlight">表面积</strong><span class="type-tag type-surf">表面积</span><br>公式：S = 底面积 + 侧面积' },
+      gift: { type: 'surf', label: '表面积', explain: '包装纸 = 覆盖盒子外面 → 求<strong class="highlight">表面积</strong><span class="type-tag type-surf">表面积</span><br>公式：S = 2(ab+ac+bc)' },
+      pipe: { type: 'surf', label: '表面积', explain: '铁皮 = 做管子的侧面 → 求<strong class="highlight">侧面积</strong><span class="type-tag type-surf">表面积</span><br>公式：S侧 = 2πrh' }
+    };
+
+    cards.forEach(function(card) {
+      card.addEventListener('click', function() {
+        cards.forEach(function(c) { c.classList.remove('selected'); });
+        card.classList.add('selected');
+        var key = card.getAttribute('data-scene');
+        var d = data[key];
+        result.innerHTML = d.explain;
+      });
+    });
+  })();
+  </script>
+</div>
+
+<h2>七、知识小测验 📝</h2>
+
+<p>来检验一下你的学习成果吧！全部题目都在下面，选好答案后点"提交答案"即可～</p>
+
+<div class="question" data-q-id="Q1" data-answer="B" data-concepts="表面积,体积判断" data-explanation="通风管只需要铁皮做侧面，求的是表面积（侧面积），不是体积哦！">
+  <h3>Q1. 做一节通风管需要多少铁皮，是求体积还是表面积？</h3>
+  <label class="quiz-option"><input type="radio" name="Q1" value="A"> 体积</label>
+  <label class="quiz-option"><input type="radio" name="Q1" value="B"> 表面积</label>
+</div>
+
+<div class="question" data-q-id="Q2" data-answer="B" data-concepts="圆锥体积,三分之一" data-explanation="圆锥体积 = $\frac{1}{3}$ $\times$ 圆柱体积，记住那个关键的 $\frac{1}{3}$！">
+  <h3>Q2. 圆锥体积是等底等高圆柱体积的几分之几？</h3>
+  <label class="quiz-option"><input type="radio" name="Q2" value="A"> $\frac{1}{2}$</label>
+  <label class="quiz-option"><input type="radio" name="Q2" value="B"> $\frac{1}{3}$</label>
+  <label class="quiz-option"><input type="radio" name="Q2" value="C"> $\frac{2}{3}$</label>
+</div>
+
+<div class="question" data-q-id="Q3" data-answer="B" data-concepts="体积,生活应用" data-explanation="能装多少水 = 占了多少空间 = 求体积！">
+  <h3>Q3. 鱼缸能装多少升水，是求什么？</h3>
+  <label class="quiz-option"><input type="radio" name="Q3" value="A"> 表面积</label>
+  <label class="quiz-option"><input type="radio" name="Q3" value="B"> 体积</label>
+</div>
+
+<div class="question" data-q-id="Q4" data-answer="B" data-concepts="正方体体积,棱长" data-explanation="正方体体积 = 棱长的立方，即 $2 \times 2 \times 2 = 8$ cm$^3$">
+  <h3>Q4. 正方体棱长 = 2cm，体积是多少？</h3>
+  <label class="quiz-option"><input type="radio" name="Q4" value="A"> 4 cm$^3$</label>
+  <label class="quiz-option"><input type="radio" name="Q4" value="B"> 8 cm$^3$</label>
+  <label class="quiz-option"><input type="radio" name="Q4" value="C"> 12 cm$^3$</label>
+</div>
+
+<div class="question" data-q-id="Q5" data-answer="B" data-concepts="表面积,生活应用" data-explanation="刷油漆 = 覆盖物体表面 = 求表面积！">
+  <h3>Q5. 给长方体盒子刷油漆，是求什么？</h3>
+  <label class="quiz-option"><input type="radio" name="Q5" value="A"> 体积</label>
+  <label class="quiz-option"><input type="radio" name="Q5" value="B"> 表面积</label>
+</div>
+
+<button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+<button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()">评估答案</button>
+
+</body>
+</html>

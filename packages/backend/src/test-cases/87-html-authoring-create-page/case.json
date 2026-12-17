@@ -1,0 +1,25 @@
+{
+  "id": "87-html-authoring-create-page",
+  "name": "M13 R1 主路径（建页）：介绍一下光合作用 → 激活 html-authoring 并落页",
+  "description": "M13 选路正样本（主路径）。用户对已选中的知识节点说「介绍一下光合作用」：不改地图结构、不批量、不系统学。预期激活 html-authoring（其 manifest 覆盖「介绍/讲讲某个知识点」），并由执行轮真的落下一页 HTML。断言只锁「激活了哪个 Skill + 页面是否真的存在」，不锁工具序列与 LLM 生成的文件名。",
+  "mode": "real",
+  "initial_data": [
+    {
+      "id": "science-photosynthesis",
+      "label": "光合作用",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": []
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "介绍一下光合作用",
+      "selected_node_id": "science-photosynthesis"
+    }
+  ],
+  "expected": {
+    "tool_calls": ["activate_skill"]
+  }
+}

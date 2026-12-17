@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>横画数量易错字</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "chinese-stroke-count-words", htmlFile: "chinese-stroke-count-words.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "chinese-stroke-count-words", htmlFile: "chinese-stroke-count-words.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>横画数量易错字大全 🔍</h1>
+
+<p>你把"曾"字下面的"日"写成了"目"——多了一横！别担心，这特别常见。汉字里很多部件只差一条横线，今天我们把它们<strong>一次全搞定</strong>！</p>
+
+<div class="real-world">
+<strong>和生活有什么关系？</strong> 想想看——"日"就是太阳（中间一条横线就够了），"目"就是眼睛（中间两条横线像两颗眼珠）。<strong>太阳里只有1个东西，眼睛里有2颗眼珠</strong>，这样记就不会搞混啦！
+</div>
+
+<div class="counter-intuitive">
+<strong>反直觉提醒！</strong> 你可能觉得"多写一笔总比少写好"，但在汉字里，多一横就变成另一个字了！"日"多一横变成"目"，"目"多一横变成"且"——每一笔都不能多也不能少！就像穿衣服，多穿一件少穿一件都不对！
+</div>
+
+<h2>主角登场：日、目、曰</h2>
+
+<p>这三个是横画易错字的"三大主角"，它们长得像，但里面的横线数量不同。先来认识它们：</p>
+
+<div style="display:flex; gap:16px; justify-content:center; margin:24px 0; flex-wrap:wrap;">
+  <div style="text-align:center; border:3px solid #4CAF50; border-radius:14px; padding:18px 28px; background:#f0fff0; transition:transform 0.3s;" class="interactive">
+    <div style="font-size:64px; font-weight:bold; color:#333; line-height:1.2;">日</div>
+    <div style="color:#4CAF50; font-weight:bold; font-size:18px;">里面 1 条横线</div>
+    <div style="font-size:14px; color:#666;">☀️ = 太阳</div>
+  </div>
+  <div style="text-align:center; border:3px solid #2196F3; border-radius:14px; padding:18px 28px; background:#f0f8ff; transition:transform 0.3s;" class="interactive">
+    <div style="font-size:64px; font-weight:bold; color:#333; line-height:1.2;">目</div>
+    <div style="color:#2196F3; font-weight:bold; font-size:18px;">里面 2 条横线</div>
+    <div style="font-size:14px; color:#666;">👁️ = 眼睛</div>
+  </div>
+  <div style="text-align:center; border:3px solid #FF9800; border-radius:14px; padding:18px 28px; background:#fff8f0; transition:transform 0.3s;" class="interactive">
+    <div style="font-size:64px; font-weight:bold; color:#333; line-height:1.2;">曰</div>
+    <div style="color:#FF9800; font-weight:bold; font-size:18px;">里面 0 条横线</div>
+    <div style="font-size:14px; color:#666;">💬 = 扁嘴巴</div>
+  </div>
+</div>
+
+<div class="tip">
+<strong>记忆口诀：</strong> 太阳 <strong>1</strong> 横、眼睛 <strong>2</strong> 横、扁嘴 <strong>0</strong> 横。写字前先问自己：这里画的是太阳、眼睛、还是扁嘴巴？
+</div>
+
+<h2>第一类：多写了一横（日 → 目）❌</h2>
+
+<p>这类字里本来是"日"（<strong>1条横线</strong>），但容易手一滑写成"目"（<strong>2条横线</strong>），多了一横。你的"曾"字就是这一类！</p>
+
+<div class="example">
+<p><strong>曾</strong> —— 下面是"日"（太阳），不是"目"（眼睛）。曾字的意思和"曾经"有关，跟眼睛没关系！</p>
+</div>
+
+<p>下面这些字，里面的"日"都容易被多写一横变成"目"，一起来记：</p>
+
+<div style="overflow-x:auto; margin:16px 0;">
+<table style="border-collapse:collapse; width:100%; font-size:16px;">
+<tr style="background:#e8f5e9;">
+  <th style="border:2px solid #4CAF50; padding:8px 12px; width:15%;">汉字</th>
+  <th style="border:2px solid #4CAF50; padding:8px 12px; width:20%;">部件位置</th>
+  <th style="border:2px solid #4CAF50; padding:8px 12px; width:20%;">正确 ✅</th>
+  <th style="border:2px solid #4CAF50; padding:8px 12px; width:20%;">常见错误 ❌</th>
+  <th style="border:2px solid #4CAF50; padding:8px 12px;">怎么记</th>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">曾</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"曾经"跟太阳有关，跟眼睛无关</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">春</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">春天有暖洋洋的太阳 ☀️</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">香</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"禾"加"日"，禾苗晒太阳才香</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">音</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"立"加"日"，声音传播像阳光</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">者</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"老者"在太阳下走路</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">是</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"日"加"疋"，太阳正当头=是的</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">星</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">星星就是小太阳，当然是"日" ⭐</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">明</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">左边</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"日"加"月"，太阳月亮=明亮 🌙</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">得</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">右上</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"彳"加"旦"加"寸"，右上不是目</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">智</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"知"加"日"，智慧像太阳一样亮</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">时</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">左边</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">日（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">目（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">时间跟太阳走，日升日落 ⏰</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">查</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">旦（1横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">且（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"木"加"旦"，旦=日+一，不是且</td>
+</tr>
+</table>
+</div>
+
+<div class="tip">
+<strong>一句话记住：</strong> 只要这个字的意思和"眼睛"无关，那里面多半就是"日"（1横），不是"目"（2横）！
+</div>
+
+<h2>第二类：少写了一横（目 → 日）❌</h2>
+
+<p>反过来，有些字里面本来是"目"（<strong>2条横线</strong>），容易被写成"日"（<strong>1条横线</strong>），少了一横。这类字大多和<strong>眼睛、看</strong>有关！</p>
+
+<div class="example">
+<p><strong>看</strong> —— 下面是"目"（眼睛），不是"日"。因为"看"要用眼睛！把手搭在眼睛上方看东西，上面是"手"，下面是"目"。</p>
+</div>
+
+<div style="overflow-x:auto; margin:16px 0;">
+<table style="border-collapse:collapse; width:100%; font-size:16px;">
+<tr style="background:#e3f2fd;">
+  <th style="border:2px solid #2196F3; padding:8px 12px; width:15%;">汉字</th>
+  <th style="border:2px solid #2196F3; padding:8px 12px; width:20%;">部件位置</th>
+  <th style="border:2px solid #2196F3; padding:8px 12px; width:20%;">正确 ✅</th>
+  <th style="border:2px solid #2196F3; padding:8px 12px; width:20%;">常见错误 ❌</th>
+  <th style="border:2px solid #2196F3; padding:8px 12px;">怎么记</th>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">看</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #2196F3; padding:8px 12px; text-align:center; color:#2196F3; font-weight:bold;">目（2横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">日（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"看"要用眼睛 👁️</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">着</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #2196F3; padding:8px 12px; text-align:center; color:#2196F3; font-weight:bold;">目（2横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">日（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"着"和"看"是亲戚，都有眼睛</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">眼</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">左边</td>
+  <td style="border:2px solid #2196F3; padding:8px 12px; text-align:center; color:#2196F3; font-weight:bold;">目（2横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">日（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">眼睛当然用"目"字旁！</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">睛</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">左边</td>
+  <td style="border:2px solid #2196F3; padding:8px 12px; text-align:center; color:#2196F3; font-weight:bold;">目（2横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">日（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"眼睛"两个字都是目字旁</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">睡</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">左边</td>
+  <td style="border:2px solid #2196F3; padding:8px 12px; text-align:center; color:#2196F3; font-weight:bold;">目（2横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">日（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">睡觉要闭上眼睛 😴</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">眠</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">左边</td>
+  <td style="border:2px solid #2196F3; padding:8px 12px; text-align:center; color:#2196F3; font-weight:bold;">目（2横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">日（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"睡眠"都和眼睛有关</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">省</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">上面</td>
+  <td style="border:2px solid #2196F3; padding:8px 12px; text-align:center; color:#2196F3; font-weight:bold;">目（2横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">日（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"反省"要用眼睛看自己</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">盾</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">下面</td>
+  <td style="border:2px solid #2196F3; padding:8px 12px; text-align:center; color:#2196F3; font-weight:bold;">目（2横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">日（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">盾牌上有眼睛装饰 🛡️</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">眉</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">本身</td>
+  <td style="border:2px solid #2196F3; padding:8px 12px; text-align:center; color:#2196F3; font-weight:bold;">目（2横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">日（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">眉毛就在眼睛上面</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">相</td>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center;">右边</td>
+  <td style="border:2px solid #2196F3; padding:8px 12px; text-align:center; color:#2196F3; font-weight:bold;">目（2横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">日（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"相面"就是看面相，要用眼睛</td>
+</tr>
+</table>
+</div>
+
+<div class="tip">
+<strong>一句话记住：</strong> 只要这个字和"眼睛、看、观察"有关，那里面就是"目"（2横），不是"日"！
+</div>
+
+<h2>第三类：三横容易写两横 ❌</h2>
+
+<p>除了"日"和"目"，还有一些字里面的横线更多——<strong>三横</strong>！这些字特别容易少写一横变成两横。</p>
+
+<div class="example">
+<p><strong>羊</strong> —— 竖上面有三条横线，不是两条！数一数："羊"字从上到下，撇、横、横、横、竖，三横一个都不能少。少一横就变成"半"了！</p>
+</div>
+
+<div style="overflow-x:auto; margin:16px 0;">
+<table style="border-collapse:collapse; width:100%; font-size:16px;">
+<tr style="background:#fff3e0;">
+  <th style="border:2px solid #FF9800; padding:8px 12px; width:15%;">汉字</th>
+  <th style="border:2px solid #FF9800; padding:8px 12px; width:25%;">正确横数</th>
+  <th style="border:2px solid #FF9800; padding:8px 12px; width:25%;">常见错误</th>
+  <th style="border:2px solid #FF9800; padding:8px 12px;">怎么记</th>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">羊</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">3横</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成2横 → 像"半"</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">羊有4条腿，竖是身体，3横是羊毛 🐑</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">美</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">上面3横</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成2横</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"羊"加"大"，羊大为美！上面是羊字头</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">善</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">上面3横</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成2横</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">上面也是"羊"字头，善良的羊</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">真</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">中间3横</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成2横 → 像"具"</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"真"中间比"目"还多一横！数清楚</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">直</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">中间3横</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成2横</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"直"和"真"是亲戚，中间都3横</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">具</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50; font-weight:bold;">中间3横</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成2横 → 像"目"加"八"</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"具"里面3横，不是"目"加"八"</td>
+</tr>
+</table>
+</div>
+
+<h2>还有这些也容易搞混！</h2>
+
+<p>除了上面三大类，还有些字也容易在横画上出错：</p>
+
+<div style="overflow-x:auto; margin:16px 0;">
+<table style="border-collapse:collapse; width:100%; font-size:16px;">
+<tr style="background:#fce4ec;">
+  <th style="border:2px solid #E91E63; padding:8px 12px; width:15%;">汉字</th>
+  <th style="border:2px solid #E91E63; padding:8px 12px; width:30%;">正确</th>
+  <th style="border:2px solid #E91E63; padding:8px 12px; width:30%;">错误</th>
+  <th style="border:2px solid #E91E63; padding:8px 12px;">说明</th>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">冒</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50;">上面是"曰"（0横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成"日"（1横）或"目"（2横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"冒"上面是扁的"曰"，不是"日"也不是"目"</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">最</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50;">上面是"曰"（0横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成"日"（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"最"上面也是扁"曰"</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">替</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50;">下面是"曰"（0横）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成"日"（1横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"替换"下面是扁"曰"</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">旦</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50;">"日"加"一"=旦</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成"且"（多一横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"旦"=太阳从地平线升起，只多一横底线</td>
+</tr>
+<tr>
+  <td style="border:2px solid #ccc; padding:8px 12px; text-align:center; font-size:22px; font-weight:bold;">旧</td>
+  <td style="border:2px solid #4CAF50; padding:8px 12px; text-align:center; color:#4CAF50;">左边是"丨"（1竖）</td>
+  <td style="border:2px solid #f44336; padding:8px 12px; text-align:center; color:#f44336;">写成"日"（多横）</td>
+  <td style="border:2px solid #ccc; padding:8px 12px;">"旧"左边只有一竖，不是"日"！</td>
+</tr>
+</table>
+</div>
+
+<div class="counter-intuitive">
+<strong>没想到吧！</strong> "冒"上面不是"日"也不是"目"，而是扁扁的"曰"（没有中间横线）！"最"和"替"也是一样。这些字最容易在横线上出错，因为很多人压根不知道上面是"曰"！
+</div>
+
+<h2>辨字大挑战 🎮</h2>
+
+<p>来测试一下你学会了没有！下面会随机出题，选出正确的答案吧：</p>
+
+<div id="quiz-area" style="background:#f5f5f5; border-radius:14px; padding:24px; margin:16px 0; text-align:center;">
+  <div id="quiz-question" style="font-size:20px; margin-bottom:16px; min-height:30px;">点击下方按钮开始挑战！</div>
+  <div id="quiz-word" style="font-size:56px; font-weight:bold; margin:16px 0; min-height:70px; color:#333;"></div>
+  <div id="quiz-hint" style="font-size:14px; color:#888; margin-bottom:16px; min-height:20px;"></div>
+  <div id="quiz-buttons" style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+    <button id="quiz-start-btn" onclick="startQuiz()" style="padding:12px 32px; font-size:18px; border-radius:10px; border:none; background:#4CAF50; color:white; cursor:pointer; font-weight:bold;">开始挑战 🚀</button>
+  </div>
+  <div id="quiz-feedback" style="margin-top:16px; font-size:18px; min-height:28px; font-weight:bold;"></div>
+  <div id="quiz-score" style="margin-top:12px; font-size:16px; color:#666;"></div>
+</div>
+
+<script>
+(function(){
+  var questions = [
+    {word:'曾', hint:'下面的部件', answer:'日（1横）', wrong:'目（2横）', explain:'"曾"下面是日，曾经跟太阳有关'},
+    {word:'春', hint:'下面的部件', answer:'日（1横）', wrong:'目（2横）', explain:'春天有暖洋洋的太阳 ☀️'},
+    {word:'看', hint:'下面的部件', answer:'目（2横）', wrong:'日（1横）', explain:'"看"要用眼睛，所以是目 👁️'},
+    {word:'明', hint:'左边的部件', answer:'日（1横）', wrong:'目（2横）', explain:'日加月=明亮'},
+    {word:'眼', hint:'左边的部件', answer:'目（2横）', wrong:'日（1横）', explain:'眼睛当然用目字旁！'},
+    {word:'星', hint:'下面的部件', answer:'日（1横）', wrong:'目（2横）', explain:'星星就是小太阳 ⭐'},
+    {word:'睡', hint:'左边的部件', answer:'目（2横）', wrong:'日（1横）', explain:'睡觉要闭上眼睛 😴'},
+    {word:'香', hint:'下面的部件', answer:'日（1横）', wrong:'目（2横）', explain:'禾苗晒太阳才香'},
+    {word:'者', hint:'下面的部件', answer:'日（1横）', wrong:'目（2横）', explain:'老者在太阳下走路'},
+    {word:'盾', hint:'下面的部件', answer:'目（2横）', wrong:'日（1横）', explain:'盾牌上有眼睛装饰 🛡️'},
+    {word:'羊', hint:'竖上面有几横', answer:'3横', wrong:'2横', explain:'羊有3横，少一横就变成"半"了！🐑'},
+    {word:'真', hint:'中间有几横', answer:'3横', wrong:'2横', explain:'"真"中间比"目"还多一横！'},
+    {word:'冒', hint:'上面的部件', answer:'曰（0横）', wrong:'日（1横）', explain:'"冒"上面是扁扁的曰，不是日！'},
+    {word:'是', hint:'下面的部件', answer:'日（1横）', wrong:'目（2横）', explain:'太阳正当头=是的'},
+    {word:'着', hint:'下面的部件', answer:'目（2横）', wrong:'日（1横）', explain:'"着"和"看"是亲戚，都有眼睛'},
+    {word:'音', hint:'下面的部件', answer:'日（1横）', wrong:'目（2横）', explain:'立加日，声音传播像阳光'},
+    {word:'智', hint:'下面的部件', answer:'日（1横）', wrong:'目（2横）', explain:'智慧像太阳一样亮'},
+    {word:'省', hint:'上面的部件', answer:'目（2横）', wrong:'日（1横）', explain:'反省要用眼睛看自己'},
+    {word:'美', hint:'上面有几横', answer:'3横', wrong:'2横', explain:'羊大为美！上面是羊字头'},
+    {word:'查', hint:'下面的部件', answer:'旦（日+一）', wrong:'且（多一横）', explain:'木加旦，不是木加且'},
+    {word:'最', hint:'上面的部件', answer:'曰（0横）', wrong:'日（1横）', explain:'"最"上面也是扁曰！'},
+    {word:'得', hint:'右上的部件', answer:'日（1横）', wrong:'目（2横）', explain:'右上不是目，是日'},
+    {word:'直', hint:'中间有几横', answer:'3横', wrong:'2横', explain:'"直"和"真"是亲戚，中间都3横'},
+    {word:'相', hint:'右边的部件', answer:'目（2横）', wrong:'日（1横）', explain:'相面就是看面相，要用眼睛'},
+    {word:'眉', hint:'里面的部件', answer:'目（2横）', wrong:'日（1横）', explain:'眉毛就在眼睛上面'}
+  ];
+  var currentIdx = 0;
+  var score = 0;
+  var total = 0;
+  var answered = false;
+  var order = [];
+  window.startQuiz = function(){
+    order = [];
+    for(var i=0;i<questions.length;i++) order.push(i);
+    for(var i=order.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var t = order[i]; order[i]=order[j]; order[j]=t;
+    }
+    currentIdx = 0; score = 0; total = 0;
+    showQuestion();
+  };
+  function showQuestion(){
+    if(currentIdx >= order.length){
+      document.getElementById('quiz-question').innerHTML = '🎉 挑战完成！';
+      document.getElementById('quiz-word').innerHTML = '';
+      document.getElementById('quiz-hint').innerHTML = '';
+      var pct = Math.round(score/total*100);
+      var msg = pct>=90?'太厉害了！横画大师！🏆':pct>=70?'很不错！再加把劲！👍':pct>=50?'有进步，继续加油！💪':'别灰心，多看几遍就好！📚';
+      document.getElementById('quiz-feedback').innerHTML = '最终得分：'+score+'/'+total+' ('+pct+'分) '+msg;
+      document.getElementById('quiz-buttons').innerHTML = '<button onclick="startQuiz()" style="padding:12px 32px;font-size:18px;border-radius:10px;border:none;background:#4CAF50;color:white;cursor:pointer;font-weight:bold;">再来一轮 🔄</button>';
+      document.getElementById('quiz-score').innerHTML = '';
+      return;
+    }
+    answered = false;
+    var q = questions[order[currentIdx]];
+    document.getElementById('quiz-question').innerHTML = '第'+(total+1)+'题：<strong>"'+q.word+'"</strong> '+q.hint+'是？';
+    document.getElementById('quiz-word').textContent = q.word;
+    document.getElementById('quiz-hint').textContent = q.hint;
+    document.getElementById('quiz-feedback').innerHTML = '';
+    document.getElementById('quiz-score').innerHTML = '当前得分：'+score+'/'+total;
+    var correctFirst = Math.random()>0.5;
+    var btns = '';
+    if(correctFirst){
+      btns += '<button onclick="answerQuiz(true)" style="padding:10px 24px;font-size:16px;border-radius:10px;border:2px solid #4CAF50;background:white;color:#333;cursor:pointer;min-width:140px;">'+q.answer+'</button>';
+      btns += '<button onclick="answerQuiz(false)" style="padding:10px 24px;font-size:16px;border-radius:10px;border:2px solid #f44336;background:white;color:#333;cursor:pointer;min-width:140px;">'+q.wrong+'</button>';
+    } else {
+      btns += '<button onclick="answerQuiz(false)" style="padding:10px 24px;font-size:16px;border-radius:10px;border:2px solid #f44336;background:white;color:#333;cursor:pointer;min-width:140px;">'+q.wrong+'</button>';
+      btns += '<button onclick="answerQuiz(true)" style="padding:10px 24px;font-size:16px;border-radius:10px;border:2px solid #4CAF50;background:white;color:#333;cursor:pointer;min-width:140px;">'+q.answer+'</button>';
+    }
+    document.getElementById('quiz-buttons').innerHTML = btns;
+  }
+  window.answerQuiz = function(correct){
+    if(answered) return;
+    answered = true;
+    total++;
+    var q = questions[order[currentIdx]];
+    if(correct){
+      score++;
+      document.getElementById('quiz-feedback').innerHTML = '<span style="color:#4CAF50;">✅ 答对了！'+q.explain+'</span>';
+    } else {
+      document.getElementById('quiz-feedback').innerHTML = '<span style="color:#f44336;">❌ 答错了！正确答案是：'+q.answer+'。'+q.explain+'</span>';
+    }
+    document.getElementById('quiz-score').innerHTML = '当前得分：'+score+'/'+total;
+    document.getElementById('quiz-buttons').innerHTML = '<button onclick="nextQuestion()" style="padding:10px 32px;font-size:18px;border-radius:10px;border:none;background:#2196F3;color:white;cursor:pointer;font-weight:bold;">下一题 →</button>';
+  };
+  window.nextQuestion = function(){
+    currentIdx++;
+    showQuestion();
+  };
+})();
+</script>
+
+<h2>终极记忆口诀 📝</h2>
+
+<div class="tip" style="font-size:18px; line-height:2;">
+<p><strong>太阳1横，眼睛2横，扁嘴0横。</strong></p>
+<p><strong>羊字3横不能少，真直具里3横到。</strong></p>
+<p><strong>冒最替上是扁曰，不是日来不是目。</strong></p>
+<p><strong>跟眼有关就是目，跟眼无关多半日。</strong></p>
+</div>
+
+<div class="real-world">
+<strong>日常练习小妙招：</strong> 每次写完作业，用手指指着每个字数一数里面的横线。养成"数横"的习惯，慢慢就不会写错了！你还可以把今天学的字抄一遍，边抄边说"太阳1横、眼睛2横"，效果更好哦！
+</div>
+
+<p class="feedback-hint">如果页面显示异常或互动游戏有问题，可以在聊天框告诉我，我会修复！</p>
+</body>
+</html>

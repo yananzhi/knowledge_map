@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>大数的认识全面测验</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, "*"); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-number-big-quiz-b", htmlFile: "math-number-big-quiz-b.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-number-big-quiz-b", htmlFile: "math-number-big-quiz-b.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><h1>🔢 大数的认识全面测验（20题）</h1>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<p>本测验共20题，全面考察你对大数的认识的掌握。题型包括选择、填空和问答，涵盖计数单位、数位顺序表、大数的读写、比较大小、改写与省略等所有知识点。加油！💪</p>
+
+<div class="tip">
+<p>📝 答题提示：</p>
+<p>• 单选题选一个最正确的答案</p>
+<p>• 多选题可能有2个或更多正确选项</p>
+<p>• 填空题直接填写答案，注意0的个数</p>
+<p>• 问答/计算题写出你的思考过程</p>
+</div>
+
+<h2>一、计数单位与数位顺序表（Q1-Q4）</h2>
+
+<div class="question" data-q-id="Q1" data-answer="B" data-explanation="10个一千万是一亿。每相邻两个计数单位之间的进率都是10，千万往左一位就是亿。" data-concepts="计数单位,进率">
+<h3>Q1. 10个一千万是（  ）</h3>
+<input type="radio" name="Q1" value="A"> A. 一百万<br>
+<input type="radio" name="Q1" value="B"> B. 一亿<br>
+<input type="radio" name="Q1" value="C"> C. 十亿<br>
+<input type="radio" name="Q1" value="D"> D. 一千万
+</div>
+
+<div class="question" data-q-id="Q2" data-answer="B" data-explanation="从右往左数位依次是个位、十位、百位、千位、万位、十万位、百万位、千万位、亿位。千位和万位是相邻的，万位在千位的左边。" data-concepts="数位顺序表,数位">
+<h3>Q2. 在数位顺序表中，千位的左边一位是（  ）</h3>
+<input type="radio" name="Q2" value="A"> A. 百位<br>
+<input type="radio" name="Q2" value="B"> B. 万位<br>
+<input type="radio" name="Q2" value="C"> C. 十万位<br>
+<input type="radio" name="Q2" value="D"> D. 百万位
+</div>
+
+<div class="question" data-q-id="Q3" data-answer="A,B,C" data-explanation="个级包含个位、十位、百位、千位四个数位。万位属于万级，亿位属于亿级，所以D和E不选。" data-concepts="数位顺序表,数级">
+<h3>Q3. 下面哪些数位属于"个级"？（多选）</h3>
+<input type="checkbox" name="Q3" value="A"> A. 个位<br>
+<input type="checkbox" name="Q3" value="B"> B. 十位<br>
+<input type="checkbox" name="Q3" value="C"> C. 千位<br>
+<input type="checkbox" name="Q3" value="D"> D. 万位<br>
+<input type="checkbox" name="Q3" value="E"> E. 亿位
+</div>
+
+<div class="question" data-q-id="Q4" data-answer="亿级,万级,个级" data-explanation="按照我国的计数习惯，从右往左每四位一级：个级（个位、十位、百位、千位）、万级（万位、十万位、百万位、千万位）、亿级（亿位、十亿位、百亿位、千亿位）。" data-concepts="数位顺序表,数级,分级">
+<h3>Q4. 按照我国的计数习惯，从个位起，每四个数位为一级。请按从高到低的顺序填写三个数级的名称：</h3>
+<p>第一级（最高）：________级</p>
+<p>第二级：________级</p>
+<p>第三级：________级</p>
+<p>（答案用逗号隔开，如：甲级,乙级,丙级）</p>
+<input type="text" name="Q4" placeholder="如：甲级,乙级,丙级" style="width:80%;">
+</div>
+
+<h2>二、大数的读法（Q5-Q8）</h2>
+
+<div class="question" data-q-id="Q5" data-answer="A" data-explanation="先分级：3040|0000。万级是3040，读"三千零四十"，加"万"得三千零四十万。个级全是0，不读。注意万级中间的0要读"零"，末尾的0不读。" data-concepts="大数读法,分级,零的读法">
+<h3>Q5. 30400000 读作（  ）</h3>
+<input type="radio" name="Q5" value="A"> A. 三千零四十万<br>
+<input type="radio" name="Q5" value="B"> B. 三千零四万<br>
+<input type="radio" name="Q5" value="C"> C. 三百零四万<br>
+<input type="radio" name="Q5" value="D"> D. 三千四万
+</div>
+
+<div class="question" data-q-id="Q6" data-answer="A" data-explanation="分级：3|0805|0000。亿级3读"三亿"；万级0805读"零八百零五万"（中间的0读零，末尾0不读）；个级0000全0不读。合起来：三亿零八百零五万。" data-concepts="大数读法,分级,零的读法,亿级">
+<h3>Q6. 下面哪个数读作"三亿零八百零五万"？（  ）</h3>
+<input type="radio" name="Q6" value="A"> A. 308050000<br>
+<input type="radio" name="Q6" value="B"> B. 3008050000<br>
+<input type="radio" name="Q6" value="C"> C. 380050000<br>
+<input type="radio" name="Q6" value="D"> D. 308500000
+</div>
+
+<div class="question" data-q-id="Q7" data-answer="六千零四万零三十" data-explanation="先分级：6004|0030。万级6004读"六千零四"，加"万"得六千零四万。个级0030读"零三十"（中间两个0只读一个"零"）。合起来：六千零四万零三十。" data-concepts="大数读法,分级,零的读法">
+<h3>Q7. 60040030 读作：________</h3>
+<input type="text" name="Q7" placeholder="请填写中文读法" style="width:80%;">
+</div>
+
+<div class="question" data-q-id="Q8" data-answer="A" data-explanation="A. 200400000分级为2|0040|0000，亿级2读"二亿"，万级0040读"零四十万"，个级全0不读，得二亿零四十万。B是二亿零四百万，C是二亿零四万，D是二亿零四十。所以选A。" data-concepts="大数读法,大数写法,读数与写数对应">
+<h3>Q8. 二亿零四十万 写作（  ）</h3>
+<input type="radio" name="Q8" value="A"> A. 200400000<br>
+<input type="radio" name="Q8" value="B"> B. 204000000<br>
+<input type="radio" name="Q8" value="C"> C. 200040000<br>
+<input type="radio" name="Q8" value="D"> D. 200000040
+</div>
+
+<h2>三、大数的写法（Q9-Q11）</h2>
+
+<div class="question" data-q-id="Q9" data-answer="B" data-explanation="从高位写起：万级"五千零六"写作5006；个级"零二"写作0002。合起来：50060002。" data-concepts="大数写法,数位,零的处理">
+<h3>Q9. 五千零六万零二 写作（  ）</h3>
+<input type="radio" name="Q9" value="A"> A. 50600200<br>
+<input type="radio" name="Q9" value="B"> B. 50060002<br>
+<input type="radio" name="Q9" value="C"> C. 50600002<br>
+<input type="radio" name="Q9" value="D"> D. 50006002
+</div>
+
+<div class="question" data-q-id="Q10" data-answer="C" data-explanation="亿级"9"写作9；万级"0080"（零八十万）；个级"5000"（五千）。合起来：9|0080|5000 = 900805000。" data-concepts="大数写法,亿级,万级,个级,零的处理">
+<h3>Q10. 九亿零八十万零五千 写作（  ）</h3>
+<input type="radio" name="Q10" value="A"> A. 90080500<br>
+<input type="radio" name="Q10" value="B"> B. 90800500<br>
+<input type="radio" name="Q10" value="C"> C. 900805000<br>
+<input type="radio" name="Q10" value="D"> D. 908005000
+</div>
+
+<div class="question" data-q-id="Q11" data-answer="307008000" data-explanation="三亿写作3（亿级）；零七百万写作0700（万级）；零八千写作8000（个级）。合起来：3|0700|8000 = 307008000。" data-concepts="大数写法,亿级,万级,个级,零的处理">
+<h3>Q11. 三亿零七百万零八千 写作：________</h3>
+<input type="text" name="Q11" placeholder="请填写数字" style="width:80%;">
+</div>
+
+<h2>四、大数比大小（Q12-Q14）</h2>
+
+<div class="question" data-q-id="Q12" data-answer="B" data-explanation="比较两个数的位数：98765432有8位，100000000有9位。位数多的数更大，所以100000000更大，即98765432 < 100000000。" data-concepts="比大小,位数比较">
+<h3>Q12. 比较大小：98765432（  ）100000000</h3>
+<input type="radio" name="Q12" value="A"> A. >（大于）<br>
+<input type="radio" name="Q12" value="B"> B. <（小于）<br>
+<input type="radio" name="Q12" value="C"> C. =（等于）<br>
+<input type="radio" name="Q12" value="D"> D. 无法比较
+</div>
+
+<div class="question" data-q-id="Q13" data-answer="B" data-explanation="两个数都是10位数，位数相同，从最高位开始比。前五位30005都相同，第六位（万位）2小于6，所以第一个数更小。" data-concepts="比大小,位数相同,逐位比较">
+<h3>Q13. 比较大小：3000520000（  ）3000560000</h3>
+<input type="radio" name="Q13" value="A"> A. >（大于）<br>
+<input type="radio" name="Q13" value="B"> B. <（小于）<br>
+<input type="radio" name="Q13" value="C"> C. =（等于）<br>
+<input type="radio" name="Q13" value="D"> D. 无法比较
+</div>
+
+<div class="question" data-q-id="Q14" data-answer="1000000000,999999999" data-explanation="十位数的最小值是1000000000（首位是1，后面9个0）。九位数的最大值是999999999（9个9全部填满）。所以最小的十位数比最大的九位数大。" data-concepts="比大小,位数,最大数与最小数">
+<h3>Q14. 最小的十位数是：________；最大的九位数是：________。（用逗号隔开）</h3>
+<input type="text" name="Q14" placeholder="如：XXXX,YYYY" style="width:80%;">
+</div>
+
+<h2>五、改写与省略（Q15-Q18）</h2>
+
+<div class="question" data-q-id="Q15" data-answer="B" data-explanation="把整万的数改写成用"万"作单位，直接去掉末尾4个0，加"万"字。32600000去掉4个0是3260，所以是3260万。注意：改写用等号，是精确值。" data-concepts="改写,整万数">
+<h3>Q15. 把32600000改写成用"万"作单位的数是（  ）</h3>
+<input type="radio" name="Q15" value="A"> A. 326万<br>
+<input type="radio" name="Q15" value="B"> B. 3260万<br>
+<input type="radio" name="Q15" value="C"> C. 32600万<br>
+<input type="radio" name="Q15" value="D"> D. 326000万
+</div>
+
+<div class="question" data-q-id="Q16" data-answer="C" data-explanation="A错误：8200000000 = 82亿，不是82万。B错误：7234567890的千万位是3，3小于5舍去，约等于72亿，不是73亿。C正确：5000000000 = 50亿。D错误：2398000000的千万位是9，9大于5进1，约等于24亿，不是23亿。" data-concepts="改写,整亿数,四舍五入,省略">
+<h3>Q16. 下面哪种说法是正确的？（  ）</h3>
+<input type="radio" name="Q16" value="A"> A. 8200000000 = 82万<br>
+<input type="radio" name="Q16" value="B"> B. 7234567890 $\approx$ 73亿<br>
+<input type="radio" name="Q16" value="C"> C. 5000000000 = 50亿<br>
+<input type="radio" name="Q16" value="D"> D. 2398000000 $\approx$ 23亿
+</div>
+
+<div class="question" data-q-id="Q17" data-answer="235" data-explanation="省略万位后面的尾数，看千位。2345600的千位是5，5等于5向前一位进1，所以2345600约等于235万。" data-concepts="省略,四舍五入,万">
+<h3>Q17. 2345600省略万位后面的尾数约是________万。</h3>
+<input type="text" name="Q17" placeholder="填写数字">
+</div>
+
+<div class="question" data-q-id="Q18" data-answer="79" data-explanation="省略亿位后面的尾数，看千万位。7892000000的千万位是9，9大于5向前一位进1，78+1=79，所以7892000000约等于79亿。" data-concepts="省略,四舍五入,亿">
+<h3>Q18. 7892000000省略亿位后面的尾数约是________亿。</h3>
+<input type="text" name="Q18" placeholder="填写数字">
+</div>
+
+<h2>六、综合应用与拓展（Q19-Q20）</h2>
+
+<div class="question" data-q-id="Q19" data-answer="B" data-explanation="3个亿是300000000，5个百万是5000000，7个千是7000。合起来：300000000+5000000+7000=305007000。" data-concepts="组数,数位,计数单位,综合">
+<h3>Q19. 由3个亿、5个百万、7个千组成的数是（  ）</h3>
+<input type="radio" name="Q19" value="A"> A. 35007000<br>
+<input type="radio" name="Q19" value="B"> B. 305007000<br>
+<input type="radio" name="Q19" value="C"> C. 3050007000<br>
+<input type="radio" name="Q19" value="D"> D. 350007000
+</div>
+
+<div class="question" data-q-id="Q20" data-concepts="四舍五入,省略,亿,最大值与最小值,综合">
+<h3>Q20. 一个数省略亿位后面的尾数约等于20亿，这个数最大是多少？最小是多少？请写出你的思考过程。</h3>
+<p>最大：________</p>
+<p>最小：________</p>
+<textarea name="Q20" rows="4" style="width:90%;" placeholder="请写出你的答案和思考过程"></textarea>
+</div>
+
+<button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+<button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()" title="将答案提交给 AI 评估，自动录入错题本并更新知识掌握度">评估并录入错题本</button></body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学习画像 - KnowledgeWorld 使用说明书</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目录</a>
+
+    <h1><span class="h1-icon">🧍</span>学习画像</h1>
+    <p class="subtitle">AI 记住你学得怎么样，越用越懂你</p>
+
+    <h2>什么是学习画像？</h2>
+    <p>学习画像是 AI 为你维护的一份“学习档案”：你在各知识点的掌握程度、薄弱点、最近的测验表现。</p>
+    <p>每次提交测验，AI 都会自动更新画像；画像又会反过来影响后续的学习：推荐更准、摸底更少、页面内容更对你胃口。</p>
+
+    <h2>我的画像面板</h2>
+    <p>点击左侧栏的“我的画像”图标（手机端在“更多”菜单里），打开画像面板。面板分两部分：</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>区域</th><th>内容</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>学生信息</td>
+          <td>学段、AI 推断的学习特征（一句话点评）</td>
+          <td>点“编辑”写一段自我描述（比如“初二学生，几何弱”），AI 会把它作为个性化依据</td>
+        </tr>
+        <tr>
+          <td>各学科掌握情况</td>
+          <td>每个知识点标着 <span class="status-badge need-review">薄弱</span> / <span class="status-badge mastered">已掌握</span> / <span class="status-badge unvisited">未评估</span>，薄弱点排在前面</td>
+          <td>对照着针对性复习</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>面板右上角也有 📌 钉住按钮，钉住后可以对照着学习。</p>
+
+    <img src="../img/v2-profile-panel.png" alt="学习画像面板：学生信息与薄弱点" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>画像怎么更新？</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>触发</th><th>效果</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>考试提交</td><td>每次测验交卷，AI 自动把成绩回写到画像，薄弱点实时变化</td></tr>
+        <tr><td>AI 在对话中读写</td><td>AI 会主动引用画像（“你上次集合学得不错，这次直接上难度”），也会按你的进展更新它</td></tr>
+        <tr><td>你手动编辑</td><td>自我描述随时改，改完立即生效</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 画像充足的好处</div>
+      <p>当画像里已经有足够的证据时，新开学习计划会自动跳过摸底卷，直接开学，省时又省 token。</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

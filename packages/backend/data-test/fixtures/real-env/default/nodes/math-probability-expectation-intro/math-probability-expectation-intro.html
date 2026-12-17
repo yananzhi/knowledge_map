@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>期望与方差介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-probability-expectation-intro", htmlFile: "math-probability-expectation-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-probability-expectation-intro", htmlFile: "math-probability-expectation-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🎲 期望与方差——随机世界的两大法宝</h1>
+
+<p>想象一下：你掷骰子、抽盲盒、考试算平均分……这些看似杂乱的事情背后，其实藏着两个超级有用的工具——<strong>数学期望</strong>和<strong>方差</strong>。它们就像一对好搭档，一个告诉你"平均会怎样"，另一个告诉你"结果有多稳"。准备好了吗？让我们一起探险！</p>
+
+<h2>🎒 探险前的准备——我们的背包里有什么？</h2>
+
+<p>学习期望和方差之前，你需要先掌握下面这些"装备"，它们是理解新概念的基础：</p>
+
+<ul class="prerequisites">
+  <li><strong>概率</strong>——事情发生的可能性大小，比如掷骰子得到6的概率是 $1/6$。期望和方差的公式都要用到概率。</li>
+  <li><strong>平均数</strong>——把一组数加起来再除以个数。期望就是"加权平均数"，是平均数的升级版。</li>
+</ul>
+
+<p>如果你对这两个概念还有点模糊，没关系，后面的例子会帮你慢慢回忆起来！</p>
+
+<h2>🏕️ 寻找"平均大本营"——认识数学期望</h2>
+
+<p>假设你有一个神奇盲盒，每次打开可能得到1元、5元或10元的硬币。但它们出现的概率不一样哦！1元最常出现，10元最稀有。如果你打开很多很多次，<strong>平均每次能拿到多少钱？</strong>这个"平均收益"就是<strong>数学期望</strong>。</p>
+
+<p>数学期望的计算公式是：</p>
+$$E(X) = x_1 \cdot p_1 + x_2 \cdot p_2 + \cdots + x_n \cdot p_n$$
+
+<p>翻译成大白话：<strong>把每个可能的结果，乘以它发生的概率，然后全部加起来</strong>。就像给每个结果"称重"——出现机会大的结果占的分量大，出现机会小的占的分量小。</p>
+
+<div class="example">
+  <h3>📌 掷骰子的期望</h3>
+  <p>一颗普通骰子，1到6每个面出现的概率都是 $1/6$。所以期望：</p>
+  $$E(X) = 1 \times \frac{1}{6} + 2 \times \frac{1}{6} + 3 \times \frac{1}{6} + 4 \times \frac{1}{6} + 5 \times \frac{1}{6} + 6 \times \frac{1}{6} = \frac{21}{6} = 3.5$$
+  <p>虽然骰子上没有"3.5"这个面，但如果你掷很多次，平均值会越来越接近3.5！这就是"平均大本营"。</p>
+</div>
+
+<div class="real-world">
+  <h3>🌍 生活中的期望</h3>
+  <p>你有没有算过班级考试的平均分？如果有30个同学，每个人的分数乘以 $1/30$（等概率），再求和——这就是期望！当每个人的概率相同时，期望就等于普通平均数。但如果成绩好的同学和成绩差的同学人数不同，期望就不一样了。所以，<strong>期望就是"考虑了概率之后的平均"</strong>。</p>
+</div>
+
+<p>下面来亲自体验一下——用神奇盲盒机来感受期望的威力！</p>
+
+<div class="animation-container" id="anim-blindbox">
+  <style>
+    #anim-blindbox { background: #1a1a2e; color: #fff; padding: 20px; border-radius: 16px; position: relative; overflow: hidden; font-family: sans-serif; }
+    #anim-blindbox .machine { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #anim-blindbox .box-display { width: 220px; height: 120px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 48px; position: relative; overflow: hidden; border: 3px solid #ffd700; }
+    #anim-blindbox .box-display.shake { animation: #anim-blindbox\ shake .3s ease 2; }
+    @keyframes shake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-5deg)} 75%{transform:rotate(5deg)} }
+    #anim-blindbox .coin-rain { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    #anim-blindbox .falling-coin { position: absolute; font-size: 20px; animation: #anim-blindbox\ fall 1s linear forwards; }
+    @keyframes fall { 0%{transform:translateY(-20px);opacity:1} 100%{transform:translateY(140px);opacity:0} }
+    #anim-blindbox .stats { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    #anim-blindbox .stat-box { background: rgba(255,255,255,0.1); border-radius: 12px; padding: 10px 18px; text-align: center; min-width: 100px; }
+    #anim-blindbox .stat-box .label { font-size: 12px; color: #aaa; }
+    #anim-blindbox .stat-box .value { font-size: 28px; font-weight: bold; color: #ffd700; }
+    #anim-blindbox .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    #anim-blindbox .btn { padding: 10px 20px; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; font-weight: bold; transition: transform .15s; }
+    #anim-blindbox .btn:hover { transform: scale(1.05); }
+    #anim-blindbox .btn:active { transform: scale(0.95); }
+    #anim-blindbox .btn-draw { background: linear-gradient(135deg, #f093fb, #f5576c); color: #fff; }
+    #anim-blindbox .btn-fast { background: linear-gradient(135deg, #4facfe, #00f2fe); color: #fff; }
+    #anim-blindbox .btn-reset { background: rgba(255,255,255,0.2); color: #fff; }
+    #anim-blindbox .expectation-line { font-size: 16px; color: #7fff7f; font-weight: bold; padding: 6px 14px; background: rgba(0,128,0,0.15); border-radius: 8px; display: none; }
+    #anim-blindbox .history { display: flex; gap: 3px; max-width: 100%; overflow-x: auto; padding: 6px 0; min-height: 28px; flex-wrap: nowrap; }
+    #anim-blindbox .h-coin { font-size: 18px; flex-shrink: 0; }
+    #anim-blindbox .found-msg { color: #ffd700; font-size: 18px; font-weight: bold; animation: #anim-blindbox\ pulse .6s ease infinite alternate; display: none; }
+    @keyframes pulse { from{opacity:.5} to{opacity:1} }
+    #anim-blindbox .prob-info { font-size: 12px; color: #ccc; text-align: center; margin-top: 4px; }
+    #anim-blindbox .fullscreen-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.15); border: none; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  </style>
+  <div class="machine">
+    <button class="fullscreen-btn" onclick="goFullscreen('anim-blindbox')">⛶ 全屏</button>
+    <div style="font-size:14px;color:#ccc;">神奇盲盒机——概率：1元(60%) · 5元(30%) · 10元(10%)</div>
+    <div class="box-display" id="blindbox-display">❓</div>
+    <div class="history" id="blindbox-history"></div>
+    <div class="stats">
+      <div class="stat-box"><div class="label">抽取次数</div><div class="value" id="bb-count">0</div></div>
+      <div class="stat-box"><div class="label">当前平均</div><div class="value" id="bb-avg">-</div></div>
+      <div class="stat-box"><div class="label">理论期望</div><div class="value" style="color:#7fff7f">3.1</div></div>
+    </div>
+    <div class="expectation-line" id="bb-found">🎯 平均大本营找到了！</div>
+    <div class="found-msg" id="bb-found2">平均收益稳定在 3.1 元附近——这就是期望！</div>
+    <div class="btn-row">
+      <button class="btn btn-draw" onclick="blindbox_draw1()">🎁 抽 1 次</button>
+      <button class="btn btn-fast" onclick="blindbox_draw100()">⚡ 抽 100 次</button>
+      <button class="btn btn-reset" onclick="blindbox_reset()">🔄 重置</button>
+    </div>
+    <div class="prob-info">理论期望 = $1 \times 0.6 + 5 \times 0.3 + 10 \times 0.1 = 3.1$ 元</div>
+  </div>
+  <script>
+  (function() {
+    var total = 0, count = 0;
+    var prizes = [1, 5, 10];
+    var probs = [0.6, 0.3, 0.1];
+    var emojis = ['🪙', '💰', '💎'];
+    var display = document.querySelector('#anim-blindbox #blindbox-display');
+    var histEl = document.querySelector('#anim-blindbox #blindbox-history');
+    var countEl = document.querySelector('#anim-blindbox #bb-count');
+    var avgEl = document.querySelector('#anim-blindbox #bb-avg');
+    var foundEl = document.querySelector('#anim-blindbox #bb-found');
+    var found2El = document.querySelector('#anim-blindbox #bb-found2');
+
+    function draw() {
+      var r = Math.random(), cum = 0, idx = 0;
+      for (var i = 0; i < probs.length; i++) { cum += probs[i]; if (r < cum) { idx = i; break; } }
+      total += prizes[idx]; count++;
+      return idx;
+    }
+
+    function updateDisplay(idx) {
+      display.textContent = emojis[idx];
+      display.classList.remove('shake');
+      void display.offsetWidth;
+      display.classList.add('shake');
+      var span = document.createElement('span');
+      span.className = 'h-coin';
+      span.textContent = emojis[idx];
+      histEl.appendChild(span);
+      if (count > 20) histEl.removeChild(histEl.firstChild);
+      countEl.textContent = count;
+      avgEl.textContent = (total / count).toFixed(2);
+      if (count >= 30 && Math.abs(total / count - 3.1) < 0.3) {
+        foundEl.style.display = 'block';
+        found2El.style.display = 'block';
+      }
+    }
+
+    window.blindbox_draw1 = function() {
+      var idx = draw(); updateDisplay(idx);
+    };
+
+    window.blindbox_draw100 = function() {
+      for (var i = 0; i < 100; i++) draw();
+      display.textContent = '🎲';
+      display.classList.remove('shake');
+      void display.offsetWidth;
+      display.classList.add('shake');
+      histEl.innerHTML = '';
+      for (var i = Math.max(0, count - 20); i < count; i++) {
+        var sp = document.createElement('span'); sp.className = 'h-coin'; sp.textContent = '💰'; histEl.appendChild(sp);
+      }
+      countEl.textContent = count;
+      avgEl.textContent = (total / count).toFixed(2);
+      foundEl.style.display = 'block';
+      found2El.style.display = 'block';
+    };
+
+    window.blindbox_reset = function() {
+      total = 0; count = 0;
+      display.textContent = '❓';
+      histEl.innerHTML = '';
+      countEl.textContent = '0';
+      avgEl.textContent = '-';
+      foundEl.style.display = 'none';
+      found2El.style.display = 'none';
+    };
+  })();
+  </script>
+</div>
+
+<h2>🎯 大家靠得有多紧？——认识方差</h2>
+
+<p>现在你已经知道期望是"平均大本营"了。但光知道平均可不够！请看这个例子：</p>
+
+<p>两位射击运动员，10次射击的平均环数都是8环。但是——</p>
+<ul>
+  <li>🅰️ 小明：每次都在7环到9环之间，非常稳定</li>
+  <li>🅱️ 小红：有时3环，有时13环，波动很大</li>
+</ul>
+
+<p>他们的平均一样，但表现天差地别！怎么衡量"稳不稳定"呢？这就是<strong>方差</strong>的工作了！</p>
+
+<p>方差的计算公式：</p>
+$$D(X) = E\left[(X - E(X))^2\right]$$
+
+<p>翻译成大白话：<strong>先算每个结果和平均值的差距，把差距平方（去掉负号），再求期望（加权平均）</strong>。差距越大，方差越大，说明结果越分散。</p>
+
+<div class="real-world">
+  <h3>🌍 射击比赛的启示</h3>
+  <p>小明的成绩几乎都在8环附近，与平均值的差距很小，所以他的方差<strong>很小</strong>——代表"发挥稳定"。小红的成绩忽高忽低，与平均值的差距很大，所以她的方差<strong>很大</strong>——代表"发挥不稳定"。在比赛中，教练更喜欢方差小的选手，因为成绩可预测！</p>
+</div>
+
+<div class="tip">
+  <h3>💡 为什么要"平方"？</h3>
+  <p>你可能好奇：为什么不直接把差距加起来，而要平方呢？因为差距有正有负（比平均值大就是正，小就是负），直接加起来正负抵消变成0了！平方后全变正数，就不会抵消。开平方后的结果叫<strong>标准差</strong>，它和原来数据的单位一样，更容易理解。</p>
+</div>
+
+<p>来试试拖动滑块，看看方差大小对射击有什么影响！</p>
+
+<div class="animation-container" id="anim-target">
+  <style>
+    #anim-target { background: #1a1a2e; color: #fff; padding: 20px; border-radius: 16px; font-family: sans-serif; position: relative; }
+    #anim-target .scene { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; align-items: flex-start; }
+    #anim-target .target-wrap { text-align: center; }
+    #anim-target .target-wrap h4 { margin: 4px 0 8px; font-size: 14px; }
+    #anim-target svg.target-svg { width: 200px; height: 200px; }
+    #anim-target .ring-10 { fill: none; stroke: #ff4444; stroke-width: 1; }
+    #anim-target .ring-9 { fill: none; stroke: #ff6666; stroke-width: 1; }
+    #anim-target .ring-8 { fill: none; stroke: #ffaa44; stroke-width: 1; }
+    #anim-target .ring-7 { fill: none; stroke: #ffcc44; stroke-width: 1; }
+    #anim-target .ring-6 { fill: none; stroke: #44cc44; stroke-width: 1; }
+    #anim-target .ring-inner { fill: none; stroke: #ffdd00; stroke-width: 1; }
+    #anim-target .bullet { fill: #ff4444; r: 3; }
+    #anim-target .controls { display: flex; flex-direction: column; gap: 14px; align-items: center; margin-top: 10px; }
+    #anim-target .slider-row { display: flex; align-items: center; gap: 10px; }
+    #anim-target .slider-row label { font-size: 14px; min-width: 70px; }
+    #anim-target input[type="range"] { width: 180px; }
+    #anim-target .var-val { font-size: 20px; font-weight: bold; color: #ffd700; min-width: 50px; text-align: center; }
+    #anim-target .btn-shoot { padding: 10px 24px; border: none; border-radius: 10px; background: linear-gradient(135deg, #f5576c, #f093fb); color: #fff; font-size: 15px; cursor: pointer; font-weight: bold; }
+    #anim-target .btn-shoot:hover { transform: scale(1.05); }
+    #anim-target .btn-clear { padding: 8px 16px; border: none; border-radius: 8px; background: rgba(255,255,255,0.2); color: #fff; font-size: 13px; cursor: pointer; }
+    #anim-target .dist-line { stroke: #00ffff; stroke-width: 1.5; stroke-dasharray: 4 2; fill: none; }
+    #anim-target .variance-label { font-size: 12px; color: #aaa; text-align: center; margin-top: 6px; }
+    #anim-target .fullscreen-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.15); border: none; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  </style>
+  <button class="fullscreen-btn" onclick="goFullscreen('anim-target')">⛶ 全屏</button>
+  <div class="scene">
+    <div class="target-wrap">
+      <h4>🎯 小方差射击</h4>
+      <svg class="target-svg" viewBox="0 0 200 200" id="target-svg-1">
+        <circle cx="100" cy="100" r="90" class="ring-10"/><circle cx="100" cy="100" r="75" class="ring-9"/>
+        <circle cx="100" cy="100" r="60" class="ring-8"/><circle cx="100" cy="100" r="45" class="ring-7"/>
+        <circle cx="100" cy="100" r="30" class="ring-6"/><circle cx="100" cy="100" r="15" class="ring-inner"/>
+        <circle cx="100" cy="100" r="2" fill="#ffd700"/>
+        <text x="100" y="16" text-anchor="middle" fill="#fff" font-size="10">10</text>
+        <text x="100" y="200" text-anchor="middle" fill="#888" font-size="8">8环附近</text>
+      </svg>
+    </div>
+    <div class="target-wrap">
+      <h4>🎯 大方差射击</h4>
+      <svg class="target-svg" viewBox="0 0 200 200" id="target-svg-2">
+        <circle cx="100" cy="100" r="90" class="ring-10"/><circle cx="100" cy="100" r="75" class="ring-9"/>
+        <circle cx="100" cy="100" r="60" class="ring-8"/><circle cx="100" cy="100" r="45" class="ring-7"/>
+        <circle cx="100" cy="100" r="30" class="ring-6"/><circle cx="100" cy="100" r="15" class="ring-inner"/>
+        <circle cx="100" cy="100" r="2" fill="#ffd700"/>
+        <text x="100" y="16" text-anchor="middle" fill="#fff" font-size="10">10</text>
+        <text x="100" y="200" text-anchor="middle" fill="#888" font-size="8">到处乱飞</text>
+      </svg>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="slider-row">
+      <label>方差大小：</label>
+      <input type="range" id="var-slider" min="1" max="10" value="3" oninput="updateVarLabel()">
+      <span class="var-val" id="var-display">3</span>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-shoot" onclick="shootBoth()">🔫 射击 10 次</button>
+      <button class="btn-clear" onclick="clearTargets()">🗑️ 清空</button>
+    </div>
+    <div class="variance-label" id="var-desc">方差较小 = 弹孔集中</div>
+  </div>
+  <script>
+  (function() {
+    var svgNS = "http://www.w3.org/2000/svg";
+    function randNorm(mean, std) {
+      var u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return mean + std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+
+    window.updateVarLabel = function() {
+      var val = document.querySelector('#anim-target #var-slider').value;
+      document.querySelector('#anim-target #var-display').textContent = val;
+      if (val <= 3) document.querySelector('#anim-target #var-desc').textContent = '方差较小 = 弹孔集中';
+      else if (val <= 6) document.querySelector('#anim-target #var-desc').textContent = '方差中等 = 弹孔有些散';
+      else document.querySelector('#anim-target #var-desc').textContent = '方差较大 = 弹孔到处飞';
+    };
+
+    window.shootBoth = function() {
+      var v = parseInt(document.querySelector('#anim-target #var-slider').value);
+      var std1 = v * 3;
+      var std2 = v * 10;
+      var svg1 = document.querySelector('#anim-target #target-svg-1');
+      var svg2 = document.querySelector('#anim-target #target-svg-2');
+      for (var i = 0; i < 10; i++) {
+        (function(svg, std, delay) {
+          setTimeout(function() {
+            var x = randNorm(100, std);
+            var y = randNorm(100, std);
+            x = Math.max(5, Math.min(195, x));
+            y = Math.max(5, Math.min(195, y));
+            var c = document.createElementNS(svgNS, "circle");
+            c.setAttribute("cx", x); c.setAttribute("cy", y);
+            c.setAttribute("r", 3); c.setAttribute("fill", "#ff4444");
+            c.style.opacity = "0"; c.style.transition = "opacity 0.3s";
+            svg.appendChild(c);
+            setTimeout(function() { c.style.opacity = "1"; }, 50);
+            var line = document.createElementNS(svgNS, "line");
+            line.setAttribute("x1", 100); line.setAttribute("y1", 100);
+            line.setAttribute("x2", x); line.setAttribute("y2", y);
+            line.setAttribute("stroke", "#00ffff"); line.setAttribute("stroke-width", "0.5");
+            line.setAttribute("stroke-dasharray", "3 3"); line.setAttribute("opacity", "0.4");
+            svg.appendChild(line);
+          }, delay);
+        })(svg1, std1, i * 80);
+        (function(svg, std, delay) {
+          setTimeout(function() {
+            var x = randNorm(100, std);
+            var y = randNorm(100, std);
+            x = Math.max(5, Math.min(195, x));
+            y = Math.max(5, Math.min(195, y));
+            var c = document.createElementNS(svgNS, "circle");
+            c.setAttribute("cx", x); c.setAttribute("cy", y);
+            c.setAttribute("r", 3); c.setAttribute("fill", "#ff8800");
+            c.style.opacity = "0"; c.style.transition = "opacity 0.3s";
+            svg.appendChild(c);
+            setTimeout(function() { c.style.opacity = "1"; }, 50);
+            var line = document.createElementNS(svgNS, "line");
+            line.setAttribute("x1", 100); line.setAttribute("y1", 100);
+            line.setAttribute("x2", x); line.setAttribute("y2", y);
+            line.setAttribute("stroke", "#00ffff"); line.setAttribute("stroke-width", "0.5");
+            line.setAttribute("stroke-dasharray", "3 3"); line.setAttribute("opacity", "0.4");
+            svg.appendChild(line);
+          }, delay);
+        })(svg2, std2, i * 80);
+      }
+    };
+
+    window.clearTargets = function() {
+      var svgs = document.querySelectorAll('#anim-target svg.target-svg');
+      svgs.forEach(function(svg) {
+        var circles = svg.querySelectorAll('circle.bullet, circle[r="3"], line');
+        circles.forEach(function(el) { if (el.getAttribute("r") === "3" || el.tagName === "line") svg.removeChild(el); });
+      });
+    };
+  })();
+  </script>
+</div>
+
+<h2>🤝 期望与方差的好搭档关系</h2>
+
+<p>期望和方差就像一对配合默契的好搭档：</p>
+<ul>
+  <li><strong>期望</strong>告诉你"中心在哪"——平均大本营的位置</li>
+  <li><strong>方差</strong>告诉你"散开多大"——大家离大本营有多远</li>
+</ul>
+
+<p>两个都了解，才能完整地认识一个随机现象！就像描述一个人：既要知道他住在哪里（期望），又要知道他平时活动范围有多大（方差）。</p>
+
+<div class="tip">
+  <h3>💡 牢记分工</h3>
+  <p>只知道平均分不够哦！两个班级平均分都是80，一个班全员75-85，另一个班从30到100都有，体验完全不同。这就是期望和方差的分工——期望看"水平"，方差看"稳定性"！</p>
+</div>
+
+<p>来玩魔法弹珠台，亲手调节期望和方差，看看分布怎么变化！</p>
+
+<div class="animation-container" id="anim-galton">
+  <style>
+    #anim-galton { background: #1a1a2e; color: #fff; padding: 20px; border-radius: 16px; font-family: sans-serif; position: relative; }
+    #anim-galton .scene { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #anim-galton canvas { border-radius: 12px; background: #0d0d1a; border: 2px solid #333; }
+    #anim-galton .controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    #anim-galton .ctrl-group { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    #anim-galton .ctrl-group label { font-size: 12px; color: #aaa; }
+    #anim-galton .ctrl-group .val { font-size: 18px; font-weight: bold; color: #ffd700; }
+    #anim-galton input[type="range"] { width: 140px; }
+    #anim-galton .btn-drop { padding: 10px 24px; border: none; border-radius: 10px; background: linear-gradient(135deg, #43e97b, #38f9d7); color: #1a1a2e; font-size: 15px; cursor: pointer; font-weight: bold; }
+    #anim-galton .btn-drop:hover { transform: scale(1.05); }
+    #anim-galton .btn-reset { padding: 8px 16px; border: none; border-radius: 8px; background: rgba(255,255,255,0.2); color: #fff; font-size: 13px; cursor: pointer; }
+    #anim-galton .info { font-size: 12px; color: #aaa; text-align: center; }
+    #anim-galton .fullscreen-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.15); border: none; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  </style>
+  <div class="scene">
+    <button class="fullscreen-btn" onclick="goFullscreen('anim-galton')">⛶ 全屏</button>
+    <canvas id="galton-canvas" width="400" height="350"></canvas>
+    <div class="controls">
+      <div class="ctrl-group">
+        <label>🎯 期望（中心位置）</label>
+        <input type="range" id="exp-slider" min="0" max="10" value="5" oninput="galtonUpdate()">
+        <span class="val" id="exp-display">5</span>
+      </div>
+      <div class="ctrl-group">
+        <label>📐 方差（宽窄程度）</label>
+        <input type="range" id="var-slider2" min="1" max="10" value="5" oninput="galtonUpdate()">
+        <span class="val" id="var-display2">5</span>
+      </div>
+      <button class="btn-drop" onclick="galtonDrop()">🎱 发射弹珠</button>
+      <button class="btn-reset" onclick="galtonReset()">🔄 重置</button>
+    </div>
+    <div class="info" id="galton-info">拖动滑块改变期望和方差，然后发射弹珠观察分布变化！</div>
+  </div>
+  <script>
+  (function() {
+    var canvas = document.querySelector('#anim-galton #galton-canvas');
+    var ctx = canvas.getContext('2d');
+    var bins = new Array(20).fill(0);
+    var maxBin = 1;
+    var balls = [];
+    var animId = null;
+
+    window.galtonUpdate = function() {
+      document.querySelector('#anim-galton #exp-display').textContent = document.querySelector('#anim-galton #exp-slider').value;
+      document.querySelector('#anim-galton #var-display2').textContent = document.querySelector('#anim-galton #var-slider2').value;
+    };
+
+    function randNorm(mean, std) {
+      var u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return mean + std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, 400, 350);
+      ctx.fillStyle = '#0d0d1a';
+      ctx.fillRect(0, 0, 400, 350);
+      var exp = parseInt(document.querySelector('#anim-galton #exp-slider').value);
+      var vr = parseInt(document.querySelector('#anim-galton #var-slider2').value);
+      var barW = 20;
+      var startY = 300;
+      var barX = (exp - 10) * barW / 10 + 100;
+      var scale = Math.min(200, 200 / Math.max(1, maxBin));
+      for (var i = 0; i < bins.length; i++) {
+        var x = i * barW;
+        var h = bins[i] * scale / maxBin * 200;
+        var grad = ctx.createLinearGradient(x, startY, x, startY - h);
+        grad.addColorStop(0, 'rgba(67,233,123,0.6)');
+        grad.addColorStop(1, 'rgba(56,249,215,0.9)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, startY - h, barW - 2, h);
+      }
+      var meanX = (exp / 10) * 380 + 10;
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(meanX, 0); ctx.lineTo(meanX, 350); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ffd700';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('期望', meanX - 12, 15);
+      for (var i = 0; i < balls.length; i++) {
+        var b = balls[i];
+        if (b.y < startY - 20) {
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = b.color;
+          ctx.fill();
+        }
+      }
+    }
+
+    window.galtonDrop = function() {
+      var exp = parseInt(document.querySelector('#anim-galton #exp-slider').value);
+      var vr = parseInt(document.querySelector('#anim-galton #var-slider2').value);
+      var std = vr * 2;
+      for (var i = 0; i < 20; i++) {
+        (function(idx) {
+          setTimeout(function() {
+            var val = randNorm(exp / 2, std / 2);
+            var bin = Math.floor(val * 2 + 10);
+            bin = Math.max(0, Math.min(19, bin));
+            bins[bin]++;
+            if (bins[bin] > maxBin) maxBin = bins[bin];
+            var ball = {
+              x: bin * 20 + 10,
+              y: 20,
+              targetY: 300 - (bins[bin] * 200 / maxBin),
+              color: ['#43e97b', '#38f9d7', '#ffd700', '#f093fb'][idx % 4],
+              speed: 4 + Math.random() * 3
+            };
+            ball.targetY = Math.max(20, 300 - bins[bin] * (200 / Math.max(1, maxBin)));
+            balls.push(ball);
+          }, idx * 100);
+        })(i);
+      }
+      if (!animId) animate();
+      document.querySelector('#anim-galton #galton-info').textContent =
+        '期望=' + (exp / 2).toFixed(1) + '，标准差=' + (std / 2).toFixed(1) + '（方差=' + (std * std / 4).toFixed(1) + '）';
+    };
+
+    function animate() {
+      for (var i = balls.length - 1; i >= 0; i--) {
+        if (balls[i].y < balls[i].targetY) {
+          balls[i].y += balls[i].speed;
+          if (balls[i].y > balls[i].targetY) balls[i].y = balls[i].targetY;
+        }
+      }
+      draw();
+      animId = requestAnimationFrame(animate);
+    }
+
+    window.galtonReset = function() {
+      bins = new Array(20).fill(0);
+      maxBin = 1;
+      balls = [];
+      if (animId) { cancelAnimationFrame(animId); animId = null; }
+      draw();
+      document.querySelector('#anim-galton #galton-info').textContent = '拖动滑块改变期望和方差，然后发射弹珠观察分布变化！';
+    };
+
+    draw();
+  })();
+  </script>
+</div>
+
+<h2>🤯 脑洞大反转——反直觉大挑战！</h2>
+
+<p>数学里有些事情跟我们的直觉不一样，准备好了吗？</p>
+
+<div class="counter-intuitive">
+  <h3>⚠️ 反直觉一：期望 $\\neq$ 最可能出现的值</h3>
+  <p>很多人以为"期望"就是"最常出现的结果"，其实不是！比如全班平均分80分，但考80分的人可能只有1个，大部分人都考了95分或60分。期望是一个<strong>加权平均</strong>，不一定是任何一个人的实际分数。就像骰子的期望是3.5，但你永远掷不出3.5！</p>
+</div>
+
+<div class="counter-intuitive">
+  <h3>⚠️ 反直觉二：方差=0 不是"没有变化"，而是"结果完全确定"</h3>
+  <p>有人觉得方差=0就是"没有变化"，这不对。方差=0意味着<strong>每一次结果都一模一样</strong>！比如全班每个人都考了100分，平均100，方差0——没有波动，因为结果100%确定。这不是"没变化"，而是"确定性"！</p>
+</div>
+
+<p>用下面的互动来亲眼验证这两个反直觉事实！</p>
+
+<div class="animation-container" id="anim-counterintuitive">
+  <style>
+    #anim-counterintuitive { background: #1a1a2e; color: #fff; padding: 20px; border-radius: 16px; font-family: sans-serif; position: relative; }
+    #anim-counterintuitive .two-panels { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+    #anim-counterintuitive .panel { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 16px; min-width: 280px; flex: 1; max-width: 400px; }
+    #anim-counterintuitive .panel h4 { margin: 0 0 8px; font-size: 15px; color: #ffd700; }
+    #anim-counterintuitive .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding-top: 8px; }
+    #anim-counterintuitive .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    #anim-counterintuitive .bar { width: 30px; border-radius: 4px 4px 0 0; transition: height 0.5s ease; }
+    #anim-counterintuitive .bar-label { font-size: 10px; color: #aaa; }
+    #anim-counterintuitive .exp-line { width: 2px; background: #ff4444; height: 100%; position: absolute; left: 50%; }
+    #anim-counterintuitive .exp-marker { position: absolute; font-size: 11px; color: #ff4444; font-weight: bold; }
+    #anim-counterintuitive .target-panel svg { width: 180px; height: 180px; }
+    #anim-counterintuitive .result-msg { font-size: 14px; font-weight: bold; margin-top: 8px; min-height: 20px; }
+    #anim-counterintuitive .btn-sm { padding: 8px 16px; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: bold; color: #fff; margin-top: 8px; }
+    #anim-counterintuitive .btn-a { background: linear-gradient(135deg, #f5576c, #f093fb); }
+    #anim-counterintuitive .btn-b { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+    #anim-counterintuitive .chart-container { position: relative; height: 130px; }
+    #anim-counterintuitive .chart-inner { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 120px; border-bottom: 1px solid #444; }
+    #anim-counterintuitive .exp-line-v { position: absolute; width: 3px; background: #ff4444; top: 0; height: 120px; display: none; z-index: 2; }
+    #anim-counterintuitive .exp-line-v::after { content: '期望'; position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #ff4444; white-space: nowrap; }
+    #anim-counterintuitive .fullscreen-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.15); border: none; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  </style>
+  <button class="fullscreen-btn" onclick="goFullscreen('anim-counterintuitive')">⛶ 全屏</button>
+  <div class="two-panels">
+    <div class="panel">
+      <h4>🅰️ 期望 $\\neq$ 最可能出现的值</h4>
+      <p style="font-size:12px;color:#aaa;margin:0 0 6px;">班级考试分数分布（柱高=人数）</p>
+      <div class="chart-container" id="chart-a">
+        <div class="chart-inner">
+          <div class="bar-col"><div class="bar" style="height:80px;background:#43e97b;"></div><div class="bar-label">60</div></div>
+          <div class="bar-col"><div class="bar" style="height:20px;background:#38f9d7;"></div><div class="bar-label">70</div></div>
+          <div class="bar-col"><div class="bar" style="height:10px;background:#4facfe;"></div><div class="bar-label">80</div></div>
+          <div class="bar-col"><div class="bar" style="height:90px;background:#ffd700;"></div><div class="bar-label">95</div></div>
+          <div class="exp-line-v" id="exp-line-a"></div>
+        </div>
+      </div>
+      <div class="result-msg" id="msg-a"></div>
+      <button class="btn-sm btn-a" onclick="showExpLine()">📊 计算期望</button>
+    </div>
+    <div class="panel">
+      <h4>🅱️ 方差=0 = 结果完全确定</h4>
+      <p style="font-size:12px;color:#aaa;margin:0 0 6px;">神枪手每次射击同一位置</p>
+      <svg viewBox="0 0 180 180" id="svg-perfect">
+        <circle cx="90" cy="90" r="80" fill="none" stroke="#444" stroke-width="1"/>
+        <circle cx="90" cy="90" r="65" fill="none" stroke="#555" stroke-width="1"/>
+        <circle cx="90" cy="90" r="50" fill="none" stroke="#666" stroke-width="1"/>
+        <circle cx="90" cy="90" r="35" fill="none" stroke="#777" stroke-width="1"/>
+        <circle cx="90" cy="90" r="20" fill="none" stroke="#888" stroke-width="1"/>
+        <circle cx="90" cy="90" r="2" fill="#ffd700"/>
+        <text x="90" y="8" text-anchor="middle" fill="#888" font-size="8">10环</text>
+      </svg>
+      <div class="result-msg" id="msg-b"></div>
+      <button class="btn-sm btn-b" onclick="shootPerfect()">🔫 射击 10 次</button>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var svgNS = "http://www.w3.org/2000/svg";
+
+    window.showExpLine = function() {
+      var line = document.querySelector('#anim-counterintuitive #exp-line-a');
+      var scores = [60, 70, 80, 95];
+      var counts = [8, 2, 1, 9];
+      var total = counts.reduce(function(a, b) { return a + b; }, 0);
+      var exp = 0;
+      for (var i = 0; i < scores.length; i++) exp += scores[i] * counts[i];
+      exp = exp / total;
+      var barW = 34;
+      var pos = ((exp - 57) / 43) * (barW * 4) - 1;
+      pos = Math.max(0, Math.min(140, pos));
+      line.style.left = pos + 'px';
+      line.style.display = 'block';
+      var msgEl = document.querySelector('#anim-counterintuitive #msg-a');
+      msgEl.innerHTML = '期望 = <span style="color:#ff4444">' + exp.toFixed(1) + '分</span>，但没人考了这个分数！<br>最多人考的是95分和60分！';
+      renderMath(msgEl);
+    };
+
+    window.shootPerfect = function() {
+      var svg = document.querySelector('#anim-counterintuitive #svg-perfect');
+      var existing = svg.querySelectorAll('circle[r="4"], circle[r="5"]');
+      existing.forEach(function(el) { svg.removeChild(el); });
+      for (var i = 0; i < 10; i++) {
+        (function(idx) {
+          setTimeout(function() {
+            var c = document.createElementNS(svgNS, "circle");
+            c.setAttribute("cx", "90"); c.setAttribute("cy", "90");
+            c.setAttribute("r", "4"); c.setAttribute("fill", "#ff4444");
+            c.style.opacity = "0"; c.style.transition = "opacity 0.3s";
+            svg.appendChild(c);
+            setTimeout(function() { c.style.opacity = "1"; }, 50);
+          }, idx * 150);
+        })(i);
+      }
+      setTimeout(function() {
+        document.querySelector('#anim-counterintuitive #msg-b').innerHTML =
+          '<span style="color:#ffd700;font-size:18px;">方差 = 0！</span><br>10发子弹全部重叠——结果完全确定，没有任何意外！';
+      }, 1600);
+    };
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦！</p>
+
+<h2>📝 总结</h2>
+<p>今天我们学会了随机世界的两大法宝：</p>
+<ul>
+  <li><strong>数学期望</strong> $E(X)$：每个结果乘以概率再求和，告诉我们"平均大本营"在哪里</li>
+  <li><strong>方差</strong> $D(X)$：每个结果与期望的差距的平方的期望，告诉我们"大家散得有多远"</li>
+  <li>标准差 $\sigma = \sqrt{D(X)}$，和原数据同单位，更直观</li>
+  <li>期望看"中心"，方差看"分散"，两者搭配才能完整描述随机现象</li>
+</ul>
+
+<p>恭喜你完成了期望与方差的探险！🎉 接下来可以去做练习巩固一下哦！</p></body>
+</html>

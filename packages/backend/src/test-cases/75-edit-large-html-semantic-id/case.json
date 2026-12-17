@@ -1,0 +1,36 @@
+{
+  "id": "75-edit-large-html-semantic-id",
+  "name": "编辑语义ID大HTML文件（验证搜索策略引导+区域聚类）",
+  "description": "HTML使用语义化ID（anim-chopstick等），ID在CSS+JS+HTML多处出现导致多匹配。验证Agent能通过搜索策略引导或区域聚类选择正确范围，最终成功edit_html",
+  "mode": "real",
+  "steps": [
+    {
+      "user_message": "这个页面的折射动画有问题，水里那根棒的角度偏折太大了，帮我调小一点",
+      "selected_node_id": "high-optics-geometric-refraction-intro"
+    }
+  ],
+  "initial_data": [
+    {
+      "id": "high-optics-geometric-refraction",
+      "label": "光的折射",
+      "parent": "science",
+      "status": "unvisited",
+      "children": ["high-optics-geometric-refraction-intro"]
+    },
+    {
+      "id": "high-optics-geometric-refraction-intro",
+      "label": "光的折射介绍",
+      "parent": "high-optics-geometric-refraction",
+      "status": "need_review",
+      "node_type": "page:intro",
+      "html_files": ["high-optics-geometric-refraction-intro.html"],
+      "html_content_file": "refraction-intro-semantic.html",
+      "html_filename": "high-optics-geometric-refraction-intro"
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "edit_html", "result": "success" }
+    ]
+  }
+}

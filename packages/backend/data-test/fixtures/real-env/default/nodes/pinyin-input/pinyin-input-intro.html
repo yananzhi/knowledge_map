@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>拼音输入法打字</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>拼音输入法打字入门</h1>
+
+<p>你平时用语音输入很方便，但有时候语音识别不准，就需要用拼音输入法来修改。学会拼音打字，就像给嘴巴加了一个"备用的笔"——当嘴巴说不清楚的时候，用键盘写出来就好啦！</p>
+
+<div class="real-world">
+<h3>为什么需要学拼音打字？</h3>
+<p>想象一下：你对手机说"我要吃<b>西安</b>的肉夹馍"，但语音输入听成了"我要吃<b>稀饭</b>的肉夹馍"——是不是很搞笑？这种时候，你只需要用拼音输入"xian"，就能快速改成正确的字。拼音打字就是你的"修改小助手"！</p>
+</div>
+
+<ul class="prerequisites">
+<li><b>拼音基础</b>：需要知道每个字的拼音怎么拼，比如"大"是 dà，"小"是 xiǎo</li>
+<li><b>认识键盘</b>：需要知道26个字母在键盘上的位置</li>
+<li><b>会区分同音字</b>：比如"是"和"事"都读 shì，但意思不同，要从候选框里选对的</li>
+</ul>
+
+<h2>第一步：打开拼音输入法</h2>
+
+<p>在电脑上，最常用的拼音输入法是<b>微软拼音</b>（Windows电脑自带）和<b>搜狗拼音</b>（需要下载安装）。我们先学自带的微软拼音，不用额外安装！</p>
+
+<div class="example">
+<h4>📌 切换到拼音输入法</h4>
+<p>按键盘左下角的 <b>Windows键 + 空格键</b>，就能在不同的输入法之间切换。你也可以看到屏幕右下角的任务栏，有一个显示"中"或"英"的小方块，点击它也能切换。</p>
+<p>切换到中文模式后，右下角会显示<b>"中"</b>，表示现在可以打中文啦！如果显示<b>"英"</b>，打出来的就是英文字母哦。</p>
+</div>
+
+<div class="animation-container" id="anim-keyboard-layout">
+  <style>
+    #anim-keyboard-layout { background: #f5f5f5; padding: 16px; border-radius: 10px; text-align: center; }
+    #anim-keyboard-layout .kb-row { display: flex; justify-content: center; gap: 4px; margin: 3px 0; }
+    #anim-keyboard-layout .kb-key {
+      width: 38px; height: 38px; background: #fff; border: 2px solid #bbb;
+      border-radius: 6px; display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: bold; color: #333; cursor: pointer;
+      transition: all 0.15s; box-shadow: 0 2px 0 #999;
+    }
+    #anim-keyboard-layout .kb-key:active, #anim-keyboard-layout .kb-key.pressed {
+      background: #e0e0ff; box-shadow: none; transform: translateY(2px);
+    }
+    #anim-keyboard-layout .kb-key.highlight {
+      background: #ffeb3b; border-color: #f9a825;
+    }
+    #anim-keyboard-layout .kb-key.space { width: 200px; }
+    #anim-keyboard-layout .kb-key.win { width: 50px; background: #e3f2fd; }
+    #anim-keyboard-layout .status-bar {
+      display: flex; justify-content: center; align-items: center; gap: 12px;
+      margin: 12px 0 8px; padding: 8px 16px; background: #e8e8e8; border-radius: 8px;
+    }
+    #anim-keyboard-layout .mode-badge {
+      display: inline-block; padding: 4px 16px; border-radius: 4px;
+      font-size: 18px; font-weight: bold; cursor: pointer; transition: all 0.3s;
+    }
+    #anim-keyboard-layout .mode-badge.cn { background: #4caf50; color: #fff; }
+    #anim-keyboard-layout .mode-badge.en { background: #2196f3; color: #fff; }
+    #anim-keyboard-layout .hint { font-size: 13px; color: #888; margin-top: 10px; }
+    #anim-keyboard-layout .pinyin-display {
+      font-size: 20px; color: #1a73e8; min-height: 30px; margin: 8px 0;
+      font-family: monospace; letter-spacing: 2px;
+    }
+  </style>
+  <h3 style="margin:0 0 8px; font-size:16px;">🎹 键盘与输入法切换演示</h3>
+  <div class="status-bar">
+    <span style="font-size:14px;">当前模式：</span>
+    <span class="mode-badge cn" id="anim-keyboard-layout-mode">中</span>
+    <span style="font-size:12px; color:#666;">点击下方 <b style="color:#1565c0;">Win</b> + <b style="color:#f9a825;">空格</b> 切换</span>
+  </div>
+  <div class="pinyin-display" id="anim-keyboard-layout-pinyin"></div>
+  <div class="kb-row">
+    <div class="kb-key">Q</div><div class="kb-key">W</div><div class="kb-key">E</div>
+    <div class="kb-key">R</div><div class="kb-key">T</div><div class="kb-key">Y</div>
+    <div class="kb-key">U</div><div class="kb-key">I</div><div class="kb-key">O</div>
+    <div class="kb-key">P</div>
+  </div>
+  <div class="kb-row">
+    <div class="kb-key">A</div><div class="kb-key">S</div><div class="kb-key">D</div>
+    <div class="kb-key">F</div><div class="kb-key">G</div><div class="kb-key">H</div>
+    <div class="kb-key">J</div><div class="kb-key">K</div><div class="kb-key">L</div>
+  </div>
+  <div class="kb-row">
+    <div class="kb-key win" id="anim-keyboard-layout-win">Win</div>
+    <div class="kb-key">Z</div><div class="kb-key">X</div><div class="kb-key">C</div>
+    <div class="kb-key">V</div><div class="kb-key">B</div><div class="kb-key">N</div>
+    <div class="kb-key">M</div>
+  </div>
+  <div class="kb-row">
+    <div class="kb-key space highlight" id="anim-keyboard-layout-space">空格</div>
+  </div>
+  <div class="hint">💡 点击字母键试试打拼音，点击 Win+空格 切换中英文</div>
+  <script>
+  (function() {
+    var isChinese = true;
+    var pinyin = '';
+    var modeEl = document.getElementById('anim-keyboard-layout-mode');
+    var pinyinEl = document.getElementById('anim-keyboard-layout-pinyin');
+    var winEl = document.getElementById('anim-keyboard-layout-win');
+    var spaceEl = document.getElementById('anim-keyboard-layout-space');
+
+    var hanziMap = {
+      'ni': '你', 'hao': '好', 'da': '大', 'xiao': '小',
+      'shi': '是', 'wo': '我', 'men': '们', 'de': '的',
+      'zhong': '中', 'guo': '国', 'xue': '学', 'xi': '习'
+    };
+
+    function updateDisplay() {
+      modeEl.textContent = isChinese ? '中' : 'EN';
+      modeEl.className = 'mode-badge ' + (isChinese ? 'cn' : 'en');
+    }
+
+    winEl.addEventListener('click', function() {
+      winEl.classList.add('pressed');
+      setTimeout(function() { winEl.classList.remove('pressed'); }, 150);
+      spaceEl.classList.add('pressed');
+      setTimeout(function() { spaceEl.classList.remove('pressed'); }, 150);
+      isChinese = !isChinese;
+      pinyin = '';
+      pinyinEl.textContent = '';
+      updateDisplay();
+    });
+
+    spaceEl.addEventListener('click', function() {
+      if (!isChinese) { pinyinEl.textContent = (pinyinEl.textContent || '') + ' '; return; }
+      if (pinyin) {
+        var char = hanziMap[pinyin] || '[' + pinyin + ']';
+        pinyinEl.textContent = (pinyinEl.textContent.replace(new RegExp(pinyin + '$'), '')) + char;
+        pinyin = '';
+      }
+    });
+
+    var keys = document.querySelectorAll('#anim-keyboard-layout .kb-key');
+    keys.forEach(function(k) {
+      if (k === winEl || k === spaceEl) return;
+      k.addEventListener('click', function() {
+        k.classList.add('pressed');
+        setTimeout(function() { k.classList.remove('pressed'); }, 150);
+        var letter = k.textContent.trim().toLowerCase();
+        if (isChinese) {
+          pinyin += letter;
+          var current = pinyinEl.textContent || '';
+          pinyinEl.textContent = current.replace(new RegExp(pinyin.substring(0, pinyin.length - 1) + '$'), '') + pinyin;
+        } else {
+          pinyinEl.textContent = (pinyinEl.textContent || '') + letter;
+        }
+      });
+    });
+  })();
+  </script>
+</div>
+
+<h2>第二步：用键盘打出拼音</h2>
+
+<p>打字的原理很简单：<b>你按字母键，输入法就会把拼音变成汉字</b>。比如你要打"你好"，就按 n-i-h-a-o 这5个字母键，输入法会自动帮你找到"你好"这两个字！</p>
+
+<div class="example">
+<h4>⌨️ 打"你好"的步骤</h4>
+<p>1. 确认输入法是中文模式（右下角显示"中"）</p>
+<p>2. 依次按 <b>n → i</b>，屏幕上出现拼音"ni"</p>
+<p>3. 依次按 <b>h → a → o</b>，屏幕上出现拼音"nihao"</p>
+<p>4. 按<b>空格键</b>，输入法自动帮你选了"你好"</p>
+<p>5. "你好"两个字就出现在光标处啦！🎉</p>
+</div>
+
+<div class="tip">
+<h4>💡 小技巧：不用打完整拼音！</h4>
+<p>拼音输入法很聪明的，很多时候<b>不用打全拼</b>就能出字：</p>
+<ul>
+<li>打 <b>nh</b>（n和h的首字母）可能就能出"你好"</li>
+<li>打 <b>xg</b> 可能就能出"中国"（zhong→首字母z用x代替？不对，这是声母缩写）</li>
+<li>打 <b>zg</b> 就能出"中国"（中zhong→z，国guo→g）</li>
+</ul>
+<p>这种打法叫<b>"简拼"</b>，打字速度快很多！</p>
+</div>
+
+<h2>第三步：从候选框里选字</h2>
+
+<p>有时候一个拼音对应好多汉字，比如"shi"可以是：是、事、时、市、石、十、使……输入法会把这些字都列在一个<b>候选框</b>里，让你选。</p>
+
+<div class="animation-container" id="anim-candidate-select">
+  <style>
+    #anim-candidate-select { background: #f5f5f5; padding: 16px; border-radius: 10px; text-align: center; }
+    #anim-candidate-select .input-bar {
+      background: #fff; border: 2px solid #1a73e8; border-radius: 8px;
+      padding: 10px 16px; margin: 8px auto; max-width: 500px;
+      display: flex; align-items: center; gap: 8px; font-size: 18px;
+    }
+    #anim-candidate-select .cursor-blink {
+      display: inline-block; width: 2px; height: 22px; background: #1a73e8;
+      animation: #anim-candidate-select\\/blink 1s step-end infinite;
+    }
+    @keyframes #anim-candidate-select\\/blink { 50% { opacity: 0; } }
+    #anim-candidate-select .candidate-box {
+      background: #fff; border: 1px solid #ccc; border-radius: 8px;
+      padding: 10px; margin: 10px auto; max-width: 500px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    #anim-candidate-select .candidate-row {
+      display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+    }
+    #anim-candidate-select .candidate-item {
+      padding: 6px 14px; border: 2px solid #e0e0e0; border-radius: 6px;
+      cursor: pointer; font-size: 16px; transition: all 0.2s;
+      background: #fff; user-select: none;
+    }
+    #anim-candidate-select .candidate-item:hover {
+      background: #e3f2fd; border-color: #1a73e8;
+    }
+    #anim-candidate-select .candidate-item.selected {
+      background: #1a73e8; color: #fff; border-color: #1a73e8;
+      transform: scale(1.1);
+    }
+    #anim-candidate-select .candidate-num {
+      display: inline-block; background: #ff5722; color: #fff;
+      width: 18px; height: 18px; border-radius: 50%;
+      font-size: 11px; line-height: 18px; text-align: center;
+      margin-right: 4px; vertical-align: middle;
+    }
+    #anim-candidate-select .pinyin-label {
+      color: #1a73e8; font-weight: bold; font-size: 20px; margin: 8px 0;
+    }
+    #anim-candidate-select .result-text {
+      font-size: 22px; color: #333; min-height: 32px; margin: 8px 0;
+      font-weight: bold;
+    }
+    #anim-candidate-select .hint {
+      font-size: 13px; color: #888; margin-top: 8px;
+    }
+    #anim-candidate-select .try-btns {
+      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0;
+    }
+    #anim-candidate-select .try-btn {
+      padding: 8px 18px; background: #e8f5e9; border: 2px solid #4caf50;
+      border-radius: 6px; cursor: pointer; font-size: 15px; transition: all 0.2s;
+    }
+    #anim-candidate-select .try-btn:hover { background: #4caf50; color: #fff; }
+  </style>
+  <h3 style="margin:0 0 6px; font-size:16px;">🔍 候选框选字演示</h3>
+  <p style="font-size:14px; color:#555;">点击下方的拼音按钮，再从候选字中选择你想要的字！</p>
+  <div class="try-btns">
+    <div class="try-btn" data-py="shi">打 shi</div>
+    <div class="try-btn" data-py="da">打 da</div>
+    <div class="try-btn" data-py="xue">打 xue</div>
+  </div>
+  <div class="input-bar">
+    <span class="pinyin-label" id="anim-candidate-select-py"></span>
+    <span class="result-text" id="anim-candidate-select-result"></span>
+    <span class="cursor-blink"></span>
+  </div>
+  <div class="candidate-box" id="anim-candidate-select-box" style="display:none;">
+    <div class="candidate-row" id="anim-candidate-select-row"></div>
+  </div>
+  <div class="hint">💡 点击候选字即可选择，试试同一个拼音选不同的字</div>
+  <script>
+  (function() {
+    var data = {
+      'shi': [
+        {num:1, char:'是'}, {num:2, char:'事'}, {num:3, char:'时'},
+        {num:4, char:'市'}, {num:5, char:'石'}, {num:6, char:'十'},
+        {num:7, char:'使'}, {num:8, char:'师'}, {num:9, char:'式'}
+      ],
+      'da': [
+        {num:1, char:'大'}, {num:2, char:'达'}, {num:3, char:'打'},
+        {num:4, char:'答'}, {num:5, char:'弟'}
+      ],
+      'xue': [
+        {num:1, char:'学'}, {num:2, char:'雪'}, {num:3, char:'血'},
+        {num:4, char:'穴'}, {num:5, char:'靴'}
+      ]
+    };
+    var pyEl = document.getElementById('anim-candidate-select-py');
+    var resultEl = document.getElementById('anim-candidate-select-result');
+    var boxEl = document.getElementById('anim-candidate-select-box');
+    var rowEl = document.getElementById('anim-candidate-select-row');
+
+    var btns = document.querySelectorAll('#anim-candidate-select .try-btn');
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var py = btn.getAttribute('data-py');
+        pyEl.textContent = py;
+        rowEl.innerHTML = '';
+        var candidates = data[py];
+        candidates.forEach(function(c) {
+          var item = document.createElement('span');
+          item.className = 'candidate-item';
+          item.innerHTML = '<span class="candidate-num">' + c.num + '</span>' + c.char;
+          item.addEventListener('click', function() {
+            var items = document.querySelectorAll('#anim-candidate-select .candidate-item');
+            items.forEach(function(i) { i.classList.remove('selected'); });
+            item.classList.add('selected');
+            resultEl.textContent += c.char;
+            pyEl.textContent = '';
+            boxEl.style.display = 'none';
+          });
+          rowEl.appendChild(item);
+        });
+        boxEl.style.display = 'block';
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+<h4>🔍 选字的方法</h4>
+<p>比如你打 <b>shi</b>，候选框可能出现：</p>
+<p style="font-size:1.2em; letter-spacing:0.1em;">
+<b>1.</b>是 &nbsp; <b>2.</b>事 &nbsp; <b>3.</b>时 &nbsp; <b>4.</b>市 &nbsp; <b>5.</b>石
+</p>
+<p>你要"是"就按<b>数字键1</b>，要"事"就按<b>数字键2</b>，以此类推。</p>
+<p>如果要选的字不在前5个里，可以用键盘上的<b>= 键</b>（或 PageDown）翻到下一页，用<b>- 键</b>（或 PageUp）翻回上一页。</p>
+</div>
+
+<div class="counter-intuitive">
+<h4>⚠️ 反直觉：第一个不一定是你要的字！</h4>
+<p>很多人打完拼音就习惯性按空格（选第一个字），但<b>第一个字不一定是你要的</b>！比如你打"shi"，输入法猜你大概率要用"是"，所以把它排第一。但如果你要打"城市"的"市"，它在第4位，按空格就选错了。</p>
+<p><b>养成好习惯</b>：打完拼音后，先瞟一眼候选框，确认第一个字是你想要的，再按空格。不是的话，按对应的数字键选择。</p>
+</div>
+
+<h2>第四步：快速修改错字</h2>
+
+<p>现在回到你最需要的场景——<b>语音输入出错后，怎么快速修改</b>！</p>
+
+<div class="example">
+<h4>✏️ 修改错字的步骤</h4>
+<p>假设语音输入把<b>"我去西安旅游"</b>听成了<b>"我去稀饭旅游"</b>：</p>
+<p>1. 用鼠标<b>点击</b>"稀饭"两个字的前面，光标就移到那里了</p>
+<p>2. 按<b>退格键（Backspace）</b>删掉"稀饭"</p>
+<p>3. 打拼音 <b>xi an</b>，从候选框选"西安"</p>
+<p>4. 修改完成！✅</p>
+</div>
+
+<div class="tip">
+<h4>💡 更快的方法：选中直接替换</h4>
+<p>用鼠标<b>双击</b>"稀饭"，这两个字就会被选中（变成蓝色），然后直接打拼音"xian"，新打出来的字就会<b>自动替换</b>掉选中的字，不用先删再打！</p>
+</div>
+
+<h2>第五步：常用快捷操作</h2>
+
+<div class="animation-container" id="anim-shortcuts-demo">
+  <style>
+    #anim-shortcuts-demo { background: #f5f5f5; padding: 16px; border-radius: 10px; }
+    #anim-shortcuts-demo .sc-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0;
+    }
+    #anim-shortcuts-demo .sc-card {
+      background: #fff; border-radius: 8px; padding: 12px 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08); cursor: pointer;
+      transition: all 0.3s; border-left: 4px solid transparent;
+    }
+    #anim-shortcuts-demo .sc-card:hover {
+      transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    #anim-shortcuts-demo .sc-card.active {
+      border-left-color: #1a73e8; background: #e8f0fe;
+    }
+    #anim-shortcuts-demo .sc-card .key-combo {
+      font-family: monospace; font-weight: bold; color: #1a73e8;
+      font-size: 15px; margin-bottom: 4px;
+    }
+    #anim-shortcuts-demo .sc-card .key-desc {
+      font-size: 13px; color: #555;
+    }
+    #anim-shortcuts-demo .demo-panel {
+      background: #fff; border: 2px solid #e0e0e0; border-radius: 8px;
+      padding: 16px; margin: 12px 0; min-height: 80px; text-align: center;
+    }
+    #anim-shortcuts-demo .demo-panel .typing-area {
+      font-size: 20px; color: #333; padding: 8px; border-bottom: 2px solid #1a73e8;
+      min-height: 32px; font-family: monospace; letter-spacing: 2px;
+    }
+    #anim-shortcuts-demo .demo-panel .mode-indicator {
+      display: inline-block; padding: 4px 20px; border-radius: 4px;
+      font-size: 22px; font-weight: bold; margin: 8px 0;
+      transition: all 0.3s;
+    }
+    #anim-shortcuts-demo .demo-panel .mode-indicator.cn { background: #4caf50; color: #fff; }
+    #anim-shortcuts-demo .demo-panel .mode-indicator.en { background: #2196f3; color: #fff; }
+    #anim-shortcuts-demo .demo-panel .demo-desc {
+      font-size: 14px; color: #888; margin-top: 8px;
+    }
+    #anim-shortcuts-demo .highlight-anim {
+      animation: #anim-shortcuts-demo\\/pulse 0.6s ease;
+    }
+    @keyframes #anim-shortcuts-demo\\/pulse {
+      0% { background: #fff9c4; } 100% { background: transparent; }
+    }
+  </style>
+  <h3 style="margin:0 0 8px; font-size:16px; text-align:center;">⚡ 点击卡片查看快捷键效果</h3>
+  <div class="sc-grid">
+    <div class="sc-card" data-action="switch">
+      <div class="key-combo">Win + 空格</div>
+      <div class="key-desc">切换输入法</div>
+    </div>
+    <div class="sc-card" data-action="shift">
+      <div class="key-combo">Shift</div>
+      <div class="key-desc">中英文切换</div>
+    </div>
+    <div class="sc-card" data-action="space">
+      <div class="key-combo">空格</div>
+      <div class="key-desc">选第一个候选字</div>
+    </div>
+    <div class="sc-card" data-action="num">
+      <div class="key-combo">数字键 1-9</div>
+      <div class="key-desc">选对应候选字</div>
+    </div>
+    <div class="sc-card" data-action="backspace">
+      <div class="key-combo">Backspace</div>
+      <div class="key-desc">删除前一个字</div>
+    </div>
+    <div class="sc-card" data-action="delete">
+      <div class="key-combo">Delete</div>
+      <div class="key-desc">删除后一个字</div>
+    </div>
+  </div>
+  <div class="demo-panel">
+    <div class="mode-indicator cn" id="anim-shortcuts-demo-mode">中</div>
+    <div class="typing-area" id="anim-shortcuts-demo-text">你好世界</div>
+    <div class="demo-desc" id="anim-shortcuts-demo-desc">点击上方卡片查看效果</div>
+  </div>
+  <script>
+  (function() {
+    var mode = 'cn';
+    var text = '你好世界';
+    var modeEl = document.getElementById('anim-shortcuts-demo-mode');
+    var textEl = document.getElementById('anim-shortcuts-demo-text');
+    var descEl = document.getElementById('anim-shortcuts-demo-desc');
+    var cards = document.querySelectorAll('#anim-shortcuts-demo .sc-card');
+
+    cards.forEach(function(card) {
+      card.addEventListener('click', function() {
+        cards.forEach(function(c) { c.classList.remove('active'); });
+        card.classList.add('active');
+        var action = card.getAttribute('data-action');
+        textEl.classList.remove('highlight-anim');
+        void textEl.offsetWidth;
+
+        if (action === 'switch') {
+          mode = mode === 'cn' ? 'en' : 'cn';
+          modeEl.textContent = mode === 'cn' ? '中' : 'EN';
+          modeEl.className = 'mode-indicator ' + (mode === 'cn' ? 'cn' : 'en');
+          descEl.textContent = mode === 'cn' ? '已切换到中文模式！可以打拼音了' : '已切换到英文模式，打出来是英文字母';
+          textEl.classList.add('highlight-anim');
+        } else if (action === 'shift') {
+          mode = mode === 'cn' ? 'en' : 'cn';
+          modeEl.textContent = mode === 'cn' ? '中' : 'EN';
+          modeEl.className = 'mode-indicator ' + (mode === 'cn' ? 'cn' : 'en');
+          descEl.textContent = mode === 'cn' ? '按 Shift 切到中文模式' : '按 Shift 临时切到英文模式';
+          textEl.classList.add('highlight-anim');
+        } else if (action === 'space') {
+          descEl.textContent = '按空格 → 选择候选框第一个字"你好"';
+          text.classList.add('highlight-anim');
+        } else if (action === 'num') {
+          descEl.textContent = '按数字键2 → 选择候选框第2个字"事"（而不是"是"）';
+          textEl.classList.add('highlight-anim');
+        } else if (action === 'backspace') {
+          if (text.length > 0) { text = text.slice(0, -1); }
+          textEl.textContent = text || '(文字已删光)';
+          descEl.textContent = 'Backspace 删除光标前一个字 → "' + text + '"';
+          textEl.classList.add('highlight-anim');
+        } else if (action === 'delete') {
+          if (text.length > 1) { text = text.substring(1); }
+          textEl.textContent = text || '(文字已删光)';
+          descEl.textContent = 'Delete 删除光标后一个字 → "' + text + '"';
+          textEl.classList.add('highlight-anim');
+        }
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+<h4>⌨️ 打字必备快捷键</h4>
+<table style="width:100%; border-collapse:collapse; margin:10px 0;">
+<tr style="border-bottom:1px solid #ddd;">
+  <td style="padding:8px;"><b>快捷键</b></td>
+  <td style="padding:8px;"><b>功能</b></td>
+  <td style="padding:8px;"><b>什么时候用</b></td>
+</tr>
+<tr style="border-bottom:1px solid #ddd;">
+  <td style="padding:8px;">Windows + 空格</td>
+  <td style="padding:8px;">切换输入法</td>
+  <td style="padding:8px;">需要从英文切到中文，或反过来</td>
+</tr>
+<tr style="border-bottom:1px solid #ddd;">
+  <td style="padding:8px;">Shift</td>
+  <td style="padding:8px;">中英文切换</td>
+  <td style="padding:8px;">在中文模式下临时打英文</td>
+</tr>
+<tr style="border-bottom:1px solid #ddd;">
+  <td style="padding:8px;">空格</td>
+  <td style="padding:8px;">选第一个候选字</td>
+  <td style="padding:8px;">最常用的选字方式</td>
+</tr>
+<tr style="border-bottom:1px solid #ddd;">
+  <td style="padding:8px;">数字键 1-9</td>
+  <td style="padding:8px;">选对应位置的候选字</td>
+  <td style="padding:8px;">第一个字不是你要的时</td>
+</tr>
+<tr style="border-bottom:1px solid #ddd;">
+  <td style="padding:8px;">退格键（Backspace）</td>
+  <td style="padding:8px;">删除光标前一个字</td>
+  <td style="padding:8px;">打错了想删掉</td>
+</tr>
+<tr>
+  <td style="padding:8px;">Delete</td>
+  <td style="padding:8px;">删除光标后一个字</td>
+  <td style="padding:8px;">删除光标后面的错字</td>
+</tr>
+</table>
+</div>
+
+<h2>练习一下！</h2>
+
+<p>试试在下面的输入框里用拼音打字吧：</p>
+
+<div class="animation-container" id="anim-practice-typing">
+  <style>
+    #anim-practice-typing { background: #f5f5f5; padding: 16px; border-radius: 10px; }
+    #anim-practice-typing .practice-area {
+      background: #fff; border: 2px solid #1a73e8; border-radius: 10px;
+      padding: 16px; margin: 10px 0;
+    }
+    #anim-practice-typing .target-text {
+      font-size: 22px; color: #333; margin-bottom: 12px; padding: 10px;
+      background: #e8f5e9; border-radius: 8px; text-align: center;
+      font-weight: bold; letter-spacing: 3px;
+    }
+    #anim-practice-typing .target-label {
+      font-size: 13px; color: #888; margin-bottom: 4px;
+    }
+    #anim-practice-typing .pinyin-hint {
+      font-size: 16px; color: #1a73e8; margin-bottom: 12px;
+      font-family: monospace; text-align: center; letter-spacing: 2px;
+    }
+    #anim-practice-typing .input-row {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    }
+    #anim-practice-typing .input-field {
+      flex: 1; min-width: 200px; padding: 10px 14px; font-size: 20px;
+      border: 2px solid #ccc; border-radius: 8px; outline: none;
+      transition: border-color 0.3s; font-family: monospace;
+    }
+    #anim-practice-typing .input-field:focus { border-color: #1a73e8; }
+    #anim-practice-typing .check-btn {
+      padding: 10px 24px; background: #4caf50; color: #fff;
+      border: none; border-radius: 8px; font-size: 16px;
+      cursor: pointer; transition: all 0.2s; font-weight: bold;
+    }
+    #anim-practice-typing .check-btn:hover { background: #388e3c; }
+    #anim-practice-typing .feedback {
+      font-size: 18px; margin: 10px 0; min-height: 28px;
+      text-align: center; font-weight: bold; transition: all 0.3s;
+    }
+    #anim-practice-typing .feedback.correct { color: #4caf50; }
+    #anim-practice-typing .feedback.wrong { color: #f44336; }
+    #anim-practice-typing .next-btn {
+      padding: 8px 20px; background: #ff9800; color: #fff;
+      border: none; border-radius: 6px; font-size: 14px;
+      cursor: pointer; margin-top: 8px; display: none;
+    }
+    #anim-practice-typing .next-btn:hover { background: #f57c00; }
+    #anim-practice-typing .score-board {
+      display: flex; justify-content: center; gap: 20px;
+      margin: 8px 0; font-size: 15px;
+    }
+    #anim-practice-typing .score-board .score-item {
+      padding: 4px 12px; border-radius: 4px;
+    }
+    #anim-practice-typing .score-board .score-item.green { background: #e8f5e9; color: #2e7d32; }
+    #anim-practice-typing .score-board .score-item.red { background: #ffebee; color: #c62828; }
+  </style>
+  <h3 style="margin:0 0 8px; font-size:16px; text-align:center;">✍️ 拼音打字练习</h3>
+  <p style="font-size:13px; color:#888; text-align:center;">在输入框里打拼音，看看能不能打出正确的字！</p>
+  <div class="practice-area">
+    <div class="target-label">请用拼音打出这句话：</div>
+    <div class="target-text" id="anim-practice-typing-target">我爱学习</div>
+    <div class="pinyin-hint" id="anim-practice-typing-hint">拼音提示：wo ai xue xi</div>
+    <div class="input-row">
+      <input type="text" class="input-field" id="anim-practice-typing-input" placeholder="在这里打字..." />
+      <button class="check-btn" id="anim-practice-typing-check">检查 ✓</button>
+    </div>
+    <div class="feedback" id="anim-practice-typing-feedback"></div>
+    <button class="next-btn" id="anim-practice-typing-next">下一题 →</button>
+    <div class="score-board">
+      <span class="score-item green">✓ 对了：<span id="anim-practice-typing-correct">0</span></span>
+      <span class="score-item red">✗ 错了：<span id="anim-practice-typing-wrong">0</span></span>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var challenges = [
+      { text: '我爱学习', pinyin: 'wo ai xue xi' },
+      { text: '你好世界', pinyin: 'ni hao shi jie' },
+      { text: '小学生', pinyin: 'xiao xue sheng' },
+      { text: '中国很大', pinyin: 'zhong guo hen da' },
+      { text: '开心快乐', pinyin: 'kai xin kuai le' }
+    ];
+    var current = 0;
+    var correctCount = 0;
+    var wrongCount = 0;
+
+    var targetEl = document.getElementById('anim-practice-typing-target');
+    var hintEl = document.getElementById('anim-practice-typing-hint');
+    var inputEl = document.getElementById('anim-practice-typing-input');
+    var checkBtn = document.getElementById('anim-practice-typing-check');
+    var feedbackEl = document.getElementById('anim-practice-typing-feedback');
+    var nextBtn = document.getElementById('anim-practice-typing-next');
+    var correctEl = document.getElementById('anim-practice-typing-correct');
+    var wrongEl = document.getElementById('anim-practice-typing-wrong');
+
+    function loadChallenge() {
+      if (current >= challenges.length) { current = 0; }
+      targetEl.textContent = challenges[current].text;
+      hintEl.textContent = '拼音提示：' + challenges[current].pinyin;
+      inputEl.value = '';
+      feedbackEl.textContent = '';
+      feedbackEl.className = 'feedback';
+      nextBtn.style.display = 'none';
+      inputEl.focus();
+    }
+
+    checkBtn.addEventListener('click', function() {
+      var answer = inputEl.value.trim();
+      if (!answer) { feedbackEl.textContent = '先打点字试试吧！'; return; }
+      if (answer === challenges[current].text) {
+        feedbackEl.textContent = '🎉 太棒了！你打对了！';
+        feedbackEl.className = 'feedback correct';
+        correctCount++;
+        correctEl.textContent = correctCount;
+      } else {
+        feedbackEl.textContent = '😅 不太对哦，正确答案是：' + challenges[current].text;
+        feedbackEl.className = 'feedback wrong';
+        wrongCount++;
+        wrongEl.textContent = wrongCount;
+      }
+      nextBtn.style.display = 'inline-block';
+    });
+
+    inputEl.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') { checkBtn.click(); }
+    });
+
+    nextBtn.addEventListener('click', function() {
+      current++;
+      loadChallenge();
+    });
+
+    loadChallenge();
+  })();
+  </script>
+</div>
+
+<div class="tip">
+<h4>💡 学习建议</h4>
+<p>不用着急打字快，刚开始<b>准</b>比<b>快</b>更重要！每天花10分钟练习，慢慢你的手指就会记住字母的位置，这就是"肌肉记忆"。就像你骑自行车一样，开始笨拙，后来就不用想怎么骑了！🚴</p>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复~</p></body>
+</html>

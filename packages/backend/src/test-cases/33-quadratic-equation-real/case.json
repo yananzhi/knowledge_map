@@ -1,0 +1,81 @@
+{
+  "id": "33-quadratic-equation-real",
+  "name": "一元二次方程学习（真实对话回放）",
+  "description": "从真实对话中提取的测试用例：用户想学习一元二次方程，agent创建节点并生成HTML介绍页面",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "介绍一下一元二次方程",
+      "selected_node_id": "math"
+    },
+    {
+      "user_message": "我需要详细介绍一下一元二次方程",
+      "selected_node_id": "math-quadratic-equation"
+    }
+  ],
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited",
+      "children": []
+    },
+    {
+      "id": "math-function",
+      "label": "函数",
+      "parent": "math",
+      "status": "unvisited",
+      "children": []
+    },
+    {
+      "id": "math-linear-equation",
+      "label": "一元一次方程",
+      "parent": "math",
+      "status": "unvisited",
+      "children": []
+    }
+  ],
+  "mock_responses": [
+    {
+      "text": "好的！一元二次方程是初中的重要知识，让我先帮你创建知识节点，再生成一份详细的介绍页面！",
+      "tool_calls": [
+        {
+          "name": "create_node",
+          "args": {
+            "parent_id": "math",
+            "node_id": "math-quadratic-equation",
+            "label": "一元二次方程"
+          }
+        }
+      ]
+    },
+    {
+      "text": "好的！马上帮你生成一份详细的一元二次方程介绍页面！",
+      "tool_calls": [
+        {
+          "name": "update_node",
+          "args": {
+            "node_id": "math-quadratic-equation",
+            "html": "<h1>一元二次方程详解</h1><p>详细介绍一元二次方程的定义、标准形式和解法。</p>",
+            "html_filename": "quadratic-equation-detail"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "math-quadratic-equation": {
+        "exists": true,
+        "fields": {
+          "label": "一元二次方程",
+          "parent": "math",
+          "status": "unvisited"
+        },
+        "contains_file_ext": ".html"
+      }
+    }
+  }
+}

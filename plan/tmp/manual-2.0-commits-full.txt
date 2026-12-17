@@ -1,0 +1,428 @@
+﻿a9514c88 chore(audit): 补导出函数返回类型 + 空 catch 块加日志
+37802869 build(electron): node_modules 白名单改造 + 打包泄露审计固化
+19040f4c chore(audit): 空 catch 块补日志 + CLAUDE.md 白名单红线 + 返回类型补全
+dc683f8c docs: backend bundle 重度加固方案 (javascript-obfuscator)
+6a846a2e fix(llm): 讯飞 Coding Plan 503 (code 10310) fetch 层透明重试
+19147783 feat(obfuscation): backend bundle 接入 javascript-obfuscator 4 档混淆，发版脚本默认 heavy
+60b73e77 docs: 提交流程改为 commit→rebase→[smoke]→amend→push，纯文档跳过 smoke
+71d12cc0 docs: 提交流程补 stash 步骤，rebase 前隔离工作树无关改动
+1a1250cd fix(test): 修复 4 处 flaky 测试 + 抽共享 removeDirWithRetry helper
+9356b83a test: 全量迁移 fse.remove(TEST_DIR) → removeDirWithRetry，消除 Windows 并发清理 flaky
+2f0dd6fc fix(obfuscation): backend heavy 混淆加重试，修 Mac 打包 tsc 阻塞 + 加混淆产物断言
+7733f0bb feat: 打包注入 git commit ID 并暴露 /api/commit-id 接口 + 修复脚本跨平台启动
+816a5c2c fix(scripts): release_script 修复 macOS 无 .env 时静默退出
+e497d3b6 docs(claude): 新增 Bash 脚本跨平台规范 (macOS + Linux)
+83552b74 临时保存 2026年7月9日 10:17:59。
+1254e6bd test(packaged-e2e): 修复连续跑 flaky——userData 隔离 + e2e 稳定性 [测试:smoke:passed]
+78fc7fb0 feat(search): 新增节点正文内容搜索功能
+70dd32cb test(real): 修复 7 个 real 用例不读 TEST_REAL_MODE 环境变量 + 录制驱动器
+d03822ca test(real): 录制文件纳入 git 跟踪
+4e367eb7 feat(i18n): 前端国际化 + seed 多语言 + 无障碍审计
+554c1382 fix(i18n): 补全 aegis i18n 产物两个缺陷——seed 随语言切换 + 说明书三语言
+95a899a8 test(real): 补提 51/52/53 multistep 用例的录制文件
+81d29152 feat(concurrency): 方案B粗粒度并发控制——turn写锁+git回退互斥+乐观revision校验
+8340981c fix(concurrency): 对抗审查修复BUG-BB——chat turn内任意错误都发终止事件+排队状态清理
+5349a675 fix(build-info): 网页版部署注入真实版本信息 + 构建时间本地化展示
+1131dfca feat(map): Insert键插入子节点 + 双击节点文字原地编辑
+caa824fe 实现插入子节点的功能，但是还有bug
+f6f1620e fix(map): 修复插入节点编辑被poller覆盖、双击语义冲突、新旧名并存闪烁
+1595f078 fix(concurrency): 并发互斥异常场景分析与锁保障——状态机/C2流截断/C3死后端提示/C9致命handler/日志埋点/BUG-7
+8308262c  补充提交一个以前search的plan
+d2a0d96d fix(map): 编辑模式下点击节点label区域无法选中节点
+03fe7f5b feat(debug): 后端调试页面 —— 运行中 turn/锁队列/进程/版本实时快照
+25eb2644 docs(debug): 修正调试页访问端口说明 —— 开发模式用 5173
+68d9578b docs(debug): how_to_debug 新增第 0 节「实时调试面板」并链接调试页文档
+85350426 feat(timing): turn 耗时细分度量--并入turnRegistry，定位长turn时间花在哪
+4cd474e2 feat(debug): turn 阶段时间线 + review_animation 子代理内部分解
+51a05204 feat: Node ID 放宽允许数字 + thinking_mode 配置 + subagent LLM 时间拆分
+2dc9d7b0 feat: Node ID 放宽允许数字 + thinking_mode 配置 + subagent LLM 时间拆分 [测试:smoke:passed(c9-flake)]
+35cd6908 initial: repo initialized
+76324f8e 大重构完成，提交一次。
+958b3fe6 test: 修复 e2e/real 测试并重录（mac 跨平台验证）
+6f8c5f53 feat: 设置页「关于」三连击打开 Debug 页 + 配置 DEBUG_TOKEN
+9aaef67b docs: 提交规范补充 rebase 无变动时跳过 smoke/amend 的快路径
+21906e33 docs: 长程任务编排 + 通用子 agent 框架详细设计
+506562cf feat: review_animation 可观测性 + LLM 交互并行度限制
+e0021e78 docs: 提示词性能优化流程固化 + 页面生成风格设置实现计划
+89b1c2aa chore: 强制全项目 LF 行尾 + .gitattributes 规则
+5150f0d0 feat: 页面生成风格设置（示意图为主/动图为主）+ 永久移除「3倍以上」要求
+863599f5 docs: 长程任务编排 14 步逐步实现拆分定稿
+8cd50b28 feat: trace 嵌套 span 基础设施（S0）
+6934c033 feat: SubAgentRunner 类型层 + 注册表空壳（S1）
+fd8a3133 feat: SubAgentRunner 核心循环实现（S2）
+96d0c560 feat: 收编 explore-html-agent 进通用 SubAgentRunner 框架（S3）
+31974b16 feat: 收编 review-animation-agent 进通用 SubAgentRunner 框架（S4）
+a5ff0562 feat: TaskBatch schema + service（S5）
+bd276d76 feat: Orchestrator 状态机 + 串行派发（S6）
+0abfc13a feat: selfCheckMode config 字段 + 数据版本 v8→v9 升级（S7a）
+ff8275da feat: self_check 工具（Playwright 校验薄封装）（S7b）
+7b9e84e9 feat: page-gen spec 骨架 + 注册（S7c）
+d62a93c5 feat: page-gen 薄壳 + 端到端单测 + Orchestrator 接入 page-gen（S7d，完成 S7）
+1f4a9564 feat: TaskBatchService 加 per-batch 写锁（S8a）
+31f8a71d feat: Orchestrator 并发池（S8b）
+5117ca1e test: S8c 并发池 mock 验证（onBeforeStream 钩子 + 峰值/无重复/无丢失/写串行） [测试:smoke:passed]
+a51ecac9 feat: animation-gen spec + 薄壳（S9a）
+ab867567 feat: dispatch_child 嵌套工具 + max_nesting_depth 配置 + animation-gen 自举（S9b-1）
+16ee89c0 feat: page-gen 接入 dispatch_child 派 animation-gen（S9b-2）
+e0bf7177 feat: dispatch_child 端到端单测 + orchestrator 注册 animation-gen spec（S9c）
+dabd9c72 feat: Orchestrator resume 模式 + resume 入口（S10a）
+f548b8af feat: app.ready hook 接入 resumeAllBatches（S10b）
+18c729f4 test: resume 场景 spec-hash 缓存复用端到端（S10c T4）
+ed41f4cc feat: S11a 后端批次进度 SSE 通道（batch_mode 配置 + onProgress 回调 + agent-flow batchMode 入口分支）
+1d22db98 feat: S11b 前端批次进度 SSE 消费（reducer + dispatchSSEEvent + ChatPanel 上传）
+3151c24b feat: S11c 前端批次进度组件（BatchProgressPanel + 双布局挂载 + 组件测试）
+097d719a feat: S11d 批次进度 SSE 端到端验收（e2e + MobileLayout 回归修复）
+fbfad290 feat: S12 Debug 工具（批次可观测性 + 控制能力）
+4044e76c docs: CLAUDE.md 加 dev-with-tdd-review Skill 指引 + todo 记录 BatchProgressPanel 位置优化待办
+ba42330e fix: 长程任务节点位置乱 + 页面风格不一（A2/A3/A1+B2/B3）
+012cf75f feat: 长程进度面板下沉进聊天消息流 + 设置页加长程模式开关
+149dd007 feat: 统一 LLM 错误容忍模块 + 修复 planner-turn 吞异常致批次卡死
+09fddc4e fix: write_subtask_spec 顶层任务 parentId=null 致批次不收敛（显示一直执行中）
+49caec28 fix(page-gen): prompt 禁止生成跨节点 hash 链接按钮（点了打不开）
+1ca7f636 fix(orchestrator): 拒绝伪 null 字符串 parentId + page-gen inputs.parentId 工具层 fail-fast
+0f52872f fix(page-gen): 提示词加固禁止自造跨节点跳转函数 + 新增5个大规模用例 长程任务暴露：LLM 自造 navigateTo('tang-dynasty') 跳转函数（自造 postMessage type:'navigate'），但宿主 PageViewer 只处理 open_help_page/navigate_back/ submit_answers/evaluate_answers 四个 action，自造的被静默丢弃，生成坏按钮。 根因：page-gen-spec:83-88 只点名禁 <a href="#xxx"> 形式，没禁 onclick+ postMessage 自造函数；且 planner-turn:57 引导"相邻导航"，acceptanceCriteria 要求"跳转链接"，与 page-gen 禁令冲突，LLM 钻空子自造 navigateTo。 修复（禁止路线，不实现 open_node 通道）： 1. page-gen-spec 禁止规则从"形式"升级到"行为"：点名禁 navigateTo/openNode/    jumpTo 等自造函数、禁自造 postMessage navigate action、禁 role=button+    tabindex 伪装可点击、声明规则优先级高于 description/acceptanceCriteria    的跳转要求、给纯文本卡片正例。 2. planner-turn:57 "相邻导航"→"相邻纯文本提示"，加 acceptanceCriteria 措辞    约束段：不要写"跳转链接/可点击跳转"，改写"纯文本提示相关节点"。 3. evaluator.mjs 加 invalidCrossNodeLinks 检测维度（TDD：先跑 lt-03 复现    navigateTo，5 处违规被检测到）。 4. 新增 lt-21~lt-25 五个大规模用例（≥10 页面，minNodeCount:11），主题    自然产生"索引页→子页"结构考验跳转按键违规：朝代/太阳系/化学元素/    英语词类/生物分类。 验证：smoke 全绿（shared+backend+frontend+electron+audit PASS）。待跑 lt-03 + lt-21~25 真实 LLM 确认提示词修复生效。 Co-Authored-By: Claude <noreply@anthropic.com>
+f29a0705 鼠标右键菜单增加进入页面的选项
+ff89fd3f fix(KnowledgeMap): 修复换行节点点击📄图标打不开页面（D3 update 重建 label 打乱 SVG z-order）
+c7f809a9 feat(chat): 应用层中止通道——前端发 abort 后端必定停止任务
+ccabeeba feat(quiz-page): 测试页面答题状态持久化到 localStorage + 清除按钮
+a0f1ce19 feat(chat): 多页面聊天消息一致性——revision 轮询 + 消息状态持久化
+1c388b04 fix(DebugPage): 修复 debug 仪表盘无法滚动——Shell 增加视口滚动容器（height:100vh + overflowY:auto） [测试:smoke:passed]
+f6cea599 docs(profile): Profile 驱动的个性化学习架构 v2.1——ToDoList 归属模型（多 plan 并存、单文件 plans[]、plan 作为 session 上下文、粒度可大可小）
+69b71276 docs(profile): v2.3 Profile 详细设计评审并入 02/05/99——数据格式细化到可落代码精度（evidence/source/overridden + override 内联弱覆盖 TTL + recent_results 近五次窗口）、reconcile 详细算法（证据采集/派生规则/单飞幂等/精确触发点）、我的画像 UI 落为具体视图、Profile 进 per-user git 跟踪（回退保护 + 学习时间线后置 TODO）
+c72e883e feat(profile): Phase 0 数据层 — schema + ProfileService + 单测
+5ae79f15 feat(profile): §5.3 最小实验原型 — learning-planner + 21 单测 + 3 真实用例
+295e7640 feat(profile): 画像全链路接线——考试提交触发 reconcile + ProfilePanel UI（桌面左侧栏/移动端更多动作表入口，open-gated fetch，双模式共用）
+ce553f90 feat(llm): Google Gemini 适配器 + LLM 代理链路——thoughtSignature Part 级回填、proxy_url 配置、config/map schema 与数据迁移 V11、设置面板代理入口
+11cca55b initial: repo initialized
+8ce25424 chore(seed): sync seed _version 9→11 to CURRENT_DATA_VERSION
+af66233c fix(llm): openai/anthropic/openai-responses 透传 proxy_url 走 ProxyAgent
+d025fb7e docs: muse spark tool-call experiment + demo fixture
+a5df1a18 chore(deploy): switch to foreign server 43.128.68.89, keep old commented
+f696fe74 feat(profile): 学生画像可编辑（self_description 自由文本）+ AI推断（inferred_student 启发式，每次测验/reconcile 刷新）+ 上下文/HTML 个性化注入 + ProfilePanel 编辑态
+383551fb fix(WrongbookViewer): LaTeX 感知渲染——错题本 question_text/options/analysis 用 remarkMath+rehypeKatex 行内渲染，避免 $..$ 原样透出
+f7abbd3c feat(settings): 模型选择改为自定义下拉 + 输入排序不过滤
+f9efc5ef docs(profile): 09-学习意图入口与前置诊断设计 v1.1（G0-G6 入口段 + 诊断问卷 + probe 证据回写 + 外部评审修订）
+e6004f27 feat(profile): probe 证据底座——EvidenceRef/KnowledgePointNode source 枚举加 probe、recordProbeEvidence、merge 与 markHistory 条件降级（09 增量1）
+b35d228a feat(planner): decompose goal_scope 入口范围判定——too_broad 一等结果 + narrowing_suggestions + studentLevel（09 增量2）
+1f058420 feat(learning-plan): LearningPlanService——多 plan 持久化/同goal复用保进度/防环降级/阶段序推进（09 增量3）
+30209b4e feat(learning-tools): 七工具装配——decompose/probe 问卷/assess 批量判定回写画像/create/advance/get/list（09 增量4）
+c1698a0b feat(context): 学习请求处理准则 + plans_summary 上下文注入——入口段接线完成（09 增量5）
+1a7ed353 feat(learning-plan): 路由 + LearningPlanPanel 双端面板——用户可见可手动推进（09 增量6）
+0bca5cae docs(prompt): 新增 Ask User 与引导式系统学习开关任务提示词
+2a3104db docs(prompt): 验收标准分级为不合格/合格/优秀
+ab37bdd1 revert: 回退引导式开关 Prompt 的验收分级，保留原 Must 结构
+35e094c7 feat(guided-learning): Settings 引导式系统学习开关——三区分点全量控制（采纳 NOTCH 交付实现）
+be7407ac docs(plan): 新增 smoke 提速至 1 分钟内与测试用例价值统计分类计划
+84742afc fix: Responses无状态中转与配置白名单截断导致工具调用失败
+c608aacf docs: 定稿 flaky 清洗与 smoke 提速计划，移除称呼规则，入库 AGENTS.md
+caad0621 feat(settings): 移除已停服的火狸/讯飞预设，新增 OpenCode Go 预设与协议选择提示
+5e19d7ae fix+feat: 学习计划残缺骨架报错循环、聊天页面链接应用内打开、节点右键浏览器打开
+a17e0b46 fix: 导入 HTML 后立即刷新可见且创建版本快照，补进度条
+a9141c6b 增加了学习计划的分析 fix: 导入 HTML 后立即刷新可见且创建版本快照，补进度条
+21d770dd test(smoke-tests): RIPPLE deliver - flaky cleanup and smoke under 60s
+2e8e4738 feat(chat): 注入当前活跃页面到 LLM 上下文 [测试:smoke:passed]
+cb0e6b1c baseline: 真实数据初始态
+b0b83ca6 revert: 回退到 2026-08-28T20:52:52+08:00 版本
+7ca642c5 docs: study-plan+profile 跨学科 DAG 实验计划
+45e1d250 chaos: update_node 半成品
+9a1b6236 feat(curriculum): cross-subject Registry 回退到 src/curriculum + 清理被忽略的 data/curriculum
+4e826edc fix: resolve SettingsPanel 二次保存 409 问题
+3d9dc6be feat(guided-learning): probe 改为选择题摸底卷自动建 page:quiz 含“我不会” [测试:smoke:skipped]
+7b1d0af1 feat: 小UI优化 + 学习计划推断分支细化 [测试:smoke:skipped]
+9d021fd8 fix(guided-learning): 兼容 passed→done 修复整式运算推导失败 [测试:smoke:skipped]
+e94a1eba feat: LLM 配置导出可选包含 API Key，导入入口迁移至设置列表页
+71c2abb5 feat(settings): 列表直删按钮 + 统一导出/删除弹窗
+fb87430e fix(security): 移除导出含 API Key 能力，恢复安全策略
+149dfe30 baseline: 真实数据初始态
+fe1eefb1 fix: 语义去重防重复建计划，修复链接重建导致的重复Plan（A方案）
+fc4edbc8 feat(profile): G1 画像可读 get_profile 工具化（常驻）
+240c9a99 feat(profile): G2 画像可写 update_student_profile/set+clear_concept_mastery
+180e6e10 feat(guided): G3 去僵化 准则原则化+计划可变对象化+探测可跳过
+16671e9a feat(layout): 左抽屉Dock推挤+TabBar右预留+学习计划手风琴
+2290598e 把两个执行计划提交一下。
+d95abf4b feat: Scheme C per-page version poll; persist chat tool cards + toggle; disable cross-session guidance
+ea1f4644 feat(plan): 学习计划↔地图双向链接：面板直链跳转+读时解析+删除联动
+badfe84a docs: CLAUDE.md 新增 DEV 环境定义，删除已停用的 live_env 描述
+fc127f28 fix: create_learning_plan 归一 applications 补 id，LLM 漏传 id 不再建计划失败
+a8ba6699 feat(plan): 核心页归拢goal父节点，前置可按分类放别处
+c02f97df feat: ask_user 结构化提问工具 + AskUserCard 选项卡片
+b3ba9316 feat: ask_user超时档short|none + Debug会话跟踪页与终止按钮 [测试:smoke:passed]
+389f83b4 feat: 学习计划向外连接extensions + 插入节点居中
+3740fb77 fix: 双斜杠LaTeX归一化——聊天框与新页面正确渲染×/π
+41d2fe87 test: Backend Real 全量重录 muse-spark-1.3 并全绿（58 suites / 63 tests）
+ba336607 这里把所有的需要录制的用例都跑过了。提交一次
+0ee10b8a docs: dev-with-tdd-review 改为显式要求才使用，默认不自动触发
+584b2a4b feat: 学习计划预构建链路S1-S5 + 规划器会话上下文透传 + 评估消息忙时排队
+57e10af7 chore: 新增DEV数据清理脚本（第三方提供，需二次确认，保留种子数据）
+f7d8f030 docs: Agent核心流程重构阶段一调研计划与总体方案v1
+e9de0290 docs: P0实验报告两级循环Skill激活通过
+b4461d87 docs: P1/P2选路决策组合基建实验报告
+7cc6914b docs: 回填实验验证状态到总方案与调研计划
+11109194 docs: 长程任务Skill化纵切计划B0-B4
+f9d292a2 feat: B0 Skill地基registry+activate_skill+run拼装（未接线） [测试:smoke:passed]
+a9b5bcc5 feat: B1 Job化建批次上提+后台跑+start/query工具（未注册） [测试:smoke:passed]
+e4b5708a feat: B2 cancel与终态加固禁failed复活+root终态 [测试:smoke:passed]
+4bd068b7 feat: B3a batch定义+run1接线opt-in+选路19/20 [测试:smoke:passed]
+172791be feat: B3b双run委托+manifest可发现+42真机通过 [测试:smoke:passed]
+8e5b9705 feat: B4旧开关退役Skill常开零重录 [测试:smoke:passed]
+9fc59e73 test: Skill长程提示词触发e2e用例+真后端用户预置脚本
+1400b42a fix: TaskBatch并发B-fix单例锁+原子写+裸写收敛+错误转译 [测试:smoke:passed]
+b0b42deb fix: DEV双案预构建非法nodeId去重+空traceId查看400 [测试:smoke:passed]
+42755c1f docs: 新session交接长程任务验证Loop
+14f22eac feat: 长程任务验证Loop第一轮（V1-V5全绿）+4产品修复+验证harness
+ed165e28 fix: V3a rerun前等后台control注销（smoke并发下run尾巴抢派） [测试:smoke:passed]
+29b3a6cc feat: cancel接通abort + 取消选路缺口立项 [测试:smoke:passed]
+75e6b796 fix: create_node强制任务id + artifacts真实上报（防自创id分叉/翻倍） [测试:smoke:passed]
+171e1823 feat: R3验证Loop（写保护扩run2 + 派发时parent校验 + retry_task + FA/FB收敛） [测试:smoke:passed]
+9b9ecd0b feat: 取消选路落地 + 嵌套runtime自举回落 [测试:smoke:passed]
+3013e1cd fix: 子代理LLM配置透传proxy_url/openai_store（修地理封锁误杀）
+9083a127 feat: shared AdvanceAction补prebuild分支 + service显式拒绝（禁静默no-op） [测试:smoke:passed]
+649845d0 docs: 长程任务planner步数耗尽根因分析 + P0修复TODO（Max Step→100）
+024b36b7 feat: C0-C2引导式Skill化前半（定义+C1接线+C2双Skill主循环） [测试:smoke:passed]
+9f17c6a6 feat: C3 plans_summary懒加载（删常驻段与每turn读盘） [测试:smoke:passed]
+46850b05 feat: C5 Bridge黄金链（冻结快照+Decision+bridge工具+L4真机）
+29aafb88 fix: BATCH铁律扩到start启动+重建直接执行（Loop1-F2）
+eaf88dfe fix: run内handoff剪枝（run2不见run1收尾，断鹦鹉学舌）+ cancel harness零工具重跑
+24ef132a fix: 重建独立高优节（failed是重建理由）+ cancel harness放宽重跑到activate-only
+27e40871 chore: loop原始日志不进版本库 + Loop2结论记录
+0993ec9e fix: F1 harness等control注销+回填轮询 + run2禁列计划
+93f18dad fix: Loop3收官（F1 drain等待关闭+run2禁列计划） [测试:smoke:passed]
+ec160f16 feat: C6开关退役前半（藏guided_learning开关+注释+隔离测试）
+ab886b27 feat: Class A路由收敛（口语规模双侧+页数优先+85 id显示修复） [测试:smoke:passed]
+ebcc20c5 docs: 终轮Loop计划（全量真机5-6轮，重录前最后一道门）
+e493ce6a feat: Phase5 BASE瘦身（工具说明下沉description，system只留策略）
+3085af5f feat: Phase6平台化（删旧双开关+字段+V13迁移+前端清理）
+75c89f83 fix: P0-b步数耗尽降级派发+P1拒绝可定位与parentId回退
+01867632 docs: 终轮Loop执行计划（新session开工单）
+5b1a2e36 docs: 终轮Loop计划按找bug打法重写Step1（重点复杂用例+逐失败定位）
+d940b360 docs: 终轮Loop改跑满五轮不提前收
+c0362980 终轮Step0: skillBatch生产对齐+L1/L2/L4-agent harness+bridge runner/F-L2-1修 [测试:smoke:passed]
+fa32847c 终轮R1修: prepareStep收尾提醒限run1(F-R1-1)+L2单场景收敛 [测试:smoke:passed]
+96af1839 终轮R2修: 首句预确认直冻(F-R1-7)+R2分诊log [测试:smoke:passed]
+b11db35d 终轮R2修: 确认建页followup触发(F-R1-9)+85行为分析 [测试:smoke:passed]
+cc30370f 终轮R3跟进: review-display去误导(F-R1-11)+L4a预授权重写+回归网modernize [测试:smoke:passed]
+a117a797 终轮R4跟进: batch-defer+终态继续节(F-R1-9b/12)+24/25软化+L4a会话路径 [测试:smoke:passed]
+f3161177 终轮R5跟进: 终态节凭空start禁令(F-R1-12强化)+39断言微调+R5分诊 [测试:smoke:passed]
+44327d4d 终轮R6跟进: start-grounding护栏(F-R1-13)+R6分诊 [测试:smoke:passed]
+4ff718ca 终轮R7分诊: 21/23(75/L2 strikes)+L2抖动名单
+5f7915bb 终轮R8跟进: list终态hint(F-R1-14)+L4a双形状+R8分诊 [测试:smoke:passed]
+d2875136 终轮R9跟进: 39断言只认得逞+R9分诊 [测试:smoke:passed]
+518a85f9 终轮R10跟进: 39-grounding改trace口径+R10分诊 [测试:smoke:passed]
+af451274 终轮收官记账: 遗留问题清单(R11进行中)
+5275ca2d docs: 终轮后遗留缺口执行计划(跨session接续)
+228fc0c1 feat: A项 Skill面板进度轮询（后端快照端点+前端poll） [测试:smoke:passed]
+44b1a6fd test: B项失败路径mock先行三场景（生产尾巴全绿无bug） [测试:smoke:passed]
+3e87c05a docs: E定性plumbing缺失（harness注释+log记账，修法留后与F合并冻结）
+92ca9ac7 feat: C第三Skill recap+委托查表（run1 hash重基线，探针9/9） [测试:smoke:passed]
+4993098c test: D项P0-b顶格e2e（mock烧步数一次绿，零生产改动） [测试:smoke:passed]
+0c50206f test: H重启续跑真杀进程e2e（一次绿，mock零花费） [测试:smoke:passed]
+f9e00fdc feat: F-R1-8A学科例外+E-plumbing挂载透传（39真机10/10挂载 closed） [测试:smoke:passed]
+75a0a0c6 chore: seed数据自动迁移12→13（后端启动时migrator写入，无代码改动）
+59b62d1d docs: 夜烧执行单（跨session接续，F-3+R11余4+D真机+entry+L2）
+ce6e01a9 test: 夜烧收官（F-3 23/24 + L2变体 + R11余4全绿 + D规模回归GREEN）
+023b6c85 docs: 夜烧执行单标记 5/5 完成（指向 burn-log 与 ce6e01a）
+1dcbe6b4 feat: I文字债+F-L2-2选路+G探针+H打包Skill链+42用例重录(muse-spark)
+05672056 docs: validation-loop-log 补夜烧二轮记账节（I/F-L2-2/G/H/重录42）
+211d7fe0 docs: 全面skill化目标现状对标与基础设施plan+M0-M6详细设计
+e97d0b9f test: M0缓存spike双协议结论A/chat+responses透传 [测试:smoke:passed]
+029f8bc5 feat: M1测量plumbing/usage透传+assembly快照+命中报表 [测试:smoke:passed]
+a637474b feat: M2定序锁（工具序快照+system幂等+manifest digest门控）零行为变化
+b49fd863 docs: 补 task-batch-concurrency 既有 flake 的独立修复任务提示词（plan/tmp）
+3d42e18d fix(task-batch): 原子发布重试窗口对负载不鲁棒（Windows EPERM rename flake）
+7cc9b80f feat: M3 Skill文件源loader（SKILL.md解析+目录注册+三fixture等价单测）零接线
+683a6a26 feat: M4多根+rank+用户目录Skill文件源（同名用户赢/内置保护/跨用户隔离/source标记）
+a2564024 feat: M5 Skill热加载（快照观测+fs.watchFile防抖+三层fail-open+变化进trace）
+3fdbbe05 feat: M6实验harness（三Skill双遍一致性门+基线报告+真机哨）零生产接线
+4112b191 docs: 归档 M2-M6 剩余开口项（O1 真机哨录制/O2 v6 race/O3 warn 噪音/O4 打包态 skills/O5 NUL 转义/O6 基线重算）
+ddd8966a docs: 开口项决策落地（O1 代理已启动→直接补录；O4 项目 Skill 随包发布并写死 yml 做法与打包验收）
+f71089df fix: assembly-hash 裸 NUL 改 \u0000 转义（仅源码转义，运行期字节逐位不变）
+61287ba9 test: 封住 v6-failure-paths 失败清单竞态（一次性读 → 轮询读）
+2327ffb4 fix: 用户 Skill 根缺席 warn 降噪（每进程每根一次）+ 接线回归
+185bae92 build: 项目 Skill 随包发布（extraResources → resources/backend/skills）
+4b5c1427 test: 补录 m6-trigger-batch 真机哨录制（回放 PASS）
+01638083 docs: 开口项收口（O1-O5 完成证据 / O6 无需重算 / O8 新记录）
+c7476e18 docs: 新增 M7 详细设计（会话级缓存命中率 + Session↔Turn↔Agent 谱系）
+935b909b docs: M7增补UI可见目标与D11-D14决策、T13-T15
+3448e6f2 docs: M7增补必选用例E2E与COMPAT、TC-M7-11至13、五阶段执行计划
+b2d90ffd docs: M7新增五阶段执行文档与改良版skill验证规则
+19b4ee50 M7 Phase A：事实与归属（T0/T1/T2/T3）
+87fd114e M7 Phase B：采集与口径（T4/T5）
+b543b1b1 M7 Phase C：派生与读端（T6/T7/T8/T14/T10）
+44305f56 M7 Phase D：用户与UI（T13/T15/T9）
+733a13ff M7 Phase E：收尾（T11/T10回归/最终门） [测试:smoke:passed,smoke-slow:passed,pre-commit:passed]
+d1dad443 fix: ask_user 挂起卡片在 SSE 丢失后不再丢失（poll-keepalive）
+df34dbfe feat: Debug页缓存表加会话标题列；修Debug按键误报failed
+01ccbe2a fix: Debug按键同步开窗占手势，根治异步开窗被拦截/误报
+861b593a docs: 新增 5. 基础设施plan_2 总 plan + M8-M12 详细设计目录
+dd8c9c53 feat: M8 后台batch终态通知闭环（回推+受控唤醒+里程碑消息）
+6475cfc1 refactor: M9 Skill声明式装配表（agent-flow零diff，装配字节零漂移）
+0f76c3e2 feat: M10 用户Skill可管理（服务层+路由+设置面板，改完下一轮生效）
+265e015f chore(deploy): switch deploy target to domestic server 180.76.60.240, keep old commented
+8b75fa97 refactor: M11-D1/D3 Skill声明式工具装配（槽位数组+表绑定，零字节漂移）
+76daf5a2 ﻿test: 修 M10 TC-M10-3 的父目录快照隔离缺陷（并行批次必红）
+8921ef47 ﻿fix: 补回 M11 丢失的两处编辑（接口 slot 字段 + toolLoaders 注释）
+ad22ee64 docs: 补充本机 Node 开发环境说明（nvm use 静默失效 + 合规二进制路径）
+971e78d5 fix(move_node): 一级节点移走后清理 map.json 顶层索引，避免界面重复显示
+86446290 feat(skill): Skill 管理独立成左侧栏面板 + Skill ID/展示名分离
+cd9f6581 chore(skill): 移除一次性验证脚本（解决问题的过程文件不入库）
+94f1fd05 fix(skill): 文件源 Skill 并入装配表，激活后真正进入执行轮 [测试:smoke:passed]
+08d7eec6 chore: ignore Vite dep-optimizer cache (.vite/)
+308aa63b feat(skill): 聊天框创建用户 Skill（内置 skill-author + 三层判重）
+ac69e78d docs: 新增 M13-html-authoring 详细设计（大动作阶段第一刀）
+fa9b02c1 docs(m13): T0 事实基线 + 按运行时字符串值口径修正设计文档数字
+98264a03 test(m13): T1 先写失败测试（TC-M13-1/2/3/5）—— 当前必红
+32ea9232 feat(m13): T2-T4 html 链脱离 BASE 改由 html-authoring 槽位懒加载
+6e3f2f2f feat(m13): T5-T8 html-authoring 定义 + 表项 + 收尾提醒表化 + 删 6 段提示词
+9d46a544 test(m13): T9 回锚全部字节锁 + T10 代码部分（摘 skill-author 过滤门 + 重算 hash 基线）
+c47181f2 docs(m13): 记录 T9 连带面（smoke-slow 22 处）与"甲方案必要性上升"的设计结论
+7aae204f test(m13): 修 smoke-slow 圈 22 处连带（html 链移出 BASE 的后果）
+4163e127 docs(m13): 补记 D-M13-7（T11 批准排期）/ D-M13-8（T10 重录由实施方执行）
+e08cba46 chore(m13): T10 重录收口 —— 55 份 recorded-responses + 7 份 learning-plan 录制刷新
+6294dda2 test(m13): 新增 6 条真机用例（TC-M13-R1..R6 落地）+ 5 条录制
+2e4ed72a test(m13): 90-route-batch-negative 真机用例录制完成（TC-M13-R4）
+215916fe chore(m13): 串行重录修复 4 例被并发污染的录制；记录 74/75 真实遗留项
+1d24298b fix(m13): 修 74/75 读 trace 的假红 bug + 修 08 用例消息（S2 路由翻转，附前后证据）
+86bd2e00 docs(m13): 记 D-M13-9（S2 路由翻转待拍板）与 D-M13-10（三条 harness 事实）；修正风险 8
+f510a37f docs(m13): T10 收口总结 —— 最终串行 only-cached 61/59/2/skipped 0；全部失败项账目
+d8543110 docs(m13): 新增遗留 TODO 清单（D-M13-9 拍板项 / T11 / T12 / T13 / harness 边界 / 真机抖动）
+8187d880 docs(bug): update_node 隐式新建页面导致绑定漂移 —— 事故取证 + 修复实施计划
+fed4c36b docs(bug): 归档 merge_nodes 的「合并」语义错配（结构级 vs 内容级）
+56b0cf38 fix(map): 页面绑定修复 —— 默认复用主文件/全量 guard/数据层不变量/M3 拆工具/V14 显式绑定+回填
+93280274 feat(map): 页面归档机制 —— archive/ 路由 fallback + 历史预览修复 + 数据层 archiveHtmlFiles + 迁移脚本
+27b67020 feat(frontend): 内容搜索点击正文命中 → 打开命中所在的文件（不再只高亮节点）
+284ce595 test(real): 新增 93 绑定漂移真机用例 + 抽样重录 9 份（当前装配 hash）
+c051abcc docs(plan): 绑定漂移修复实施记录 + 归档/内容搜索/绑定显式化三份设计 + 总计划 + M13 基线同步
+169dc4d2 docs(skill化): 标注各模块实现状态 + 新增 6.现状以及todo 汇总待办
+88a20070 docs(plan): 9月未实现方案归拢至 plan/tmp/todo + 修复引用 + 新增索引
+763ece0e fix(test): 修正 smoke.manifest Skill UI 路径并归档 S4 设计
+840b74fb fix(agent): assembly-hash tools 投影改读 inputSchema + 重 bake 金标 [测试:smoke:passed]
+7342ccd6 fix(test): O8 后台批次收尾等待，消全量并发 unhandledRejection
+1382ff76 把commandcode产生的文件也放在.gitignore里面
+29d19e65 feat(skill): 摘 skill-author 注册门 + 补选路负样本集
+26bb5822 test(quiz-eval): 事件层全链路复现用例 + todo归档 [测试:smoke:pending]
+8b7b7650 docs(test): 修正两处陈旧头注（S17部分：6098字符/6段、BASE key数21件）
+c94ece71 docs(s17): canary头注22系数字+M9注时/行号更正+S17标完成
+d1590032 fix(test): canary GOLDEN重bake，systemHash与提交代码对齐
+1dd25019 feat(m12): 后端派生 turn 时长 + CACHE_STATS_VER 2
+b60616d2 feat(m12): StatsPills双pill UI + i18n + 删SessionStatsBar [测试:smoke:passed]
+af788982 docs(m12): 设计文档归档+双索引标完成
+27c148be fix(m12): 桌面弹窗水平锚定pill正上方
+48142054 feat: LLM表单重排+中文化+高级折叠，新增Command Go预设
+f7455051 chore(phase1): H-串行record默认并发1 + S7/S12/S15/S16文档回填
+f0c23b77 test(phase1): S8编辑器5用例+S9删exportNote死key+S10上限共源+S13删S6死分支
+733399fd test(phase1): S11补M8-30用例+S27探针归档+S28补B1null用例
+fd03d47d feat(phase3): D-M13-9a搬回BASE+T11 runN条件段+S2基线改调+B-2节点内合页
+fb1185d8 test(phase3): 重锚order/canary/hash基线+B-2用例+条件段改指runN [测试:smoke:passed]
+b60f7640 feat(phase5): ChatPanel标题下拉popover复用完整BatchProgressPanel [测试:frontend:passed]
+086d84fa docs(phase6): 回填B5/S2/S3/P1/P3/P5-P7/B11状态+todo索引
+558e1a67 docs(phase4): 全量串行重录runbook（额度探针+空壳判定+行为预警）
+f614f34b docs(phase4): runbook补mock验证状态（smoke/backend-slow绿+settings既有红归因）
+fe9023fc docs(todo): m13遗留T11标已实现（存档注记）
+7bd3ad04 docs(todo): binding遗留B-2标已实现（存档注记）
+35e25658 test(phase4): canary02/08有效录制入库+文档标暂停待新体系 [测试:smoke:passed]
+91306397 fix: 中途报错不再无声停止，落盘+done标error并上屏可处理文案
+29bd1c91 feat: 轮次完成提示音（done/error/ask_user WebAudio合成音，stop静默，默认开+可关）
+4f4e0225 feat: HTML链接报告（B0修edit_html的data.link键名+A三工具description贴链指引+B1后端确定性追加，金标重bake）[测试:backend:passed]
+5b74bf29 docs(test): 真实LLM录制回放改造执行文档P0/P1/P2
+40d4fca3 test(framework): 录制回放 P0 止血（mixed只读/断言后写盘/写盘模式串行/keyless refresh）
+5d2061cb test(framework): refresh流式入口同样保留既有llm_model（与runCase同规则）+补流式端到端
+0e133d7b test(framework): 不写盘警告抽纯函数(shouldWarnNoWrite/noWriteWarning)+单测，流式入口同规则
+01ee7d65 docs(test): 执行记录补两次P0后续修复(5d2061c/0e133d7)+过期录制现状
+a648d068 docs(test): 执行记录记runCaseStreaming无生产调用方(删或复用留待P1)
+f8dad6cf docs(test): 执行记录补双hash形状确认(run1录制/run2独立守护，P1-5约束)
+65c21dda test(framework): CLI refresh回放后提示不写盘原因(手动无断言门，指路test文件)
+2b76d442 docs(test): 执行记录记P0-2 live-fire实证(断言失败录制mtime不变)
+7283c28f docs(test): 执行记录记生成器模板验证结论(模板正确但重生成会吞定制断言，逐批手工迁移)
+9eb14c5c docs(test): 执行记录记录制用例双向映射(3孤儿录制不动/18无录制多为探针)
+c2a4f12e docs(test): realMode表写盘列区分已迁移/未迁移用例行为
+87205a5e test(framework): run-tests启动行打印effectiveConcurrency(串行可观测)
+685bf7e0 fix(test): learning-plan自有fixture分发补refresh分支(此前refresh会误走真机)
+7f99c057 docs(test): 执行记录记全库模式枚举审计结论(refresh无遗漏分支)
+37698c64 docs(test): README/CLAUDE.md/DFX文档realMode表同步P0新语义(mixed只读+refresh+写盘列)
+a4b03dcf docs(test): 改造文档0.4节标注为改造前快照并指路AGENTS现行表
+e6b0c471 fix: debug 页慢查询不再卡住整页 + cache-hit 单遍扫描
+9c85e3a6 test(framework): P1-5 hash拆sidecar+P1-6 strict回放契约+P1-7终态声明（三试点）
+3714c53e docs(test): CLAUDE.md测试章节同步P0/P1新语义(refresh命令+写盘列+P1节+save-on-pass)
+66cb994d feat(skill): B2 review彻底单源 + B3 quiz-skill第二刀
+8b7b033e feat(batch): B7一期 合一入口+统一后台壳
+426aa06a feat(batch): B7二期 planning后二次改写（推翻C-S3）
+def644c0 docs: B7落地记录+重录runbook+6.现状todo B7行更新
+f5f39cae feat(skill): B6-mock cont-where修A+F-R1-8A首锁+C-S2R现代化
+b4c342db test(real): B2/B3/B7全量真机重录（muse-spark-1.3，串行）+ U5/探针期望现代化
+e4d8a280 docs: 明确dev主工作树与doc工作树分工
+c45ae5c1 feat: 跨端视图状态同步（选中/折叠/会话/最后一页）+ 刷新恢复选中节点居中
+01daf51b fix(test): SettingsPanel 二次保存用例适配高级设置折叠
+014cffd5 feat(search): search_content LLM工具 + 正文索引mtime缓存
+965b08e3 fix: 前置概念放页首、学习计划降级链路与日志补全
+c3fbeb7e feat: 会话batch下拉恢复 + dispatch_child animation-gen前置校验
+9a1621fc fix: 聊天框窄宽度下终止按钮/checkbox被挤出视界
+0c8e7cf3 feat: 页面生成风格三档：显式意图优先、无要求按内容自选
+bf5a0749 docs: 学习计划导入导出可执行级详细设计（含60用例与分步实施）
+ae263f1f feat: 聊天框白提任务后台化（B方案）：per-message内联状态条+终态提示音
+2a3de98f feat(plan-export-import): 合入学习计划导出导入实现 + 修复10项遗留设计
+b249fd76 fix(batch): 自依赖死锁导致 planning 假死，重启空转谎报恢复完成
+c93dc5e9 这里把一个以前忘了提交的一个设计文档给提交掉。
+d809deed feat: 聊天框图片支持（4协议发送+附件存储+UI+vision声明）
+c1d4a601 docs: 双层自检第一层自检项+框架设计（目标一/二，待按单项实现）
+dc2d2232 docs: 新增 kw_tmp_worktree 临时工作树约定（初始化同步 dev / 交付 cherry-pick 回 dev）
+43a4f9f1 docs: 补写 kw_tmp_worktree 首次编译前置要求（dist 不进 git，实测 smoke 全绿）
+50ffcc72 feat: 内置依赖树目标一（编辑页+YAML持久化+Git快照）+ start.sh 端口解析颜色码修复 [测试:smoke:passed]
+6442de19 feat: 自检修复闭环（认领分支+A4分级+LLM接线+Debug人工按钮）
+adc6fa8e fix(start): 跨工作树端口护栏 + 按进程树清理，页面标题区分 dev/devt [测试:smoke:passed]
+0395d88c feat: 依赖图编辑体验（方向反转+Insert建节点+右键切类型+锚点拖拽+四边锚点） [测试:smoke:passed]
+72d9c4b7 feat(dep-graph): 编辑器交互大幅完善 + 多文件目录树 + 聚焦 + 独立页面 + 知识库 YAML
+1ec301fa feat(dep-graph): 编辑器交互大幅完善 + 多文件目录树 + 聚焦 + 独立页面 + 知识库 YAML
+e98c7bb0 feat(dep-graph): 上传依赖文件（平铺+重名自动加学科前缀）
+5b64b4f1 feat(dep-graph): 上传依赖文件（平铺+重名自动加学科前缀）
+88026f7e feat(knowledge): 内置依赖树随包发布 + 前置查询工具 + 数学依赖数据重建
+66d6ece5 fix(knowledge): 修复前置工具"模型不调用"的两个真因，端到端用例 1/8 → 8/8
+f69ee9ac chore: remove stray temp file
+d6257783 test(knowledge): 审查结论固化为回归测试（金标准 96→110 + 40 个前置抽样用例）
+1f2d59df docs(依赖树): 新增《依赖图正确性验证流程》通用方法论
+bd66bc76 docs(依赖树): 记录 seed 升级待办 + 设计文档补目录方案与跨文件引用
+57629b5e feat(依赖树): D1 seed 目录方案 + D3 统一边方向契约
+be2f67ab feat(依赖树): 编辑器默认打开 seed 的知识图（A 方案）
+42de876a feat(ui): 依赖图节点搜索（居中+闪烁）+ 标签页「在浏览器中打开」
+5f8da8f2 feat(skill): 依赖关系审核 skill（prereq-dependency-audit）v3，评测 11/11
+4e9ad70d feat(dep-graph): 修复 skill + experience 节点类型 + 首个修复（圆的周长与面积缺小数乘法）
+935dc1c8 docs+test(依赖树): 虚线边审核结论落档 + 金标重烤
+8476db21 chore(skill): 全量审核的分批工具 + 批量修复脚本
+4d24939e chore(skill): 批次切分脚本 + 全量审核发现汇总
+534b829a chore(skill): findings 汇总合并器（带逐条核实）+ 已回收的审核发现
+c3efa7eb chore(skill): 回收 b1/b2/b5 子批审核发现（51 条 → 核实后 44 条可执行）
+f5c953ca chore(skill): 回收全部 13 个子批审核发现（58 条 → 50 条可执行）
+67509fc0 chore: 修复前基线提交（含修复脚本与计划）
+7ba9065c fix(dep-graph): 修复组 A —— 4 条方向反转的边
+a8f6bf4d fix(dep-graph): 修复组 B —— 补 19 条缺失的必需前置
+b1aabe1a fix(dep-graph): 修复组 C —— 补 29 条前置（medium 置信度 + 3 条 helpful）
+cb4fc1f8 fix(dep-graph): 修复组 D —— 可疑边修正 + 新增 7 个节点（含 experience 类型）
+d922ff67 fix(dep-graph): 修复组 E —— 收尾，初中/高中段「无前置节点」清零
+627d6965 docs: 验证流程补充全量审核编排与实测数据 + 3 条新陷阱
+c10d5f8e feat(dep-graph): 跨学科依赖支持（方案B 后端）+ 物理接通数学主干
+36465bed fix(physics): 修复组 P1/P2 —— 高中 14 条 + 初中 8 条前置（含跨学科数学）
+75d40050 feat(physics): 补齐审核发现的全部缺失节点与前置（物理部分完成）
+aa2d5a16 fix(physics): 高中运动学接入初中『机械运动与运动的描述』
+91e89c9a feat(dep-graph): 前端「方案 B」—— 跨学科引用可视化与编辑
+f4c12a21 fix(dep-graph): 允许跨文件引用通过校验（编辑器原本**打不开**物理图）
+dc49e57b refactor(knowledge): 物理/化学/生物合并为单文件（一个学科 = 一个文件）
+5c489ac3 fix(physics): 接通初中物理的数学依赖（physics→math 7 条 → 19 条）
+19676419 fix(physics): 合并后联合审核的完整修复（8 批 / 167 条发现）
+42f2eca8 fix(chem,bio): 化学与生物联合审核的边修复（14 批 / 282 条发现）
+9308274b feat(chem,bio): 补齐审核发现的缺失节点（+15 节点 / +36 边）
+84ca6558 Merge branch 'kw_tmp' into dev
+299ccf5f fix(merge): 删除 dev 侧遗留的分学段旧文件（合并后必须移除）
+3e9c6c62 refactor(seed): seed 数据移出 data/ 到 packages/backend/seed，根治清运行时数据误删
+43bbb07b fix(frontend): Debug 按钮只开一个标签，消除残留空白页
+d9356030 test(anchor): 修两处 dev 既有红 —— skill-author 工具数锚点 + 前端 cross-subject 从未执行
+00cbdae5 feat(learning): 内置依赖图 × 引导式学习前置探测（图里有按图、图里没有让 LLM 自推）
+16285068 fix(prebuild): 批量建页的归属/顺序/层级 + 嵌套子任务 runtime 与任务身份
+540535ad refactor(knowledge): 物理依赖图补回「受力图」skill 与「力的合成与分解」concept（+2 节点 / +17 边）
+406f77c7 feat(quiz): D1 出题难度阶梯 + 题页内容规范收敛为单一真相源
+18cd0fd1 fix(prebuild): 预构建题页的 constraints 通道断链 + 去掉练习页、测验页改页内四档
+21242944 feat(notify-sound): 提示音改长连响 10s + 用户交互即打断
+4f8ff7eb feat(visual-review): 截图视觉审核 S0~S7（capture/critic/pipeline/接线/门禁/提示词/集成）
+f359d2a6 test(m6): 修 m6-infra-harness 抖动（后台行插入位置竞态）  现象：TC-M6-1 batch 与 TC-M6-3 间歇失败，实测基线 20/32 失败（62.5%）， 失败形态是 OFF/ON 的 systemHash 序列两个相邻项对调（多重集一致）。  根因（非推测，逐步收窄验证）：background-batch 启动前的一次 await 把后台批次 启动整体后移，使后台 planner 的 step_finish 行落进主 turn 行的不稳定区间。 该行归属主 turn，插在中间会把「物理相邻两行 hash 相等」的占比劈开 （7/14 -> 6/14），于是 buildBaseline 的 prefixStable_within_tolerance 判红。 行序是写入时决定的，事后等待治不了。  修法（只改测试侧，生产代码零改动）： - ①-b 静默判定从「行数」改成「内容签名（event|system|tools hash）」，   窗口 4x200ms -> 6x250ms - ①-c batch 触发的 systemHashes/toolsHashes 逐项顺序比较降级为多重集   （后台行归属主 turn，先后无语义；learning/recap 保留逐项比较） - ①-d 给后台 planner 的 mock 挂 onBeforeStream 异步门，主 turn 生成器   跑完才放行，后台行必然排在主 turn 全部行之后，两侧行序确定  未删断言、未 skip、未放宽容差、未改 buildBaseline；后台批次照样真跑、 照样落 step 行，终态等待与 OFF/ON 字节比对全部照旧。  验证：修复后 26/26 通过（20 次 + 6 次带 baseline 记录）， 且 offRate=onRate=0.5（修复前 0.5 vs 3/7）。
+eeebb127 feat(visual-review): 打通截图视觉审核回路的 E2E 验证与可观测性  真机事故驱动（DEV 会话电流电压电阻页：截图跑了但 critic 返回空内容， degraded 且 UI 毫无提示）。本提交让"回路是否跑通"可验证、失败可定位、 结论用户可见：  - E2E 接线：run-case 新增 visualReview/visualReviewMode 开关（默认全关，   既有用例零行为变化），打开时镜像生产路由组装钩子并传进 agent-flow；   真实模型写盘透传 vision（critic 只认 vision===true）；   resolveLLMConfig 三个分支保留 vision（原来重建对象时丢掉）。 - 新增 1:1 E2E（102-electricity-visual-review，force-real 活体）：   单轮建页 → 截图 → critic 可解析 → _visual_review.json status=reviewed；   明确排除 critic-unparsable 与各类静默跳过。   首轮即抓到 critic-unavailable（缺 vision 声明），补透传后变绿；   critic 还抓到一处真实文字重叠 bug。 - critic 预算：MIN 下限 4096 -> 16384（多图推理思考吃光预算，真机 textLen=0）；   空输出单独识别并给出"调大 max_tokens"的可执行建议，不再混同"跑偏"。 - critic 成功路径留痕：记模型/verdict/张数/用量/耗时一行 info（以前只记失败）。 - UI 暴露：前端分发 html_validation_warning 并渲染红色累积横幅   （附带修好 HTML 校验警告一直不可见的既有缺口）；中英繁各加一个标题 key。 - 顺手：review-fixes 的 NaN 用例改断言常量（不再硬编码下限值）；   修正 agent-flow 里"前端已处理"的错误注释。  测试：visual-review 后端 486/486；transport+横幅/ChatPanel/i18n 全绿； smoke 全绿。test-config.json 只动本地（gitignored）。
+b23c1422 feat(plan-link): 结构变更后学习计划引用跟随 + 双路径E2E验证
+9198e3f0 fix(llm): API Key 含中文等字符时报可操作错误，不再泄漏 undici ByteString 原文
+8d7b9255 test(real): 录制回放全绿化：43新录 + 8重录 + 49迁移 + refresh重锚

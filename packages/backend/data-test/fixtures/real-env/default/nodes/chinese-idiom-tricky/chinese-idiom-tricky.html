@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>常考易混与特殊用法成语</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "chinese-idiom-tricky", htmlFile: "chinese-idiom-tricky.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "chinese-idiom-tricky", htmlFile: "chinese-idiom-tricky.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+<h1>🎯 常考易混与特殊用法成语</h1>
+<p>这些是考试中<span style="color:#8e44ad;font-weight:bold">最最容易出错</span>的成语！读音、字形、感情色彩、适用对象都有陷阱，一定要搞清楚！</p>
+<div class="tip">💡 <strong>小贴士：</strong>考试最爱考这类"看着会其实不对"的成语！下面每个易错点都要认真看！</div>
+
+<h2>一、万人空巷 & 走马观花</h2>
+<div class="example">
+<strong>万人空巷</strong>（wàn rén kōng xiàng）<br>
+📖 <strong>意思：</strong>家家户户的人都从巷子里出来，形容庆祝、欢迎的盛况。<br>
+⚠️ <strong>易错点：</strong><span style="color:#e74c3c;font-weight:bold">考试超级陷阱！</span>"空巷"不是"巷子里空了没人"，而是<strong>人们都从家里出来了</strong>！很多同学理解反了，以为"万人空巷"=冷冷清清，其实正好相反——是<strong>热闹极了</strong>！<br>
+💬 <strong>语境示例：</strong><br>
+① 奥运冠军回乡，万人空巷，欢迎的人群挤满了街道。<br>
+② 国庆阅兵时万人空巷，大家都守在电视机前观看。
+</div>
+<div class="example">
+<strong>走马观花</strong>（zǒu mǎ guān huā）<br>
+📖 <strong>意思：</strong>骑着马看花，比喻粗略地观察，不深入。<br>
+⚠️ <strong>易错点：</strong>"观花"不是"看不见花"，是<strong>骑在马上匆匆地看花</strong>！和"浮光掠影"区分："走马观花"偏<strong>观察不深入</strong>，"浮光掠影"偏<strong>印象不深刻</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 旅游团走马观花，一天逛五个景点，什么也没记住。<br>
+② 读书不能走马观花，要认真体会。
+</div>
+
+<h2>二、不以为然 & 不以为意</h2>
+<div class="example">
+<strong>不以为然</strong>（bù yǐ wéi rán）<br>
+📖 <strong>意思：</strong>不认为是对的，表示不同意。"然"是对的。<br>
+⚠️ <strong>易错点：</strong><span style="color:#e74c3c;font-weight:bold">考试常和"不以为意"搞混！</span>"不以为然"= <strong>不同意</strong>，"不以为意"= <strong>不在意、不放心上</strong>。两个字意思完全不同！<br>
+💬 <strong>语境示例：</strong><br>
+① 他提出的方案，大家都不以为然，觉得不太可行。<br>
+② 老师批评他，他却不以为然，觉得自己没错。
+</div>
+<div class="example">
+<strong>不以为意</strong>（bù yǐ wéi yì）<br>
+📖 <strong>意思：</strong>不放在心上，不当回事。"意"是在意、注意。<br>
+⚠️ <strong>易错点：</strong>和"不以为然"区分：别人批评你，"不以为然"是<strong>觉得对方说错了</strong>，"不以为意"是<strong>根本不在乎</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 妈妈叫他带伞，他不以为意，结果淋成了落汤鸡。<br>
+② 小病不以为意，拖成了大病，后悔也晚了。
+</div>
+
+<h2>三、无微不至 & 无所不为</h2>
+<div class="example">
+<strong>无微不至</strong>（wú wēi bù zhì）<br>
+📖 <strong>意思：</strong>没有一个细微的地方不照顾到，形容关怀非常周到。<br>
+⚠️ <strong>易错点：</strong>这个词是<strong>褒义词</strong>，形容照顾细心！注意搭配——只能用于<strong>照顾、关怀</strong>，不能说"无微不至地批评"！<br>
+💬 <strong>语境示例：</strong><br>
+① 妈妈对我照顾无微不至，生病时更是寸步不离。<br>
+② 酒店服务无微不至，让客人有宾至如归的感觉。
+</div>
+<div class="example">
+<strong>无所不为</strong>（wú suǒ bù wéi）<br>
+📖 <strong>意思：</strong>没有什么事不干，指什么坏事都做。<br>
+⚠️ <strong>易错点：</strong><span style="color:#e74c3c;font-weight:bold">这个词是贬义！</span>不是说"什么都行（厉害）"，是<strong>什么坏事都干</strong>！考试常考感情色彩。<br>
+💬 <strong>语境示例：</strong><br>
+① 这个坏人无所不为，偷东西、骗人、打人。<br>
+② 他做了坏事无所不为，最终受到了法律惩罚。
+</div>
+
+<h2>四、别出心裁 & 别具一格</h2>
+<div class="example">
+<strong>别出心裁</strong>（bié chū xīn cái）<br>
+📖 <strong>意思：</strong>独创一格，与众不同。"心裁"是心中的设计、构思。<br>
+⚠️ <strong>易错点：</strong>"裁"不要写成"材"或"才"！是"裁剪、设计"的"裁"。这个词夸人<strong>想法新奇独特</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 这件手工作品别出心裁，所有人都竖起了大拇指。<br>
+② 老师别出心裁地用游戏来教数学，大家学得可开心了。
+</div>
+<div class="example">
+<strong>别具一格</strong>（bié jù yī gé）<br>
+📖 <strong>意思：</strong>另有一种风格，形容与众不同。"具"是具有。<br>
+⚠️ <strong>易错点：</strong>"具"不要写成"俱"！和"别出心裁"区分："别出心裁"偏<strong>构思新奇</strong>，"别具一格"偏<strong>风格独特</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 这家餐厅装修别具一格，像森林一样。<br>
+② 他的画别具一格，一看就知道是他的作品。
+</div>
+
+<h2>五、苦心孤诣 & 用心良苦</h2>
+<div class="example">
+<strong>苦心孤诣</strong>（kǔ xīn gū yì）<br>
+📖 <strong>意思：</strong>苦心钻研到了别人达不到的地步。"孤诣"是独到的造诣。<br>
+⚠️ <strong>易错点：</strong>"诣"读 <strong>yì</strong>，不要写成"意"！考试考字形和读音。这个词夸人<strong>钻研深、下功夫大</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 袁隆平苦心孤诣研究杂交水稻，造福了全人类。<br>
+② 他苦心孤诣练了十年钢琴，终于成了钢琴家。
+</div>
+<div class="example">
+<strong>用心良苦</strong>（yòng xīn liáng kǔ）<br>
+📖 <strong>意思：</strong>费尽心思，用意很好。"良苦"是很辛苦。<br>
+⚠️ <strong>易错点：</strong>"良"不要写成"凉"！是"很"的意思。和"苦心孤诣"区分："用心良苦"偏<strong>用意虽好但可能不被理解</strong>，"苦心孤诣"偏<strong>钻研很深</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 妈妈用心良苦，为了让我学好英语，花了很多钱买资料。<br>
+② 老师的用心良苦，我们以后一定会明白。
+</div>
+
+<h2>六、望尘莫及 & 鞭长莫及</h2>
+<div class="example">
+<strong>望尘莫及</strong>（wàng chén mò jí）<br>
+📖 <strong>意思：</strong>望着前面人马扬起的尘土追不上，比喻远远落后。<br>
+⚠️ <strong>易错点：</strong>"莫及"是<strong>追不上</strong>，不是"来不及"！和"鞭长莫及"区分："望尘莫及"是<strong>水平差距大追不上</strong>，"鞭长莫及"是<strong>距离远够不着</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 他的数学水平望尘莫及，全年级第一。<br>
+② 别人进步这么快，我望尘莫及，得加倍努力。
+</div>
+<div class="example">
+<strong>鞭长莫及</strong>（biān cháng mò jí）<br>
+📖 <strong>意思：</strong>鞭子虽长也打不到，比喻力量达不到。<br>
+⚠️ <strong>易错点：</strong>"及"是<strong>够得着</strong>，"莫及"是<strong>够不着</strong>！和"望尘莫及"区分："鞭长莫及"强调<strong>距离远</strong>，"望尘莫及"强调<strong>差距大</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 奶奶住在很远的地方，我鞭长莫及，没法常去看她。<br>
+② 山区教育条件差，城市学校鞭长莫及。
+</div>
+
+<h2>七、无所事事 & 无所作为</h2>
+<div class="example">
+<strong>无所事事</strong>（wú suǒ shì shì）<br>
+📖 <strong>意思：</strong>什么事也不干。"事"是做，两个"事"叠用。<br>
+⚠️ <strong>易错点：</strong>两个"事"都要写！不是"无所事事"只有一个"事"。这个词是<strong>贬义</strong>，批评人懒惰闲散。<br>
+💬 <strong>语境示例：</strong><br>
+① 放假不能无所事事，要安排好时间做有意义的事。<br>
+② 他每天无所事事，不是睡觉就是看电视。
+</div>
+<div class="example">
+<strong>无所作为</strong>（wú suǒ zuò wéi）<br>
+📖 <strong>意思：</strong>没有做出什么成绩，形容不努力去干。<br>
+⚠️ <strong>易错点：</strong>和"无所事事"区分："无所事事"是<strong>什么都不干</strong>，"无所作为"是<strong>干了但没成果</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 他在这个岗位上无所作为，很快被调走了。<br>
+② 年轻人不能无所作为，要有所担当。
+</div>
+
+<h2>八、炙手可热 & 洛阳纸贵</h2>
+<div class="example">
+<strong>炙手可热</strong>（zhì shǒu kě rè）<br>
+📖 <strong>意思：</strong>手一接触就觉得很烫，比喻权势大、气焰盛。<br>
+⚠️ <strong>易错点：</strong><span style="color:#e74c3c;font-weight:bold">考试高频陷阱！</span>这个词本是<strong>贬义</strong>，形容人<strong>权势大、气焰嚣张</strong>！但现在很多人错误地用来夸人"热门、受欢迎"——考试中这是<strong>误用</strong>！<br>
+💬 <strong>语境示例：</strong><br>
+① 那个贪官炙手可热，谁也不敢惹他。（正确用法）<br>
+② ❌ 这款手机炙手可热，人人都想买。（误用！应说"很受欢迎"）
+</div>
+<div class="example">
+<strong>洛阳纸贵</strong>（luò yáng zhǐ guì）<br>
+📖 <strong>意思：</strong>洛阳的纸因为大家争相传抄而涨价，比喻著作广泛流传。<br>
+⚠️ <strong>易错点：</strong>"贵"不是东西贵，是<strong>因为抢着买所以涨价</strong>！这个词只能用于<strong>作品受欢迎</strong>，不能用于商品涨价。<br>
+💬 <strong>语境示例：</strong><br>
+① 这本小说一经出版就洛阳纸贵，加印了三次。<br>
+② 莫言获得诺贝尔奖后，他的书洛阳纸贵。
+</div>
+
+<h2>九、差强人意 & 不以为耻</h2>
+<div class="example">
+<strong>差强人意</strong>（chā qiáng rén yì）<br>
+📖 <strong>意思：</strong>大体上还能让人满意。"差"是稍微，"强"是振奋。<br>
+⚠️ <strong>易错点：</strong><span style="color:#e74c3c;font-weight:bold">超级陷阱！</span>"差强人意"不是"差得让人不满意"，而是<strong>虽然不够好但还勉强过得去</strong>！很多人把意思理解反了！<br>
+💬 <strong>语境示例：</strong><br>
+① 这次考试虽然没考满分，但成绩也差强人意，可以接受。<br>
+② 新装修的房子虽然有些小问题，但总体差强人意。
+</div>
+<div class="example">
+<strong>不足为训</strong>（bù zú wéi xùn）<br>
+📖 <strong>意思：</strong>不值得作为准则、榜样。"训"是准则、典范。<br>
+⚠️ <strong>易错点：</strong>"训"不是"教训"，是<strong>准则</strong>！这个词不是说"不值得教训别人"，而是<strong>不值得当作榜样</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 他的做法不足为训，我们不能学。<br>
+② 这种投机取巧的方法不足为训。
+</div>
+
+<h2>十、如履薄冰 & 如临深渊</h2>
+<div class="example">
+<strong>如履薄冰</strong>（rú lǚ bó bīng）<br>
+📖 <strong>意思：</strong>像走在薄冰上一样，形容做事非常谨慎小心。<br>
+⚠️ <strong>易错点：</strong>"履"读 <strong>lǚ</strong>，不是 fù！是"行走"的意思。"薄"读 <strong>bó</strong>，不是 báo！考试两个读音都考。<br>
+💬 <strong>语境示例：</strong><br>
+① 实验室里做实验要如履薄冰，一丁点差错都不行。<br>
+② 新手开车如履薄冰，处处小心。
+</div>
+<div class="example">
+<strong>如临深渊</strong>（rú lín shēn yuān）<br>
+📖 <strong>意思：</strong>好像站在深渊边上，形容非常小心谨慎。<br>
+⚠️ <strong>易错点：</strong>"渊"不要写成"远"！是"深渊"的"渊"。和"如履薄冰"常连用——"如临深渊，如履薄冰"。<br>
+💬 <strong>语境示例：</strong><br>
+① 面对这条湍急的河流，他如临深渊，不敢轻举妄动。<br>
+② 做手术的大夫如临深渊，每一个动作都小心翼翼。
+</div>
+
+<h2>十一、沧海桑田 & 叹为观止</h2>
+<div class="example">
+<strong>沧海桑田</strong>（cāng hǎi sāng tián）<br>
+📖 <strong>意思：</strong>大海变成桑田，比喻世事变化很大。<br>
+⚠️ <strong>易错点：</strong>"沧"不要写成"苍"！是"沧海"的"沧"。"桑田"不要写成"伤田"！<br>
+💬 <strong>语境示例：</strong><br>
+① 几十年沧海桑田，小村庄变成了大城市。<br>
+② 历经沧海桑田，这份友谊却始终没变。
+</div>
+<div class="example">
+<strong>刮目相看</strong>（guā mù xiāng kàn）<br>
+📖 <strong>意思：</strong>用新的眼光看人，指别人进步了不能再用老眼光。"刮目"是擦亮眼睛。<br>
+⚠️ <strong>易错点：</strong>注意搭配——说"对他刮目相看"，是<strong>别人进步了，自己改变看法</strong>。不能说"我刮目相看别人"——方向别搞反！<br>
+💬 <strong>语境示例：</strong><br>
+① 他这次考试进步了50名，老师对他刮目相看。<br>
+② 三年不见，你的变化让我刮目相看。
+</div>
+
+<h2>十二、首当其冲 & 当务之急</h2>
+<div class="example">
+<strong>首当其冲</strong>（shǒu dāng qí chōng）<br>
+📖 <strong>意思：</strong>最先受到攻击或遭遇灾难。"冲"是冲击、要冲。<br>
+⚠️ <strong>易错点：</strong><span style="color:#e74c3c;font-weight:bold">不是"冲在最前面"！</span>"首当其冲"是<strong>最先受害</strong>，不是"带头干"！考试常考误用。<br>
+💬 <strong>语境示例：</strong><br>
+① 沿海城市首当其冲，最先受到台风的袭击。<br>
+② 疫情来袭，医护人员首当其冲，冒着危险救死扶伤。
+</div>
+<div class="example">
+<strong>当务之急</strong>（dāng wù zhī jí）<br>
+📖 <strong>意思：</strong>当前最急需办的事。"当务"是当前应办的事。<br>
+⚠️ <strong>易错点：</strong>"务"是<strong>事务</strong>，不是"务必"！和"燃眉之急"区分："当务之急"偏<strong>当前最重要的事</strong>，"燃眉之急"偏<strong>非常紧急的事</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 现在的当务之急是先把成绩提上去。<br>
+② 灾后重建，当务之急是解决群众的住房问题。
+</div>
+
+<h2>十三、潜移默化 & 耳濡目染</h2>
+<div class="example">
+<strong>潜移默化</strong>（qián yí mò huà）<br>
+📖 <strong>意思：</strong>暗中受到影响，不知不觉地变化。"潜"是暗中进行。<br>
+⚠️ <strong>易错点：</strong>"潜"读 <strong>qián</strong>，不要写成"浅"或"潜（qiǎn）"！这个词强调<strong>不知不觉地改变</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 父母的言行潜移默化地影响着孩子。<br>
+② 读书多了，写作水平就潜移默化地提高了。
+</div>
+<div class="example">
+<strong>耳濡目染</strong>（ěr rú mù rǎn）<br>
+📖 <strong>意思：</strong>耳朵经常听，眼睛经常看，不知不觉受影响。"濡"是沾染。<br>
+⚠️ <strong>易错点：</strong>"濡"读 <strong>rú</strong>，不要写成"儒"！和"潜移默化"区分："耳濡目染"强调<strong>听得多看得多受影响</strong>，"潜移默化"更强调<strong>暗中慢慢变化</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 生在音乐世家，耳濡目染，他从小就热爱音乐。<br>
+② 在国外耳濡目染，他的英语越来越地道。
+</div>
+
+<h2>十四、炉火纯青 & 登峰造极</h2>
+<div class="example">
+<strong>炉火纯青</strong>（lú huǒ chún qīng）<br>
+📖 <strong>意思：</strong>道士炼丹炉火变成纯青色，比喻学问或技术达到纯熟完美的境界。<br>
+⚠️ <strong>易错点：</strong>"纯"不要写成"蠢"！这个词是<strong>褒义</strong>，夸人技术好。一般用于<strong>技艺、学问</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 他的书法已炉火纯青，每一笔都恰到好处。<br>
+② 梅兰芳的表演艺术炉火纯青，堪称国宝。
+</div>
+<div class="example">
+<strong>登峰造极</strong>（dēng fēng zào jí）<br>
+📖 <strong>意思：</strong>登上顶峰到达极点，比喻达到最高境界。<br>
+⚠️ <strong>易错点：</strong>"造"是<strong>到达</strong>的意思，不是"制造"！和"炉火纯青"区分："登峰造极"可以是<strong>褒义</strong>也可以是<strong>贬义</strong>（坏事做到极点），"炉火纯青"只有<strong>褒义</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 他的小提琴技艺登峰造极，无人能及。（褒义）<br>
+② 他的嚣张气焰登峰造极，迟早要栽跟头。（贬义）
+</div>
+
+<h2>十五、藕断丝连 & 明日黄花</h2>
+<div class="example">
+<strong>藕断丝连</strong>（ǒu duàn sī lián）<br>
+📖 <strong>意思：</strong>藕断了但丝还连着，比喻表面上断了关系实际上还有牵连。<br>
+⚠️ <strong>易错点：</strong>"藕"不要写成"偶"！是"莲藕"的"藕"。这个词多用于<strong>人际关系</strong>，不是真的说藕。<br>
+💬 <strong>语境示例：</strong><br>
+① 他们虽然分手了，但藕断丝连，还经常联系。<br>
+② 两家公司表面上独立了，实际上藕断丝连。
+</div>
+<div class="example">
+<strong>明日黄花</strong>（míng rì huáng huā）<br>
+📖 <strong>意思：</strong>重阳节过后的菊花，比喻过时的事物。"明日"指重阳节后一天。<br>
+⚠️ <strong>易错点：</strong><span style="color:#e74c3c;font-weight:bold">不是"昨日的花"！</span>"明日黄花"的"明日"是<strong>节日过后</strong>的意思，不是说"明天的花"。更不能说"昨日黄花"——没有这个词！<br>
+💬 <strong>语境示例：</strong><br>
+① 这种老式手机已是明日黄花，没人用了。<br>
+② 旧观念成了明日黄花，新时代要有新思维。
+</div>
+
+<div class="real-world">
+🏠 <strong>生活中的成语：</strong>以上这些成语是考试"陷阱之王"！一个"万人空巷"一个"差强人意"，不知道多少同学掉坑里了。记住：看到成语先别急，想清楚它的<strong>真正意思</strong>和<strong>感情色彩</strong>（褒义还是贬义），再下笔！
+</div>
+
+<div class="counter-intuitive">
+🤔 <strong>最反直觉的三个成语：</strong><br>
+1. <strong>万人空巷</strong>——不是冷清，是最热闹！人们都出门了！<br>
+2. <strong>差强人意</strong>——不是差，是"还凑合，基本满意"！<br>
+3. <strong>明日黄花</strong>——不是明天的新鲜花，是过时的旧花！
+</div>
+
+<div class="feedback-hint">如果页面显示异常，可以在聊天框告诉我，我会修复。</div>
+</body>
+</html>

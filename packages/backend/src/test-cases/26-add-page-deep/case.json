@@ -1,0 +1,54 @@
+{
+  "id": "26-add-page-deep",
+  "name": "给三级节点添加练习题页面",
+  "description": "User wants to add exercises to a deep node",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited"
+    },
+    {
+      "id": "math-fraction-add",
+      "label": "分数加减法",
+      "parent": "math-fraction",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "给分数加减法加一些练习题",
+      "selected_node_id": "math-fraction-add"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "update_node",
+              "args": {
+                "node_id": "math-fraction-add",
+                "html": "<h1>分数加减法练习</h1><p>1/2 + 1/3 = ?</p>",
+                "html_filename": "fraction-add-exercise"
+              }
+            }
+          ]
+        },
+        {
+          "text": "练习题已添加！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/math-fraction-add/fraction-add-exercise.html": {
+        "exists": true
+      }
+    }
+  }
+}

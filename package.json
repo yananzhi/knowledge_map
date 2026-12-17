@@ -1,0 +1,20 @@
+{
+  "name": "knowledge-world",
+  "version": "2.2.0",
+  "private": true,
+  "description": "Knowledge World - Intelligent Learning Assistant",
+  "author": "Knowledge World Team",
+  "workspaces": [
+    "packages/*"
+  ],
+  "dependencies": {
+    "remark-gfm": "^4.0.1"
+  },
+  "scripts": {
+    "setup:browser": "node scripts/provision-playwright-runtime.mjs --target vendor/ms-playwright",
+    "browser:check": "node scripts/provision-playwright-runtime.mjs --target vendor/ms-playwright --check-only",
+    "postinstall": "node scripts/provision-playwright-runtime.mjs --target vendor/ms-playwright --if-missing",
+    "test:browser": "node scripts/test.mjs browser"
+  },
+  "main": "packages/electron/dist/main.cjs"
+}

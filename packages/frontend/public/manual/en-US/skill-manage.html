@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skill Management - KnowledgeWorld User Manual</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← Back to contents</a>
+
+    <h1><span class="h1-icon">🧩</span>Skill Management</h1>
+    <p class="subtitle">Give the AI "skill packs" so it follows your rules</p>
+
+    <h2>What is a Skill?</h2>
+    <p>A Skill is an instruction sheet teaching the AI how to work. The system ships with some built-in Skills, and you can create your own: once created, the AI calls them automatically in suitable situations — no need to repeat yourself every time.</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ Two examples</div>
+      <ul>
+        <li>"Questions must come with explanations" — every question the AI writes from then on comes with a detailed explanation</li>
+        <li>"Physics explanations must start with a free-body diagram" — from then on the AI always draws the diagram before explaining a physics problem</li>
+      </ul>
+    </div>
+
+    <h2>Skills panel</h2>
+    <p>Click the "Skills" icon in the left sidebar (in the "More" menu on mobile) to open the Skills panel. Here you can view all Skills, enable/disable them, and change display names:</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>Item</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ID</td><td>Unique identifier, fixed at creation, used to tell Skills apart</td></tr>
+        <tr><td>Display name</td><td>The name shown — can be changed freely, display only</td></tr>
+        <tr><td>Enable / disable</td><td>Switch a Skill on or off. Once disabled, the AI no longer calls it from the current round on</td></tr>
+      </tbody>
+    </table>
+
+    <img src="../img/v2-skill-panel.png" alt="Skills panel" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>Create a Skill by chatting</h2>
+    <ol class="step-list">
+      <li><strong>Click "Create by chat"</strong> This button in the panel pre-fills a creation request into the chat box</li>
+      <li><strong>Spell out the rules in the chat</strong> E.g. "From now on, every math question must come with a detailed explanation and common-mistake warnings"</li>
+      <li><strong>Confirm it takes effect</strong> Once the AI has built it, it's used automatically from the next round on. Same-named Skills trigger a duplicate warning instead of being silently overwritten</li>
+    </ol>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 When changes take effect</div>
+      <p>Creating, editing, or enabling/disabling a Skill all take effect "next round": the current round of conversation is unaffected, and the next round picks it up automatically. If the AI's behavior doesn't change after enabling, first confirm it shows as enabled in the panel, then start a new round and try again.</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

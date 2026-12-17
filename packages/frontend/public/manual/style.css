@@ -1,0 +1,455 @@
+/* KnowledgeWorld User Manual - Shared Styles */
+
+:root {
+  --kw-primary: #4a90d9;
+  --kw-primary-light: #e8f0fe;
+  --kw-text: #333;
+  --kw-text-secondary: #666;
+  --kw-text-light: #999;
+  --kw-bg: #fff;
+  --kw-bg-warm: #faf9f7;
+  --kw-border: #e0e0e0;
+  --kw-sidebar-bg: #f5f5f5;
+  --kw-sidebar-active: #e8f0fe;
+  --kw-sidebar-width: 220px;
+  --kw-success: #2e7d32;
+  --kw-warning: #e65100;
+  --kw-danger: #d32f2f;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--kw-text);
+  background: var(--kw-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== Layout: Sidebar + Content ===== */
+.manual-layout {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.manual-sidebar {
+  width: var(--kw-sidebar-width);
+  flex-shrink: 0;
+  background: var(--kw-sidebar-bg);
+  border-right: 1px solid var(--kw-border);
+  overflow-y: auto;
+  padding: 20px 0;
+}
+
+.manual-sidebar-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--kw-text);
+  padding: 0 20px 16px;
+  border-bottom: 1px solid var(--kw-border);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.manual-sidebar-title .icon {
+  font-size: 20px;
+}
+
+.manual-nav {
+  list-style: none;
+}
+
+.manual-nav-item {
+  display: block;
+  padding: 10px 20px;
+  color: var(--kw-text-secondary);
+  text-decoration: none;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+  border-left: 3px solid transparent;
+}
+
+.manual-nav-item:hover {
+  background: var(--kw-primary-light);
+  color: var(--kw-primary);
+}
+
+.manual-nav-item.active {
+  background: var(--kw-sidebar-active);
+  color: var(--kw-primary);
+  font-weight: 500;
+  border-left-color: var(--kw-primary);
+}
+
+.manual-nav-item .nav-icon {
+  margin-right: 8px;
+  font-size: 16px;
+}
+
+.manual-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 40px 48px;
+  background: var(--kw-bg-warm);
+}
+
+/* ===== Content Typography ===== */
+.manual-content h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--kw-text);
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+
+.manual-content h1 .h1-icon {
+  margin-right: 12px;
+}
+
+.manual-content .subtitle {
+  font-size: 15px;
+  color: var(--kw-text-light);
+  margin-bottom: 32px;
+}
+
+.manual-content h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--kw-text);
+  margin-top: 36px;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--kw-border);
+}
+
+.manual-content h3 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--kw-text);
+  margin-top: 24px;
+  margin-bottom: 12px;
+}
+
+.manual-content p {
+  margin-bottom: 14px;
+  color: var(--kw-text);
+}
+
+.manual-content ul, .manual-content ol {
+  margin-bottom: 14px;
+  padding-left: 24px;
+}
+
+.manual-content li {
+  margin-bottom: 6px;
+}
+
+.manual-content a {
+  color: var(--kw-primary);
+  text-decoration: none;
+}
+
+.manual-content a:hover {
+  text-decoration: underline;
+}
+
+/* ===== Step List ===== */
+.step-list {
+  list-style: none;
+  padding-left: 0;
+  counter-reset: step-counter;
+}
+
+.step-list li {
+  counter-increment: step-counter;
+  position: relative;
+  padding: 12px 16px 12px 56px;
+  margin-bottom: 12px;
+  background: var(--kw-bg);
+  border: 1px solid var(--kw-border);
+  border-radius: 8px;
+  min-height: 48px;
+}
+
+.step-list li::before {
+  content: counter(step-counter);
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  width: 28px;
+  height: 28px;
+  background: var(--kw-primary);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.step-list li strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* ===== Info Boxes ===== */
+.info-box {
+  padding: 16px 20px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.info-box.tip {
+  background: #e8f5e9;
+  border-left: 4px solid var(--kw-success);
+  color: #1b5e20;
+}
+
+.info-box.warning {
+  background: #fff8e1;
+  border-left: 4px solid var(--kw-warning);
+  color: #e65100;
+}
+
+.info-box.danger {
+  background: #ffebee;
+  border-left: 4px solid var(--kw-danger);
+  color: #b71c1c;
+}
+
+.info-box.info {
+  background: var(--kw-primary-light);
+  border-left: 4px solid var(--kw-primary);
+  color: #1565c0;
+}
+
+.info-box .box-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+/* ===== Screenshot Placeholder ===== */
+.screenshot-placeholder {
+  background: #f0f0f0;
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+  padding: 32px 20px;
+  text-align: center;
+  margin: 20px 0;
+  color: var(--kw-text-light);
+}
+
+.screenshot-placeholder .placeholder-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.screenshot-placeholder .placeholder-desc {
+  font-size: 14px;
+  color: var(--kw-text-secondary);
+  margin-bottom: 4px;
+}
+
+.screenshot-placeholder .placeholder-hint {
+  font-size: 12px;
+  color: var(--kw-text-light);
+  font-style: italic;
+}
+
+/* ===== Feature Card ===== */
+.feature-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.feature-card {
+  flex: 1 1 240px;
+  max-width: calc(50% - 8px);
+  box-sizing: border-box;
+  background: var(--kw-bg);
+  border: 1px solid var(--kw-border);
+  border-radius: 8px;
+  padding: 20px;
+  transition: box-shadow 0.2s;
+}
+
+.feature-card:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.feature-card .card-icon {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.feature-card .card-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--kw-text);
+}
+
+.feature-card .card-desc {
+  font-size: 13px;
+  color: var(--kw-text-secondary);
+  line-height: 1.5;
+}
+
+/* ===== Keyboard Shortcut ===== */
+kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  background: #f5f5f5;
+  border: 1px solid #d0d0d0;
+  border-radius: 4px;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.1);
+  color: var(--kw-text);
+}
+
+/* ===== Table ===== */
+.manual-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 14px;
+}
+
+.manual-table th {
+  background: var(--kw-sidebar-bg);
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  border: 1px solid var(--kw-border);
+}
+
+.manual-table td {
+  padding: 10px 14px;
+  border: 1px solid var(--kw-border);
+}
+
+.manual-table tr:nth-child(even) td {
+  background: #fafafa;
+}
+
+/* ===== Status Badge ===== */
+.status-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-badge.unvisited {
+  background: #e0e0e0;
+  color: #666;
+}
+
+.status-badge.mastered {
+  background: #c8e6c9;
+  color: #2e7d32;
+}
+
+.status-badge.need-review {
+  background: #ffe0b2;
+  color: #e65100;
+}
+
+/* ===== FAQ ===== */
+.faq-item {
+  margin-bottom: 20px;
+}
+
+.faq-question {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--kw-primary);
+  margin-bottom: 8px;
+  cursor: default;
+}
+
+.faq-answer {
+  font-size: 14px;
+  color: var(--kw-text-secondary);
+  padding-left: 16px;
+  border-left: 3px solid var(--kw-primary-light);
+}
+
+/* ===== Chapter Page (no sidebar) ===== */
+.chapter-page {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 40px 48px;
+}
+
+/* ===== Back to Index ===== */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--kw-text-light);
+  text-decoration: none;
+  margin-bottom: 24px;
+  cursor: pointer;
+}
+
+.back-link:hover {
+  color: var(--kw-primary);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 767px) {
+  .manual-layout {
+    flex-direction: column;
+  }
+
+  .manual-sidebar {
+    width: 100%;
+    height: auto;
+    max-height: 40vh;
+    border-right: none;
+    border-bottom: 1px solid var(--kw-border);
+    padding: 12px 0;
+  }
+
+  .manual-sidebar-title {
+    padding: 0 16px 12px;
+  }
+
+  .manual-nav-item {
+    padding: 8px 16px;
+  }
+
+  .manual-content {
+    padding: 20px 16px;
+  }
+
+  .chapter-page {
+    padding: 20px 16px;
+  }
+
+  .feature-card {
+    max-width: 100%;
+  }
+}

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日食和月食</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+</head>
+<body><style>
+#eclipse-box{position:relative;width:100%;height:380px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#eclipse-cvs{display:block;width:100%;height:100%}
+.ec-controls{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:5}
+.ec-btn{padding:6px 22px;border:2px solid rgba(255,255,255,.22);border-radius:20px;background:rgba(15,15,40,.72);color:rgba(255,255,255,.78);font-size:14px;font-weight:500;cursor:pointer;transition:all .3s;backdrop-filter:blur(3px)}
+.ec-btn:hover{border-color:rgba(255,200,50,.5);color:#ffd700}
+.ec-btn.active{background:rgba(255,175,25,.13);border-color:#ffc832;color:#ffc832;box-shadow:0 0 10px rgba(255,200,50,.25)}
+.ec-info{position:absolute;bottom:48px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.62);font-size:13px;text-align:center;white-space:nowrap;pointer-events:none;letter-spacing:.3px}
+.ec-hint{position:absolute;top:8px;right:14px;color:rgba(255,255,255,.35);font-size:12px;pointer-events:none}
+</style>
+
+<div id="eclipse-box">
+  <canvas id="eclipse-cvs"></canvas>
+  <div class="ec-hint">← 拖动月球 →</div>
+  <div class="ec-info" id="ec-info">日食：月球挡住太阳射向地球的光</div>
+  <div class="ec-controls">
+    <button class="ec-btn active" id="btn-solar" onclick="ecSetMode('solar')">☀ 日食</button>
+    <button class="ec-btn" id="btn-lunar" onclick="ecSetMode('lunar')">🌑 月食</button>
+  </div>
+</div>
+
+<script>
+(function(){
+var C=document.getElementById('eclipse-cvs'),X=C.getContext('2d'),box=document.getElementById('eclipse-box'),
+info=document.getElementById('ec-info'),btnS=document.getElementById('btn-solar'),btnL=document.getElementById('btn-lunar');
+
+var mode='solar',W,H,cY,sR,eR,mR,sX,eX,mX,mDef,mMin,mMax,
+drag=false,stars=[],pts=[],t=0,dOff=0;
+
+/* ── 尺寸与位置 ── */
+function resize(){
+  var d=window.devicePixelRatio||1;
+  W=box.clientWidth;H=box.clientHeight;
+  C.width=W*d;C.height=H*d;
+  X.setTransform(d,0,0,d,0,0);
+  sR=Math.max(26,H*.135);eR=Math.max(14,H*.068);mR=Math.max(9,H*.044);
+  cY=H*.46;
+  sX=W*.1;
+  pos();
+  mkStars();
+}
+function pos(){
+  if(mode==='solar'){mDef=W*.4;eX=W*.8;mMin=W*.18;mMax=W*.73;}
+  else{eX=W*.4;mDef=W*.8;mMin=W*.48;mMax=W*.94;}
+  mX=Math.max(mMin,Math.min(mMax,mDef+dOff));
+}
+
+/* ── 模式切换 ── */
+window.ecSetMode=function(m){
+  mode=m;dOff=0;
+  btnS.classList.toggle('active',m==='solar');
+  btnL.classList.toggle('active',m==='lunar');
+  info.textContent=m==='solar'?'日食：月球挡住太阳射向地球的光':'月食：地球挡住太阳射向月球的光';
+  pos();mkPts();
+};
+
+/* ── 星星 ── */
+function mkStars(){stars=[];for(var i=0;i<90;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.2+.3,p:Math.random()*6.28});}
+
+/* ── 光粒子 ── */
+function mkPts(){
+  pts=[];
+  var nR=14,nP=3;
+  for(var i=0;i<nR;i++){
+    var a=-1.2+2.4*i/(nR-1);
+    var sx=sX+sR*Math.cos(a*.6),sy=cY+sR*Math.sin(a*.6);
+    var dx=Math.cos(a*.35+.05),dy=Math.sin(a*.55);
+    var len=Math.sqrt(dx*dx+dy*dy);dx/=len;dy/=len;
+    for(var j=0;j<nP;j++)
+      pts.push({sx:sx,sy:sy,dx:dx,dy:dy,t:Math.random(),sp:.18+Math.random()*.12,a:a});
+  }
+}
+mkPts();
+
+/* ── 拖拽 ── */
+function nearM(px,py){var dx=px-mX,dy=py-cY;return dx*dx+dy*dy<(mR+16)*(mR+16);}
+function cPos(e){var r=C.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+C.addEventListener('mousedown',function(e){var p=cPos(e);if(nearM(p.x,p.y)){drag=true;C.style.cursor='grabbing';}});
+C.addEventListener('mousemove',function(e){var p=cPos(e);if(drag){mX=Math.max(mMin,Math.min(mMax,p.x));dOff=mX-mDef;}else C.style.cursor=nearM(p.x,p.y)?'grab':'default';});
+C.addEventListener('mouseup',function(){drag=false;C.style.cursor='default';});
+C.addEventListener('mouseleave',function(){drag=false;C.style.cursor='default';});
+C.addEventListener('touchstart',function(e){e.preventDefault();var p=cPos(e.touches[0]);if(nearM(p.x,p.y))drag=true;},{passive:false});
+C.addEventListener('touchmove',function(e){e.preventDefault();if(drag){var p=cPos(e.touches[0]);mX=Math.max(mMin,Math.min(mMax,p.x));dOff=mX-mDef;}},{passive:false});
+C.addEventListener('touchend',function(){drag=false;});
+window.addEventListener('resize',function(){resize();mkPts();});
+
+/* ── 阴影计算 ── */
+function shadow(){
+  var ox=mode==='solar'?mX:eX,or=mode==='solar'?mR:eR;
+  var xTip=(sR*ox-or*sX)/(sR-or);
+  var penSlope=(sR-or)/(ox-sX);
+  return{ox:ox,or:or,xTip:xTip,penSlope:penSlope};
+}
+
+/* ── 绘制 ── */
+function frame(){
+  t+=.016;
+  X.clearRect(0,0,W,H);
+
+  /* 背景 */
+  var bg=X.createRadialGradient(sX,cY,0,sX,cY,W*.85);
+  bg.addColorStop(0,'#18142e');bg.addColorStop(1,'#08081a');
+  X.fillStyle=bg;X.fillRect(0,0,W,H);
+
+  /* 星星 */
+  for(var i=0;i<stars.length;i++){var s=stars[i];var al=.25+.4*Math.sin(t*1.8+s.p);
+    X.fillStyle='rgba(255,255,255,'+al+')';X.beginPath();X.arc(s.x,s.y,s.r,0,6.28);X.fill();}
+
+  var sh=shadow();
+  var oX=sh.ox,oR=sh.or,xTip=sh.xTip,pSl=sh.penSlope;
+  var tgtX=mode==='solar'?eX:mX,tgtR=mode==='solar'?eR:mR;
+
+  /* ── 半影区 ── */
+  var pEnd=Math.min(xTip+30,W);
+  X.beginPath();
+  X.moveTo(oX,cY-oR);
+  var pUy=cY-oR+(pEnd-oX)*pSl,pLy=cY+oR-(pEnd-oX)*pSl;
+  X.lineTo(pEnd,pUy);X.lineTo(pEnd,pLy);X.lineTo(oX,cY+oR);X.closePath();
+  var pg=X.createLinearGradient(oX,cY,pEnd,cY);
+  pg.addColorStop(0,'rgba(0,0,20,0.35)');pg.addColorStop(.85,'rgba(0,0,20,0.08)');pg.addColorStop(1,'rgba(0,0,20,0)');
+  X.fillStyle=pg;X.fill();
+
+  /* ── 本影区 ── */
+  var uEnd=Math.min(xTip,W);
+  if(uEnd>oX+2){
+    X.beginPath();
+    X.moveTo(oX,cY-oR);X.lineTo(uEnd,cY);X.lineTo(oX,cY+oR);X.closePath();
+    var ug=X.createLinearGradient(oX,cY,uEnd,cY);
+    ug.addColorStop(0,'rgba(0,0,10,0.72)');ug.addColorStop(.7,'rgba(0,0,10,0.35)');ug.addColorStop(1,'rgba(0,0,10,0.08)');
+    X.fillStyle=ug;X.fill();
+  }
+
+  /* ── 光线（射线） ── */
+  var nRays=10;
+  X.save();
+  for(var i=0;i<nRays;i++){
+    var frac=i/(nRays-1);
+    var sy=cY-sR+2*sR*frac;
+    var hitY=sy+(oX-sX)*(cY-oR-sy)/(oX-sX); // 从sun上(sX,sy)射向occluder顶部
+    var hitY2=sy+(oX-sX)*(cY+oR-sy)/(oX-sX); // 射向occluder底部
+    // 判断这条光线是否被挡住
+    var blocked=(hitY>=cY-oR&&hitY<=cY+oR)||(hitY2>=cY-oR&&hitY2<=cY+oR);
+    // 简化: 光线从太阳边缘向右, 如果y在occluder范围则被挡
+    var rayEnd=blocked?oX:W;
+    X.strokeStyle='rgba(255,210,80,0.07)';
+    X.lineWidth=1.2;
+    X.beginPath();X.moveTo(sX,sy);
+    if(blocked){
+      // 光线碰到occluder后停止
+      var hitAt=calcHit(sX,sy,oX,cY,oR);
+      X.lineTo(hitAt.x,hitAt.y);
+    }else{
+      X.lineTo(W,sy+(W-sX)*(0)/(1)); // 近似水平
+      X.lineTo(W,sy);
+    }
+    X.stroke();
+  }
+  X.restore();
+
+  /* ── 光粒子 ── */
+  for(var i=0;i<pts.length;i++){
+    var p=pts[i];
+    p.t+=p.sp*.016;
+    if(p.t>1){p.t-=1;}
+    var px=p.sx+p.t*(W-p.sx)*1.2;
+    var py=p.sy+p.t*(p.dy/(p.dx+.001))*(W-p.sx)*1.2;
+    // 检查是否被occluder挡住
+    var hitX=rayHitX(p.sx,p.sy,p.dx,p.dy,oX,cY,oR);
+    if(px>hitX+5){continue;}
+    var al=.55+.3*Math.sin(t*4+i);
+    X.fillStyle='rgba(255,225,100,'+al+')';
+    X.beginPath();X.arc(px,py,1.8,0,6.28);X.fill();
+    // 光晕
+    X.fillStyle='rgba(255,200,60,'+al*.3+')';
+    X.beginPath();X.arc(px,py,4,0,6.28);X.fill();
+  }
+
+  /* ── 太阳 ── */
+  drawSun();
+
+  /* ── 地球 ── */
+  drawEarth(sh);
+
+  /* ── 月球 ── */
+  drawMoon(sh);
+
+  /* ── 标注 ── */
+  drawLabels(sh);
+
+  requestAnimationFrame(frame);
+}
+
+function rayHitX(sx,sy,dx,dy,ox,oy,or){
+  // 光线从(sx,sy)方向(dx,dy)，找到与occluder圆的交点x
+  var t1=(ox-sx)/dx;
+  var hy=sy+t1*dy;
+  if(hy>=oy-or&&hy<=oy+or)return ox;
+  return W+100;
+}
+
+function calcHit(sx,sy,ox,oy,or){
+  // 从太阳表面点(sx,sy)水平射向occluder，返回与occluder的交点
+  if(sy>=oy-or&&sy<=oy+or)return{x:ox,y:sy};
+  // 从sy到occluder顶或底
+  var ty=sy<oy?oy-or:oy+or;
+  var hitX=sx+(ox-sX)*(ty-sy)/(ty-sy||1);
+  return{x:ox,y:Math.max(oy-or,Math.min(oy+or,sy+(ox-sx)*(0)))};
+}
+
+function drawSun(){
+  // 外层光晕
+  var g1=X.createRadialGradient(sX,cY,sR*.3,sX,cY,sR*3.5);
+  g1.addColorStop(0,'rgba(255,210,60,0.13)');g1.addColorStop(.4,'rgba(255,180,30,0.05)');g1.addColorStop(1,'rgba(255,150,0,0)');
+  X.fillStyle=g1;X.fillRect(0,0,W,H);
+  // 日冕
+  var g2=X.createRadialGradient(sX,cY,sR,sX,cY,sR*1.5);
+  g2.addColorStop(0,'rgba(255,220,100,0.35)');g2.addColorStop(1,'rgba(255,200,50,0)');
+  X.fillStyle=g2;X.beginPath();X.arc(sX,cY,sR*1.5,0,6.28);X.fill();
+  // 本体
+  var g3=X.createRadialGradient(sX-sR*.18,cY-sR*.18,sR*.1,sX,cY,sR);
+  g3.addColorStop(0,'#fff8e0');g3.addColorStop(.3,'#ffd54f');g3.addColorStop(.7,'#ffb300');g3.addColorStop(1,'#ff8f00');
+  X.fillStyle=g3;X.beginPath();X.arc(sX,cY,sR,0,6.28);X.fill();
+  // 标签
+  X.fillStyle='rgba(255,220,100,0.8)';X.font='bold 13px sans-serif';X.textAlign='center';
+  X.fillText('太阳',sX,cY+sR+18);
+}
+
+function drawEarth(sh){
+  var ex=eX,ey=cY,er=eR;
+  // 光照效果：根据阴影位置决定明暗
+  var lit=1;
+  if(mode==='solar'){
+    // 太阳在左，地球右半球朝向太阳（左半亮）
+    var shadowOnEarth=sh.xTip>ex-er;
+    if(shadowOnEarth){
+      // 阴影落在地球上
+      lit=.45;
+    }
+  }
+  // 大气光晕
+  var ga=X.createRadialGradient(ex,ey,er,ex,ey,er*1.6);
+  ga.addColorStop(0,'rgba(100,180,255,0.18)');ga.addColorStop(1,'rgba(80,150,255,0)');
+  X.fillStyle=ga;X.beginPath();X.arc(ex,ey,er*1.6,0,6.28);X.fill();
+  // 本体
+  var ge=X.createRadialGradient(ex-er*.25,ey-er*.2,er*.1,ex,ey,er);
+  ge.addColorStop(0,lit>0.8?'#7ec8e3':'#3a6a8a');ge.addColorStop(.45,lit>0.8?'#4a90d9':'#2a5070');
+  ge.addColorStop(.75,lit>0.8?'#2e7d32':'#1a4a20');ge.addColorStop(1,lit>0.8?'#1b5e20':'#0e3010');
+  X.fillStyle=ge;X.beginPath();X.arc(ex,ey,er,0,6.28);X.fill();
+  // 阴影覆盖（日食时地球上的影子）
+  if(mode==='solar'&&sh.xTip>ex-er){
+    var sw=2*sh.or*(sh.xTip-ex)/(sh.xTip-sh.ox+1);
+    sw=Math.max(0,Math.min(2*er,sw));
+    X.fillStyle='rgba(0,0,10,0.6)';
+    X.beginPath();X.arc(ex,ey,er,0,6.28);X.fill();
+    // 亮面
+    X.save();X.beginPath();X.arc(ex,ey,er,0,6.28);X.clip();
+    var gl=X.createLinearGradient(ex-er,ey,ex+er,ey);
+    gl.addColorStop(0,'rgba(126,200,227,0.9)');gl.addColorStop(.5,'rgba(74,144,217,0.7)');gl.addColorStop(1,'rgba(0,0,10,0.7)');
+    X.fillStyle=gl;X.fillRect(ex-er,ey-er,er*2,er*2);
+    X.restore();
+  }
+  // 标签
+  X.fillStyle='rgba(130,200,255,0.8)';X.font='bold 13px sans-serif';X.textAlign='center';
+  X.fillText('地球',ex,ey+er+18);
+}
+
+function drawMoon(sh){
+  var mx=mX,my=cY,mr=mR;
+  // 判断月食模式下月球是否在阴影中
+  var darkness=0;
+  if(mode==='lunar'){
+    var ox=eX,or=eR;
+    var xTip=(sR*ox-or*sX)/(sR-or);
+    if(mx>ox&&mx<xTip){
+      // 月球在本影范围内
+      var uWidth=2*or*(xTip-mx)/(xTip-ox);
+      darkness=Math.min(1,uWidth/(mr*2)*1.5);
+      darkness=Math.max(0,Math.min(1,darkness));
+    }else if(mx>=xTip&&mx<xTip+80){
+      // 在半影范围
+      darkness=Math.max(0,.3*(1-(mx-xTip)/80));
+    }
+    // 检查是否在半影但不在本影
+    var penEnd=xTip+60;
+    if(mx>ox&&mx<xTip){
+      // 已计算
+    }else if(mx>=xTip&&mx<penEnd){
+      var dd=.25*(1-(mx-xTip)/(penEnd-xTip));
+      darkness=Math.max(darkness,dd);
+    }
+  }
+  // 月球光晕
+  if(darkness<.5){
+    var gm=X.createRadialGradient(mx,my,mr,mx,my,mr*1.8);
+    gm.addColorStop(0,'rgba(220,220,235,'+(0.12*(1-darkness))+')');gm.addColorStop(1,'rgba(200,200,220,0)');
+    X.fillStyle=gm;X.beginPath();X.arc(mx,my,mr*1.8,0,6.28);X.fill();
+  }
+  // 本体
+  var gd=X.createRadialGradient(mx-mr*.2,my-mr*.2,mr*.05,mx,my,mr);
+  if(darkness>.6){
+    // 月食暗红色
+    gd.addColorStop(0,'#8a3030');gd.addColorStop(.5,'#5a2020');gd.addColorStop(1,'#3a1515');
+  }else if(darkness>.1){
+    gd.addColorStop(0,'#a0a0b0');gd.addColorStop(.5,'#787888');gd.addColorStop(1,'#585868');
+  }else{
+    gd.addColorStop(0,'#e8e8f0');gd.addColorStop(.5,'#c8c8d8');gd.addColorStop(1,'#a0a0b8');
+  }
+  X.fillStyle=gd;X.beginPath();X.arc(mx,my,mr,0,6.28);X.fill();
+  // 阴影叠加（半影/本影过渡）
+  if(darkness>0&&darkness<=.6){
+    X.fillStyle='rgba(0,0,10,'+darkness*.5+')';X.beginPath();X.arc(mx,my,mr,0,6.28);X.fill();
+  }
+  // 拖拽提示环
+  if(!drag){
+    X.strokeStyle='rgba(255,255,255,'+(0.12+.06*Math.sin(t*3))+')';
+    X.lineWidth=1.5;X.setLineDash([4,4]);
+    X.beginPath();X.arc(mx,my,mr+8,0,6.28);X.stroke();
+    X.setLineDash([]);
+  }
+  // 标签
+  X.fillStyle='rgba(220,220,240,0.8)';X.font='bold 13px sans-serif';X.textAlign='center';
+  X.fillText('月球',mx,my+mr+18);
+}
+
+function drawLabels(sh){
+  var ox=sh.ox,or=sh.or,xTip=sh.xTip,pSl=sh.penSlope;
+  // 本影标注
+  var uMid=(ox+xTip)/2;
+  if(uMid>ox+30&&uMid<W-50){
+    // 本影宽度
+    var uW=2*or*(xTip-uMid)/(xTip-ox+1);
+    if(uW>6){
+      X.fillStyle='rgba(255,100,100,0.75)';X.font='12px sans-serif';X.textAlign='center';
+      X.fillText('本影',uMid,cY-uW/2-10);
+      // 小箭头
+      X.strokeStyle='rgba(255,100,100,0.5)';X.lineWidth=1;
+      X.beginPath();X.moveTo(uMid,cY-uW/2-6);X.lineTo(uMid,cY-uW/2-1);X.stroke();
+    }
+  }
+  // 半影标注
+  var pMid=(ox+Math.min(xTip+25,W-20))/2;
+  if(pMid>ox+40){
+    var pUy=cY-or-(pMid-ox)*pSl;
+    if(pUy>cY-120&&pUy<cY-10){
+      X.fillStyle='rgba(255,180,80,0.7)';X.font='12px sans-serif';X.textAlign='center';
+      X.fillText('半影',pMid,pUy-8);
+      X.strokeStyle='rgba(255,180,80,0.4)';X.lineWidth=1;
+      X.beginPath();X.moveTo(pMid,pUy-4);X.lineTo(pMid,pUy+2);X.stroke();
+    }
+  }
+  // 日食/月食主标题
+  X.fillStyle='rgba(255,255,255,0.55)';X.font='bold 18px sans-serif';X.textAlign='center';
+  X.fillText(mode==='solar'?'日 食':'月 食',W/2,28);
+}
+
+resize();
+frame();
+})();
+</script></body>
+</html>

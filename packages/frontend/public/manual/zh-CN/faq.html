@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>常见问题 - KnowledgeWorld 使用说明书</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目录</a>
+
+    <h1><span class="h1-icon">❓</span>常见问题</h1>
+    <p class="subtitle">遇到问题？先看看这里</p>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：AI 不回复，一直转圈怎么办？</div>
+      <div class="faq-answer">
+        <p>可能的原因和解决方法：</p>
+        <ul>
+          <li><strong>API Key 无效</strong>：检查设置中的 API Key 是否正确，是否过期，是否含中文/空格等特殊字符</li>
+          <li><strong>网络问题</strong>：检查网络连接，确保能访问 AI 服务商的 API 地址；直连不通时试试在高级设置里配代理地址</li>
+          <li><strong>余额不足</strong>：检查 AI 服务商账户余额是否充足</li>
+          <li><strong>模型过载</strong>：AI 服务可能暂时繁忙，稍后重试（部分服务商会自动透明重试）</li>
+          <li><strong>Max Tokens 太小</strong>：如果使用推理模型，输出上限至少设为 100000</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：AI 回复了但内容为空怎么办？</div>
+      <div class="faq-answer">
+        <p>这通常是因为推理模型（如 DeepSeek-R1、GLM-5.1）的输出上限设置太低。推理模型会先“思考”消耗 token，如果预算不够，思考阶段就耗尽了全部 token，导致实际回复为空。</p>
+        <p><strong>解决方法</strong>：在设置中将该模型的输出上限调大到 100000 或更高。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：测试连接成功，但对话时报错怎么办？</div>
+      <div class="faq-answer">
+        <p>测试连接只发送了一个很短的探测消息，而实际对话时消息更长、更复杂。可能的原因：</p>
+        <ul>
+          <li><strong>模型不支持 Tool Calling</strong>：KnowledgeWorld 需要 AI 支持工具调用功能。某些模型或代理可能不支持</li>
+          <li><strong>代理服务问题</strong>：如果你通过代理访问 AI 服务，代理可能截断了长回复</li>
+          <li><strong>Base URL 配置错误</strong>：确认 API 地址是否正确，是否需要加路径（如 <code>/v1</code>）</li>
+          <li><strong>Responses 中转需开无状态模式</strong>：如果走 OpenAI Responses 协议的中转端点（如 opencode.ai/zen），记得在高级设置里打开无状态模式，否则工具调用第二轮会报错</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：保存 API Key 时提示含非法字符怎么办？</div>
+      <div class="faq-answer">
+        <p>API Key 里混入了中文、全角字符或首尾空格（常见于从网页复制时多带了隐藏字符）。<strong>解决方法</strong>：重新从服务商后台复制 Key，粘贴到记事本检查首尾没有多余字符后，再粘贴到设置里保存。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：点“获取”拉不到模型列表怎么办？</div>
+      <div class="faq-answer">
+        <p>先确认 API 地址和协议正确、网络能直连（或代理已配好）。部分服务商不支持标准的模型列表接口，拉不到可以直接在“模型”框里手动输入模型名（照服务商文档抄），不影响使用。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：长任务一直显示“执行中”不动，是不是卡死了？</div>
+      <div class="faq-answer">
+        <p>先别急，按这个顺序自查：</p>
+        <ul>
+          <li>批量建页本来就慢（几十页要几分钟），看进度数字是否还在涨，涨就是正常的</li>
+          <li>看聊天里有没有新的提问卡片等你回答——有就先回答，任务在等你</li>
+          <li>看后端是否还在运行（终端/服务窗口没关），网络是否正常</li>
+          <li>如果进度数字长时间不动、也没有提问卡片，可以把任务取消掉重来，已生成的页面不会丢失</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：提示音在哪关？太吵了怎么办？</div>
+      <div class="faq-answer">
+        <p>开关在<strong>聊天输入框下方的“提示音”勾选框</strong>，点一下即可开关，偏好保存在本机。长连响（约 10 秒）只要你一打字、一点鼠标、发新消息就会立刻停止。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：图片发不出去，提示模型不支持怎么办？</div>
+      <div class="faq-answer">
+        <p>到设置里打开该模型的“高级设置”，勾选“支持图片输入（vision）”再保存。注意这个声明要按模型文档来：模型本身不支持图片硬勾选，发图还是会失败，那就换一个支持图片的模型。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：知识地图上没有节点怎么办？</div>
+      <div class="faq-answer">
+        <p>知识地图的节点是由 AI 根据你的对话创建的。如果你还没有和 AI 对话过，地图上可能只有默认的学科分类节点。</p>
+        <p><strong>解决方法</strong>：在对话框中输入你想学的内容，比如“我想学数学”，AI 会自动创建知识节点。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：学习页面打不开或显示空白怎么办？</div>
+      <div class="faq-answer">
+        <p>可能的原因：</p>
+        <ul>
+          <li><strong>页面正在生成</strong>：AI 生成页面需要时间，请等待；批量任务可以去长任务面板看进度</li>
+          <li><strong>页面生成失败</strong>：AI 可能未能成功生成页面，可以在对话中让 AI 重新生成</li>
+          <li><strong>网络问题</strong>：页面内容需要从服务器加载，检查网络连接</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：如何更换 AI 模型？</div>
+      <div class="faq-answer">
+        <p>在设置面板中，你可以添加多个 LLM 配置，然后点击“设为当前”切换。新的对话将使用当前选中的模型。</p>
+        <p>详见<a data-page="settings-guide" style="cursor:pointer;color:var(--kw-primary)">设置说明</a>。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：导出的配置文件里怎么没有 API Key？</div>
+      <div class="faq-answer">
+        <p>这是故意的：出于安全考虑，导出的 <code>.kw-llm.json</code> 文件永远不含真实 Key（固定为空）。把文件分享给别人、对方导入后，需要重新填写自己的 Key 再保存。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：数据存储在哪里？</div>
+      <div class="faq-answer">
+        <p>所有数据都存储在本地：</p>
+        <ul>
+          <li><strong>桌面端（Electron）</strong>：数据存储在应用的数据目录中，可以在设置中选择和更改数据目录</li>
+          <li><strong>服务端</strong>：数据存储在服务端的 <code>data/</code> 目录下</li>
+        </ul>
+        <p>你的数据不会上传到任何云端服务器。API Key 等敏感信息只存储在本地配置文件中。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：如何备份数据？</div>
+      <div class="faq-answer">
+        <p>有几种方式可以备份：</p>
+        <ul>
+          <li><strong>导出知识地图</strong>：右键根节点 → 导出全部，保存 ZIP 文件</li>
+          <li><strong>复制数据目录</strong>：直接复制数据文件夹作为备份</li>
+          <li><strong>历史管理</strong>：系统自动记录所有操作，可以通过历史管理回退</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：手机端无法连接电脑端怎么办？</div>
+      <div class="faq-answer">
+        <p>请检查：</p>
+        <ul>
+          <li>手机和电脑是否在同一个 Wi-Fi 网络</li>
+          <li>电脑端 KnowledgeWorld 是否已启动</li>
+          <li>输入的 IP 地址和端口是否正确（如 <code>http://你的电脑IP:3001</code>）</li>
+          <li>电脑防火墙是否阻止了 3001 端口的访问</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：AI 生成的页面有 LaTeX 公式显示为原始代码怎么办？</div>
+      <div class="faq-answer">
+        <p>LaTeX 公式（如 <code>$\frac{1}{2}$</code>）通常会在页面加载时自动渲染为数学公式。如果显示为原始代码：</p>
+        <ul>
+          <li>尝试刷新页面</li>
+          <li>如果问题持续，可以在对话中告诉 AI 重新生成该页面</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：开发者调试页在哪里？</div>
+      <div class="faq-answer">
+        <p>调试页是给开发者看运行状态用的（进行中的任务、锁队列、进程信息等）。入口：桌面端左侧栏的“调试”按钮，或在设置页“关于”区连点三下。普通使用不需要打开它。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：如何反馈问题或建议？</div>
+      <div class="faq-answer">
+        <p>你可以通过以下方式联系我们：</p>
+        <ul>
+          <li><strong>桌面端</strong>：点击左侧栏的邮件图标，打开 GitHub Issues</li>
+          <li><strong>手机端</strong>：在“更多”菜单中点击“用户反馈”，打开 GitHub Issues</li>
+          <li><strong>GitHub Issues</strong>：<a href="https://github.com/yananzhi/knowledge_map/issues">https://github.com/yananzhi/knowledge_map/issues</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

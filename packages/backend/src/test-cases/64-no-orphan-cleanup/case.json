@@ -1,0 +1,118 @@
+{
+  "id": "64-no-orphan-cleanup",
+  "name": "无孤儿清理：单文件模式不触发 cleanupOrphanVizFiles",
+  "description": "Verify that cleanupOrphanVizFiles is never triggered in single-file mode because there is no viz/ subdirectory.",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "initial_data": [
+    {
+      "id": "science",
+      "label": "科学",
+      "parent": "root",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [
+        "physics-optics"
+      ]
+    },
+    {
+      "id": "physics-optics",
+      "label": "光学",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": []
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "学习折射",
+      "selected_node_id": "physics-refraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "html-authoring",
+                "reason": "要生成介绍页并填充动画，先激活 HTML 创作能力"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "physics-refraction",
+                "node_label": "折射",
+                "parent_id": "physics-optics",
+                "node_type": "page:intro",
+                "html": "<h1>光的折射</h1><div class=\"animation-container\" id=\"anim-refraction\">加载中...</div><p>内容</p>",
+                "html_filename": "physics-refraction-intro"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "search_html",
+              "args": {
+                "node_id": "physics-refraction",
+                "query": "animation-container",
+                "filename": "physics-refraction-intro.html"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "physics-refraction",
+                "filename": "physics-refraction-intro.html",
+                "old_string": "加载中...",
+                "new_string": "<style>#anim-refraction .ray { stroke: gold; }</style><div class=\"anim-scene\">动画</div><script>(function() {})();</script>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "完成！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      {
+        "tool_name": "activate_skill",
+        "result": "success"
+      },
+      {
+        "tool_name": "create_node",
+        "result": "success"
+      },
+      {
+        "tool_name": "search_html",
+        "result": "success"
+      },
+      {
+        "tool_name": "edit_html",
+        "result": "success"
+      }
+    ]
+  }
+}

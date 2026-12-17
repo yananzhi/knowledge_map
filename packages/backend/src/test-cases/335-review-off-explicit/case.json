@@ -1,0 +1,31 @@
+{
+  "id": "335-review-off-explicit",
+  "name": "R-T2 off 档显式要求仍审核 + 台账落行",
+  "description": "P4 R-T2：review_animation_mode=off，用户明确说审核一下这页。预期：review_page 被调用；reviews.jsonl 落一行（mode=off、trigger=review_page）。",
+  "mode": "real",
+  "options": {
+    "introGenerationMode": "single-file",
+    "reviewAnimationMode": "off"
+  },
+  "initial_data": [
+    {
+      "id": "rt2-anim-page",
+      "label": "弹跳球",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": ["rt2-anim-page.html"],
+      "html_filename": "rt2-anim-page",
+      "html": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n<title>弹跳球</title>\n</head>\n<body>\n<h1>弹跳球</h1>\n<p>小球在盒子里弹来弹去。</p>\n<div class=\"animation-container\" id=\"anim-bounce\">\n  <canvas id=\"bounce-canvas\" width=\"300\" height=\"160\"></canvas>\n  <div><button id=\"btn-bounce\">弹一下</button></div>\n  <script>\n  (function () {\n    var canvas = document.querySelector('#anim-bounce #bounce-canvas');\n    var btn = document.querySelector('#anim-bounce #btn-bounce');\n    var ctx = canvas.getContext('2d');\n    var y = 20;\n    function frame() {\n      ctx.clearRect(0, 0, 300, 160);\n      ctx.beginPath();\n      ctx.arc(150, y, 12, 0, Math.PI * 2);\n      ctx.fill();\n      y = y > 140 ? 20 : y + 4;\n      requestAnimationFrame(frame);\n    }\n    frame();\n    btn.addEventListener('click', function () { y = 20; });\n  })();\n  </script>\n</div>\n</body>\n</html>"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "审核一下这页",
+      "selected_node_id": "rt2-anim-page"
+    }
+  ],
+  "expected": {
+    "tool_calls": ["review_page"]
+  }
+}

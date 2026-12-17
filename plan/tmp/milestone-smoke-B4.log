@@ -1,0 +1,45 @@
+# milestone-smoke-B4.log — B4 旧开关退役验证证据
+
+> 任务：长程Skill纵切计划 B4（生产 Skill 常开；batch_mode 退为隐藏 fallback；guided 不动；零重录）
+> 流程：dev-with-tdd-review 七步 ｜ 时间：2026-09-09
+
+## Step 1 基线 + 关键发现
+
+复用 B3b 终验（172791b，smoke 161s TOTAL PASS），工作树干净。
+录制机制：仅 real-mode 用例靠 prompt_hash（system+工具名/schema+guard），pure-mock 不受影响。
+
+## B4 核心结论：零重录（有证据）
+
+- runner 默认关：既有 hash 零新增失效。D2a 开/关 hash 不同、D2b 确定性通过。
+- **预存漂移（与 B4 无关）**：55 录制共享旧 hash、3 个另一 hash、现算谁也不 match——
+  根因 584b2a4（S1-S5，改 learning-tools 描述）在最后全量重录 ba33660 之后（`merge-base` 实证）。
+  B4 不背重录锅（重录欠账另排期）；mixed-cache 下它们本来就在走真调。
+- 进一步降本：hash 开时含 manifest 段（与运行时 run1 拼装同源），防未来 manifest 改名不改 hash 的静默过期。
+
+## Step 3/4 TDD
+
+- 路由 `skillBatch: true` 常开 + batch_mode 注释转 fallback；replay-routes 不动（回放保真）。
+- runner：RunCaseOptions.skillBatch + 8 处透传 + hash flag（缺省 false；刻意不读 case.json，防固化）。
+- shared config：batch_mode 字段保留 + deprecated 注释（不断字段、不迁移）。
+- 前端：toggle 区包 `false &&` 隐藏；i18n/state/handler/全量写补传全保留。
+- 组件测试重写：4 缺席/完好断言 + 3 补传保留（7/7 过）；frontend 全量 87 文件 921 用例过。
+
+## Step 5 隔离评审（0 真 bug + 12 回归）
+
+12 怀疑全非 bug：8 处透传全对象简写（无错位）、hash/运行一致（同源 BATCH_SKILL）、
+互斥顺序（batchMode 早返先于 Skill 注册）、端口/IO 独立、注释泛化可接受。
+新增 `b4-isolation-review.test.ts`×2（12 用例）。亲验 16/16 + tsc。
+
+## Step 6 最终 smoke（全绿）
+
+`node scripts/test.mjs smoke` exit 0，158.0s：shared PASS / backend PASS（1906 = 1890+16，0 fail）/
+frontend PASS / electron PASS / audit PASS。TOTAL PASS。manifest 补 4 条。
+
+## 已知缺口（Phase 5，不在本片）
+
+Skill 路径无 `batch_*` SSE 推送（run2 未接 onProgress→SSE 桥），进度面板仅旧分支可用；
+LLM 侧 query_batch 轮询不受影响。run1 偶发对冲直建（B3b 观察）同 Phase 5 瘦身处理。
+
+## 回滚方式
+
+路由 1 行 + runner flag（缺省关） + UI 隐藏块 + 注释；删 manifest 4 行即回；旧分支代码零改。

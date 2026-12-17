@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光是怎么走路的？——走直线的光宝宝</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+</head>
+<body><style>
+  :root {
+    --bg: #0c1220;
+    --fg: #e8dcc8;
+    --muted: #6b7a8d;
+    --accent: #ffc842;
+    --card: #131b2e;
+    --border: #1c2740;
+    --wall: #3a4a68;
+    --glow: #ffd700;
+    --success: #4caf50;
+    --danger: #e74c3c;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 16px 20px;
+    font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+    line-height: 1.6;
+  }
+  .header { text-align: center; margin-bottom: 18px; }
+  .header h2 { font-size: 26px; font-weight: 800; color: var(--accent); letter-spacing: 2px; }
+  .header .sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+  /* 概念区 */
+  .concept-row {
+    display: flex; gap: 20px; align-items: center;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 20px; margin-bottom: 16px;
+  }
+  .concept-text { flex: 1; }
+  .concept-text p { font-size: 13.5px; color: var(--muted); margin-bottom: 5px; }
+  .concept-text strong { color: var(--fg); }
+  .concept-text .tag {
+    display: inline-block; background: rgba(255,200,66,0.12); color: var(--accent);
+    padding: 1px 8px; border-radius: 4px; font-size: 12px; margin-right: 4px;
+  }
+  .ray-diagram {
+    width: 200px; height: 70px; position: relative; flex-shrink: 0;
+  }
+  .ray-diagram .ray {
+    position: absolute; top: 24px; left: 16px; width: 155px; height: 2.5px;
+    background: linear-gradient(90deg, var(--accent), var(--glow));
+    box-shadow: 0 0 6px var(--accent), 0 0 18px rgba(255,200,50,0.25);
+    border-radius: 2px;
+  }
+  .ray-diagram .arrow {
+    position: absolute; top: 17px; right: 8px;
+    width: 0; height: 0;
+    border-left: 10px solid var(--accent);
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+    filter: drop-shadow(0 0 4px var(--accent));
+  }
+  .ray-diagram .src {
+    position: absolute; top: 18px; left: 4px; width: 13px; height: 13px;
+    background: var(--danger); border-radius: 50%;
+    box-shadow: 0 0 8px var(--danger);
+  }
+  .ray-diagram .lbl {
+    position: absolute; top: 36px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: var(--accent); white-space: nowrap;
+  }
+
+  /* 游戏区 */
+  .game-section {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 16px;
+  }
+  .game-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px; flex-wrap: wrap; gap: 8px;
+  }
+  .level-name { font-size: 15px; font-weight: 600; color: var(--accent); }
+  .level-tabs { display: flex; gap: 6px; }
+  .lv-tab {
+    padding: 3px 12px; border-radius: 5px; cursor: pointer;
+    background: var(--border); color: var(--muted);
+    font-size: 12px; border: 1px solid transparent; transition: all .2s;
+    user-select: none;
+  }
+  .lv-tab.active { background: rgba(255,200,66,0.12); color: var(--accent); border-color: rgba(255,200,66,0.3); }
+  .lv-tab:hover { color: var(--fg); }
+  .btns { display: flex; gap: 6px; }
+  .btn {
+    padding: 4px 14px; border-radius: 5px; cursor: pointer;
+    background: var(--border); color: var(--fg); border: 1px solid var(--border);
+    font-size: 12px; transition: all .2s;
+  }
+  .btn:hover { background: #253050; }
+  .btn-go { background: rgba(76,175,80,0.15); border-color: var(--success); color: var(--success); display: none; }
+  .btn-go.show { display: inline-block; }
+  .canvas-wrap { position: relative; border-radius: 8px; overflow: hidden; }
+  #gameCanvas { display: block; width: 100%; cursor: crosshair; background: #070b14; }
+  .game-hint {
+    margin-top: 8px; font-size: 12px; color: var(--muted);
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .game-hint span { display: flex; align-items: center; gap: 4px; }
+  .game-hint .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  /* 实例区 */
+  .ex-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; color: var(--fg); }
+  .ex-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+  .ex-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+  }
+  .ex-vis { height: 100px; position: relative; overflow: hidden; }
+  .ex-info { padding: 10px 12px; }
+  .ex-info h4 { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .ex-info p { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+
+  /* 激光笔实例 */
+  .ex-laser { background: #060a14; }
+  .ex-laser .beam {
+    position: absolute; top: 50%; left: 18px; width: 78%; height: 3px;
+    background: linear-gradient(90deg, #ff2020, #ff5050, transparent);
+    box-shadow: 0 0 8px #ff2020, 0 0 24px rgba(255,40,40,0.35), 0 0 48px rgba(255,40,40,0.15);
+    transform: translateY(-50%); animation: lpulse 2.5s ease-in-out infinite;
+  }
+  .ex-laser .spot {
+    position: absolute; top: 50%; right: 6%; width: 7px; height: 7px;
+    background: #ff3030; border-radius: 50%; transform: translateY(-50%);
+    box-shadow: 0 0 8px #ff3030, 0 0 18px rgba(255,50,50,0.5);
+    animation: lpulse 2.5s ease-in-out infinite;
+  }
+  @keyframes lpulse { 0%,100%{ opacity:.75; } 50%{ opacity:1; } }
+
+  /* 树林光柱 */
+  .ex-forest { background: linear-gradient(180deg,#121e0a,#081006 40%,#050c04); }
+  .ex-forest .canopy { position: absolute; top: 0; left: 0; right: 0; height: 28px; background: #14220a; }
+  .ex-forest .lf { position: absolute; top: 0; background: #182610; border-radius: 0 0 50% 50%; }
+  .ex-forest .lf1 { left: 0; width: 55px; height: 44px; }
+  .ex-forest .lf2 { left: 60px; width: 70px; height: 36px; }
+  .ex-forest .lf3 { right: 0; width: 80px; height: 48px; }
+  .ex-forest .lr {
+    position: absolute; top: 0; height: 100%;
+    background: linear-gradient(180deg, rgba(255,240,170,0.5), rgba(255,240,170,0.03));
+  }
+  .ex-forest .lr1 { left: 50px; width: 14px; }
+  .ex-forest .lr2 { left: 110px; width: 11px; opacity: .65; }
+  .ex-forest .lr3 { right: 16px; width: 16px; opacity: .45; }
+
+  /* 影子实例 */
+  .ex-shadow { background: linear-gradient(90deg,#201838,#120e22); }
+  .ex-shadow .bulb {
+    position: absolute; left: 12px; top: 50%; width: 18px; height: 18px;
+    background: radial-gradient(circle,#ffe066,#ffa500); border-radius: 50%;
+    transform: translateY(-50%);
+    box-shadow: 0 0 18px #ffa500, 0 0 36px rgba(255,165,0,0.3);
+  }
+  .ex-shadow .obj {
+    position: absolute; left: 48%; top: 50%; width: 20px; height: 34px;
+    background: #4a4a5c; border-radius: 3px; transform: translateY(-50%);
+  }
+  .ex-shadow .shd {
+    position: absolute; left: 56%; top: 50%; width: 44px; height: 34px;
+    background: linear-gradient(90deg, rgba(0,0,0,0.55), transparent);
+    transform: translateY(-50%) skewX(-8deg); border-radius: 3px;
+  }
+
+  /* Toast */
+  .toast-box {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-80px);
+    background: var(--card); border: 1px solid var(--success);
+    color: var(--success); padding: 10px 22px; border-radius: 8px;
+    font-size: 14px; font-weight: 600; transition: transform .4s ease; z-index: 999;
+    pointer-events: none; white-space: nowrap;
+    box-shadow: 0 4px 24px rgba(76,175,80,0.2);
+  }
+  .toast-box.show { transform: translateX(-50%) translateY(0); }
+</style>
+
+<div class="container">
+  <header class="header">
+    <h2>光的直线传播</h2>
+    <p class="sub">光在同一均匀介质中沿直线传播 —— 从现象到模型</p>
+  </header>
+
+  <section class="concept-row">
+    <div class="concept-text">
+      <p><span class="tag">规律</span><strong>光在同一均匀介质中沿直线传播。</strong>小孔成像、影子、日食月食都是其体现。</p>
+      <p><span class="tag">模型</span><strong>光线</strong>——表示光的传播方向，是带箭头的直线，为理想化物理模型，并非真实存在。</p>
+    </div>
+    <div class="ray-diagram">
+      <div class="src"></div>
+      <div class="ray"></div>
+      <div class="arrow"></div>
+      <div class="lbl">光线（理想模型）</div>
+    </div>
+  </section>
+
+  <section class="game-section">
+    <div class="game-bar">
+      <span class="level-name" id="lvName">第1关：初探暗室</span>
+      <div class="level-tabs">
+        <div class="lv-tab active" data-lv="0">1</div>
+        <div class="lv-tab" data-lv="1">2</div>
+        <div class="lv-tab" data-lv="2">3</div>
+      </div>
+      <div class="btns">
+        <button class="btn" id="resetBtn">重置</button>
+        <button class="btn btn-go" id="nextBtn">下一关 →</button>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas" width="800" height="500"></canvas>
+    </div>
+    <div class="game-hint">
+      <span><span class="dot" style="background:#e74c3c"></span>拖动激光笔移动位置</span>
+      <span><span class="dot" style="background:var(--accent)"></span>移动鼠标调整光线方向</span>
+      <span><span class="dot" style="background:#6ef"></span>光线被障碍物挡住时会断开</span>
+    </div>
+  </section>
+
+  <section class="examples-section">
+    <div class="ex-title">生活中的直线传播</div>
+    <div class="ex-grid">
+      <div class="ex-card">
+        <div class="ex-vis ex-laser"><div class="beam"></div><div class="spot"></div></div>
+        <div class="ex-info">
+          <h4>激光笔光束</h4>
+          <p>激光在空气中沿直线传播，只有在光路方向上才能看到被照亮的微粒。</p>
+        </div>
+      </div>
+      <div class="ex-card">
+        <div class="ex-vis ex-forest"><div class="canopy"></div><div class="lf lf1"></div><div class="lf lf2"></div><div class="lf lf3"></div><div class="lr lr1"></div><div class="lr lr2"></div><div class="lr lr3"></div></div>
+        <div class="ex-info">
+          <h4>树林中的光柱</h4>
+          <p>阳光穿过树叶缝隙，形成一道道笔直的光柱，是直线传播的直观证据。</p>
+        </div>
+      </div>
+      <div class="ex-card">
+        <div class="ex-vis ex-shadow"><div class="bulb"></div><div class="obj"></div><div class="shd"></div></div>
+        <div class="ex-info">
+          <h4>影子的形成</h4>
+          <p>光被不透明物体挡住，后方形成暗区——影子正是直线传播的直接结果。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast-box" id="toast"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* === 常量 === */
+  const W = 800, H = 500;
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  /* 高清屏适配 */
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = '100%';
+  ctx.scale(dpr, dpr);
+
+  /* === 状态 === */
+  let curLv = 0;
+  let laser = { x: 80, y: 250 };
+  let mouse = { x: 400, y: 250 };
+  let dragging = false;
+  let catLit = false;
+  let winShown = false;
+  let dust = [];
+  let t = 0;
+
+  /* === 关卡 === */
+  const levels = [
+    {
+      name: '第1关：初探暗室',
+      desc: '一道墙，一个缝隙——让光线穿过去照亮小猫',
+      laser: { x: 80, y: 250 },
+      cat: { x: 670, y: 280 },
+      /* [x1,y1,x2,y2] */
+      walls: [
+        [30,30,770,30],[30,470,770,470],
+        [30,30,30,470],[770,30,770,470],
+        [350,30,350,195],[350,305,350,470]
+      ],
+      gaps: [{ x:350, y1:195, y2:305, vert: true }]
+    },
+    {
+      name: '第2关：双重考验',
+      desc: '两道墙，两个缝隙——需要精准对准',
+      laser: { x: 80, y: 310 },
+      cat: { x: 670, y: 240 },
+      walls: [
+        [30,30,770,30],[30,470,770,470],
+        [30,30,30,470],[770,30,770,470],
+        [270,30,270,175],[270,285,270,470],
+        [520,30,520,195],[520,305,520,470]
+      ],
+      gaps: [
+        { x:270, y1:175, y2:285, vert: true },
+        { x:520, y1:195, y2:305, vert: true }
+      ]
+    },
+    {
+      name: '第3关：曲径寻光',
+      desc: '调整激光笔的位置和角度，穿过两层缝隙找到小猫',
+      laser: { x: 80, y: 340 },
+      cat: { x: 680, y: 120 },
+      walls: [
+        [30,30,770,30],[30,470,770,470],
+        [30,30,30,470],[770,30,770,470],
+        [280,30,280,200],[280,310,280,470],
+        [530,30,530,150],[530,260,530,470],
+        [280,310,420,310],[520,310,770,310]
+      ],
+      gaps: [
+        { x:280, y1:200, y2:310, vert: true },
+        { x:530, y1:150, y2:260, vert: true },
+        { x:420, y1:310, y2:520, vert: false }
+      ]
+    }
+  ];
+
+  /* === 射线与线段求交 === */
+  function rayHit(ox,oy,dx,dy, x1,y1,x2,y2){
+    const ax=x2-x1, ay=y2-y1;
+    const den=dx*ay-dy*ax;
+    if(Math.abs(den)<1e-10) return null;
+    const tt=((x1-ox)*ay-(y1-oy)*ax)/den;
+    const ss=((x1-ox)*dy-(y1-oy)*dx)/den;
+    if(tt>0.5 && ss>=0 && ss<=1) return { t:tt, x:ox+tt*dx, y:oy+tt*dy };
+    return null;
+  }
+
+  /* 射线追踪：返回所有光线段和命中信息 */
+  function traceRay(ox,oy, ang, walls){
+    const dx=Math.cos(ang), dy=Math.sin(ang);
+    let best=null;
+    for(const w of walls){
+      const h=rayHit(ox,oy,dx,dy, w[0],w[1],w[2],w[3]);
+      if(h && (!best||h.t<best.t)) best=h;
+    }
+    if(best){
+      return [{ x1:ox, y1:oy, x2:best.x, y2:best.y, hit:true, hx:best.x, hy:best.y }];
+    }
+    const far=2000;
+    return [{ x1:ox, y1:oy, x2:ox+dx*far, y2:oy+dy*far, hit:false }];
+  }
+
+  /* 点到线段距离 */
+  function ptSegDist(px,py, x1,y1, x2,y2){
+    const dx=x2-x1, dy=y2-y1;
+    const l2=dx*dx+dy*dy;
+    if(l2<1e-8) return Math.hypot(px-x1,py-y1);
+    let t=((px-x1)*dx+(py-y1)*dy)/l2;
+    t=Math.max(0,Math.min(1,t));
+    return Math.hypot(px-(x1+t*dx), py-(y1+t*dy));
+  }
+
+  /* 检查是否照到猫 */
+  function checkLit(seg, cx,cy, r){
+    return ptSegDist(cx,cy, seg.x1,seg.y1, seg.x2,seg.y2) < r;
+  }
+
+  /* === 鼠标坐标转换 === */
+  function canvasXY(e){
+    const r=canvas.getBoundingClientRect();
+    const sx=W/r.width, sy=H/r.height;
+    const cx=e.clientX||((e.touches&&e.touches[0])?e.touches[0].clientX:0);
+    const cy=e.clientY||((e.touches&&e.touches[0])?e.touches[0].clientY:0);
+    return { x:(cx-r.left)*sx, y:(cy-r.top)*sy };
+  }
+
+  /* === 绘制函数 === */
+
+  /* 暗室背景 */
+  function drawRoom(){
+    const g=ctx.createRadialGradient(W/2,H/2,40, W/2,H/2,450);
+    g.addColorStop(0,'#0d1220');
+    g.addColorStop(1,'#060a12');
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,W,H);
+
+    /* 地板微纹 */
+    ctx.strokeStyle='rgba(255,255,255,0.012)';
+    ctx.lineWidth=1;
+    for(let y=50;y<H;y+=30){
+      ctx.beginPath(); ctx.moveTo(35,y); ctx.lineTo(W-35,y); ctx.stroke();
+    }
+  }
+
+  /* 墙壁 */
+  function drawWalls(walls){
+    for(const w of walls){
+      /* 厚墙 */
+      ctx.strokeStyle='#2e3a52';
+      ctx.lineWidth=8;
+      ctx.lineCap='butt';
+      ctx.beginPath();
+      ctx.moveTo(w[0],w[1]); ctx.lineTo(w[2],w[3]);
+      ctx.stroke();
+      /* 高亮边 */
+      ctx.strokeStyle='#48567a';
+      ctx.lineWidth=1.5;
+      ctx.beginPath();
+      ctx.moveTo(w[0],w[1]); ctx.lineTo(w[2],w[3]);
+      ctx.stroke();
+    }
+  }
+
+  /* 缝隙提示 */
+  function drawGaps(gaps){
+    for(const g of gaps){
+      const isV=g.vert;
+      const mx=isV?g.x:(g.x+g.y1)/2; // 文字位置用
+      /* 微光 */
+      ctx.save();
+      if(isV){
+        const gr=ctx.createLinearGradient(g.x-18,0,g.x+18,0);
+        gr.addColorStop(0,'rgba(255,210,60,0)');
+        gr.addColorStop(0.5,'rgba(255,210,60,0.04)');
+        gr.addColorStop(1,'rgba(255,210,60,0)');
+        ctx.fillStyle=gr;
+        ctx.fillRect(g.x-18, g.y1, 36, g.y2-g.y1);
+      } else {
+        const my=(g.x+g.y2)/2; // 这里g.x实际是y1（水平缝隙）
+        const gr=ctx.createLinearGradient(0,g.y1-14,0,g.y1+14);
+        gr.addColorStop(0,'rgba(255,210,60,0)');
+        gr.addColorStop(0.5,'rgba(255,210,60,0.04)');
+        gr.addColorStop(1,'rgba(255,210,60,0)');
+        ctx.fillStyle=gr;
+        ctx.fillRect(g.x, g.y1-14, g.y2-g.x, 28);
+      }
+      /* 标签 */
+      ctx.font='11px "Noto Sans SC",sans-serif';
+      ctx.fillStyle='rgba(255,210,80,0.32)';
+      ctx.textAlign='center';
+      if(isV){
+        ctx.fillText('缝隙', g.x, (g.y1+g.y2)/2+4);
+      } else {
+        ctx.fillText('缝隙', (g.x+g.y2)/2, g.y1+4);
+      }
+      ctx.restore();
+    }
+  }
+
+  /* 激光笔 */
+  function drawLaser(x,y){
+    ctx.save();
+    ctx.translate(x,y);
+    /* 发射体 */
+    ctx.fillStyle='#c0392b';
+    ctx.beginPath();
+    ctx.roundRect(-12,-7,24,14,3);
+    ctx.fill();
+    ctx.fillStyle='#e74c3c';
+    ctx.beginPath();
+    ctx.roundRect(-8,-5,10,10,2);
+    ctx.fill();
+    /* 发射口光晕 */
+    const gl=ctx.createRadialGradient(14,0,0,14,0,12);
+    gl.addColorStop(0,'rgba(255,200,60,0.35)');
+    gl.addColorStop(1,'rgba(255,200,60,0)');
+    ctx.fillStyle=gl;
+    ctx.fillRect(2,-12,24,24);
+    ctx.restore();
+
+    /* 拖拽提示圈 */
+    ctx.strokeStyle='rgba(255,255,255,0.08)';
+    ctx.lineWidth=1;
+    ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.arc(x,y,20,0,Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /* 光线（带发光与箭头） */
+  function drawBeam(seg, catInfo){
+    const {x1,y1,x2,y2,hit,hx,hy}=seg;
+    const len=Math.hypot(x2-x1,y2-y1);
+    if(len<2) return;
+
+    /* 外层光晕 */
+    ctx.strokeStyle='rgba(255,210,60,0.08)';
+    ctx.lineWidth=22; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+
+    /* 中层 */
+    ctx.strokeStyle='rgba(255,210,60,0.22)';
+    ctx.lineWidth=7;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+
+    /* 核心 */
+    ctx.strokeStyle='rgba(255,235,120,0.88)';
+    ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+
+    /* 方向箭头 */
+    const ux=(x2-x1)/len, uy=(y2-y1)/len;
+    const sp=70, as=5.5;
+    for(let d=sp; d<len-15; d+=sp){
+      const px=x1+ux*d, py=y1+uy*d;
+      ctx.fillStyle='rgba(255,230,100,0.5)';
+      ctx.beginPath();
+      ctx.moveTo(px+ux*as, py+uy*as);
+      ctx.lineTo(px-ux*as-uy*as*.7, py-uy*as+ux*as*.7);
+      ctx.lineTo(px-ux*as+uy*as*.7, py-uy*as-ux*as*.7);
+      ctx.closePath(); ctx.fill();
+    }
+
+    /* 光线标签 */
+    if(len>80){
+      const mid=len*0.35;
+      const lx=x1+ux*mid, ly=y1+uy*mid;
+      ctx.save();
+      ctx.font='11px "Noto Sans SC",sans-serif';
+      ctx.fillStyle='rgba(255,220,80,0.35)';
+      ctx.textAlign='center';
+      ctx.fillText('光线',lx,ly-10);
+      ctx.restore();
+    }
+
+    /* 碰墙亮点 */
+    if(hit && hx!==undefined){
+      const gl=ctx.createRadialGradient(hx,hy,0,hx,hy,18);
+      gl.addColorStop(0,'rgba(255,220,80,0.5)');
+      gl.addColorStop(1,'rgba(255,220,80,0)');
+      ctx.fillStyle=gl;
+      ctx.beginPath(); ctx.arc(hx,hy,18,0,Math.PI*2); ctx.fill();
+
+      ctx.save();
+      ctx.font='10px "Noto Sans SC",sans-serif';
+      ctx.fillStyle='rgba(255,120,80,0.5)';
+      ctx.textAlign='center';
+      ctx.fillText('光被挡住',hx,hy-22);
+      ctx.restore();
+    }
+  }
+
+  /* 灰尘粒子 */
+  function spawnDust(seg){
+    if(!seg||dust.length>80) return;
+    const len=Math.hypot(seg.x2-seg.x1, seg.y2-seg.y1);
+    if(len<20||Math.random()>0.35) return;
+    const tt=Math.random();
+    const px=seg.x1+(seg.x2-seg.x1)*tt+(Math.random()-.5)*8;
+    const py=seg.y1+(seg.y2-seg.y1)*tt+(Math.random()-.5)*8;
+    dust.push({ x:px, y:py, vx:(Math.random()-.5)*.25, vy:-Math.random()*.35, life:1, sz:Math.random()*1.8+.5 });
+  }
+  function drawDust(){
+    for(let i=dust.length-1;i>=0;i--){
+      const d=dust[i];
+      d.x+=d.vx; d.y+=d.vy; d.life-=0.018;
+      if(d.life<=0){ dust.splice(i,1); continue; }
+      ctx.fillStyle=`rgba(255,230,140,${d.life*0.35})`;
+      ctx.beginPath(); ctx.arc(d.x,d.y,d.sz,0,Math.PI*2); ctx.fill();
+    }
+  }
+
+  /* 小猫 */
+  function drawCat(cx,cy,sz,lit){
+    ctx.save(); ctx.translate(cx,cy);
+    const s=sz;
+
+    /* 被照亮时的光晕 */
+    if(lit){
+      const gl=ctx.createRadialGradient(0,0,0,0,0,s*1.6);
+      gl.addColorStop(0,'rgba(255,220,80,0.15)');
+      gl.addColorStop(1,'rgba(255,220,80,0)');
+      ctx.fillStyle=gl;
+      ctx.beginPath(); ctx.arc(0,0,s*1.6,0,Math.PI*2); ctx.fill();
+    }
+
+    const bodyC=lit?'#f2efe8':'#3a3a4c';
+    const eyeC=lit?'#4caf50':'#2a2a3a';
+    const noseC=lit?'#ff9999':'#4a4a5c';
+    const whiskC=lit?'#ccc':'#4a4a5c';
+
+    /* 身体 */
+    ctx.fillStyle=bodyC;
+    ctx.beginPath(); ctx.ellipse(0,s*.3,s*.38,s*.48,0,0,Math.PI*2); ctx.fill();
+
+    /* 头 */
+    ctx.beginPath(); ctx.arc(0,-s*.28,s*.32,0,Math.PI*2); ctx.fill();
+
+    /* 耳朵 */
+    ctx.beginPath();
+    ctx.moveTo(-s*.23,-s*.52); ctx.lineTo(-s*.33,-s*.82); ctx.lineTo(-s*.04,-s*.56); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(s*.23,-s*.52); ctx.lineTo(s*.33,-s*.82); ctx.lineTo(s*.04,-s*.56); ctx.fill();
+
+    /* 内耳 */
+    ctx.fillStyle=lit?'#ffcccc':'#5a5a6c';
+    ctx.beginPath();
+    ctx.moveTo(-s*.2,-s*.55); ctx.lineTo(-s*.28,-s*.75); ctx.lineTo(-s*.08,-s*.57); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(s*.2,-s*.55); ctx.lineTo(s*.28,-s*.75); ctx.lineTo(s*.08,-s*.57); ctx.fill();
+
+    /* 眼睛 */
+    ctx.fillStyle=eyeC;
+    ctx.beginPath(); ctx.ellipse(-s*.12,-s*.32,s*.065,s*.085,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(s*.12,-s*.32,s*.065,s*.085,0,0,Math.PI*2); ctx.fill();
+
+    /* 瞳孔 */
+    if(lit){
+      ctx.fillStyle='#111';
+      ctx.beginPath(); ctx.ellipse(-s*.12,-s*.32,s*.02,s*.065,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(s*.12,-s*.32,s*.02,s*.065,0,0,Math.PI*2); ctx.fill();
+      /* 高光 */
+      ctx.fillStyle='#fff';
+      ctx.beginPath(); ctx.arc(-s*.14,-s*.34,s*.018,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(s*.1,-s*.34,s*.018,0,Math.PI*2); ctx.fill();
+    }
+
+    /* 鼻子 */
+    ctx.fillStyle=noseC;
+    ctx.beginPath();
+    ctx.moveTo(0,-s*.22); ctx.lineTo(-s*.03,-s*.19); ctx.lineTo(s*.03,-s*.19);
+    ctx.closePath(); ctx.fill();
+
+    /* 嘴 */
+    ctx.strokeStyle=noseC; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,-s*.19); ctx.lineTo(-s*.04,-s*.16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,-s*.19); ctx.lineTo(s*.04,-s*.16); ctx.stroke();
+
+    /* 胡须 */
+    ctx.strokeStyle=whiskC; ctx.lineWidth=.8;
+    ctx.beginPath(); ctx.moveTo(-s*.08,-s*.2); ctx.lineTo(-s*.28,-s*.24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-s*.08,-s*.17); ctx.lineTo(-s*.28,-s*.13); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s*.08,-s*.2); ctx.lineTo(s*.28,-s*.24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s*.08,-s*.17); ctx.lineTo(s*.28,-s*.13); ctx.stroke();
+
+    /* 尾巴 */
+    ctx.strokeStyle=bodyC; ctx.lineWidth=3; ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(s*.35,s*.5);
+    ctx.quadraticCurveTo(s*.65,s*.2,s*.55,-.05*s);
+    ctx.stroke();
+
+    ctx.restore();
+
+    /* 猫标签 */
+    ctx.save();
+    ctx.font='11px "Noto Sans SC",sans-serif';
+    ctx.fillStyle=lit?'rgba(255,220,80,0.6)':'rgba(200,200,220,0.22)';
+    ctx.textAlign='center';
+    ctx.fillText(lit?'被照亮了！':'小猫',cx,cy+sz*.3+18);
+    ctx.restore();
+  }
+
+  /* === 加载关卡 === */
+  function loadLevel(n){
+    curLv=n;
+    const lv=levels[n];
+    laser={...lv.laser};
+    mouse={x:W/2,y:H/2};
+    catLit=false; winShown=false; dust=[];
+    document.getElementById('lvName').textContent=lv.name;
+    document.getElementById('nextBtn').classList.remove('show');
+    document.querySelectorAll('.lv-tab').forEach((t,i)=>{
+      t.classList.toggle('active',i===n);
+    });
+  }
+
+  /* === 交互 === */
+  function onDown(e){
+    e.preventDefault();
+    const p=canvasXY(e);
+    const dist=Math.hypot(p.x-laser.x, p.y-laser.y);
+    if(dist<28){
+      dragging=true;
+    }
+    mouse.x=p.x; mouse.y=p.y;
+  }
+  function onMove(e){
+    e.preventDefault();
+    const p=canvasXY(e);
+    if(dragging){
+      laser.x=Math.max(45,Math.min(W-45,p.x));
+      laser.y=Math.max(45,Math.min(H-45,p.y));
+    }
+    mouse.x=p.x; mouse.y=p.y;
+  }
+  function onUp(){ dragging=false; }
+
+  canvas.addEventListener('mousedown',onDown);
+  canvas.addEventListener('mousemove',onMove);
+  canvas.addEventListener('mouseup',onUp);
+  canvas.addEventListener('mouseleave',onUp);
+  canvas.addEventListener('touchstart',onDown,{passive:false});
+  canvas.addEventListener('touchmove',onMove,{passive:false});
+  canvas.addEventListener('touchend',onUp);
+
+  /* 关卡切换 */
+  document.querySelectorAll('.lv-tab').forEach(tab=>{
+    tab.addEventListener('click',()=>loadLevel(+tab.dataset.lv));
+  });
+  document.getElementById('resetBtn').addEventListener('click',()=>loadLevel(curLv));
+  document.getElementById('nextBtn').addEventListener('click',()=>{
+    if(curLv<levels.length-1) loadLevel(curLv+1);
+  });
+
+  /* Toast */
+  function showToast(msg){
+    const el=document.getElementById('toast');
+    el.textContent=msg;
+    el.classList.add('show');
+    setTimeout(()=>el.classList.remove('show'),2200);
+  }
+
+  /* === 主循环 === */
+  function animate(){
+    t+=0.016;
+    const lv=levels[curLv];
+
+    /* 计算光线 */
+    const ang=Math.atan2(mouse.y-laser.y, mouse.x-laser.x);
+    const seg=traceRay(laser.x,laser.y,ang, lv.walls);
+
+    /* 灰尘 */
+    if(seg.length) spawnDust(seg[0]);
+
+    /* 检查照亮 */
+    const catR=32;
+    const lit=seg.length>0 && checkLit(seg[0], lv.cat.x, lv.cat.y, catR);
+    if(lit&&!catLit){
+      catLit=true;
+      showToast('小猫被找到了！光线沿直线穿过了缝隙');
+      if(curLv<levels.length-1){
+        document.getElementById('nextBtn').classList.add('show');
+      } else {
+        showToast('恭喜通关！你已掌握光的直线传播');
+      }
+    }
+    if(!lit) catLit=false;
+
+    /* 绘制 */
+    drawRoom();
+    drawGaps(lv.gaps);
+    drawWalls(lv.walls);
+    drawDust();
+    if(seg.length) drawBeam(seg[0], lv.cat);
+    drawLaser(laser.x, laser.y);
+    drawCat(lv.cat.x, lv.cat.y, 38, catLit);
+
+    requestAnimationFrame(animate);
+  }
+
+  /* roundRect 兼容 */
+  if(!CanvasRenderingContext2D.prototype.roundRect){
+    CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+      r=Math.min(r,w/2,h/2);
+      this.moveTo(x+r,y);
+      this.arcTo(x+w,y,x+w,y+h,r);
+      this.arcTo(x+w,y+h,x,y+h,r);
+      this.arcTo(x,y+h,x,y,r);
+      this.arcTo(x,y,x+w,y,r);
+      this.closePath();
+    };
+  }
+
+  /* 启动 */
+  loadLevel(0);
+  animate();
+})();
+</script></body>
+</html>

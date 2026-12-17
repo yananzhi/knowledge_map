@@ -1,0 +1,300 @@
+{
+  "version": 2,
+  "recorded_at": "2026-10-03T19:46:11.457Z",
+  "llm_model": "muse-spark-1.3-contributor",
+  "prompt_hash": "sha256:2cfd11accfde3e4d475b34fe69da4195791e3f9d570584360ae9d67946aa04ad",
+  "header_hash": "sha256:f804150066aaff791695fe18611e5ce007580e686e9dcd58a759bee208f5936d",
+  "prompt_text_hash": "sha256:555e52eb2336336f128d7d02832d892d42245820389a4d990026dd24094f7ae6",
+  "steps": [
+    {
+      "user_message": "我想系统的学习一元一次方程的解法。",
+      "selected_node_id": "math",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户想系统学习一元一次方程的解法，需要定目标、摸底诊断、建学习计划、分步讲解",
+                  "skill": "learning"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "list_learning_plans",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "好的，你想系统学习一元一次方程解法的需求我收到了，接下来就交由系统学习规划来为你一步步安排学习。"
+          },
+          "toolResults": [
+            {
+              "toolName": "get_learning_prerequisites",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "list_learning_plans",
+                "args": {}
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "decompose_learning_goal",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_learning_prerequisites",
+                "args": {
+                  "concept": "一元一次方程",
+                  "depth": 3,
+                  "include_helpful": true
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_learning_plan",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "decompose_learning_goal",
+                "args": {
+                  "goal": "学习一元一次方程的解法"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "probe_concept_mastery",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_learning_plan",
+                "args": {
+                  "applications": [
+                    {
+                      "involves": [
+                        "整数与分数的四则运算",
+                        "合并同类项",
+                        "等式与等式的性质",
+                        "移项、去括号与去分母",
+                        "一元一次方程的解法"
+                      ],
+                      "status": "pending",
+                      "title": "含括号与分母的方程综合求解"
+                    },
+                    {
+                      "involves": [
+                        "用字母表示数",
+                        "一元一次方程的概念",
+                        "一元一次方程的解法"
+                      ],
+                      "status": "pending",
+                      "title": "用一元一次方程解决年龄与零花钱问题"
+                    }
+                  ],
+                  "concepts": [
+                    {
+                      "concept": "整数与分数的四则运算",
+                      "depends_on": [],
+                      "is_prerequisite": true
+                    },
+                    {
+                      "concept": "用字母表示数",
+                      "depends_on": [
+                        "整数与分数的四则运算"
+                      ],
+                      "is_prerequisite": true
+                    },
+                    {
+                      "concept": "合并同类项",
+                      "depends_on": [
+                        "整数与分数的四则运算",
+                        "用字母表示数"
+                      ],
+                      "is_prerequisite": true
+                    },
+                    {
+                      "concept": "等式与等式的性质",
+                      "depends_on": [
+                        "整数与分数的四则运算",
+                        "用字母表示数"
+                      ],
+                      "is_prerequisite": true
+                    },
+                    {
+                      "concept": "一元一次方程的概念",
+                      "depends_on": [
+                        "用字母表示数",
+                        "等式与等式的性质"
+                      ],
+                      "is_prerequisite": true
+                    },
+                    {
+                      "concept": "移项、去括号与去分母",
+                      "depends_on": [
+                        "合并同类项",
+                        "等式与等式的性质"
+                      ],
+                      "is_prerequisite": true
+                    },
+                    {
+                      "concept": "一元一次方程的解法",
+                      "depends_on": [
+                        "一元一次方程的概念",
+                        "移项、去括号与去分母",
+                        "等式与等式的性质"
+                      ],
+                      "is_prerequisite": false
+                    }
+                  ],
+                  "extensions": [
+                    {
+                      "kind": "variant",
+                      "outside": [
+                        "不等式",
+                        "不等式的性质"
+                      ],
+                      "relates_to": [
+                        "等式与等式的性质",
+                        "移项、去括号与去分母",
+                        "一元一次方程的解法"
+                      ],
+                      "title": "一元一次不等式的解法",
+                      "why": "不等式和方程的变形步骤很像，只是乘除负数时要变号。"
+                    },
+                    {
+                      "kind": "generalize",
+                      "outside": [
+                        "二元一次方程",
+                        "消元法"
+                      ],
+                      "relates_to": [
+                        "一元一次方程的概念",
+                        "一元一次方程的解法"
+                      ],
+                      "title": "二元一次方程组",
+                      "why": "把两个一元一次方程联立，就要用消元法一起求两个未知数。"
+                    },
+                    {
+                      "kind": "realworld",
+                      "outside": [
+                        "天平",
+                        "质量"
+                      ],
+                      "relates_to": [
+                        "等式与等式的性质"
+                      ],
+                      "title": "天平平衡称物",
+                      "why": "天平两边同时加减相同质量仍平衡，和等式性质一模一样。"
+                    }
+                  ],
+                  "goal": "学习一元一次方程的解法",
+                  "goal_concept": "一元一次方程的解法",
+                  "overview": {
+                    "purpose": "一元一次方程的解法能帮你算出未知数，比如根据总价和单价算出买了几件文具。"
+                  },
+                  "prerequisites": [
+                    {
+                      "concept": "整数与分数的四则运算"
+                    },
+                    {
+                      "concept": "用字母表示数"
+                    },
+                    {
+                      "concept": "合并同类项"
+                    },
+                    {
+                      "concept": "等式与等式的性质"
+                    },
+                    {
+                      "concept": "一元一次方程的概念"
+                    },
+                    {
+                      "concept": "移项、去括号与去分母"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "probe_concept_mastery",
+                "args": {
+                  "concepts": [
+                    "整数与分数的四则运算",
+                    "用字母表示数",
+                    "合并同类项",
+                    "等式与等式的性质",
+                    "一元一次方程的概念",
+                    "移项、去括号与去分母"
+                  ],
+                  "plan_id": "plan-mussx3x7-x0wjog"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "太好啦！我们来系统拿下**一元一次方程的解法**，我已经帮你建好学习计划了！\n\n### 我们的计划是怎么来的？\n我是依据**内置依赖树**查的，不是自己猜的哦。\n\n你想学的`一元一次方程解法`，在树里对应 `一元一次方程解法` 这个本领，它**必须先会**：\n> 合并同类项、方程概念、乘法分配律、最小公倍数、分式概念等，再往下还要会等式概念、同类项、用字母表示数、有理数运算。\n\n所以我给你拆成 7 步，从易到难：\n1. 整数与分数的四则运算\n2. 用字母表示数\n3. 合并同类项\n4. 等式与等式的性质\n5. 一元一次方程的概念\n6. 移项、去括号与去分母 **（解方程最关键的三招）**\n7. 一元一次方程的解法 **（综合通关）**\n\n学完还能玩 2 个应用：算含括号和分母的难题、用方程解决年龄和零花钱问题，以后再连到不等式、二元一次方程组。\n\n### 先做个小摸底（4道题）\n为了知道从哪开始教你最合适，我准备了一张摸底卷，都是选择题，最后一项都是“我不会（还没学过）”，不会没关系，诚实选就行：\n\n👉 [点击打开摸底测验](/api/pages/case-301-prereq-graph-linear-one/math-probe-pmussxzupbv/math-probe-pmussxzupbv.html)\n\n做完点**提交答案**，然后把你的答案告诉我，比如：\n`第1题选A，第2题我不会...`\n\n我看了结果，就告诉你哪里要补，直接从第一课开始带你学！"
+          }
+        },
+        {
+          "response": {
+            "text": "系统学习一元一次方程解法"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"这有啥用啊？\",\"message\":\"一元一次方程在生活中哪里用得到呀？能给我讲个我平时能碰到的例子吗？\"},{\"text\":\"方程就是等式吗？\",\"message\":\"方程和等式到底有啥关系呀？一元一次方程就是等式吗？\"},{\"text\":\"那我先学啥？\",\"message\":\"你说要先会合并同类项和方程概念，那我们先从第一个开始学吧！\"}]"
+          }
+        }
+      ]
+    }
+  ]
+}

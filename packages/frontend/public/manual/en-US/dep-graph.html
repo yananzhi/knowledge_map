@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dependency Graph Editor - KnowledgeWorld User Manual</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← Back to contents</a>
+
+    <h1><span class="h1-icon">🕸️</span>Dependency Graph Editor</h1>
+    <p class="subtitle">View and maintain the built-in knowledge dependency trees</p>
+
+    <h2>What is the dependency graph?</h2>
+    <p>The dependency graph is the system's built-in "knowledge prerequisite library" (four subjects — math, physics, chemistry, biology — shipped with the app): you should understand "volume" before learning "buoyancy", and master "least common multiple" before "balancing equations" — these prerequisite relations all live in the graph.</p>
+    <p>The AI consults this graph when planning study, filling prerequisites, and building diagnostics; where the graph has an answer, the graph rules, so no key prerequisite is missed.</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ Who needs this section?</div>
+      <p>Ordinary users never need to touch it; if you're a teacher or want to maintain your own dependency relations, use the editor to view and modify them.</p>
+    </div>
+
+    <h2>Open the editor</h2>
+    <p>Click the "Dependency Graph" icon in the left sidebar (in the "More" menu on mobile) — the editor opens in a new tab, loading the built-in official knowledge graph by default:</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>Area</th><th>What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Top toolbar</td><td>File switching (one YAML file per subject), node search, operation hints, and the Save button</td></tr>
+        <tr><td>Canvas</td><td>Shows the dependency relations; supports zooming (wheel/buttons), 1:1, and fit to view</td></tr>
+        <tr><td>Right panel</td><td>Add node, edit the selected node, add dependency edges (see below)</td></tr>
+      </tbody>
+    </table>
+
+    <img src="../img/v2-dep-graph.png" alt="Dependency Graph editor overview" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>Read the canvas</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>Element</th><th>Meaning</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Nodes</td><td>Blue nodes are subject knowledge points, green ones are experiment/experience nodes; orange dashed boxes are cross-subject aggregates (e.g. "Math · 6 prerequisites" in the biology graph), meaning those prerequisites belong to other subjects</td></tr>
+        <tr><td>Edges</td><td>Solid = must learn first (the target can't be learned without it); dashed = suggested to learn alongside (no strict order — progressing together works better)</td></tr>
+        <tr><td>Search nodes</td><td>Type a name in the top search box — matched nodes are centered and flash to locate</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Edit: nodes and dependency edges</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>Operation</th><th>How</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Create a node</td><td>Fill in the node ID (e.g. <code>math.arithmetic.division</code>), name, and type (concept/skill/experience), then click "Create"</td></tr>
+        <tr><td>Quick node creation</td><td>Press <kbd>Insert</kbd> on the canvas to quickly create a node; <kbd>Ctrl</kbd>+<kbd>C</kbd> copies, <kbd>Del</kbd> deletes the selection</td></tr>
+        <tr><td>Add a dependency edge</td><td>Pick both ends in the "Prerequisite"/"Dependent" dropdowns, choose the edge type (Required/Helpful), and click "Create edge"</td></tr>
+        <tr><td>Change edges</td><td>Drag an edge's anchors to adjust its path; right-click a node to switch its type; undo/redo supported (<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd>)</td></tr>
+        <tr><td>Focus closure</td><td>After selecting a node, focus its prerequisite closure to see only the subgraph related to it</td></tr>
+      </tbody>
+    </table>
+
+    <img src="../img/v2-dep-panel.png" alt="Right-side editing panel: add node and dependency edge" style="width:50%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>Saving and file management</h2>
+    <ul>
+      <li><strong>Save</strong>: Click "Save" at the top right — changes are written to the YAML file, and a Git snapshot is created automatically (revertible in History)</li>
+      <li><strong>Upload a dependency file</strong>: Click "Upload file" in the toolbar to import a YAML someone shared; same-named files automatically get a subject prefix instead of overwriting yours</li>
+      <li><strong>Multi-file directory tree</strong>: The left file tree manages multiple dependency files — switch, open, focus</li>
+    </ul>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ Changes affect learning plans</div>
+      <p>The dependency graph is what learning plans consult for prerequisites — a bad edit makes the AI fill in the wrong prerequisites. Back up with an export before editing, and spot-check a few related topics' plans afterwards.</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

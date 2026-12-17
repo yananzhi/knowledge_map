@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>中美警察体系对比介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>👮‍♂️ 中美警察大比拼</h1>
+<p>你知道中国的警察和美国的警察有什么不同吗？他们穿的衣服不一样、管的事情不一样、连"抓坏人"的规则都不一样！让我们来一场超级大对比吧！</p>
+
+<h2>📖 出发前的小知识</h2>
+<p>在学习中美警察对比之前，我们先来了解几个基本概念：</p>
+<ul class="prerequisites">
+<li><strong>什么是警察</strong> — 警察是维护社会秩序、保护人民安全的国家工作人员，他们有权抓捕坏人、管理交通和调查案件</li>
+<li><strong>为什么不同国家的警察不一样</strong> — 每个国家的历史文化和法律制度不同，所以警察的组织方式、权力范围和工作方法都会不同</li>
+<li><strong>联邦制 vs 中央集权制</strong> — 美国是联邦制国家，每个州有自己的法律和警察；中国是中央集权制，全国警察统一管理</li>
+</ul>
+
+<h2>🦸‍♂️ 警察大集结：中美警种大不同</h2>
+<p>想象一下，如果警察是超级英雄，中国的警察就像一支<strong>统一的国家队</strong>——所有队员穿一样的队服，听同一个教练指挥。而美国的警察更像<strong>不同级别的联盟队伍</strong>——联邦队、州队、市队，各管各的，互不相属！</p>
+
+<div class="animation-container" id="anim-police-types">
+  <style>
+    #anim-police-types { font-family: sans-serif; }
+    #anim-police-types .scene { display: flex; justify-content: center; gap: 20px; padding: 10px; flex-wrap: wrap; }
+    #anim-police-types .side { flex: 1; min-width: 220px; max-width: 350px; background: #f8f9fa; border-radius: 12px; padding: 12px; position: relative; }
+    #anim-police-types .side h3 { text-align: center; margin: 0 0 10px; font-size: 16px; }
+    #anim-police-types .cn-side { border: 2px solid #de2910; }
+    #anim-police-types .us-side { border: 2px solid #3c3b6e; }
+    #anim-police-types .pyramid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    #anim-police-types .p-level { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
+    #anim-police-types .p-node { background: #fff; border: 2px solid #de2910; border-radius: 8px; padding: 4px 8px; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+    #anim-police-types .p-node:hover { transform: scale(1.12); box-shadow: 0 2px 8px rgba(222,41,16,0.3); }
+    #anim-police-types .p-node.active { background: #de2910; color: #fff; }
+    #anim-police-types .p-connector { width: 2px; height: 8px; background: #de2910; margin: 0 auto; }
+    #anim-police-types .us-blocks { display: flex; flex-direction: column; gap: 6px; }
+    #anim-police-types .us-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    #anim-police-types .us-label { font-size: 10px; font-weight: bold; width: 50px; text-align: right; flex-shrink: 0; }
+    #anim-police-types .us-node { background: #fff; border: 2px solid #3c3b6e; border-radius: 8px; padding: 4px 8px; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+    #anim-police-types .us-node:hover { transform: scale(1.12); box-shadow: 0 2px 8px rgba(60,59,110,0.3); }
+    #anim-police-types .us-node.active { background: #3c3b6e; color: #fff; }
+    #anim-police-types .us-dash { border-left: 2px dashed #999; margin-left: 8px; padding-left: 8px; }
+    #anim-police-types .card-popup { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.25); z-index: 10; width: 240px; }
+    #anim-police-types .card-popup.show { display: block; }
+    #anim-police-types .card-popup h4 { margin: 0 0 6px; font-size: 15px; }
+    #anim-police-types .card-popup .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; color: #fff; margin-bottom: 6px; }
+    #anim-police-types .card-popup p { font-size: 12px; margin: 4px 0; line-height: 1.5; }
+    #anim-police-types .card-popup .close-btn { position: absolute; top: 6px; right: 10px; cursor: pointer; font-size: 18px; color: #999; }
+    #anim-police-types .card-popup .emoji-icon { font-size: 28px; text-align: center; margin-bottom: 4px; }
+  </style>
+  <div class="scene">
+    <div class="side cn-side">
+      <h3>🇨🇳 中国 · 统一体系</h3>
+      <div class="pyramid">
+        <div class="p-level"><div class="p-node interactive" data-id="cn-moe" data-emoji="🏛️" data-badge="#8B0000" data-badge-text="最高管理">公安部</div></div>
+        <div class="p-connector"></div>
+        <div class="p-level">
+          <div class="p-node interactive" data-id="cn-prov" data-emoji="🏢" data-badge="#c0392b" data-badge-text="省级">省公安厅</div>
+        </div>
+        <div class="p-connector"></div>
+        <div class="p-level">
+          <div class="p-node interactive" data-id="cn-city" data-emoji="🏘️" data-badge="#e74c3c" data-badge-text="市级">市公安局</div>
+        </div>
+        <div class="p-connector"></div>
+        <div class="p-level" style="gap:4px;">
+          <div class="p-node interactive" data-id="cn-zhian" data-emoji="👮" data-badge="#e67e22" data-badge-text="日常巡逻">治安警</div>
+          <div class="p-node interactive" data-id="cn-jiaojing" data-emoji="🚦" data-badge="#f39c12" data-badge-text="交通管理">交警</div>
+          <div class="p-node interactive" data-id="cn-xingjing" data-emoji="🔍" data-badge="#d35400" data-badge-text="侦破案件">刑警</div>
+          <div class="p-node interactive" data-id="cn-tejing" data-emoji="🎯" data-badge="#c0392b" data-badge-text="特战精英">特警</div>
+        </div>
+        <div class="p-connector"></div>
+        <div class="p-level">
+          <div class="p-node interactive" data-id="cn-wujing" data-emoji="🛡️" data-badge="#922" data-badge-text="武装力量">武警</div>
+          <div class="p-node interactive" data-id="cn-wangjing" data-emoji="💻" data-badge="#2980b9" data-badge-text="网络安全">网警</div>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:11px;color:#666;margin-top:8px;">👆 点击查看详情</div>
+    </div>
+    <div class="side us-side">
+      <h3>🇺🇸 美国 · 分散体系</h3>
+      <div class="us-blocks">
+        <div class="us-row">
+          <div class="us-label" style="color:#3c3b6e;">联邦级</div>
+          <div class="us-node interactive" data-id="us-fbi" data-emoji="🕵️" data-badge="#3c3b6e" data-badge-text="跨州犯罪">FBI</div>
+          <div class="us-node interactive" data-id="us-dea" data-emoji="💊" data-badge="#3c3b6e" data-badge-text="缉毒">DEA</div>
+          <div class="us-node interactive" data-id="us-atf" data-emoji="🔫" data-badge="#3c3b6e" data-badge-text="枪械管制">ATF</div>
+        </div>
+        <div style="text-align:center;color:#999;font-size:10px;">┊ 互不统属 ┊</div>
+        <div class="us-row">
+          <div class="us-label" style="color:#2e86c1;">州级</div>
+          <div class="us-node interactive" data-id="us-state" data-emoji="🚔" data-badge="#2e86c1" data-badge-text="高速+州内">州警</div>
+        </div>
+        <div style="text-align:center;color:#999;font-size:10px;">┊ 互不统属 ┊</div>
+        <div class="us-row">
+          <div class="us-label" style="color:#27ae60;">县级</div>
+          <div class="us-node interactive" data-id="us-sheriff" data-emoji="⭐" data-badge="#27ae60" data-badge-text="民选产生">县警Sheriff</div>
+        </div>
+        <div style="text-align:center;color:#999;font-size:10px;">┊ 互不统属 ┊</div>
+        <div class="us-row">
+          <div class="us-label" style="color:#e67e22;">市级</div>
+          <div class="us-node interactive" data-id="us-city" data-emoji="🏙️" data-badge="#e67e22" data-badge-text="城市治安">市警NYPD</div>
+          <div class="us-node interactive" data-id="us-city2" data-emoji="🌆" data-badge="#e67e22" data-badge-text="城市治安">LAPD</div>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:11px;color:#666;margin-top:8px;">👆 点击查看详情</div>
+    </div>
+  </div>
+  <div class="card-popup" id="police-type-card">
+    <span class="close-btn" id="police-card-close">✕</span>
+    <div class="emoji-icon" id="police-card-emoji"></div>
+    <h4 id="police-card-title"></h4>
+    <span class="badge" id="police-card-badge"></span>
+    <p id="police-card-desc"></p>
+    <p id="police-card-equip" style="color:#888;"></p>
+  </div>
+  <script>
+  (function() {
+    var data = {
+      'cn-moe': { title: '公安部', desc: '中国警察的最高管理机关，负责全国公安工作，统一指挥所有省级公安厅', equip: '🏛️ 总部设在北京' },
+      'cn-prov': { title: '省公安厅', desc: '管理全省的警察工作，下辖各市公安局和省直属警种', equip: '🏢 统一调配省内警力' },
+      'cn-city': { title: '市公安局', desc: '管理全市治安，下设交警大队、刑警大队、派出所等', equip: '🏘️ 你身边的派出所就归它管' },
+      'cn-zhian': { title: '治安警察', desc: '最常见的警察！日常巡逻、调解纠纷、管理社区治安、办理户籍', equip: '👮 装备：警棍、对讲机、执法记录仪' },
+      'cn-jiaojing': { title: '交通警察', desc: '指挥交通、处理交通事故、查违章、管理车牌照', equip: '🚦 装备：白帽子、指挥棒、测速仪' },
+      'cn-xingjing': { title: '刑事警察', desc: '破案高手！侦破杀人、盗窃、诈骗等刑事案件，收集证据', equip: '🔍 装备：现场勘查箱、指纹提取器' },
+      'cn-tejing': { title: '特种警察', desc: '精英中的精英！处理恐怖袭击、人质劫持、暴力事件', equip: '🎯 装备：防弹衣、狙击步枪、防暴盾牌' },
+      'cn-wujing': { title: '武装警察', desc: '半军事化力量！反恐、抢险救灾、守卫重要目标', equip: '🛡️ 装备：军用步枪、装甲车' },
+      'cn-wangjing': { title: '网络警察', desc: '网络安全守护者！打击黑客、网络诈骗、追踪网络犯罪', equip: '💻 装备：高性能电脑、数据分析软件' },
+      'us-fbi': { title: 'FBI 联邦调查局', desc: '联邦级警察！管跨州犯罪、反恐、间谍案，地方警察无权过问的事归它', equip: '🕵️ 装备：战术背心、FBI徽章' },
+      'us-dea': { title: 'DEA 缉毒局', desc: '专门打击毒品犯罪！从街头毒贩到跨国贩毒集团都归它管', equip: '💊 装备：防弹衣、毒品检测设备' },
+      'us-atf': { title: 'ATF 烟酒枪械管理局', desc: '管枪支、爆炸物和烟酒的非法交易，打击非法武器流通', equip: '🔫 装备：枪支追踪系统、爆破检测' },
+      'us-state': { title: '州警 State Police', desc: '州级警察！主要管高速公路巡逻和州级执法，不管市里的事', equip: '🚔 装备：巡逻车、测速雷达' },
+      'us-sheriff': { title: '县警 Sheriff', desc: '由县民投票选举产生！管县级区域治安、看守所、法庭安全', equip: '⭐ 装备：金色星徽、六发左轮' },
+      'us-city': { title: '纽约市警 NYPD', desc: '全美最大的市警，约36000名警员！只管纽约市，出了市界就没权了', equip: '🏙️ 装备：深蓝制服、巡逻车' },
+      'us-city2': { title: '洛杉矶市警 LAPD', desc: '著名市警，经常出现在电影里！只管洛杉矶市内', equip: '🌆 装备：深蓝制服、直升机' }
+    };
+    var card = document.getElementById('police-type-card');
+    var nodes = document.querySelectorAll('#anim-police-types .p-node, #anim-police-types .us-node');
+    nodes.forEach(function(n) {
+      n.addEventListener('click', function() {
+        var id = this.getAttribute('data-id');
+        var d = data[id];
+        if (!d) return;
+        nodes.forEach(function(nn) { nn.classList.remove('active'); });
+        this.classList.add('active');
+        document.getElementById('police-card-emoji').textContent = this.getAttribute('data-emoji');
+        document.getElementById('police-card-title').textContent = d.title;
+        var badge = document.getElementById('police-card-badge');
+        badge.textContent = this.getAttribute('data-badge-text');
+        badge.style.background = this.getAttribute('data-badge');
+        document.getElementById('police-card-desc').textContent = d.desc;
+        document.getElementById('police-card-equip').textContent = d.equip;
+        card.classList.add('show');
+      });
+    });
+    document.getElementById('police-card-close').addEventListener('click', function() {
+      card.classList.remove('show');
+      nodes.forEach(function(nn) { nn.classList.remove('active'); });
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+<h3>🇨🇳 中国警种一览</h3>
+<p>中国的警察统称<strong>"人民警察"</strong>，由公安部统一管理，主要分为：</p>
+<ul>
+<li><strong>治安警察</strong> — 最常见的警察，管日常治安，巡逻社区</li>
+<li><strong>交通警察（交警）</strong> — 穿白帽子，管交通，查违章</li>
+<li><strong>刑事警察（刑警）</strong> — 侦探！负责侦破杀人、盗窃等刑事案件</li>
+<li><strong>特种警察（特警）</strong> — 装备最精良的精英，处理恐怖袭击、人质劫持</li>
+<li><strong>武装警察（武警）</strong> — 半军事化力量，负责反恐、抢险救灾、守卫重要目标</li>
+<li><strong>网络警察（网警）</strong> — 管网络安全，追查网络犯罪</li>
+<li><strong>铁路警察/森林警察/海关缉私警察</strong> — 在特定领域执法</li>
+</ul>
+</div>
+
+<div class="example">
+<h3>🇺🇸 美国警种一览</h3>
+<p>美国的警察分散在三个层级，互不统属：</p>
+<ul>
+<li><strong>FBI（联邦调查局）</strong> — 联邦级，管跨州犯罪、反恐、间谍案</li>
+<li><strong>DEA（缉毒局）</strong> — 联邦级，专门打击毒品犯罪</li>
+<li><strong>ATF（烟酒枪械管理局）</strong> — 联邦级，管枪支和爆炸物</li>
+<li><strong>US Marshals（联邦法警）</strong> — 联邦级，追捕逃犯、保护证人</li>
+<li><strong>州警（State Police）</strong> — 州级，管高速公路和州内执法</li>
+<li><strong>县警（Sheriff）</strong> — 县级，由当地居民选举产生！</li>
+<li><strong>市警（City Police）</strong> — 市级，如纽约NYPD、洛杉矶LAPD</li>
+</ul>
+</div>
+
+<div class="real-world">
+<h3>🌍 生活中的联系</h3>
+<p>你在马路上看到指挥交通的白帽子叔叔，那就是中国的<strong>交警</strong>！而你在电影里看到追查大案的穿夹克戴徽章的人，那就是美国的<strong>FBI</strong>！两国的警察制服和标志也完全不同——中国警察穿蓝黑色制服、戴国徽帽徽；美国地方警察穿深蓝色制服、戴警徽，联邦警察则常穿夹克印有"FBI"大字。</p>
+</div>
+
+<h2>📊 谁的人多？中美警力大比拼</h2>
+<p>我们来比一比两国的警力数据！先看绝对人数，再看人均比例——结果可能让你大吃一惊！</p>
+
+<div class="animation-container" id="anim-police-numbers">
+  <style>
+    #anim-police-numbers { font-family: sans-serif; text-align: center; }
+    #anim-police-numbers .ctrl-bar { margin: 10px 0; }
+    #anim-police-numbers .ctrl-btn { padding: 8px 20px; border: 2px solid #2980b9; border-radius: 20px; background: #fff; color: #2980b9; font-size: 13px; cursor: pointer; margin: 0 4px; transition: all 0.2s; }
+    #anim-police-numbers .ctrl-btn.active { background: #2980b9; color: #fff; }
+    #anim-police-numbers .bar-area { display: flex; justify-content: center; align-items: flex-end; gap: 60px; padding: 20px 10px; min-height: 200px; }
+    #anim-police-numbers .bar-group { display: flex; flex-direction: column; align-items: center; }
+    #anim-police-numbers .bar { width: 80px; border-radius: 8px 8px 0 0; transition: height 0.8s cubic-bezier(0.4,0,0.2,1); position: relative; }
+    #anim-police-numbers .bar.cn { background: linear-gradient(180deg, #de2910, #ff6b4a); }
+    #anim-police-numbers .bar.us { background: linear-gradient(180deg, #3c3b6e, #6b6bae); }
+    #anim-police-numbers .bar-val { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-size: 14px; font-weight: bold; white-space: nowrap; }
+    #anim-police-numbers .bar-label { margin-top: 6px; font-size: 14px; }
+    #anim-police-numbers .pop-shadow { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); border-radius: 8px; opacity: 0.12; transition: height 0.8s cubic-bezier(0.4,0,0.2,1); }
+    #anim-police-numbers .pop-label { font-size: 10px; color: #999; margin-top: 2px; }
+  </style>
+  <div class="ctrl-bar">
+    <button class="ctrl-btn active" id="pnum-total">📊 总人数对比</button>
+    <button class="ctrl-btn" id="pnum-per">📊 每万人警察数</button>
+  </div>
+  <div class="bar-area">
+    <div class="bar-group">
+      <div class="bar cn" id="pnum-cn-bar" style="height:160px; position:relative;">
+        <span class="bar-val" id="pnum-cn-val">200万</span>
+        <div class="pop-shadow cn" id="pnum-cn-pop" style="width:120px;height:0;background:#de2910;"></div>
+      </div>
+      <div class="bar-label">🇨🇳 中国</div>
+      <div class="pop-label" id="pnum-cn-pop-label"></div>
+    </div>
+    <div class="bar-group">
+      <div class="bar us" id="pnum-us-bar" style="height:64px; position:relative;">
+        <span class="bar-val" id="pnum-us-val">80万</span>
+        <div class="pop-shadow us" id="pnum-us-pop" style="width:60px;height:0;background:#3c3b6e;"></div>
+      </div>
+      <div class="bar-label">🇺🇸 美国</div>
+      <div class="pop-label" id="pnum-us-pop-label"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var mode = 'total';
+    var btnT = document.getElementById('pnum-total');
+    var btnP = document.getElementById('pnum-per');
+    var cnBar = document.getElementById('pnum-cn-bar');
+    var usBar = document.getElementById('pnum-us-bar');
+    var cnVal = document.getElementById('pnum-cn-val');
+    var usVal = document.getElementById('pnum-us-val');
+    var cnPop = document.getElementById('pnum-cn-pop');
+    var usPop = document.getElementById('pnum-us-pop');
+    var cnPopLabel = document.getElementById('pnum-cn-pop-label');
+    var usPopLabel = document.getElementById('pnum-us-pop-label');
+    function setMode(m) {
+      mode = m;
+      btnT.classList.toggle('active', m === 'total');
+      btnP.classList.toggle('active', m === 'per');
+      if (m === 'total') {
+        cnBar.style.height = '160px'; cnVal.textContent = '200万';
+        usBar.style.height = '64px'; usVal.textContent = '80万';
+        cnPop.style.height = '0'; usPop.style.height = '0';
+        cnPopLabel.textContent = ''; usPopLabel.textContent = '';
+      } else {
+        cnBar.style.height = '56px'; cnVal.textContent = '约14人';
+        usBar.style.height = '96px'; usVal.textContent = '约24人';
+        cnPop.style.height = '560px'; usPop.style.height = '132px';
+        cnPopLabel.textContent = '(14亿人口)'; usPopLabel.textContent = '(3.3亿人口)';
+      }
+    }
+    btnT.addEventListener('click', function() { setMode('total'); });
+    btnP.addEventListener('click', function() { setMode('per'); });
+  })();
+  </script>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉！人多 $ \neq $ 人均多</h3>
+<p>中国警察总数约200万，美国约80万——看起来中国警察多了好几倍对吧？<strong>但是！</strong>因为中国有14亿人口，而美国只有3.3亿人口，算下来：</p>
+<ul>
+<li>中国每万人约有<strong>14名</strong>警察</li>
+<li>美国每万人约有<strong>24名</strong>警察</li>
+</ul>
+<p>所以，<strong>平均到每个人头上，美国的警察其实比中国多！</strong>这就好比一个教室有2个老师管20个学生，另一个教室有3个老师管60个学生——虽然3比2多，但每个老师要管的学生反而更多！</p>
+</div>
+
+<div class="example">
+<h3>📋 关键数据对比</h3>
+<table style="width:100%;border-collapse:collapse;margin:10px 0;">
+<tr style="background:#f0f7ff;"><th style="padding:8px;border:1px solid #ccc;">对比项目</th><th style="padding:8px;border:1px solid #ccc;">🇨🇳 中国</th><th style="padding:8px;border:1px solid #ccc;">🇺🇸 美国</th></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">警察总数</td><td style="padding:8px;border:1px solid #ccc;">约200万</td><td style="padding:8px;border:1px solid #ccc;">约80万</td></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">总人口</td><td style="padding:8px;border:1px solid #ccc;">约14亿</td><td style="padding:8px;border:1px solid #ccc;">约3.3亿</td></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">每万人警察数</td><td style="padding:8px;border:1px solid #ccc;">约14人</td><td style="padding:8px;border:1px solid #ccc;">约24人</td></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">执法机构数量</td><td style="padding:8px;border:1px solid #ccc;">约1个统一体系</td><td style="padding:8px;border:1px solid #ccc;">超过18000个独立机构</td></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">年度总预算</td><td style="padding:8px;border:1px solid #ccc;">约2000亿美元</td><td style="padding:8px;border:1px solid #ccc;">约1500亿美元</td></tr>
+</table>
+</div>
+
+<h2>🚔 抓坏蛋谁更快？出警与破案对比</h2>
+<p>抓坏人可不光看人多不多！执法权的范围、出警机制、技术手段都会影响效率。我们来对比一下！</p>
+
+<div class="animation-container" id="anim-chase-criminal">
+  <style>
+    #anim-chase-criminal { font-family: sans-serif; }
+    #anim-chase-criminal .road-scene { position: relative; width: 100%; height: 260px; background: linear-gradient(180deg, #87CEEB 0%, #b0d4f1 40%, #c8e6c9 40%, #4a7c59 100%); border-radius: 12px; overflow: hidden; }
+    #anim-chase-criminal .road { position: absolute; bottom: 0; left: 0; right: 0; height: 80px; background: #555; }
+    #anim-chase-criminal .road-line { position: absolute; height: 3px; background: #fff; width: 40px; top: 40px; }
+    #anim-chase-criminal .city-a { position: absolute; left: 10%; top: 20px; font-size: 11px; font-weight: bold; color: #333; }
+    #anim-chase-criminal .city-b { position: absolute; right: 10%; top: 20px; font-size: 11px; font-weight: bold; color: #333; }
+    #anim-chase-criminal .boundary { position: absolute; top: 0; bottom: 0; width: 3px; background: repeating-linear-gradient(180deg, #e74c3c 0, #e74c3c 8px, transparent 8px, transparent 16px); left: 50%; }
+    #anim-chase-criminal .boundary-label { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.85); padding: 2px 8px; border-radius: 8px; font-size: 10px; color: #e74c3c; font-weight: bold; white-space: nowrap; }
+    #anim-chase-criminal .car { position: absolute; width: 36px; height: 18px; border-radius: 4px; top: 50px; transition: left 1.5s cubic-bezier(0.4,0,0.2,1); }
+    #anim-chase-criminal .car.cn-car { background: #1a6dff; left: 12%; }
+    #anim-chase-criminal .car.us-car { background: #3c3b6e; left: 12%; }
+    #anim-chase-criminal .car.fbi-car { background: #8e44ad; left: 12%; display: none; }
+    #anim-chase-criminal .bad-guy { position: absolute; font-size: 20px; top: 48px; transition: left 1.5s cubic-bezier(0.4,0,0.2,1); left: 20%; }
+    #anim-chase-criminal .flash { position: absolute; width: 6px; height: 6px; border-radius: 50%; top: 47px; display: none; animation: blink 0.3s infinite; }
+    #anim-chase-criminal .flash.cn-f { background: #1a6dff; }
+    #anim-chase-criminal .flash.us-f { background: #3c3b6e; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
+    #anim-chase-criminal .status-msg { text-align: center; font-size: 13px; margin-top: 8px; min-height: 20px; color: #555; }
+    #anim-chase-criminal .ctrls { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+    #anim-chase-criminal .btn { padding: 8px 16px; border: 2px solid #2980b9; border-radius: 20px; background: #fff; color: #2980b9; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+    #anim-chase-criminal .btn:hover { background: #2980b9; color: #fff; }
+    #anim-chase-criminal .btn.reset { border-color: #e74c3c; color: #e74c3c; }
+    #anim-chase-criminal .btn.reset:hover { background: #e74c3c; color: #fff; }
+    #anim-chase-criminal .siren { position: absolute; top: 42px; width: 8px; height: 4px; border-radius: 2px; }
+    #anim-chase-criminal .siren.red { background: red; animation: blink 0.3s infinite; }
+    #anim-chase-criminal .siren.blue { background: blue; animation: blink 0.3s infinite 0.15s; }
+  </style>
+  <div class="road-scene">
+    <div class="city-a">📍 A市</div>
+    <div class="city-b">B市 📍</div>
+    <div class="road">
+      <div class="road-line" style="left:10%;"></div>
+      <div class="road-line" style="left:25%;"></div>
+      <div class="road-line" style="left:40%;"></div>
+      <div class="road-line" style="left:65%;"></div>
+      <div class="road-line" style="left:80%;"></div>
+    </div>
+    <div class="boundary" id="chase-boundary"></div>
+    <div class="boundary-label" id="chase-blabel">🇺🇸 州界 / 🇨🇳 省界</div>
+    <div class="bad-guy" id="chase-bad">🥷</div>
+    <div class="car cn-car" id="chase-cn-car">
+      <div class="siren red" style="left:2px;"></div>
+      <div class="siren blue" style="left:28px;"></div>
+    </div>
+    <div class="car us-car" id="chase-us-car">
+      <div class="siren red" style="left:2px;"></div>
+      <div class="siren blue" style="left:28px;"></div>
+    </div>
+    <div class="car fbi-car" id="chase-fbi-car">
+      <div class="siren red" style="left:2px;"></div>
+      <div class="siren blue" style="left:28px;"></div>
+    </div>
+  </div>
+  <div class="status-msg" id="chase-status">点击下方按钮，看坏人怎么跑！</div>
+  <div class="ctrls">
+    <button class="btn" id="chase-city">🏃 坏人在本市</button>
+    <button class="btn" id="chase-cross">🚀 坏人跑出本市</button>
+    <button class="btn reset" id="chase-reset">🔄 重置</button>
+  </div>
+  <script>
+  (function() {
+    var bad = document.getElementById('chase-bad');
+    var cnCar = document.getElementById('chase-cn-car');
+    var usCar = document.getElementById('chase-us-car');
+    var fbiCar = document.getElementById('chase-fbi-car');
+    var status = document.getElementById('chase-status');
+    var blabel = document.getElementById('chase-blabel');
+    function reset() {
+      bad.style.left = '20%';
+      cnCar.style.left = '12%'; cnCar.style.opacity = '1';
+      usCar.style.left = '12%'; usCar.style.opacity = '1';
+      fbiCar.style.display = 'none';
+      status.textContent = '点击下方按钮，看坏人怎么跑！';
+      blabel.textContent = '🇺🇸 州界 / 🇨🇳 省界';
+    }
+    document.getElementById('chase-city').addEventListener('click', function() {
+      reset();
+      bad.style.left = '35%';
+      cnCar.style.left = '33%';
+      usCar.style.left = '33%';
+      status.textContent = '✅ 本市抓捕：中美警察都能迅速出动，一路追击！';
+    });
+    document.getElementById('chase-cross').addEventListener('click', function() {
+      reset();
+      bad.style.left = '80%';
+      cnCar.style.left = '78%';
+      usCar.style.left = '48%'; usCar.style.opacity = '0.4';
+      fbiCar.style.display = 'block'; fbiCar.style.left = '78%';
+      setTimeout(function() { fbiCar.style.left = '78%'; }, 50);
+      setTimeout(function() {
+        status.textContent = '🇨🇳 中国警车一路追到底！🇺🇸 美国地方警车在州界停下，等FBI来接替！';
+      }, 600);
+      status.textContent = '⏳ 追击中...';
+      blabel.textContent = '🇺🇸 美国地方警车在此停下！';
+    });
+    document.getElementById('chase-reset').addEventListener('click', reset);
+  })();
+  </script>
+</div>
+
+<div class="tip">
+<h3>💡 中国的优势：统一执法权 + 天网工程</h3>
+<p>中国警察可以在<strong>全国范围</strong>内追捕嫌疑人，因为全国警察属于同一体系，一条通缉令全国执行。而且中国有"天网工程"——遍布城市的大量监控摄像头，让嫌疑人很难藏身。在重点城市，出警速度通常在<strong>5分钟以内</strong>！</p>
+</div>
+
+<div class="example">
+<h3>🔍 跨区追捕的巨大差异</h3>
+<p>假设一个坏人从A市跑到B市：</p>
+<ul>
+<li><strong>中国</strong>：A市警察发一条全国通缉令，B市警察立刻就能抓人——因为大家都是一家人！</li>
+<li><strong>美国</strong>：A市警察的执法权只限A市！坏人一出市界，A市警察就得请FBI或者B市警察帮忙，流程复杂得多。</li>
+</ul>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉！美国地方警察不能跨区追人</h3>
+<p>你可能在电影里看到美国警察追着坏人穿越好几个城市，但现实中<strong>美国地方警察的执法权通常只限于自己的辖区</strong>！一个洛杉矶警察如果没有得到许可，不能跑到隔壁的圣莫尼卡市去执法。这就像每个小区的保安只能管自己小区，不能跑到别的小区抓人！</p>
+</div>
+
+<h2>⚖️ 警察的"紧箍咒"：执法规则大不同</h2>
+<p>警察虽然有权抓坏人，但自己也要遵守规则！中美两国对警察的约束方式截然不同。</p>
+
+<div class="animation-container" id="anim-force-rules">
+  <style>
+    #anim-force-rules { font-family: sans-serif; }
+    #anim-force-rules .scenario-bar { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    #anim-force-rules .s-btn { padding: 6px 14px; border-radius: 16px; border: 2px solid #e67e22; background: #fff; color: #e67e22; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+    #anim-force-rules .s-btn.active { background: #e67e22; color: #fff; }
+    #anim-force-rules .compare { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    #anim-force-rules .c-side { flex: 1; min-width: 200px; max-width: 320px; background: #f8f9fa; border-radius: 12px; padding: 10px; }
+    #anim-force-rules .c-side.cn { border: 2px solid #de2910; }
+    #anim-force-rules .c-side.us { border: 2px solid #3c3b6e; }
+    #anim-force-rules .c-side h4 { margin: 0 0 8px; font-size: 14px; text-align: center; }
+    #anim-force-rules .step-list { display: flex; flex-direction: column; gap: 4px; }
+    #anim-force-rules .step { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; background: #fff; font-size: 11px; opacity: 0.4; transition: all 0.4s; border: 1px solid #eee; }
+    #anim-force-rules .step.active { opacity: 1; border-color: #e67e22; }
+    #anim-force-rules .step-num { width: 20px; height: 20px; border-radius: 50%; background: #ddd; color: #fff; text-align: center; line-height: 20px; font-size: 10px; font-weight: bold; flex-shrink: 0; }
+    #anim-force-rules .step.active .step-num { background: #e67e22; }
+    #anim-force-rules .miranda { display: none; margin-top: 8px; padding: 8px; background: #3c3b6e; color: #fff; border-radius: 8px; font-size: 10px; font-style: italic; animation: fadeIn 0.5s; }
+    #anim-force-rules .miranda.show { display: block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+    #anim-force-rules .result-tag { margin-top: 8px; padding: 6px; border-radius: 8px; font-size: 11px; font-weight: bold; text-align: center; display: none; }
+    #anim-force-rules .result-tag.show { display: block; animation: fadeIn 0.3s; }
+    #anim-force-rules .result-tag.cn { background: #fde8e8; color: #c0392b; }
+    #anim-force-rules .result-tag.us { background: #e8e8fe; color: #3c3b6e; }
+  </style>
+  <div style="text-align:center;font-size:13px;color:#555;margin-bottom:6px;">👇 选择一个场景，看中美警察分别怎么应对！</div>
+  <div class="scenario-bar">
+    <button class="s-btn" data-s="flee">🏃 嫌疑人逃跑</button>
+    <button class="s-btn" data-s="resist">💪 嫌疑人反抗</button>
+    <button class="s-btn" data-s="knife">🔪 嫌疑人持刀</button>
+  </div>
+  <div class="compare">
+    <div class="c-side cn">
+      <h4>🇨🇳 中国警察</h4>
+      <div class="step-list" id="fr-cn-steps"></div>
+      <div class="result-tag cn" id="fr-cn-result"></div>
+    </div>
+    <div class="c-side us">
+      <h4>🇺🇸 美国警察</h4>
+      <div class="step-list" id="fr-us-steps"></div>
+      <div class="miranda" id="fr-miranda">"You have the right to remain silent.<br>Anything you say can and will be used against you in court.<br>You have the right to an attorney..."</div>
+      <div class="result-tag us" id="fr-us-result"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var scenarios = {
+      flee: {
+        cn: { steps: ['口头喊话"站住！"', '追赶', '使用警棍/辣椒水制服', '上手铐逮捕'], result: '✅ 制服逮捕，武力等级渐进升级' },
+        us: { steps: ['口头命令"Stop!"', '追赶', '使用电击枪/辣椒水', '上手铐逮捕'], result: '✅ 制服逮捕，武力匹配威胁等级' }
+      },
+      resist: {
+        cn: { steps: ['口头警告', '多次警告无效', '使用警械制服（警棍/催泪）', '强制上铐', '移交审查'], result: '✅ 逐步升级，优先使用非致命武力' },
+        us: { steps: ['口头命令', '物理控制（按压/锁臂）', '使用电击枪', '使用警棍打击', '强制上铐逮捕'], result: '✅ 武力等级匹配抵抗程度' }
+      },
+      knife: {
+        cn: { steps: ['大声警告"放下武器！"', '持续喊话警告', '鸣枪示警', '使用非致命武器（网枪/闪光弹）', '若威胁生命才可射击', '制服送医'], result: '⚠️ 极度克制，武器使用需层层审批' },
+        us: { steps: ['口头命令"Drop it!"', '判断威胁等级：致命威胁', '直接拔枪射击', '制服后宣读米兰达警告'], result: '⚠️ 感觉生命受威胁即使用致命武力', miranda: true }
+      }
+    };
+    var cnSteps = document.getElementById('fr-cn-steps');
+    var usSteps = document.getElementById('fr-us-steps');
+    var cnResult = document.getElementById('fr-cn-result');
+    var usResult = document.getElementById('fr-us-result');
+    var miranda = document.getElementById('fr-miranda');
+    var btns = document.querySelectorAll('#anim-force-rules .s-btn');
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        this.classList.add('active');
+        var s = this.getAttribute('data-s');
+        var d = scenarios[s];
+        cnSteps.innerHTML = '';
+        usSteps.innerHTML = '';
+        d.cn.steps.forEach(function(t, i) {
+          var div = document.createElement('div');
+          div.className = 'step';
+          div.innerHTML = '<span class="step-num">' + (i+1) + '</span> ' + t;
+          cnSteps.appendChild(div);
+          setTimeout(function() { div.classList.add('active'); }, (i+1) * 300);
+        });
+        d.us.steps.forEach(function(t, i) {
+          var div = document.createElement('div');
+          div.className = 'step';
+          div.innerHTML = '<span class="step-num">' + (i+1) + '</span> ' + t;
+          usSteps.appendChild(div);
+          setTimeout(function() { div.classList.add('active'); }, (i+1) * 300);
+        });
+        cnResult.className = 'result-tag cn';
+        usResult.className = 'result-tag us';
+        miranda.classList.remove('show');
+        setTimeout(function() {
+          cnResult.textContent = d.cn.result;
+          cnResult.classList.add('show');
+          usResult.textContent = d.us.result;
+          usResult.classList.add('show');
+          if (d.us.miranda) {
+            setTimeout(function() { miranda.classList.add('show'); }, 400);
+          }
+        }, d.cn.steps.length * 300 + 200);
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+<h3>🇨🇳 中国的执法规则</h3>
+<ul>
+<li><strong>《人民警察法》</strong>规定了警察的权力和限制</li>
+<li><strong>使用武器需严格审批</strong>：一般要经过层层批准</li>
+<li><strong>武力使用原则</strong>：先口头警告 → 再使用警械（手铐、警棍）→ 最后才考虑使用武器</li>
+<li><strong>每年警察因公殉职约400-500人</strong>，其中很多是在制服嫌疑人时牺牲</li>
+</ul>
+</div>
+
+<div class="example">
+<h3>🇺🇸 美国的执法规则</h3>
+<ul>
+<li><strong>宪法修正案</strong>限制警察权力（特别是第4修正案：禁止无理搜查）</li>
+<li><strong>米兰达警告</strong>："你有权保持沉默，你说的每句话都可能成为对你不利的证据"——逮捕前必须宣读！</li>
+<li><strong>武力使用等级</strong>：警察根据嫌疑人威胁程度选择武力等级，<strong>如果感觉生命受威胁可以直接开枪</strong></li>
+<li><strong>每年警察击毙约1000人</strong>，其中大量争议案件引发社会抗议</li>
+</ul>
+</div>
+
+<div class="real-world">
+<h3>🎬 电影里vs现实中</h3>
+<p>你在美剧里一定听过这句话：<em>"You have the right to remain silent..."</em>（你有权保持沉默）——这就是<strong>米兰达警告</strong>！如果警察逮捕时忘记说这句话，嫌疑人的口供就可能作废！而在中国，警察抓人时没有"米兰达警告"这个要求，但必须告知嫌疑人有权聘请律师。</p>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉！美国警察开枪的门槛</h3>
+<p>很多人以为美国警察可以随便开枪，但其实法律规定了严格的<strong>武力使用等级</strong>。不过关键在于：<strong>只要警察"合理地认为"自己的生命受到威胁，就可以使用致命武力</strong>——而这个"合理认为"的判断权主要在警察自己手中！这导致了一个矛盾：规则看似严格，实际执行时警察的自主权极大。这也是美国警察执法争议不断的根本原因之一。</p>
+</div>
+
+<h2>🧠 总结：核心差异一览</h2>
+<div class="tip">
+<h3>📋 一张表看懂中美警察核心差异</h3>
+<table style="width:100%;border-collapse:collapse;margin:10px 0;">
+<tr style="background:#f0f7ff;"><th style="padding:8px;border:1px solid #ccc;">维度</th><th style="padding:8px;border:1px solid #ccc;">🇨🇳 中国</th><th style="padding:8px;border:1px solid #ccc;">🇺🇸 美国</th></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">组织体系</td><td style="padding:8px;border:1px solid #ccc;">全国统一，自上而下</td><td style="padding:8px;border:1px solid #ccc;">18000+独立机构，互不统属</td></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">执法权范围</td><td style="padding:8px;border:1px solid #ccc;">全国通用</td><td style="padding:8px;border:1px solid #ccc;">仅限辖区</td></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">武力使用</td><td style="padding:8px;border:1px solid #ccc;">严格审批，渐进升级</td><td style="padding:8px;border:1px solid #ccc;">依据威胁判断，自主权大</td></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">嫌疑人权利</td><td style="padding:8px;border:1px solid #ccc;">告知律师权</td><td style="padding:8px;border:1px solid #ccc;">米兰达警告必须</td></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">技术辅助</td><td style="padding:8px;border:1px solid #ccc;">天网工程，监控全覆盖</td><td style="padding:8px;border:1px solid #ccc;">各机构独立，数据共享难</td></tr>
+<tr><td style="padding:8px;border:1px solid #ccc;">社区关系</td><td style="padding:8px;border:1px solid #ccc;">社区警务，民警下基层</td><td style="padding:8px;border:1px solid #ccc;">关系紧张，争议频发</td></tr>
+</table>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p></body>
+</html>

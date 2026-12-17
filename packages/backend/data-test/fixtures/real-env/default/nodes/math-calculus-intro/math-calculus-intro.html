@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>微积分介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>微积分是什么？</h1>
+
+<p>微积分听起来很高深，但其实它的核心思想非常简单——它就是研究<strong>"变化"</strong>的数学工具！当你想知道一个东西变化得多快、变化了多少，微积分就能帮上忙。</p>
+
+<div class="animation-container"></div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>🌱 微积分从哪来？</h2>
+
+<p>想象一下这些场景：</p>
+<ul>
+  <li>🚗 你坐在车里，车速表每时每刻都在变化——<strong>瞬时速度</strong>怎么算？</li>
+  <li>🏞️ 一条弯弯曲曲的河流，河岸围成的<strong>不规则面积</strong>怎么求？</li>
+  <li>🎢 过山车从高处冲下来，<strong>速度越来越快</strong>——每一刻的速度是多少？</li>
+</ul>
+
+<p>这些问题有一个共同点：它们都涉及<strong>变化</strong>。而微积分，就是专门解决"变化问题"的数学神器！</p>
+
+<div class="real-world">
+  <h3>🌍 生活中的微积分</h3>
+  <p>你用手机看视频时，视频的清晰度会根据网速<strong>自动调整</strong>——这背后就是微积分在做计算！天气预报预测明天的温度、GPS导航计算最短路线、游戏里物体自由落体的运动效果……全都在用微积分。</p>
+</div>
+
+<h2>📐 微积分的两大支柱</h2>
+
+<p>微积分分为两大部分，就像一枚硬币的两面：</p>
+
+<div class="example">
+  <h3>微分——研究"变化的速度"</h3>
+  <p>微分回答的问题是：<strong>"此刻的变化有多快？"</strong></p>
+  <p>比如：你骑自行车上坡，坡越陡，速度下降得越快。微分就能精确地算出你在<strong>每一个瞬间</strong>速度变化了多少。</p>
+  <p>用数学语言说，微分就是求<strong>导数</strong>。如果 $f(x)$ 表示你的位置，那么导数 $f'(x)$ 就表示你在每一时刻的<strong>瞬时速度</strong>。</p>
+  <div style="margin: 16px 0; text-align: center;">
+    <svg width="320" height="180" viewBox="0 0 320 180" style="background: #f8f9fa; border-radius: 8px;">
+      <!-- 坐标轴 -->
+      <line x1="30" y1="150" x2="300" y2="150" stroke="#666" stroke-width="1.5"/>
+      <line x1="30" y1="20" x2="30" y2="150" stroke="#666" stroke-width="1.5"/>
+      <text x="290" y="168" font-size="12" fill="#666">时间</text>
+      <text x="8" y="28" font-size="12" fill="#666">位置</text>
+      <!-- 曲线 -->
+      <path d="M 40 130 Q 80 120 120 90 T 200 60 T 280 25" fill="none" stroke="#4a90d9" stroke-width="2.5"/>
+      <!-- 切线 -->
+      <line x1="155" y1="80" x2="225" y2="35" stroke="#e74c3c" stroke-width="2" stroke-dasharray="6,3"/>
+      <circle cx="170" cy="72" r="4" fill="#e74c3c"/>
+      <text x="228" y="33" font-size="11" fill="#e74c3c">切线 = 瞬时速度</text>
+      <!-- 曲线标注 -->
+      <text x="100" y="110" font-size="11" fill="#4a90d9">位置曲线</text>
+    </svg>
+  </div>
+  <p>红色切线的<strong>斜率</strong>，就是那个瞬间的速度！曲线越陡，速度越快。</p>
+</div>
+
+<div class="example">
+  <h3>积分——研究"变化的累积"</h3>
+  <p>积分回答的问题是：<strong>"这些变化总共加起来是多少？"</strong></p>
+  <p>比如：你知道每一秒的速度，那<strong>总共走了多远</strong>？积分就是把无数个小变化"加在一起"。</p>
+  <p>用图形来说，积分就是求<strong>曲线下方的面积</strong>！</p>
+  <div style="margin: 16px 0; text-align: center;">
+    <svg width="320" height="180" viewBox="0 0 320 180" style="background: #f8f9fa; border-radius: 8px;">
+      <!-- 坐标轴 -->
+      <line x1="30" y1="150" x2="300" y2="150" stroke="#666" stroke-width="1.5"/>
+      <line x1="30" y1="20" x2="30" y2="150" stroke="#666" stroke-width="1.5"/>
+      <text x="290" y="168" font-size="12" fill="#666">时间</text>
+      <text x="8" y="28" font-size="12" fill="#666">速度</text>
+      <!-- 填充区域（积分面积） -->
+      <path d="M 40 140 Q 80 120 120 95 T 200 70 T 270 40 L 270 150 L 40 150 Z" fill="#4a90d9" fill-opacity="0.2" stroke="none"/>
+      <!-- 曲线 -->
+      <path d="M 40 140 Q 80 120 120 95 T 200 70 T 270 40" fill="none" stroke="#4a90d9" stroke-width="2.5"/>
+      <!-- 面积标注 -->
+      <text x="140" y="125" font-size="13" fill="#4a90d9">面积 = 总路程</text>
+      <!-- 边界虚线 -->
+      <line x1="40" y1="140" x2="40" y2="150" stroke="#4a90d9" stroke-width="1" stroke-dasharray="4,3"/>
+      <line x1="270" y1="40" x2="270" y2="150" stroke="#4a90d9" stroke-width="1" stroke-dasharray="4,3"/>
+    </svg>
+  </div>
+  <p>蓝色阴影区域的<strong>面积</strong>，就是你走过的<strong>总路程</strong>！</p>
+</div>
+
+<h2>🔗 微分和积分的关系——牛顿的伟大发现</h2>
+
+<p>最神奇的是：微分和积分居然是<strong>互为逆运算</strong>！就像加法和减法、乘法和除法一样！</p>
+
+<p>这个发现叫做<strong>微积分基本定理</strong>，是牛顿和莱布尼茨在300多年前发现的，被认为是人类历史上最重要的数学发现之一。</p>
+
+<div class="counter-intuitive">
+  <h3>🤯 反直觉：无穷多个0加起来不是0！</h3>
+  <p>积分的本质是把<strong>无穷多个无穷小</strong>的量加在一起。每个小矩形窄到"几乎为0"，但无数个这样的矩形加起来，却能凑成一个实实在在的面积！</p>
+  <p>这就像一根一根头发很轻，但无数根头发编成绳子可以拉住很重的东西。<strong>无穷小不等于0</strong>，无穷多个无穷小加在一起，可以是一个有意义的数——这就是积分最反直觉、也最美妙的地方。</p>
+  <div style="margin: 16px 0; text-align: center;">
+    <svg width="320" height="140" viewBox="0 0 320 140" style="background: #f8f9fa; border-radius: 8px;">
+      <!-- 坐标轴 -->
+      <line x1="20" y1="110" x2="300" y2="110" stroke="#666" stroke-width="1.5"/>
+      <line x1="20" y1="10" x2="20" y2="110" stroke="#666" stroke-width="1.5"/>
+      <!-- 曲线 -->
+      <path d="M 25 100 Q 80 50 150 30 T 280 20" fill="none" stroke="#4a90d9" stroke-width="2"/>
+      <!-- 粗矩形（左） -->
+      <rect x="30" y="97" width="30" height="13" fill="#e74c3c" fill-opacity="0.3" stroke="#e74c3c" stroke-width="0.8"/>
+      <rect x="60" y="82" width="30" height="28" fill="#e74c3c" fill-opacity="0.3" stroke="#e74c3c" stroke-width="0.8"/>
+      <rect x="90" y="60" width="30" height="50" fill="#e74c3c" fill-opacity="0.3" stroke="#e74c3c" stroke-width="0.8"/>
+      <text x="50" y="135" font-size="10" fill="#e74c3c">少而粗</text>
+      <!-- 细矩形（右） -->
+      <rect x="170" y="38" width="8" height="72" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="178" y="36" width="8" height="74" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="186" y="34" width="8" height="76" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="194" y="32" width="8" height="78" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="202" y="30" width="8" height="80" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="210" y="28" width="8" height="82" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="218" y="27" width="8" height="83" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="226" y="26" width="8" height="84" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="234" y="25" width="8" height="85" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="242" y="24" width="8" height="86" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="250" y="23" width="8" height="87" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <rect x="258" y="22" width="8" height="88" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="0.5"/>
+      <text x="210" y="135" font-size="10" fill="#27ae60">多而细→越来越精确</text>
+      <!-- 箭头 -->
+      <path d="M 140 60 L 158 60" fill="none" stroke="#888" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+      <defs><marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#888"/></marker></defs>
+    </svg>
+  </div>
+</div>
+
+<h2>📏 极限——微积分的地基</h2>
+
+<p>微分和积分都离不开一个核心概念：<strong>极限</strong>。</p>
+
+<p>极限说的是：当一个东西<strong>无限接近</strong>某个值时，结果会是什么？</p>
+
+<div class="example">
+  <h3>用极限理解瞬时速度</h3>
+  <p>要算某一瞬间的速度，我们可以用"越来越短的时间段"来逼近：</p>
+  <p>$$\text{瞬时速度} = \lim_{\Delta t \to 0} \frac{\Delta \text{位置}}{\Delta t}$$</p>
+  <p>时间段 $\Delta t$ 越来越小（趋近于0但不等于0），比值就越来越接近真实的瞬时速度。这个"越来越接近"的过程，就是<strong>极限</strong>！</p>
+</div>
+
+<div class="tip">
+  <h3>💡 小贴士</h3>
+  <p>极限不是"等于"，而是"无限接近"。就像你朝墙走，每一步走一半的距离——你永远不会真的碰到墙，但可以<strong>无限接近</strong>它。微积分就是建立在这样的"无限接近"之上的！</p>
+</div>
+
+<h2>🧩 学微积分前，你需要先了解：</h2>
+
+<ul class="prerequisites">
+  <li><strong>函数</strong>——微积分研究的是函数的变化，你需要知道什么是 $f(x)$</li>
+  <li><strong>坐标系与图像</strong>——微积分大量使用图形来理解变化，比如切线、面积</li>
+  <li><strong>斜率</strong>——微分就是"曲线在某一点的斜率"</li>
+  <li><strong>面积公式</strong>——积分就是把不规则面积切成无数小矩形来算</li>
+</ul>
+
+<h2>🎯 微积分能做什么？</h2>
+
+<p>微积分是现代科学的基础语言，几乎所有涉及"变化"的领域都在用它：</p>
+
+<table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+  <tr style="background: #eef;">
+    <th style="padding: 8px; border: 1px solid #ddd;">领域</th>
+    <th style="padding: 8px; border: 1px solid #ddd;">微分的应用</th>
+    <th style="padding: 8px; border: 1px solid #ddd;">积分的应用</th>
+  </tr>
+  <tr>
+    <td style="padding: 8px; border: 1px solid #ddd;">物理学</td>
+    <td style="padding: 8px; border: 1px solid #ddd;">速度、加速度、力</td>
+    <td style="padding: 8px; border: 1px solid #ddd;">路程、功、能量</td>
+  </tr>
+  <tr>
+    <td style="padding: 8px; border: 1px solid #ddd;">经济学</td>
+    <td style="padding: 8px; border: 1px solid #ddd;">边际成本、边际利润</td>
+    <td style="padding: 8px; border: 1px solid #ddd;">总成本、总利润</td>
+  </tr>
+  <tr>
+    <td style="padding: 8px; border: 1px solid #ddd;">工程学</td>
+    <td style="padding: 8px; border: 1px solid #ddd;">信号变化率、控制反馈</td>
+    <td style="padding: 8px; border: 1px solid #ddd;">信号总量、滤波处理</td>
+  </tr>
+  <tr>
+    <td style="padding: 8px; border: 1px solid #ddd;">医学</td>
+    <td style="padding: 8px; border: 1px solid #ddd;">药物浓度变化率</td>
+    <td style="padding: 8px; border: 1px solid #ddd;">药物总摄入量</td>
+  </tr>
+</table>
+
+<div class="real-world">
+  <h3>🌍 微积分与你的生活</h3>
+  <p>你可能觉得微积分离自己很远，但其实：</p>
+  <ul>
+    <li>📱 手机里的<strong>面容识别</strong>——AI用微积分优化识别算法</li>
+    <li>🎮 游戏里的<strong>物理效果</strong>——物体运动轨迹用微积分模拟</li>
+    <li>🌤️ <strong>天气预报</strong>——大气变化用微积分方程组预测</li>
+    <li>🏥 <strong>CT扫描</strong>——图像重建的核心算法就是积分变换</li>
+  </ul>
+</div>
+
+<h2>📝 小结</h2>
+
+<p>微积分虽然名字听起来复杂，但核心就三件事：</p>
+
+<ol>
+  <li><strong>极限</strong>——无限接近某个值，是微积分的地基</li>
+  <li><strong>微分</strong>——研究瞬间的变化有多快（求导数 = 求切线斜率）</li>
+  <li><strong>积分</strong>——研究变化的累积有多少（求面积 = 求总和）</li>
+</ol>
+
+<p>而且微分和积分互为逆运算，构成了一个完美的闭环！🎉</p>
+
+<p>接下来，你可以深入学习<strong>极限</strong>、<strong>导数</strong>或<strong>积分</strong>中的任何一个，开始你的微积分之旅！</p>
+</body>
+</html>

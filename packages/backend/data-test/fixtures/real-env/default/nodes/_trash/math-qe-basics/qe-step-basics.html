@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第1步：基础概念</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+  </style>
+  <script>
+    var HOST_ORIGIN = "http://localhost:5173";
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, HOST_ORIGIN); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+  </script>
+</head>
+<body>
+<h1>第1步：基础概念 $\\longrightarrow$ 认识一元二次方程</h1>
+
+<div class="tip">
+🎯 学习目标：能判断一个方程是不是一元二次方程
+</div>
+
+<h2>🧩 拆解名字：什么叫"一元二次方程"？</h2>
+
+<p>把名字拆开来看：</p>
+
+<div class="example">
+<p><strong>一元</strong> $\\longrightarrow$ 只有一个未知数（比如只有 $x$）</p>
+<p><strong>二次</strong> $\\longrightarrow$ 未知数的最高次数是 2（也就是有 $x^2$）</p>
+<p><strong>方程</strong> $\\longrightarrow$ 含有等号"="的式子</p>
+</div>
+
+<p>合起来就是：<strong>只含一个未知数，且未知数最高次数是2的方程</strong>。</p>
+
+<h2>📐 标准形式长什么样？</h2>
+
+<p>一元二次方程的标准形式是：</p>
+
+$$ax^2 + bx + c = 0$$
+
+<p>其中 $a$、$b$、$c$ 是数字（叫<strong>系数</strong>），而且有一个重要条件：</p>
+
+<div class="tip">
+⚠️ $a \\neq 0$！如果 $a = 0$，那 $x^2$ 就消失了，变成了一元一次方程！
+</div>
+
+<h2>✅ 怎么判断？记住三个条件！</h2>
+
+<div class="example">
+<p>✅ 条件1：是<strong>方程</strong>（有等号）</p>
+<p>✅ 条件2：只有<strong>一个未知数</strong></p>
+<p>✅ 条件3：未知数最高次数是<strong>2</strong></p>
+<p>✅ 附加条件：化简后 $a \\neq 0$</p>
+</div>
+
+<h2>🔍 来看看这些例子</h2>
+
+<div class="example">
+<p>① $x^2 + 3x + 2 = 0$ $\\longrightarrow$ ✅ 是！只有一个未知数 $x$，最高次是2</p>
+<p>② $2x^2 - 5 = 0$ $\\longrightarrow$ ✅ 是！没有 $x$ 项也行，$b$ 可以等于0</p>
+<p>③ $x^2 + y = 3$ $\\longrightarrow$ ❌ 不是！有两个未知数 $x$ 和 $y$</p>
+<p>④ $3x + 5 = 0$ $\\longrightarrow$ ❌ 不是！最高次是1，这是一元一次方程</p>
+<p>⑤ $x^3 + 2x^2 - 1 = 0$ $\\longrightarrow$ ❌ 不是！最高次是3，不是2</p>
+<p>⑥ $(x-1)(x+3) = 0$ $\\longrightarrow$ ✅ 是！展开后是 $x^2 + 2x - 3 = 0$</p>
+</div>
+
+<h2>🎮 闯关练习：判断是不是一元二次方程！</h2>
+
+<div id="quiz-area">
+  <div id="question-box" style="background:#f0f8ff;padding:20px;border-radius:12px;margin:10px 0;">
+    <p id="q-text" style="font-size:1.2em;"></p>
+    <p id="q-feedback" style="display:none;padding:10px;border-radius:8px;margin-top:10px;"></p>
+  </div>
+  <div style="margin:10px 0;">
+    <button onclick="answer(true)" style="padding:12px 30px;font-size:1.1em;background:#4CAF50;color:white;border:none;border-radius:8px;cursor:pointer;margin:5px;">✅ 是</button>
+    <button onclick="answer(false)" style="padding:12px 30px;font-size:1.1em;background:#f44336;color:white;border:none;border-radius:8px;cursor:pointer;margin:5px;">❌ 不是</button>
+    <button onclick="showNext()" id="next-btn" style="display:none;padding:12px 30px;font-size:1.1em;background:#2196F3;color:white;border:none;border-radius:8px;cursor:pointer;margin:5px;">下一题 $\\rightarrow$</button>
+  </div>
+  <p id="score-text" style="font-size:1.1em;color:#333;"></p>
+</div>
+
+<h2>📝 学习小结</h2>
+
+<div class="tip">
+📌 判断一元二次方程，三步走：<br>
+1️⃣ 有等号吗？没有等号就不是方程<br>
+2️⃣ 只有一个未知数吗？多个就不行<br>
+3️⃣ 最高次数是2吗？最高不是2就不行<br>
+4️⃣ 化简后 $x^2$ 的系数 $a \\neq 0$ 吗？$a=0$ 就降级了
+</div>
+
+<button class="back-btn" onclick="goBack()">$\\leftarrow$ 返回</button>
+
+<script>
+var questions = [
+  {text:"$x^2 - 5x + 6 = 0$", isQE:true, explain:"✅ 对！只有一个未知数x，最高次是2"},
+  {text:"$2x + 7 = 0$", isQE:false, explain:"❌ 这是一元一次方程，最高次是1"},
+  {text:"$x^2 + y^2 = 25$", isQE:false, explain:"❌ 有两个未知数x和y，不是'一元'"},
+  {text:"$3x^2 = 12$", isQE:true, explain:"✅ 对！展开后是$3x^2 + 0x - 12 = 0$，a=3, b=0, c=-12"},
+  {text:"$x^3 - x^2 + 4 = 0$", isQE:false, explain:"❌ 最高次是3，不是'二次'方程"},
+  {text:"$(x-2)(x+5) = 0$", isQE:true, explain:"✅ 对！展开后是$x^2+3x-10=0$"},
+  {text:"$x^2 + 3x$", isQE:false, explain:"❌ 没有等号！这不是方程，只是一个式子"},
+  {text:"$5x^2 - 3x + 1 = 0$", isQE:true, explain:"✅ 对！标准形式，a=5, b=-3, c=1"},
+  {text:"$0 \\cdot x^2 + 4x - 1 = 0$", isQE:false, explain:"❌ a=0时$x^2$项消失了，变成了一元一次方程"},
+  {text:"$-x^2 + 7 = 0$", isQE:true, explain:"✅ 对！a=-1, b=0, c=7，a不等于0就行"}
+];
+var idx=0, score=0, answered=false;
+function showQ(){
+  if(idx>=questions.length){
+    document.getElementById("q-text").innerHTML="🎉 全部完成！你答对了 <strong>"+score+"/"+questions.length+"</strong> 题！";
+    document.getElementById("next-btn").style.display="none";
+    document.getElementById("score-text").innerHTML=score>=8?"🌟 太棒了！你已经掌握基础概念了！":score>=5?"👍 不错！再复习一下判断条件吧！":"💪 加油！记住三个条件再试试！";
+    return;
+  }
+  answered=false;
+  document.getElementById("q-text").innerHTML="第"+(idx+1)+"题："+questions[idx].text;
+  document.getElementById("q-feedback").style.display="none";
+  document.getElementById("next-btn").style.display="none";
+}
+function answer(val){
+  if(answered)return;
+  answered=true;
+  var fb=document.getElementById("q-feedback");
+  fb.style.display="block";
+  if(val===questions[idx].isQE){
+    score++;
+    fb.style.background="#e8f5e9";
+    fb.innerHTML=questions[idx].explain+" 答对了！🎉";
+  }else{
+    fb.style.background="#fce4ec";
+    fb.innerHTML=questions[idx].explain+" 再想想哦～";
+  }
+  document.getElementById("score-text").innerHTML="当前得分："+score+"/"+(idx+1);
+  document.getElementById("next-btn").style.display="inline-block";
+}
+function showNext(){idx++;showQ();}
+showQ();
+</script>
+</body>
+</html>

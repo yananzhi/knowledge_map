@@ -1,0 +1,36 @@
+{
+  "id": "73-edit-large-html",
+  "name": "编辑大HTML文件中的动画代码（search_html/explore_html路径验证）",
+  "description": "用户要求修复大HTML页面中的筷子动画，验证Agent能通过search_html/explore_html定位代码并调用edit_html修改",
+  "mode": "real",
+  "steps": [
+    {
+      "user_message": "帮我修复光的折射页面里筷子动画的问题，水中筷子的偏折角度太大了，需要调小一点",
+      "selected_node_id": "high-optics-geometric-refraction-intro"
+    }
+  ],
+  "initial_data": [
+    {
+      "id": "high-optics-geometric-refraction",
+      "label": "光的折射",
+      "parent": "science",
+      "status": "unvisited",
+      "children": ["high-optics-geometric-refraction-intro"]
+    },
+    {
+      "id": "high-optics-geometric-refraction-intro",
+      "label": "光的折射介绍",
+      "parent": "high-optics-geometric-refraction",
+      "status": "need_review",
+      "node_type": "page:intro",
+      "html_files": ["high-optics-geometric-refraction-intro.html"],
+      "html_content_file": "refraction-intro-large.html",
+      "html_filename": "high-optics-geometric-refraction-intro"
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "edit_html", "result": "success" }
+    ]
+  }
+}

@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>负数介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-negative-number-intro", htmlFile: "math-negative-number-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-negative-number-intro", htmlFile: "math-negative-number-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<div class="back-btn" onclick="goBack()">← 返回</div>
+
+<h1>负数：数字世界的"另一面" 🌡️</h1>
+
+<p>你有没有注意过，天气预报里冬天的温度会显示 <strong>-5℃</strong>？电梯里会有 <strong>-1楼</strong>（地下层）？银行短信里会说余额 <strong>-200元</strong>？这些带减号的数就是<strong>负数</strong>！让我们一起来认识它们吧。</p>
+
+<div class="real-world">
+<h3>🌍 生活中的负数无处不在</h3>
+<ul>
+  <li>🌡️ <strong>温度</strong>：零下10度写作 -10℃，比0℃还要冷</li>
+  <li>🏢 <strong>楼层</strong>：地下停车场在 -1楼、-2楼</li>
+  <li>💰 <strong>账本</strong>：欠别人钱用负数表示，比如 -50元表示欠50元</li>
+  <li>🏔️ <strong>海拔</strong>：死海在海平面以下，海拔约 -430米</li>
+  <li>⏱️ <strong>时间</strong>：公元前用负数，比如公元前221年可写作 -221年</li>
+</ul>
+</div>
+
+<ul class="prerequisites">
+  <li><strong>整数</strong>：0、1、2、3… 这些你已经很熟悉的数，是理解负数的基础</li>
+  <li><strong>大小比较</strong>：知道怎么比较正数的大小，才能理解负数比大小的新规则</li>
+  <li><strong>数轴</strong>：一条从左到右的直线，左边小右边大，负数住在0的左边</li>
+</ul>
+
+<h2>📌 什么是负数？</h2>
+
+<p>在数学中，负数就是比零小的数。正数前面加一个<strong>负号"−"</strong>就变成了负数。比如：</p>
+
+<div class="example">
+  <p>🔢 <strong>正数与负数是一对"反义词"</strong></p>
+  <table style="width:100%; border-collapse:collapse; text-align:center;">
+    <tr style="background:#e3f2fd;">
+      <th style="padding:8px; border:1px solid #90caf9;">含义</th>
+      <th style="padding:8px; border:1px solid #90caf9;">正数</th>
+      <th style="padding:8px; border:1px solid #90caf9;">负数</th>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #90caf9;">零上温度</td>
+      <td style="padding:8px; border:1px solid #90caf9; color:#e53935;">+10℃</td>
+      <td style="padding:8px; border:1px solid #90caf9; color:#1e88e5;">−10℃</td>
+    </tr>
+    <tr style="background:#f5f5f5;">
+      <td style="padding:8px; border:1px solid #90caf9;">海拔</td>
+      <td style="padding:8px; border:1px solid #90caf9; color:#e53935;">+1000米</td>
+      <td style="padding:8px; border:1px solid #90caf9; color:#1e88e5;">−100米</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #90caf9;">收支</td>
+      <td style="padding:8px; border:1px solid #90caf9; color:#e53935;">+200元（收入）</td>
+      <td style="padding:8px; border:1px solid #90caf9; color:#1e88e5;">−200元（支出）</td>
+    </tr>
+    <tr style="background:#f5f5f5;">
+      <td style="padding:8px; border:1px solid #90caf9;">方向</td>
+      <td style="padding:8px; border:1px solid #90caf9; color:#e53935;">+5步（向前）</td>
+      <td style="padding:8px; border:1px solid #90caf9; color:#1e88e5;">−5步（向后）</td>
+    </tr>
+  </table>
+  <p style="margin-top:10px;"><strong>关键理解</strong>：正数和负数表示<strong>相反意义</strong>的量。0既不是正数也不是负数，它是分界线！</p>
+</div>
+
+<h2>📐 数轴上的负数</h2>
+
+<p>数轴是理解负数最重要的工具。它是一条直线，0在中间，正数在右边，负数在左边。<strong>越往左，数越小；越往右，数越大。</strong></p>
+
+<div id="anim-number-line" style="background:#fafafa; border-radius:12px; padding:20px; margin:16px 0; border:2px solid #e0e0e0;">
+  <div style="text-align:center; margin-bottom:10px; font-weight:bold; font-size:1.1em; color:#333;">🖱️ 拖动滑块，观察数轴上的数</div>
+  <div style="position:relative; height:80px; margin:10px 0;">
+    <canvas id="canvas-number-line" width="600" height="80" style="width:100%; height:80px; display:block;"></canvas>
+  </div>
+  <div style="display:flex; justify-content:center; align-items:center; gap:15px; margin-top:15px;">
+    <label style="font-size:1em; color:#555;">选择一个数：</label>
+    <input type="range" id="slider-number" min="-10" max="10" value="0" step="1" style="width:300px; accent-color:#1e88e5;">
+    <span id="display-number" style="font-size:1.5em; font-weight:bold; color:#1e88e5; min-width:40px; text-align:center;">0</span>
+  </div>
+  <div id="number-info" style="text-align:center; margin-top:10px; font-size:0.95em; color:#666;">0 既不是正数也不是负数</div>
+</div>
+
+<div class="tip">
+  <strong>💡 小技巧</strong>：在数轴上，<strong>右边的数永远比左边大</strong>。所以 $-3 > -5$（因为 $-3$ 在 $-5$ 的右边），这和正数的直觉不太一样哦！
+</div>
+
+<h2>⚖️ 负数比大小：最容易搞错的地方</h2>
+
+<div class="counter-intuitive">
+  <h3>🤔 反直觉：$-3$ 竟然比 $-5$ 大？！</h3>
+  <p>很多人第一反应是：5比3大，那 $-5$ 应该比 $-3$ 大吧？<strong>错！</strong></p>
+  <p>在数轴上，$-3$ 在 $-5$ 的<strong>右边</strong>，所以 $-3 > -5$。可以这样想：</p>
+  <ul>
+    <li>❄️ <strong>温度</strong>：$-3$℃ 比 $-5$℃ 暖和，所以 $-3 > -5$</li>
+    <li>🏔️ <strong>海拔</strong>：$-3$米比 $-5$米更高（离海平面更近），所以 $-3 > -5$</li>
+    <li>📐 <strong>数轴</strong>：$-3$ 在 $-5$ 右边，右边的数更大</li>
+  </ul>
+  <p><strong>记忆口诀</strong>：负数比大小，<u>绝对值大的反而小</u>！就像欠钱越多的人越"穷"。</p>
+</div>
+
+<div id="anim-compare" style="background:#fafafa; border-radius:12px; padding:20px; margin:16px 0; border:2px solid #e0e0e0;">
+  <div style="text-align:center; margin-bottom:10px; font-weight:bold; font-size:1.1em; color:#333;">🎮 负数比大小挑战</div>
+  <div style="text-align:center; font-size:1.3em; margin:15px 0;">
+    <span id="compare-left" style="font-weight:bold; color:#1e88e5; font-size:2em;">-5</span>
+    <span style="margin:0 20px; font-size:1.5em; color:#999;">?</span>
+    <span id="compare-right" style="font-weight:bold; color:#e53935; font-size:2em;">-3</span>
+  </div>
+  <div style="display:flex; justify-content:center; gap:20px; margin-top:15px;">
+    <button id="btn-less" onclick="checkCompare('<')" style="padding:12px 30px; font-size:1.2em; border:2px solid #1e88e5; background:white; color:#1e88e5; border-radius:8px; cursor:pointer; transition:all 0.2s;">＜</button>
+    <button id="btn-equal" onclick="checkCompare('=')" style="padding:12px 30px; font-size:1.2em; border:2px solid #757575; background:white; color:#757575; border-radius:8px; cursor:pointer; transition:all 0.2s;">＝</button>
+    <button id="btn-greater" onclick="checkCompare('>')" style="padding:12px 30px; font-size:1.2em; border:2px solid #e53935; background:white; color:#e53935; border-radius:8px; cursor:pointer; transition:all 0.2s;">＞</button>
+  </div>
+  <div id="compare-result" style="text-align:center; margin-top:12px; font-size:1.1em; min-height:30px;"></div>
+  <div style="text-align:center; margin-top:10px;">
+    <button onclick="newCompare()" style="padding:8px 20px; background:#4caf50; color:white; border:none; border-radius:6px; cursor:pointer; font-size:1em;">换一题 🔄</button>
+    <span id="compare-score" style="margin-left:15px; color:#666;">得分：0/0</span>
+  </div>
+</div>
+
+<h2>📏 绝对值：到0的距离</h2>
+
+<p>一个数的<strong>绝对值</strong>就是它在数轴上到0的距离。绝对值用竖线表示，比如 $|-3| = 3$，$|5| = 5$。</p>
+
+<div class="example">
+  <p>🔢 <strong>绝对值的例子</strong></p>
+  <ul>
+    <li>$|-7| = 7$（$-7$ 到0的距离是7格）</li>
+    <li>$|7| = 7$（$7$ 到0的距离也是7格）</li>
+    <li>$|0| = 0$（0 到自己的距离是0）</li>
+    <li>$|-100| = 100$（$-100$ 到0的距离是100格）</li>
+  </ul>
+  <p><strong>规律</strong>：正数的绝对值是它本身，负数的绝对值是它的相反数，0的绝对值是0。互为相反数的两个数，绝对值相等！</p>
+</div>
+
+<div id="anim-absolute" style="background:#fafafa; border-radius:12px; padding:20px; margin:16px 0; border:2px solid #e0e0e0;">
+  <div style="text-align:center; margin-bottom:10px; font-weight:bold; font-size:1.1em; color:#333;">🎯 绝对值可视化：看距离怎么变</div>
+  <div style="position:relative; height:60px; margin:10px 0;">
+    <canvas id="canvas-absolute" width="600" height="60" style="width:100%; height:60px; display:block;"></canvas>
+  </div>
+  <div style="display:flex; justify-content:center; align-items:center; gap:15px; margin-top:10px;">
+    <label style="font-size:0.95em; color:#555;">选择一个数：</label>
+    <input type="range" id="slider-absolute" min="-8" max="8" value="-5" step="1" style="width:250px; accent-color:#ff9800;">
+    <span id="display-absolute" style="font-size:1.2em; font-weight:bold; color:#ff9800; min-width:80px; text-align:center;">|-5| = 5</span>
+  </div>
+</div>
+
+<h2>➕➖ 负数的加减法</h2>
+
+<p>负数加减法的核心秘诀：<strong>加上一个负数 = 减去它的绝对值</strong>，<strong>减去一个负数 = 加上它的绝对值</strong>。</p>
+
+<div class="example">
+  <p>🔢 <strong>加法口诀：同号相加，异号相减</strong></p>
+  <ul>
+    <li>$(-3) + (-5) = -8$ 👉 两个负数相加，更负了！（同号：绝对值相加，保留负号）</li>
+    <li>$(-3) + 5 = 2$ 👉 正负抵消，正的多就剩正的（异号：绝对值相减，取大号的符号）</li>
+    <li>$3 + (-7) = -4$ 👉 正负抵消，负的多就剩负的</li>
+    <li>$(-8) + 8 = 0$ 👉 正好抵消为0</li>
+  </ul>
+</div>
+
+<div class="tip">
+  <strong>💡 减法变加法的魔法</strong>：减去一个数 = 加上它的相反数。<br>
+  $5 - (-3) = 5 + 3 = 8$ 👉 减去 $-3$ 就是加上 $3$<br>
+  $(-4) - 2 = (-4) + (-2) = -6$ 👉 减去 $2$ 就是加上 $-2$<br>
+  $(-2) - (-7) = (-2) + 7 = 5$ 👉 两个负号碰一起变正！
+</div>
+
+<div id="anim-calculation" style="background:#fafafa; border-radius:12px; padding:20px; margin:16px 0; border:2px solid #e0e0e0;">
+  <div style="text-align:center; margin-bottom:10px; font-weight:bold; font-size:1.1em; color:#333;">🧮 负数计算练习器</div>
+  <div id="calc-question" style="text-align:center; font-size:2em; margin:15px 0; font-weight:bold; color:#333;">
+    (-3) + 5 = ?
+  </div>
+  <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-top:10px;">
+    <input type="number" id="calc-answer" placeholder="输入答案" style="padding:8px 12px; font-size:1.2em; width:120px; border:2px solid #1e88e5; border-radius:6px; text-align:center;">
+    <button onclick="checkCalcAnswer()" style="padding:8px 20px; background:#1e88e5; color:white; border:none; border-radius:6px; cursor:pointer; font-size:1em;">确认</button>
+    <button onclick="newCalcQuestion()" style="padding:8px 20px; background:#4caf50; color:white; border:none; border-radius:6px; cursor:pointer; font-size:1em;">换一题 🔄</button>
+  </div>
+  <div id="calc-result" style="text-align:center; margin-top:10px; font-size:1.1em; min-height:30px;"></div>
+  <div id="calc-score" style="text-align:center; margin-top:5px; color:#666;">得分：0/0</div>
+</div>
+
+<h2>✖️➗ 负数的乘除法</h2>
+
+<p>乘除法的符号规则非常简单：<strong>同号得正，异号得负</strong>。</p>
+
+<div class="example">
+  <p>🔢 <strong>乘法符号规则</strong></p>
+  <ul>
+    <li>$(-3) \times (-5) = 15$ 👉 负 $\times$ 负 = 正（同号得正）</li>
+    <li>$(-3) \times 5 = -15$ 👉 负 $\times$ 正 = 负（异号得负）</li>
+    <li>$3 \times (-5) = -15$ 👉 正 $\times$ 负 = 负（异号得负）</li>
+    <li>$3 \times 5 = 15$ 👉 正 $\times$ 正 = 正（同号得正）</li>
+  </ul>
+  <p>除法也是一样的规则：$(-12) \div (-4) = 3$，$(-12) \div 4 = -3$</p>
+</div>
+
+<div class="counter-intuitive">
+  <h3>🤔 反直觉：负 $\times$ 负 = 正？</h3>
+  <p>两个"坏"的东西放一起，怎么就变"好"了？可以这样理解：</p>
+  <p>想象你在看一部<strong>倒放</strong>（负）的视频，视频里一辆车在<strong>倒退</strong>（负）。倒放着看倒退的车，你会发现车在<strong>前进</strong>（正）！</p>
+  <p>或者这样想："不是（负）我没有（负）做作业" = "我做了作业"（正）！双重否定表肯定 😄</p>
+</div>
+
+<h2>🎮 温度计模拟器</h2>
+
+<p>温度计是最直观的负数工具。拖动滑块感受温度变化吧！</p>
+
+<div id="anim-thermometer" style="background:#f0f4ff; border-radius:12px; padding:20px; margin:16px 0; border:2px solid #c5cae9;">
+  <div style="display:flex; justify-content:center; align-items:flex-end; gap:30px; flex-wrap:wrap;">
+    <div style="display:flex; flex-direction:column; align-items:center;">
+      <div style="position:relative; width:40px; height:250px; background:#e0e0e0; border-radius:20px; border:2px solid #999; overflow:hidden;">
+        <div id="thermo-fill" style="position:absolute; bottom:0; width:100%; height:50%; background:linear-gradient(to top, #e53935, #ff7043); border-radius:0 0 18px 18px; transition:height 0.5s ease, background 0.5s ease;"></div>
+        <div style="position:absolute; top:0; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:5px 0;">
+          <span style="font-size:0.7em; text-align:center;">50℃</span>
+          <span style="font-size:0.7em; text-align:center;">25℃</span>
+          <span style="font-size:0.7em; text-align:center; font-weight:bold;">0℃</span>
+          <span style="font-size:0.7em; text-align:center;">-25℃</span>
+          <span style="font-size:0.7em; text-align:center;">-50℃</span>
+        </div>
+      </div>
+      <div style="width:50px; height:50px; background:#e53935; border-radius:50%; border:2px solid #999; margin-top:-5px; transition:background 0.5s ease;" id="thermo-bulb"></div>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:center; gap:10px; min-width:200px;">
+      <div id="thermo-value" style="font-size:3em; font-weight:bold; color:#e53935;">0℃</div>
+      <div id="thermo-desc" style="font-size:1.1em; color:#666;">冰点温度，水开始结冰</div>
+      <input type="range" id="slider-thermo" min="-50" max="50" value="0" step="1" style="width:200px; accent-color:#e53935;">
+      <div id="thermo-abs" style="font-size:0.95em; color:#888;">|0| = 0（距离0℃的距离）</div>
+    </div>
+  </div>
+</div>
+
+<h2>📝 知识总结</h2>
+
+<div style="background:#e8f5e9; border-radius:12px; padding:20px; margin:16px 0; border-left:4px solid #4caf50;">
+  <h3 style="color:#2e7d32; margin-top:0;">✅ 你现在应该知道</h3>
+  <ol>
+    <li><strong>负数的意义</strong>：表示与正数相反的量，比0小</li>
+    <li><strong>数轴</strong>：负数在0的左边，越往左越小</li>
+    <li><strong>比较大小</strong>：负数比大小，绝对值大的反而小（$-3 > -5$）</li>
+    <li><strong>绝对值</strong>：到0的距离，永远是非负数</li>
+    <li><strong>加减法</strong>：减去负数 = 加上正数，两个负号变正号</li>
+    <li><strong>乘除法</strong>：同号得正，异号得负</li>
+  </ol>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</p>
+
+<script>
+// ====== 数轴动画 ======
+(function() {
+  const canvas = document.getElementById('canvas-number-line');
+  const ctx = canvas.getContext('2d');
+  const slider = document.getElementById('slider-number');
+  const display = document.getElementById('display-number');
+  const info = document.getElementById('number-info');
+
+  function drawNumberLine(val) {
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    
+    const margin = 40;
+    const lineY = h / 2 + 5;
+    const lineStart = margin;
+    const lineEnd = w - margin;
+    const lineLen = lineEnd - lineStart;
+    
+    ctx.strokeStyle = '#666';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(lineStart, lineY);
+    ctx.lineTo(lineEnd, lineY);
+    ctx.stroke();
+    
+    ctx.beginPath();
+    ctx.moveTo(lineEnd - 10, lineY - 6);
+    ctx.lineTo(lineEnd, lineY);
+    ctx.lineTo(lineEnd - 10, lineY + 6);
+    ctx.stroke();
+    
+    for (let i = -10; i <= 10; i++) {
+      const x = lineStart + (i + 10) / 20 * lineLen;
+      const isMajor = i % 5 === 0;
+      ctx.strokeStyle = i === 0 ? '#e53935' : '#999';
+      ctx.lineWidth = isMajor ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x, lineY - (isMajor ? 12 : 6));
+      ctx.lineTo(x, lineY + (isMajor ? 12 : 6));
+      ctx.stroke();
+      
+      if (isMajor || i % 2 === 0) {
+        ctx.fillStyle = i === 0 ? '#e53935' : (i < 0 ? '#1e88e5' : '#333');
+        ctx.font = i === 0 ? 'bold 13px sans-serif' : '11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(i, x, lineY + 25);
+      }
+    }
+    
+    const curX = lineStart + (val + 10) / 20 * lineLen;
+    
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = '#ff9800';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(curX, lineY - 20);
+    ctx.lineTo(curX, 15);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    ctx.beginPath();
+    ctx.arc(curX, lineY, 7, 0, Math.PI * 2);
+    ctx.fillStyle = val < 0 ? '#1e88e5' : (val > 0 ? '#e53935' : '#ff9800');
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    
+    const label = '' + val;
+    ctx.fillStyle = val < 0 ? '#1e88e5' : (val > 0 ? '#e53935' : '#ff9800');
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, curX, 12);
+  }
+
+  slider.addEventListener('input', function() {
+    const val = parseInt(this.value);
+    display.textContent = val;
+    display.style.color = val < 0 ? '#1e88e5' : (val > 0 ? '#e53935' : '#ff9800');
+    
+    if (val > 0) info.textContent = val + ' 是正数，在0的右边';
+    else if (val < 0) info.textContent = val + ' 是负数，在0的左边，比0小';
+    else info.textContent = '0 既不是正数也不是负数';
+    
+    drawNumberLine(val);
+  });
+
+  drawNumberLine(0);
+})();
+
+// ====== 比大小游戏 ======
+var compareLeft = -5, compareRight = -3, compareCorrect = 0, compareTotal = 0;
+
+function newCompare() {
+  compareLeft = -(Math.floor(Math.random() * 15) + 1);
+  compareRight = -(Math.floor(Math.random() * 15) + 1);
+  if (compareLeft === compareRight) compareRight--;
+  document.getElementById('compare-left').textContent = compareLeft;
+  document.getElementById('compare-right').textContent = compareRight;
+  document.getElementById('compare-result').textContent = '';
+}
+
+function checkCompare(op) {
+  var correct;
+  if (compareLeft < compareRight) correct = '<';
+  else if (compareLeft === compareRight) correct = '=';
+  else correct = '>';
+  
+  compareTotal++;
+  var resultEl = document.getElementById('compare-result');
+  
+  if (op === correct) {
+    compareCorrect++;
+    resultEl.innerHTML = '<span style="color:#4caf50;">✅ 正确！' + compareLeft + ' ' + op + ' ' + compareRight + '</span>';
+  } else {
+    resultEl.innerHTML = '<span style="color:#e53935;">❌ 不对哦~ 正确答案是 ' + compareLeft + ' ' + correct + ' ' + compareRight + '。在数轴上 ' + compareLeft + ' 在 ' + compareRight + ' 的' + (compareLeft < compareRight ? '左' : '右') + '边</span>';
+  }
+  document.getElementById('compare-score').textContent = '得分：' + compareCorrect + '/' + compareTotal;
+  
+  setTimeout(newCompare, 1500);
+}
+
+newCompare();
+
+// ====== 绝对值可视化 ======
+(function() {
+  const canvas = document.getElementById('canvas-absolute');
+  const ctx = canvas.getContext('2d');
+  const slider = document.getElementById('slider-absolute');
+  const display = document.getElementById('display-absolute');
+
+  function drawAbsolute(val) {
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    
+    const margin = 40;
+    const lineY = h - 15;
+    const lineStart = margin;
+    const lineEnd = w - margin;
+    const lineLen = lineEnd - lineStart;
+    
+    ctx.strokeStyle = '#999';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(lineStart, lineY);
+    ctx.lineTo(lineEnd, lineY);
+    ctx.stroke();
+    
+    for (let i = -8; i <= 8; i++) {
+      const x = lineStart + (i + 8) / 16 * lineLen;
+      ctx.strokeStyle = i === 0 ? '#ff9800' : '#bbb';
+      ctx.lineWidth = i === 0 ? 2.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x, lineY - 5);
+      ctx.lineTo(x, lineY + 5);
+      ctx.stroke();
+      
+      if (i % 2 === 0) {
+        ctx.fillStyle = '#666';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(i, x, lineY + 14);
+      }
+    }
+    
+    const zeroX = lineStart + 8 / 16 * lineLen;
+    const valX = lineStart + (val + 8) / 16 * lineLen;
+    
+    if (val !== 0) {
+      ctx.setLineDash([5, 3]);
+      ctx.strokeStyle = '#ff9800';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(zeroX, 15);
+      ctx.lineTo(valX, 15);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      
+      const midX = (zeroX + valX) / 2;
+      ctx.fillStyle = '#ff9800';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('|' + val + '| = ' + Math.abs(val), midX, 10);
+      
+      [zeroX, valX].forEach(function(x) {
+        ctx.beginPath();
+        ctx.arc(x, 15, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff9800';
+        ctx.fill();
+      });
+    }
+    
+    ctx.beginPath();
+    ctx.arc(valX, lineY, 6, 0, Math.PI * 2);
+    ctx.fillStyle = val < 0 ? '#1e88e5' : (val > 0 ? '#e53935' : '#ff9800');
+    ctx.fill();
+  }
+
+  slider.addEventListener('input', function() {
+    const val = parseInt(this.value);
+    display.textContent = '|' + val + '| = ' + Math.abs(val);
+    drawAbsolute(val);
+  });
+
+  drawAbsolute(-5);
+})();
+
+// ====== 计算练习器 ======
+var calcA = -3, calcB = 5, calcOp = '+', calcCorrect = 0, calcTotal = 0;
+
+function newCalcQuestion() {
+  var ops = ['+', '-'];
+  calcOp = ops[Math.floor(Math.random() * ops.length)];
+  calcA = Math.floor(Math.random() * 11) - 5;
+  calcB = Math.floor(Math.random() * 11) - 5;
+  var bStr = calcB < 0 ? '(' + calcB + ')' : '' + calcB;
+  var opStr = calcOp === '+' ? '+' : '−';
+  document.getElementById('calc-question').innerHTML = '(' + calcA + ') ' + opStr + ' ' + bStr + ' = ?';
+  document.getElementById('calc-answer').value = '';
+  document.getElementById('calc-result').textContent = '';
+  document.getElementById('calc-answer').focus();
+}
+
+function checkCalcAnswer() {
+  var userAns = parseInt(document.getElementById('calc-answer').value);
+  if (isNaN(userAns)) {
+    document.getElementById('calc-result').innerHTML = '<span style="color:#ff9800;">请输入一个数字</span>';
+    return;
+  }
+  
+  var correctAns;
+  if (calcOp === '+') correctAns = calcA + calcB;
+  else correctAns = calcA - calcB;
+  
+  calcTotal++;
+  var resultEl = document.getElementById('calc-result');
+  
+  if (userAns === correctAns) {
+    calcCorrect++;
+    resultEl.innerHTML = '<span style="color:#4caf50;">✅ 正确！</span>';
+  } else {
+    resultEl.innerHTML = '<span style="color:#e53935;">❌ 正确答案是 ' + correctAns + '。' + (calcOp === '+' ? '同号相加绝对值相加，异号相加绝对值相减' : '减去一个数等于加上它的相反数') + '</span>';
+  }
+  document.getElementById('calc-score').textContent = '得分：' + calcCorrect + '/' + calcTotal;
+  
+  setTimeout(newCalcQuestion, 2000);
+}
+
+document.getElementById('calc-answer').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') checkCalcAnswer();
+});
+
+// ====== 温度计 ======
+(function() {
+  const slider = document.getElementById('slider-thermo');
+  const fill = document.getElementById('thermo-fill');
+  const bulb = document.getElementById('thermo-bulb');
+  const valueEl = document.getElementById('thermo-value');
+  const descEl = document.getElementById('thermo-desc');
+  const absEl = document.getElementById('thermo-abs');
+
+  function getDesc(temp) {
+    if (temp <= -40) return '极寒！南极冬天差不多这样 🥶';
+    if (temp <= -25) return '非常寒冷，要注意保暖';
+    if (temp <= -15) return '严寒，北方冬天的温度';
+    if (temp <= -5) return '寒冷，需要厚棉袄';
+    if (temp <= 5) return '冰点温度，水开始结冰';
+    if (temp <= 15) return '微凉，适合穿外套';
+    if (temp <= 25) return '舒适温度，刚刚好 😊';
+    if (temp <= 35) return '炎热，想吃冰淇淋 🍦';
+    return '酷暑，注意防暑！';
+  }
+
+  function updateThermo(val) {
+    var pct = (val + 50) / 100 * 100;
+    fill.style.height = Math.max(pct, 5) + '%';
+    
+    var color;
+    if (val <= -20) color = '#1565c0';
+    else if (val <= 0) color = '#1e88e5';
+    else if (val <= 20) color = '#ff7043';
+    else color = '#e53935';
+    
+    fill.style.background = 'linear-gradient(to top, ' + color + ', ' + color + '88)';
+    bulb.style.background = color;
+    
+    valueEl.textContent = val + '℃';
+    valueEl.style.color = color;
+    descEl.textContent = getDesc(val);
+    absEl.textContent = '|' + val + '| = ' + Math.abs(val) + '（距离0℃的距离）';
+  }
+
+  slider.addEventListener('input', function() {
+    updateThermo(parseInt(this.value));
+  });
+  
+  updateThermo(0);
+})();
+</script>
+</body>
+</html>

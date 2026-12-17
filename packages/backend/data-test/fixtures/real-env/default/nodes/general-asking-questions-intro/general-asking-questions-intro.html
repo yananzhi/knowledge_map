@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学会提问题·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "general-asking-questions-intro", htmlFile: "general-asking-questions-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "general-asking-questions-intro", htmlFile: "general-asking-questions-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🔑 学会提问题——和AI对话的超能力</h1>
+
+<p>你有没有过这样的经历：心里有个疑问，却不知道怎么问？或者问了问题，得到的答案却不是自己想要的？别担心，这一课就是来帮你解锁"提问超能力"的！</p>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦～</div>
+
+<h2>一、为什么要学会提问题？——好奇心是学习的超级引擎</h2>
+
+<p>很多小朋友觉得"提问=我不懂"，其实恰恰相反！提问是学习的起点，就像一把神奇的钥匙，能打开知识宝库的大门。世界上很多伟大的发现，都始于一个小小的问题。</p>
+
+<div class="real-world">
+<strong>🌍 真实故事：</strong>牛顿问了一个问题——"苹果为什么往下掉，而不是往天上飞？"这个简单的问题，让他发现了<strong>万有引力定律</strong>！一个好奇心，改变了整个世界对宇宙的认识。
+</div>
+
+<p>提问越多，你发现的世界就越广阔。每一次提问，都是在说："我还想知道更多！"这才是最厉害的学习态度。</p>
+
+<div class="animation-container" id="anim-key-door">
+  <style>
+    #anim-key-door { background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); border-radius: 12px; padding: 20px; min-height: 400px; position: relative; overflow: hidden; color: #fff; text-align: center; }
+    #anim-key-door .stars { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    #anim-key-door .star { position: absolute; width: 3px; height: 3px; background: #fff; border-radius: 50%; animation: twinkle 2s infinite alternate; }
+    @keyframes twinkle { 0% { opacity: 0.3; } 100% { opacity: 1; } }
+    #anim-key-door .scene-title { font-size: 18px; font-weight: bold; margin-bottom: 10px; color: #FFD700; position: relative; z-index: 2; }
+    #anim-key-door .gate-area { position: relative; z-index: 2; margin: 10px auto; }
+    #anim-key-door .gate { width: 180px; height: 200px; margin: 0 auto; position: relative; border: 4px solid #8B6914; border-radius: 90px 90px 0 0; background: linear-gradient(180deg, #5C4033 0%, #3E2723 100%); transition: transform 0.8s ease, border-color 0.5s; transform-origin: left center; box-shadow: 0 0 20px rgba(139,105,20,0.5); }
+    #anim-key-door .gate.open { transform: perspective(600px) rotateY(-70deg); border-color: #FFD700; box-shadow: 0 0 40px rgba(255,215,0,0.6); }
+    #anim-key-door .gate-light { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle, #FFD700, transparent); opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+    #anim-key-door .gate.open .gate-light { opacity: 1; }
+    #anim-key-door .lock-slot { position: absolute; top: 100px; left: 50%; transform: translateX(-50%); width: 30px; height: 40px; border: 3px solid #FFD700; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #FFD700; transition: all 0.3s; }
+    #anim-key-door .lock-slot.filled { background: #FFD700; color: #1a1a2e; border-color: #FFA500; }
+    #anim-key-door .keys-area { display: flex; justify-content: center; gap: 15px; margin-top: 15px; flex-wrap: wrap; position: relative; z-index: 2; }
+    #anim-key-door .key-btn { padding: 8px 16px; border: 2px solid #FFD700; border-radius: 20px; background: rgba(255,215,0,0.15); color: #FFD700; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.3s; user-select: none; }
+    #anim-key-door .key-btn:hover { background: rgba(255,215,0,0.3); transform: scale(1.1); box-shadow: 0 0 15px rgba(255,215,0,0.4); }
+    #anim-key-door .key-btn.used { opacity: 0.3; pointer-events: none; text-decoration: line-through; }
+    #anim-key-door .knowledge-card { position: absolute; z-index: 3; padding: 8px 14px; background: rgba(255,255,255,0.95); color: #333; border-radius: 10px; font-size: 13px; font-weight: bold; box-shadow: 0 4px 15px rgba(255,215,0,0.5); animation: floatUp 2s ease-out forwards; pointer-events: none; }
+    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-80px); } }
+    #anim-key-door .final-msg { margin-top: 10px; font-size: 15px; color: #FFD700; font-weight: bold; opacity: 0; transition: opacity 0.8s; position: relative; z-index: 2; }
+    #anim-key-door .final-msg.show { opacity: 1; }
+    #anim-key-door .hint { font-size: 12px; color: #aaa; margin-top: 8px; position: relative; z-index: 2; }
+    #anim-key-door .btn-reset { margin-top: 10px; padding: 6px 18px; border: 1px solid #FFD700; border-radius: 15px; background: transparent; color: #FFD700; cursor: pointer; font-size: 12px; position: relative; z-index: 2; display: none; }
+    #anim-key-door .btn-reset:hover { background: rgba(255,215,0,0.2); }
+  </style>
+  <div class="anim-scene">
+    <div class="stars" id="key-door-stars"></div>
+    <div class="scene-title">🏛️ 点击"问题钥匙"来打开知识大门！</div>
+    <div class="gate-area">
+      <div class="gate" id="gate-door">
+        <div class="gate-light"></div>
+        <div class="lock-slot" id="lock1">❓</div>
+      </div>
+    </div>
+    <div class="keys-area">
+      <div class="key-btn" data-key="1" onclick="insertKey(this, '为什么')">🔑 为什么</div>
+      <div class="key-btn" data-key="2" onclick="insertKey(this, '怎么做')">🔑 怎么做</div>
+      <div class="key-btn" data-key="3" onclick="insertKey(this, '如果呢')">🔑 如果呢</div>
+    </div>
+    <div class="final-msg" id="door-msg">🌟 好奇心带你探索无限宇宙！提问越多，世界越大！</div>
+    <div class="hint">💡 每个问题都是一把钥匙，试着点击它们吧</div>
+    <button class="btn-reset" id="door-reset" onclick="resetDoor()">🔄 重新开始</button>
+  </div>
+  <script>
+  (function() {
+    var starsEl = document.querySelector('#anim-key-door-stars');
+    if (starsEl) {
+      for (var i = 0; i < 40; i++) {
+        var s = document.createElement('div');
+        s.className = 'star';
+        s.style.left = Math.random() * 100 + '%';
+        s.style.top = Math.random() * 60 + '%';
+        s.style.animationDelay = Math.random() * 2 + 's';
+        starsEl.appendChild(s);
+      }
+    }
+    var knowledgeCards = [
+      '🍎 苹果为什么往下掉？→ 万有引力！',
+      '🦋 毛毛虫怎么做变成蝴蝶？→ 完全变态！',
+      '🚀 如果没有重力会怎样？→ 飘在空中！'
+    ];
+    var filled = 0;
+    window.insertKey = function(btn, label) {
+      if (btn.classList.contains('used')) return;
+      btn.classList.add('used');
+      filled++;
+      var lock = document.getElementById('lock' + filled);
+      if (lock) {
+        lock.textContent = label;
+        lock.classList.add('filled');
+      }
+      var gate = document.getElementById('gate-door');
+      if (filled < 3) {
+        gate.style.transform = 'perspective(600px) rotateY(-' + (filled * 15) + 'deg)';
+      }
+      var card = document.createElement('div');
+      card.className = 'knowledge-card';
+      card.textContent = knowledgeCards[filled - 1];
+      card.style.left = (30 + Math.random() * 40) + '%';
+      card.style.top = '40%';
+      gate.parentElement.appendChild(card);
+      setTimeout(function() { card.remove(); }, 2000);
+      if (filled >= 3) {
+        gate.classList.add('open');
+        setTimeout(function() {
+          var msg = document.getElementById('door-msg');
+          if (msg) msg.classList.add('show');
+          document.getElementById('door-reset').style.display = 'inline-block';
+        }, 800);
+      }
+    };
+    window.resetDoor = function() {
+      filled = 0;
+      var gate = document.getElementById('gate-door');
+      gate.classList.remove('open');
+      gate.style.transform = '';
+      var btns = document.querySelectorAll('#anim-key-door .key-btn');
+      btns.forEach(function(b) { b.classList.remove('used'); });
+      for (var i = 1; i <= 3; i++) {
+        var lock = document.getElementById('lock' + i);
+        if (lock) { lock.textContent = '❓'; lock.classList.remove('filled'); }
+      }
+      var msg = document.getElementById('door-msg');
+      if (msg) msg.classList.remove('show');
+      document.getElementById('door-reset').style.display = 'none';
+    };
+  })();
+  </script>
+</div>
+
+<h2>二、什么样的问题是好问题？——具体、清晰、有背景</h2>
+
+<p>好问题有三个魔法标签，贴上它们，你的问题就会变得超级厉害：</p>
+
+<ul>
+<li><strong>🎯 具体</strong>——不说"那个东西"，而是说出到底是什么</li>
+<li><strong>💡 清晰</strong>——不说"反正就是那样"，而是把意思说明白</li>
+<li><strong>📍 有背景</strong>——告诉别人你卡在哪一步了</li>
+</ul>
+
+<div class="example">
+<strong>📝 对比一下：</strong><br><br>
+❌ 模糊问题："动物怎么生活？"<br>
+——听的人（或AI）会想：哪种动物？野外还是家养？你想知道吃、住还是运动？<br><br>
+✅ 好问题："北极熊在冰天雪地里是怎么保暖的？"<br>
+——听的人立刻知道：你想了解北极熊 + 保暖方式，回答起来又快又准！
+</div>
+
+<div class="counter-intuitive">
+<strong>🤔 反直觉：</strong>很多人以为"问题越短越厉害"，觉得高手都是一句话搞定。其实恰恰相反！好问题往往需要<strong>多描述两句</strong>。就像给导航输入地址——只说"去北京"，导航会给你100条路线；说"从学校到北京天安门"，导航才能给你最精准的路线。
+</div>
+
+<div class="animation-container" id="anim-question-nav">
+  <style>
+    #anim-question-nav { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-radius: 12px; padding: 20px; min-height: 380px; position: relative; color: #333; text-align: center; }
+    #anim-question-nav .scene-title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: #2E7D32; }
+    #anim-question-nav .robot { font-size: 60px; margin: 5px 0; transition: all 0.5s; }
+    #anim-question-nav .robot.confused { animation: shake 0.5s; }
+    #anim-question-nav .robot.happy { animation: bounce 0.6s; }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+    #anim-question-nav .speech-bubble { display: inline-block; padding: 10px 16px; border-radius: 16px; font-size: 14px; margin: 8px 0; min-height: 40px; transition: all 0.4s; max-width: 90%; }
+    #anim-question-nav .speech-bubble.bad { background: #FFCDD2; border: 2px solid #E53935; color: #C62828; }
+    #anim-question-nav .speech-bubble.good { background: #C8E6C9; border: 2px solid #43A047; color: #1B5E20; }
+    #anim-question-nav .nav-screen { width: 220px; height: 80px; margin: 10px auto; border: 3px solid #666; border-radius: 10px; background: #263238; color: #76FF03; font-family: monospace; font-size: 12px; display: flex; align-items: center; justify-content: center; padding: 8px; position: relative; overflow: hidden; }
+    #anim-question-nav .nav-screen .route { display: none; }
+    #anim-question-nav .nav-screen .route.active { display: block; }
+    #anim-question-nav .choices { display: flex; gap: 12px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+    #anim-question-nav .choice-btn { padding: 10px 18px; border-radius: 12px; border: 2px solid; cursor: pointer; font-size: 13px; font-weight: bold; transition: all 0.3s; }
+    #anim-question-nav .choice-btn:hover { transform: scale(1.05); }
+    #anim-question-nav .choice-a { border-color: #E53935; background: rgba(229,57,53,0.1); color: #C62828; }
+    #anim-question-nav .choice-b { border-color: #43A047; background: rgba(67,160,71,0.1); color: #1B5E20; }
+    #anim-question-nav .result-card { display: none; padding: 10px; border-radius: 10px; margin: 8px auto; max-width: 280px; font-size: 13px; }
+    #anim-question-nav .result-card.show { display: block; animation: fadeIn 0.5s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    #anim-question-nav .btn-reset { margin-top: 8px; padding: 6px 18px; border: 1px solid #2E7D32; border-radius: 15px; background: transparent; color: #2E7D32; cursor: pointer; font-size: 12px; display: none; }
+    #anim-question-nav .btn-reset:hover { background: rgba(46,125,50,0.1); }
+  </style>
+  <div class="anim-scene">
+    <div class="scene-title">🤖 问题导航仪——选一个好问题发给机器人！</div>
+    <div class="robot" id="nav-robot">🤖</div>
+    <div class="speech-bubble" id="nav-bubble">等你选问题哦～</div>
+    <div class="nav-screen" id="nav-screen">
+      <div class="route" id="route-idle">📍 等待输入目的地...</div>
+      <div class="route" id="route-bad">❌ 目的地不明确！原地打转中...</div>
+      <div class="route" id="route-good">✅ 路线已规划：北极熊保暖知识 → 出发！</div>
+    </div>
+    <div class="choices">
+      <button class="choice-btn choice-a" onclick="chooseQuestion('A')">A: "动物怎么生活？"</button>
+      <button class="choice-btn choice-b" onclick="chooseQuestion('B')">B: "北极熊在冰天雪地里是怎么保暖的？"</button>
+    </div>
+    <div class="result-card" id="nav-result"></div>
+    <button class="btn-reset" id="nav-reset" onclick="resetNav()">🔄 再试一次</button>
+  </div>
+  <script>
+  (function() {
+    var robot = document.getElementById('nav-robot');
+    var bubble = document.getElementById('nav-bubble');
+    var result = document.getElementById('nav-result');
+    var resetBtn = document.getElementById('nav-reset');
+    function showRoute(id) {
+      var routes = document.querySelectorAll('#anim-question-nav .route');
+      routes.forEach(function(r) { r.classList.remove('active'); });
+      var target = document.getElementById(id);
+      if (target) target.classList.add('active');
+    }
+    showRoute('route-idle');
+    window.chooseQuestion = function(choice) {
+      var btns = document.querySelectorAll('#anim-question-nav .choice-btn');
+      btns.forEach(function(b) { b.style.pointerEvents = 'none'; b.style.opacity = '0.5'; });
+      if (choice === 'A') {
+        robot.className = 'robot confused';
+        bubble.className = 'speech-bubble bad';
+        bubble.textContent = '🤔 哪种动物？你想知道什么方面？我有点晕...';
+        showRoute('route-bad');
+        result.className = 'result-card show';
+        result.style.background = '#FFCDD2';
+        result.style.color = '#C62828';
+        result.innerHTML = '❌ 问题太模糊了！机器人不知道从哪里开始回答。';
+      } else {
+        robot.className = 'robot happy';
+        bubble.className = 'speech-bubble good';
+        bubble.textContent = '😊 北极熊保暖！我知道！让我查查...';
+        showRoute('route-good');
+        result.className = 'result-card show';
+        result.style.background = '#C8E6C9';
+        result.style.color = '#1B5E20';
+        result.innerHTML = '✅ 问题具体清晰！机器人立刻找到了答案：北极熊有厚厚的脂肪层和双层毛皮，毛是中空的能锁住空气保暖！';
+      }
+      resetBtn.style.display = 'inline-block';
+    };
+    window.resetNav = function() {
+      robot.className = 'robot';
+      bubble.className = 'speech-bubble';
+      bubble.textContent = '等你选问题哦～';
+      result.className = 'result-card';
+      result.innerHTML = '';
+      showRoute('route-idle');
+      resetBtn.style.display = 'none';
+      var btns = document.querySelectorAll('#anim-question-nav .choice-btn');
+      btns.forEach(function(b) { b.style.pointerEvents = ''; b.style.opacity = ''; });
+    };
+  })();
+  </script>
+</div>
+
+<h2>三、跟AI提问的四大魔法技巧</h2>
+
+<p>跟AI说话和跟人说话有点不一样。AI很聪明，但它不会"猜"你的心思。所以你需要用四个魔法技巧，让AI的回答从"普通"变成"超级棒"：</p>
+
+<ol>
+<li><strong>🏠 给背景</strong>——告诉AI你是谁、你在学什么<br>
+<span style="color:#888">例："我读四年级，我们正在学写日记"</span></li>
+<li><strong>🎯 说目的</strong>——告诉AI你想要什么<br>
+<span style="color:#888">例："我想让我的日记更生动有趣"</span></li>
+<li><strong>📋 举例子</strong>——给AI看看你现在的样子<br>
+<span style="color:#888">例："比如我写了'今天很开心'，还能怎么改？"</span></li>
+<li><strong>🔄 会追问</strong>——AI回答太深奥时，勇敢说<br>
+<span style="color:#888">例："请用10岁小孩能听懂的话再解释一下"</span></li>
+</ol>
+
+<div class="tip">
+<strong>💡 口诀：</strong>给背景、说目的、举例子、会追问——四步齐发，AI回答顶呱呱！
+</div>
+
+<div class="example">
+<strong>📝 完整示范：</strong><br><br>
+❌ 普通提问："怎么写作文？"<br>
+AI回答：给了一堆通用建议，你看完还是不知道怎么写。<br><br>
+✅ 魔法提问："我读四年级（背景），老师让我们写一篇关于秋天的作文（目的），我写了一句'秋天树叶掉了'就写不下去了（例子），你能帮我看看怎么把这句话变得更生动吗？（追问）"<br>
+AI回答：给你具体的改写建议、好词好句、甚至一段示范段落！
+</div>
+
+<div class="animation-container" id="anim-ai-potion">
+  <style>
+    #anim-ai-potion { background: linear-gradient(135deg, #311b92 0%, #4a148c 50%, #880e4f 100%); border-radius: 12px; padding: 20px; min-height: 420px; position: relative; color: #fff; text-align: center; }
+    #anim-ai-potion .scene-title { font-size: 16px; font-weight: bold; margin-bottom: 10px; color: #E1BEE7; }
+    #anim-ai-potion .potion-area { display: flex; justify-content: center; align-items: flex-end; gap: 20px; margin: 15px 0; flex-wrap: wrap; }
+    #anim-ai-potion .ingredients { display: flex; flex-direction: column; gap: 8px; }
+    #anim-ai-potion .ingr-btn { padding: 8px 14px; border: 2px solid; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: bold; transition: all 0.3s; text-align: left; }
+    #anim-ai-potion .ingr-btn:hover { transform: scale(1.05); }
+    #anim-ai-potion .ingr-btn.used { opacity: 0.4; pointer-events: none; }
+    #anim-ai-potion .ingr-bg { border-color: #42A5F5; background: rgba(66,165,245,0.2); color: #90CAF9; }
+    #anim-ai-potion .ingr-pur { border-color: #AB47BC; background: rgba(171,71,188,0.2); color: #CE93D8; }
+    #anim-ai-potion .ingr-ex { border-color: #66BB6A; background: rgba(102,187,106,0.2); color: #A5D6A7; }
+    #anim-ai-potion .ingr-fol { border-color: #FFA726; background: rgba(255,167,38,0.2); color: #FFCC80; }
+    #anim-ai-potion .cup { width: 100px; height: 120px; border: 4px solid #B0BEC5; border-radius: 0 0 50px 50px; border-top: none; position: relative; overflow: hidden; background: #263238; }
+    #anim-ai-potion .cup-liquid { position: absolute; bottom: 0; left: 0; width: 100%; height: 20%; background: rgba(150,150,150,0.4); transition: all 0.6s; border-radius: 0 0 46px 46px; }
+    #anim-ai-potion .cup-bubbles { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    #anim-ai-potion .bubble { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.4); animation: rise 1.5s infinite; }
+    @keyframes rise { 0% { transform: translateY(0) scale(1); opacity: 0.6; } 100% { transform: translateY(-100px) scale(0.3); opacity: 0; } }
+    #anim-ai-potion .cup-glow { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, rgba(255,215,0,0.3), transparent); opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+    #anim-ai-potion .compare-area { margin-top: 10px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
+    #anim-ai-potion .compare-card { padding: 10px 14px; border-radius: 10px; font-size: 12px; max-width: 200px; text-align: left; line-height: 1.5; opacity: 0; transition: opacity 0.5s; }
+    #anim-ai-potion .compare-card.show { opacity: 1; }
+    #anim-ai-potion .card-before { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
+    #anim-ai-potion .card-after { background: rgba(255,215,0,0.2); border: 1px solid rgba(255,215,0,0.5); color: #FFD700; }
+    #anim-ai-potion .step-info { font-size: 13px; color: #CE93D8; margin: 8px 0; min-height: 20px; }
+    #anim-ai-potion .firework { display: none; font-size: 30px; animation: fireworkPop 1s ease-out; }
+    #anim-ai-potion .firework.show { display: inline-block; }
+    @keyframes fireworkPop { 0% { transform: scale(0); opacity: 1; } 50% { transform: scale(1.3); } 100% { transform: scale(1); opacity: 1; } }
+    #anim-ai-potion .btn-reset { margin-top: 8px; padding: 6px 18px; border: 1px solid #CE93D8; border-radius: 15px; background: transparent; color: #CE93D8; cursor: pointer; font-size: 12px; display: none; }
+    #anim-ai-potion .btn-reset:hover { background: rgba(206,147,216,0.2); }
+  </style>
+  <div class="anim-scene">
+    <div class="scene-title">🧪 AI魔法药水配置台——加的料越多，AI回答越棒！</div>
+    <div class="step-info" id="potion-step">点击左边的配料瓶，往杯子里加料吧！</div>
+    <div class="potion-area">
+      <div class="ingredients">
+        <button class="ingr-btn ingr-bg" onclick="addIngredient(this, 'bg')">🏠 给背景</button>
+        <button class="ingr-btn ingr-pur" onclick="addIngredient(this, 'pur')">🎯 说目的</button>
+        <button class="ingr-btn ingr-ex" onclick="addIngredient(this, 'ex')">📋 举例子</button>
+        <button class="ingr-btn ingr-fol" onclick="addIngredient(this, 'fol')">🔄 会追问</button>
+      </div>
+      <div>
+        <div class="cup" id="potion-cup">
+          <div class="cup-liquid" id="cup-liquid"></div>
+          <div class="cup-glow" id="cup-glow"></div>
+          <div class="cup-bubbles" id="cup-bubbles"></div>
+        </div>
+        <div class="firework" id="potion-firework">🎆✨🎉</div>
+      </div>
+    </div>
+    <div class="compare-area">
+      <div class="compare-card card-before" id="card-before">
+        <strong>❌ 没加料时：</strong><br>"写作文就是要注意结构、内容、语言……"（好无聊啊😴）
+      </div>
+      <div class="compare-card card-after" id="card-after">
+        <strong>✅ 四料齐发时：</strong><br>"四年级写秋天，试试把'树叶掉了'改成'金黄的叶子像蝴蝶一样旋转着飘下来'吧！"（太棒了！🎉）
+      </div>
+    </div>
+    <button class="btn-reset" id="potion-reset" onclick="resetPotion()">🔄 重新配置</button>
+  </div>
+  <script>
+  (function() {
+    var added = 0;
+    var liquid = document.getElementById('cup-liquid');
+    var glow = document.getElementById('cup-glow');
+    var bubblesEl = document.getElementById('cup-bubbles');
+    var stepInfo = document.getElementById('potion-step');
+    var msgs = ['🏠 加了背景！AI知道你是谁了～', '🎯 加了目的！AI知道你想要什么了～', '📋 加了例子！AI看到你的具体情况了～', '🔄 加了追问！AI会用你听得懂的话说～'];
+    var colors = ['rgba(66,165,245,0.6)', 'rgba(171,71,188,0.6)', 'rgba(102,187,106,0.6)', 'rgba(255,167,38,0.7)'];
+    var heights = ['40%', '60%', '80%', '100%'];
+    function addBubble() {
+      var b = document.createElement('div');
+      b.className = 'bubble';
+      b.style.left = (20 + Math.random() * 60) + '%';
+      b.style.bottom = '10%';
+      b.style.animationDelay = Math.random() * 0.5 + 's';
+      bubblesEl.appendChild(b);
+      setTimeout(function() { b.remove(); }, 1500);
+    }
+    window.addIngredient = function(btn, type) {
+      if (btn.classList.contains('used')) return;
+      btn.classList.add('used');
+      added++;
+      liquid.style.background = colors[added - 1];
+      liquid.style.height = heights[added - 1];
+      glow.style.opacity = (added * 0.25).toString();
+      stepInfo.textContent = msgs[added - 1];
+      for (var i = 0; i < 3; i++) { setTimeout(addBubble, i * 200); }
+      if (added >= 4) {
+        setTimeout(function() {
+          document.getElementById('potion-firework').classList.add('show');
+          document.getElementById('card-before').classList.add('show');
+          document.getElementById('card-after').classList.add('show');
+          stepInfo.textContent = '🌟 四料齐发！超级智慧药水完成！';
+          document.getElementById('potion-reset').style.display = 'inline-block';
+        }, 600);
+      }
+    };
+    window.resetPotion = function() {
+      added = 0;
+      liquid.style.height = '20%';
+      liquid.style.background = 'rgba(150,150,150,0.4)';
+      glow.style.opacity = '0';
+      stepInfo.textContent = '点击左边的配料瓶，往杯子里加料吧！';
+      var btns = document.querySelectorAll('#anim-ai-potion .ingr-btn');
+      btns.forEach(function(b) { b.classList.remove('used'); });
+      document.getElementById('potion-firework').classList.remove('show');
+      document.getElementById('card-before').classList.remove('show');
+      document.getElementById('card-after').classList.remove('show');
+      document.getElementById('potion-reset').style.display = 'none';
+    };
+  })();
+  </script>
+</div>
+
+<h2>四、提问小陷阱——这些误区要避开！</h2>
+
+<p>提问也有"坑"，踩进去就会得到不太有用的回答。来看看三大常见陷阱：</p>
+
+<div class="counter-intuitive">
+<strong>🤔 反直觉：</strong>很多人觉得"一次把所有问题都问了，效率最高"。其实<strong>一次问一个，反而更快得到好答案</strong>！因为AI可以集中精力把一个问题回答得又深又好，而不是每个问题都只回答一点点。
+</div>
+
+<div class="animation-container" id="anim-traps">
+  <style>
+    #anim-traps { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border-radius: 12px; padding: 20px; min-height: 400px; position: relative; color: #333; text-align: center; }
+    #anim-traps .scene-title { font-size: 16px; font-weight: bold; margin-bottom: 10px; color: #E65100; }
+    #anim-traps .robot-runner { font-size: 50px; margin: 5px 0; transition: all 0.5s; }
+    #anim-traps .tracks { display: flex; gap: 12px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+    #anim-traps .track-btn { padding: 12px 16px; border: 3px solid; border-radius: 14px; cursor: pointer; font-size: 13px; font-weight: bold; transition: all 0.3s; min-width: 140px; }
+    #anim-traps .track-btn:hover { transform: scale(1.05); }
+    #anim-traps .track-1 { border-color: #E53935; background: rgba(229,57,53,0.1); color: #C62828; }
+    #anim-traps .track-2 { border-color: #7B1FA2; background: rgba(123,31,162,0.1); color: #6A1B9A; }
+    #anim-traps .track-3 { border-color: #F57C00; background: rgba(245,124,0,0.1); color: #E65100; }
+    #anim-traps .trap-scene { min-height: 120px; margin: 10px auto; max-width: 320px; padding: 15px; border-radius: 12px; font-size: 14px; line-height: 1.6; display: none; }
+    #anim-traps .trap-scene.show { display: block; animation: fadeIn 0.5s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    #anim-traps .trap-1 { background: #FFCDD2; border: 2px solid #E53935; }
+    #anim-traps .trap-2 { background: #E1BEE7; border: 2px solid #7B1FA2; }
+    #anim-traps .trap-3 { background: #FFE0B2; border: 2px solid #F57C00; }
+    #anim-traps .fix-tip { margin-top: 10px; padding: 10px 14px; background: #E8F5E9; border: 2px solid #43A047; border-radius: 10px; font-size: 13px; color: #1B5E20; display: none; text-align: left; }
+    #anim-traps .fix-tip.show { display: block; animation: fadeIn 0.5s; }
+    #anim-traps .btn-reset { margin-top: 8px; padding: 6px 18px; border: 1px solid #E65100; border-radius: 15px; background: transparent; color: #E65100; cursor: pointer; font-size: 12px; display: none; }
+    #anim-traps .btn-reset:hover { background: rgba(230,81,0,0.1); }
+  </style>
+  <div class="anim-scene">
+    <div class="scene-title">⚠️ 提问小陷阱——点击看看机器人会怎样！</div>
+    <div class="robot-runner" id="trap-robot">🤖</div>
+    <div class="tracks">
+      <button class="track-btn track-1" onclick="showTrap(1)">📚 太笼统</button>
+      <button class="track-btn track-2" onclick="showTrap(2)">🌫️ 太模糊</button>
+      <button class="track-btn track-3" onclick="showTrap(3)">💥 一次问太多</button>
+    </div>
+    <div class="trap-scene trap-1" id="trap-1">
+      <strong>📚 太笼统：</strong>"告诉我所有关于恐龙的事！"<br>
+      🤖 被一座巨大的书山挡住，压得趴下了！<br>
+      <span style="font-size:24px">📚📚📚🏔️🤖💨</span>
+    </div>
+    <div class="trap-scene trap-2" id="trap-2">
+      <strong>🌫️ 太模糊：</strong>"那个东西怎么弄？"<br>
+      🤖 走进大雾里，迷路转圈圈！<br>
+      <span style="font-size:24px">🌫️🌫️🤖🔄❓</span>
+    </div>
+    <div class="trap-scene trap-3" id="trap-3">
+      <strong>💥 一次问太多：</strong>"恐龙吃什么？怎么灭绝的？谁发现的？有多重？"<br>
+      🤖 头上弹出太多对话框，CPU冒烟了！<br>
+      <span style="font-size:24px">💬💬💬🤖🔥💀</span>
+    </div>
+    <div class="fix-tip" id="trap-fix"></div>
+    <button class="btn-reset" id="trap-reset" onclick="resetTrap()">🔄 重新选择</button>
+  </div>
+  <script>
+  (function() {
+    var fixes = {
+      1: '✅ 改成："恐龙里最凶的是哪一种？它为什么那么厉害？"——具体多了！机器人轻松回答！',
+      2: '✅ 改成："数学书第30页那道分数题，第二步怎么算？"——说清楚了！机器人秒懂！',
+      3: '✅ 改成：先问"恐龙吃什么？"，得到答案后再问下一个——一个一个来，反而更快！'
+    };
+    var robot = document.getElementById('trap-robot');
+    window.showTrap = function(n) {
+      var btns = document.querySelectorAll('#anim-traps .track-btn');
+      btns.forEach(function(b) { b.style.pointerEvents = 'none'; b.style.opacity = '0.5'; });
+      var scene = document.getElementById('trap-' + n);
+      if (scene) scene.classList.add('show');
+      if (n === 1) robot.textContent = '🤖📚😵';
+      else if (n === 2) robot.textContent = '🤖🌫️😵‍💫';
+      else robot.textContent = '🤖💬🔥💀';
+      var fix = document.getElementById('trap-fix');
+      fix.textContent = fixes[n];
+      setTimeout(function() { fix.classList.add('show'); }, 800);
+      document.getElementById('trap-reset').style.display = 'inline-block';
+    };
+    window.resetTrap = function() {
+      robot.textContent = '🤖';
+      var btns = document.querySelectorAll('#anim-traps .track-btn');
+      btns.forEach(function(b) { b.style.pointerEvents = ''; b.style.opacity = ''; });
+      for (var i = 1; i <= 3; i++) {
+        var s = document.getElementById('trap-' + i);
+        if (s) s.classList.remove('show');
+      }
+      document.getElementById('trap-fix').classList.remove('show');
+      document.getElementById('trap-reset').style.display = 'none';
+    };
+  })();
+  </script>
+</div>
+
+<h2>五、提问进阶法——像侦探一样思考</h2>
+
+<ul class="prerequisites">
+<li>基础提问技巧（前面四个章节的内容）——进阶法是在好问题的基础上更深入，先掌握基础再学进阶效果更好</li>
+</ul>
+
+<p>当你已经会提好问题了，就可以学三种"侦探级"提问法，让你的思考更深、更远、更细：</p>
+
+<h3>🔍 追问法——像剥洋葱</h3>
+<p>一直问"为什么"，直到找到最根本的原因。每一层"为什么"都会带你更接近真相！</p>
+<div class="example">
+<strong>示例：</strong><br>
+问：为什么树叶会变黄？→ 因为叶绿素减少了<br>
+追问：为什么叶绿素会减少？→ 因为秋天日照变短<br>
+再追问：为什么日照变短叶绿素就减少？→ 因为叶绿素需要阳光才能合成<br>
+<strong>剥到核心了！</strong>原来树叶变黄的根本原因是阳光不足。
+</div>
+
+<h3>🌈 假设法——打开想象的大门</h3>
+<p>用"如果……会怎样？"来提问，激发想象力和创造力。</p>
+<div class="example">
+<strong>示例：</strong><br>
+"如果恐龙没有灭绝，世界会变成什么样？"<br>
+"如果人不需要睡觉，一天会怎么过？"<br>
+这类问题没有标准答案，但能让你的思维飞起来！
+</div>
+
+<h3>⚖️ 对比法——发现隐藏的不同</h3>
+<p>把两个相似的东西放在一起比较，问"它们有什么不同？"，你会发现很多平时注意不到的细节。</p>
+<div class="example">
+<strong>示例：</strong><br>
+"蜜蜂和蝴蝶采蜜的方式有什么不同？"<br>
+→ 蜜蜂用舌头舔，蝴蝶用管子吸；蜜蜂采完一朵马上飞下一朵，蝴蝶会在花上停留很久……<br>
+一比较，细节全出来了！
+</div>
+
+<div class="animation-container" id="anim-detective">
+  <style>
+    #anim-detective { background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 50%, #80deea 100%); border-radius: 12px; padding: 20px; min-height: 420px; position: relative; color: #333; text-align: center; }
+    #anim-detective .scene-title { font-size: 16px; font-weight: bold; margin-bottom: 8px; color: #006064; }
+    #anim-detective .islands { display: flex; gap: 12px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+    #anim-detective .island-btn { padding: 10px 16px; border: 3px solid; border-radius: 14px; cursor: pointer; font-size: 13px; font-weight: bold; transition: all 0.3s; min-width: 120px; }
+    #anim-detective .island-btn:hover { transform: scale(1.05); }
+    #anim-detective .island-btn.active { box-shadow: 0 0 15px rgba(0,0,0,0.2); }
+    #anim-detective .isle-why { border-color: #2E7D32; background: rgba(46,125,50,0.1); color: #1B5E20; }
+    #anim-detective .isle-if { border-color: #7B1FA2; background: rgba(123,31,162,0.1); color: #6A1B9A; }
+    #anim-detective .isle-cmp { border-color: #E65100; background: rgba(230,81,0,0.1); color: #BF360C; }
+    #anim-detective .explore-area { min-height: 200px; margin: 10px auto; max-width: 340px; padding: 15px; border-radius: 12px; font-size: 14px; line-height: 1.7; display: none; }
+    #anim-detective .explore-area.show { display: block; animation: fadeIn 0.5s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    #anim-detective .exp-why { background: #E8F5E9; border: 2px solid #43A047; text-align: left; }
+    #anim-detective .exp-if { background: #F3E5F5; border: 2px solid #AB47BC; text-align: left; }
+    #anim-detective .exp-cmp { background: #FFF3E0; border: 2px solid #FF9800; text-align: left; }
+    #anim-detective .layer { padding: 8px 12px; margin: 6px 0; border-radius: 8px; cursor: pointer; transition: all 0.3s; border-left: 4px solid; }
+    #anim-detective .layer:hover { transform: translateX(5px); }
+    #anim-detective .layer.revealed { opacity: 1; }
+    #anim-detective .layer.hidden { opacity: 0.4; }
+    #anim-detective .exp-why .layer { border-left-color: #43A047; background: rgba(67,160,71,0.1); }
+    #anim-detective .core-answer { margin-top: 10px; padding: 10px; background: #FFD700; border-radius: 10px; font-weight: bold; color: #333; display: none; }
+    #anim-detective .core-answer.show { display: block; animation: fadeIn 0.5s; }
+    #anim-detective .btn-reset { margin-top: 8px; padding: 6px 18px; border: 1px solid #006064; border-radius: 15px; background: transparent; color: #006064; cursor: pointer; font-size: 12px; display: none; }
+    #anim-detective .btn-reset:hover { background: rgba(0,96,100,0.1); }
+  </style>
+  <div class="anim-scene">
+    <div class="scene-title">🔍 侦探探索地图——选一个岛屿来探险！</div>
+    <div class="islands">
+      <button class="island-btn isle-why" onclick="exploreIsland('why')">🔍 追问岛</button>
+      <button class="island-btn isle-if" onclick="exploreIsland('if')">🌈 假设岛</button>
+      <button class="island-btn isle-cmp" onclick="exploreIsland('cmp')">⚖️ 对比岛</button>
+    </div>
+    <div class="explore-area exp-why" id="exp-why">
+      <strong>🔍 追问法——像剥洋葱，一层层深入！</strong><br>
+      点击每一层来揭示答案：
+      <div class="layer hidden" onclick="revealLayer(this, 0)">第1问：为什么树叶会变黄？→ 🍂 叶绿素减少了</div>
+      <div class="layer hidden" onclick="revealLayer(this, 1)">追问：为什么叶绿素会减少？→ ☀️ 秋天日照变短</div>
+      <div class="layer hidden" onclick="revealLayer(this, 2)">再追问：为什么日照短叶绿素就少？→ 🌱 叶绿素需要阳光才能合成！</div>
+      <div class="core-answer" id="core-why">🎯 剥到核心了！原来树叶变黄的根本原因是<strong>阳光不足导致叶绿素无法合成</strong>！</div>
+    </div>
+    <div class="explore-area exp-if" id="exp-if">
+      <strong>🌈 假设法——如果……会怎样？</strong><br>
+      点击一个假设，看看奇妙的世界：
+      <div class="layer hidden" onclick="revealIf(this, 0)">🌍 如果没有重力？→ 人和东西都飘在空中，水变成球形的泡泡！</div>
+      <div class="layer hidden" onclick="revealIf(this, 1)">🐱 如果猫会说话？→ 猫站在讲台上讲课："今天教你们怎么优雅地睡觉～"</div>
+      <div class="layer hidden" onclick="revealIf(this, 2)">🌊 如果大海是甜的？→ 鱼儿都变成糖果鱼，海滩变成了全世界最大的甜品店！</div>
+      <div class="core-answer" id="core-if">🎯 假设问题没有标准答案，但能让你的<strong>想象力飞起来</strong>！</div>
+    </div>
+    <div class="explore-area exp-cmp" id="exp-cmp">
+      <strong>⚖️ 对比法——找不同，发现细节！</strong><br>
+      点击每一组来比较：
+      <div class="layer hidden" onclick="revealCmp(this, 0)">🐝 蜜蜂 vs 🦋 蝴蝶采蜜：蜜蜂用舌头舔，蝴蝶用长管子吸！</div>
+      <div class="layer hidden" onclick="revealCmp(this, 1)">☀️ 太阳 vs 🌙 月亮：太阳自己发光，月亮是反射太阳的光！</div>
+      <div class="layer hidden" onclick="revealCmp(this, 2)">🐸 青蛙 vs 🐸 蟾蜍：青蛙皮肤光滑湿润，蟾蜍皮肤干燥有疙瘩！</div>
+      <div class="core-answer" id="core-cmp">🎯 一比较，细节全出来了！<strong>对比法帮你发现平时注意不到的不同</strong>！</div>
+    </div>
+    <button class="btn-reset" id="det-reset" onclick="resetDetective()">🔄 重新探索</button>
+  </div>
+  <script>
+  (function() {
+    var currentIsland = null;
+    var revealedCounts = { why: 0, if: 0, cmp: 0 };
+    window.exploreIsland = function(type) {
+      if (currentIsland === type) return;
+      if (currentIsland) {
+        var old = document.getElementById('exp-' + currentIsland);
+        if (old) old.classList.remove('show');
+      }
+      currentIsland = type;
+      var btns = document.querySelectorAll('#anim-detective .island-btn');
+      btns.forEach(function(b) { b.classList.remove('active'); });
+      var activeBtn = document.querySelector('#anim-detective .isle-' + (type === 'why' ? 'why' : type === 'if' ? 'if' : 'cmp'));
+      if (activeBtn) activeBtn.classList.add('active');
+      var area = document.getElementById('exp-' + type);
+      if (area) area.classList.add('show');
+      revealedCounts[type] = 0;
+      document.getElementById('det-reset').style.display = 'inline-block';
+    };
+    window.revealLayer = function(el, idx) {
+      if (el.classList.contains('revealed')) return;
+      el.classList.remove('hidden');
+      el.classList.add('revealed');
+      revealedCounts.why++;
+      if (revealedCounts.why >= 3) {
+        document.getElementById('core-why').classList.add('show');
+      }
+    };
+    window.revealIf = function(el, idx) {
+      if (el.classList.contains('revealed')) return;
+      el.classList.remove('hidden');
+      el.classList.add('revealed');
+      revealedCounts.if++;
+      if (revealedCounts.if >= 3) {
+        document.getElementById('core-if').classList.add('show');
+      }
+    };
+    window.revealCmp = function(el, idx) {
+      if (el.classList.contains('revealed')) return;
+      el.classList.remove('hidden');
+      el.classList.add('revealed');
+      revealedCounts.cmp++;
+      if (revealedCounts.cmp >= 3) {
+        document.getElementById('core-cmp').classList.add('show');
+      }
+    };
+    window.resetDetective = function() {
+      currentIsland = null;
+      revealedCounts = { why: 0, if: 0, cmp: 0 };
+      ['why', 'if', 'cmp'].forEach(function(t) {
+        var area = document.getElementById('exp-' + t);
+        if (area) area.classList.remove('show');
+        var core = document.getElementById('core-' + t);
+        if (core) core.classList.remove('show');
+      });
+      var layers = document.querySelectorAll('#anim-detective .layer');
+      layers.forEach(function(l) { l.classList.remove('revealed'); l.classList.add('hidden'); });
+      var btns = document.querySelectorAll('#anim-detective .island-btn');
+      btns.forEach(function(b) { b.classList.remove('active'); });
+      document.getElementById('det-reset').style.display = 'none';
+    };
+  })();
+  </script>
+</div>
+
+<div class="tip">
+<strong>💡 小贴士：</strong>提问就像练武功，越练越厉害！从今天开始，每次跟AI聊天时，试着用上"给背景、说目的、举例子、会追问"这四个技巧。慢慢地，你会发现AI给你的回答越来越好，你学到的东西也越来越多！
+</div></body>
+</html>

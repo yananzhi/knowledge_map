@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>颠倒光谱介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "general-inverted-spectrum-intro", htmlFile: "general-inverted-spectrum-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "general-inverted-spectrum-intro", htmlFile: "general-inverted-spectrum-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🧠 颠倒光谱实验：你看到的红，和我看到的红一样吗？</h1>
+
+<div class="animation-container" style="position:relative; width:100%; min-height:420px; background:linear-gradient(135deg,#1a1a2e,#16213e); border-radius:16px; overflow:hidden; margin:20px 0; border:2px solid #333;">
+  <canvas id="spectrum-canvas" style="width:100%; height:100%; display:block;"></canvas>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>🌈 先想象一个场景</h2>
+
+<p>你和朋友一起看一朵红花。你说："哇，好鲜艳的红色！"朋友也说："对呀，好漂亮的红色！"</p>
+
+<p>你们都说"红色"，看起来完全一致——但是，<strong>你怎么知道你脑子里感受到的那个颜色，和朋友脑子里感受到的是同一个感觉呢？</strong></p>
+
+<div class="example">
+<p>🤔 <strong>想一想</strong>：假如从你出生那一刻起，你的大脑就把红色和绿色的感受"对调"了——你看到红花时，脑子里其实体验到的是别人看到绿色时的那种感觉。但你从小到大，所有人都指着红花教你说"这是红色"，所以你也管它叫"红色"。</p>
+<p>这样一来，你说的"红色"和别人说的"红色"是同一个词，但你脑子里的感受却和别人完全不同！</p>
+</div>
+
+<p>这就是著名的<strong>颠倒光谱（Inverted Spectrum）</strong>思想实验——一个让哲学家们争论了几百年的问题。</p>
+
+<h2>📚 必须先搞懂的前置知识</h2>
+
+<p>要真正理解颠倒光谱，我们需要先弄清楚几个关键概念。别急，我们一个一个来！</p>
+
+<h3>1️⃣ 感受质（Qualia）—— 脑子里的"感觉本身"</h3>
+
+<p>当你看到一个颜色、尝到一种味道、听到一段旋律时，你的大脑里会产生一种<strong>主观的体验</strong>。哲学家给这种"感觉本身"起了一个名字，叫<strong>感受质（Qualia）</strong>。</p>
+
+<div class="example">
+<p>🎨 <strong>举个例子</strong>：</p>
+<ul>
+<li>你看到红色时，脑子里那种<strong>"红红的感觉"</strong>——这就是一种感受质</li>
+<li>你吃到草莓时，那种<strong>"酸酸甜甜的滋味"</strong>——这也是感受质</li>
+<li>你听到钢琴声时，那种<strong>"清脆悦耳的听觉体验"</strong>——还是感受质</li>
+</ul>
+<p>感受质就是那个<strong>"感觉起来像什么"</strong>的东西。它不是物理的，不是化学的，而是你主观意识里的体验。</p>
+</div>
+
+<div class="counter-intuitive">
+<p>⚠️ <strong>反直觉之处</strong>：科学可以详细解释光波的频率、视网膜的细胞、大脑的神经信号——但科学<strong>无法直接观察</strong>你脑子里的感受质！你的"红色感觉"只属于你自己，别人永远无法从外面"看到"你的感觉。这就像每个人都是一座孤岛，感受质是岛上的秘密花园，只有岛主自己能进去。</p>
+</div>
+
+<h3>2️⃣ 物理世界 vs 主观体验 —— 两个不同的"世界"</h3>
+
+<p>这是理解颠倒光谱最关键的一步！我们需要分清两个"世界"：</p>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:20px 0;">
+<div style="background:#e8f4fd; border-left:4px solid #2196F3; padding:16px; border-radius:8px;">
+<h4 style="margin-top:0; color:#1565C0;">🔬 客观世界（物理的）</h4>
+<ul style="margin-bottom:0;">
+<li>红光的波长约 620-750 纳米</li>
+<li>视网膜上的视锥细胞被激活</li>
+<li>大脑视觉皮层产生神经信号</li>
+<li><strong>可以被仪器测量</strong></li>
+<li><strong>对所有人都一样</strong></li>
+</ul>
+</div>
+<div style="background:#fff3e0; border-left:4px solid #FF9800; padding:16px; border-radius:8px;">
+<h4 style="margin-top:0; color:#E65100;">💭 主观世界（体验的）</h4>
+<ul style="margin-bottom:0;">
+<li>"红色看起来是这种感觉"</li>
+<li>那种温暖的、热烈的视觉感受</li>
+<li>只有你自己能体会到</li>
+<li><strong>无法被仪器测量</strong></li>
+<li><strong>可能因人而异</strong></li>
+</ul>
+</div>
+</div>
+
+<div class="tip">
+<p>💡 <strong>关键区别</strong>：物理过程是"公共的"——大家都能用仪器测到同样的光波和神经信号。但主观体验是"私密的"——只有你自己知道你的感受质是什么样子。语言连接了这两个世界：我们用同一个词"红色"来指代物理世界中的光波，也用同一个词来表达我们内心的感受。但问题是——<strong>同一个词，是否对应着每个人心中同样的感受？</strong></p>
+</div>
+
+<h3>3️⃣ 语言的"约定"—— 我们是怎么学会说"红色"的？</h3>
+
+<p>回忆一下你是怎么学会叫出颜色名称的？</p>
+
+<div class="example">
+<p>👶 <strong>学颜色的过程</strong>：</p>
+<p>妈妈指着一朵花说："宝宝，这是红色。"你看到了花，脑子里产生了一种感觉，然后你把<strong>这种感觉</strong>和<strong>"红色"这个词</strong>绑在了一起。</p>
+<p>下次你看到苹果，脑子里又产生了同样的感觉，你就说："苹果是红色的！"</p>
+<p>注意——你学到的是<strong>"当我产生这种感觉时，就叫它红色"</strong>，而不是"别人的感觉和我一样时，才叫红色"。你<strong>从来没有机会</strong>钻进别人的脑子里去看看他的感觉是什么样的！</p>
+</div>
+
+<p>这就好比：</p>
+
+<div style="background:#f3e5f5; border-left:4px solid #9C27B0; padding:16px; border-radius:8px; margin:16px 0;">
+<p>🔑 <strong>密码本比喻</strong>：</p>
+<p>想象每个人脑子里都有一本<strong>私密的"感觉密码本"</strong>。当你看到某个东西时，密码本告诉你这种感觉叫什么名字。所有人的密码本里，<strong>"红色"这个词都指向各自脑子里的某种感觉</strong>——但每个人的感觉可能完全不同，只是大家恰好用了同一个词而已。</p>
+<p>就像两个人各有一把钥匙，都能打开同一把锁（说出正确的颜色名称），但钥匙的形状可能完全不同（内心的感受不同）。</p>
+</div>
+
+<h2>🎯 正式介绍：颠倒光谱实验</h2>
+
+<p>现在你已经具备了所有前置知识，让我们正式进入这个思想实验！</p>
+
+<h3>实验设定</h3>
+
+<p>英国哲学家约翰·洛克（John Locke）在1690年的《人类理解论》中最早提出了类似的想法。实验是这样的：</p>
+
+<div style="background:linear-gradient(135deg,#fce4ec,#f3e5f5); border:2px solid #E91E63; padding:20px; border-radius:12px; margin:20px 0;">
+<p style="font-size:1.1em; margin-top:0;"><strong>🧪 颠倒光谱思想实验</strong></p>
+<p>假设有两个人——小明和小红。</p>
+<p>小明是个"正常人"，他看到红花时体验到"红色的感觉"，看到草地时体验到"绿色的感觉"。</p>
+<p>而小红从出生起就与众不同：她的视觉系统和正常人<strong>完全对称地颠倒</strong>了——她看到红花时，脑子里体验到的是小明看到绿色时的那种感觉；她看到草地时，脑子里体验到的是小明看到红色时的那种感觉。</p>
+<p><strong>关键点</strong>：小红的颠倒是对称的、完整的。她看到任何颜色时的感受，都和正常人恰好"互补"——红↔绿、蓝↔黄、黑↔白……</p>
+</div>
+
+<h3>核心问题</h3>
+
+<p>现在问一个深刻的问题：<strong>你能发现小红的感受和别人不同吗？</strong></p>
+
+<div class="counter-intuitive">
+<p>🤯 <strong>反直觉的答案：不能！</strong></p>
+<p>想想看——小红从小看到红花时，脑子里就体验到那种"别人叫绿色的感觉"。但所有人都指着红花说"这是红色"，所以她也学会了把这种感觉叫"红色"。</p>
+<p>当她看到红绿灯时，她也能正确地识别哪个是红灯、哪个是绿灯——因为她已经把"红灯"和脑子里的某种感觉绑定了，虽然那种感觉和你的不同，但她叫出的名字完全正确。</p>
+<p>她甚至能和你一样说出"红色是暖色调，绿色是冷色调"——因为她从小到大听别人都是这么说的，她学会了这些<strong>语言规则</strong>，尽管她内心的感受完全相反！</p>
+</div>
+
+<h2>🔗 脑子里的东西与语言的联系——核心论证</h2>
+
+<p>颠倒光谱实验揭示了一个深刻的道理：<strong>语言只能传递"标签"，不能传递"感受"</strong>。</p>
+
+<div style="background:#e8eaf6; border-left:4px solid #3F51B5; padding:20px; border-radius:8px; margin:20px 0;">
+<p><strong>📝 论证链条（一步一步来）：</strong></p>
+<ol>
+<li><strong>语言是公共的约定</strong>——我们通过共同指认物体来学会词语。指着红花说"红色"，所有人就都学会了把"红色"这个词和红花联系在一起。</li>
+<li><strong>但感受是私密的</strong>——在指认红花的过程中，每个人脑子里产生的感受质可能不同，但没有人能发现这种不同。</li>
+<li><strong>语言只连接了"词"和"物"</strong>——"红色"这个词稳定地指向红光、红花、红苹果这些物理对象。但"红色"这个词<strong>并不保证</strong>每个人脑子里的感受相同。</li>
+<li><strong>因此，行为完全相同的人，内心体验可能完全不同</strong>——小明和小红说同样的话、做同样的选择，但他们的内心世界是"颠倒"的。</li>
+<li><strong>结论：仅靠语言和行为，我们永远无法确认别人的内心体验是否和自己一样。</strong></li>
+</ol>
+</div>
+
+<div class="real-world">
+<p>🌍 <strong>这和我们的生活有什么关系？</strong></p>
+<p>你有没有过这样的经历——吃了一口香菜，觉得特别难吃，但你的朋友却觉得特别香？你们都在用"香菜"这个词，但嘴里的感受可能天差地别！科学家已经发现，觉得香菜难吃的人，体内有一种特殊的基因（OR6A2），让他们对香菜中的醛类物质特别敏感。所以——<strong>同样的食物，同样的名字，不同的感受</strong>——这不就是现实版的"颠倒光谱"吗？</p>
+<p>再比如，有人觉得某幅画很美，有人觉得很难看；有人觉得这首音乐让人感动落泪，有人觉得吵闹刺耳。我们用同样的词"美""感动"，但内心的感受可能完全不同。理解了颠倒光谱，你就能更理解为什么人与人之间会有那么大的感受差异——<strong>因为语言只能传递标签，不能传递感受本身</strong>。</p>
+</div>
+
+<h2>⚡ 哲学家们的争论</h2>
+
+<p>颠倒光谱实验引发了激烈的哲学争论，主要有两派：</p>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:20px 0;">
+<div style="background:#e8f5e9; border-left:4px solid #4CAF50; padding:16px; border-radius:8px;">
+<h4 style="margin-top:0; color:#2E7D32;">✅ 支持派：感受质是真实的</h4>
+<p>他们认为颠倒光谱是可能的，说明：</p>
+<ul>
+<li>感受质是真实存在的，不能被还原为物理过程</li>
+<li>物理信息无法穷尽一切——即使你知道了所有的光波和神经信号，你仍然不知道"看到红色是什么感觉"</li>
+<li>意识有超越物理的维度</li>
+</ul>
+</div>
+<div style="background:#ffebee; border-left:4px solid #f44336; padding:16px; border-radius:8px;">
+<h4 style="margin-top:0; color:#C62828;">❌ 反对派：颠倒不可能</h4>
+<p>他们认为颠倒光谱有漏洞：</p>
+<ul>
+<li>颜色之间有<strong>结构关系</strong>——红色比绿色更"暖"，红色和黄色混合得到橙色。如果感受颠倒，这些关系也会乱掉，行为上一定能发现差异</li>
+<li>感受质可能根本不存在——也许"红色感觉"就是大脑处理红色信息的物理过程本身</li>
+</ul>
+</div>
+</div>
+
+<div class="counter-intuitive">
+<p>⚠️ <strong>反对派的巧妙反驳</strong>：如果小红的感受是完全颠倒的，那她看到彩虹时，应该觉得红色和绿色"换了位置"。但彩虹的颜色排列是有结构的——红橙黄绿蓝靛紫，相邻颜色之间有渐变关系。如果红绿感受互换，这种渐变关系就会被打破，小红可能会觉得某些相邻颜色"跳变"了。但如果我们假设小红的整个颜色空间都做了对称翻转（像照镜子一样），那颜色之间的结构关系就保留了——这又让反对派很难反驳！这个争论至今没有定论。</p>
+</div>
+
+<h2>🧩 互动：你的颜色感受和别人一样吗？</h2>
+
+<p>下面这个互动动画让你体验一下"颠倒光谱"的直觉。试着想象：你看到的颜色，在别人的眼里可能完全不同！</p>
+
+<div class="animation-container" style="position:relative; width:100%; min-height:380px; background:linear-gradient(135deg,#0d1b2a,#1b263b); border-radius:16px; overflow:hidden; margin:20px 0; border:2px solid #333;">
+  <canvas id="invert-canvas" style="width:100%; height:100%; display:block;"></canvas>
+</div>
+
+<p style="text-align:center; font-size:0.9em; color:#888;">点击"颠倒视角"按钮，想象这就是另一个人眼中的世界——同样的物体，同样的名字，完全不同的感受！</p>
+
+<h2>💡 总结：颠倒光谱教会我们什么？</h2>
+
+<div style="background:linear-gradient(135deg,#fff8e1,#fff3e0); border:2px solid #FFB300; padding:20px; border-radius:12px; margin:20px 0;">
+<p><strong>三个核心启示：</strong></p>
+<ol>
+<li><strong>语言是桥梁，但桥梁有缝隙</strong>——语言让我们能交流关于颜色、味道、感受的信息，但它只能传递"标签"（这个词对应那个东西），不能传递"感受本身"（这种感觉是什么样子的）。</li>
+<li><strong>每个人的内心世界可能是独一无二的</strong>——你永远无法确认别人看到红色时的感受和你一样。这不是因为科技不够发达，而是因为感受质本质上是私密的。</li>
+<li><strong>理解与共情的局限</strong>——当我们说"我理解你的感受"时，我们其实只是在说"我有过类似的经历，并且我用同样的词来描述它"。但你的感受和我的感受是否真的一样？颠倒光谱提醒我们，这个问题可能永远没有答案。</li>
+</ol>
+</div>
+
+<div class="tip">
+<p>💡 <strong>给小朋友的最后一句话</strong>：下次当你和朋友对某个东西的感受不一样时——比如你觉得这个菜好吃，他觉得难吃——不要急着说"你错了！"。也许你们嘴里的感受真的不一样，只是你们恰好用了同一个词而已。理解了这一点，你会变得更包容、更善于理解别人。这就是哲学的力量——它不给你答案，但它让你学会提出更好的问题。🌟</p>
+</div>
+
+<script>
+// ===== 光谱动画 =====
+(function() {
+  const canvas = document.getElementById('spectrum-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, time = 0;
+  const brains = [];
+  
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    W = canvas.width = rect.width * dpr;
+    H = canvas.height = rect.height * dpr;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    initBrains();
+  }
+  
+  function initBrains() {
+    brains.length = 0;
+    const w = W / (window.devicePixelRatio || 1);
+    const h = H / (window.devicePixelRatio || 1);
+    brains.push({ x: w * 0.28, y: h * 0.5, label: '小明', inverted: false });
+    brains.push({ x: w * 0.72, y: h * 0.5, label: '小红', inverted: true });
+  }
+  
+  function drawSpectrum(x, y, w, h, inverted) {
+    const colors = inverted 
+      ? ['#00ff00','#80ff00','#ffff00','#ff8000','#ff0000','#ff0080','#8000ff','#0000ff','#0080ff','#00ffff','#00ff80','#00ff00']
+      : ['#ff0000','#ff8000','#ffff00','#80ff00','#00ff00','#00ff80','#00ffff','#0080ff','#0000ff','#8000ff','#ff0080','#ff0000'];
+    const step = w / (colors.length - 1);
+    for (let i = 0; i < colors.length - 1; i++) {
+      ctx.fillStyle = colors[i];
+      ctx.fillRect(x + i * step, y, step + 1, h);
+    }
+  }
+  
+  function drawBrain(bx, by, inverted, label, t) {
+    const r = 50;
+    ctx.save();
+    ctx.translate(bx, by);
+    
+    const glow = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 1.5);
+    if (inverted) {
+      glow.addColorStop(0, 'rgba(0,255,100,0.15)');
+      glow.addColorStop(1, 'rgba(0,255,100,0)');
+    } else {
+      glow.addColorStop(0, 'rgba(255,100,0,0.15)');
+      glow.addColorStop(1, 'rgba(255,100,0,0)');
+    }
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.strokeStyle = inverted ? '#4caf50' : '#ff9800';
+    ctx.lineWidth = 2;
+    ctx.fillStyle = inverted ? 'rgba(0,80,40,0.3)' : 'rgba(80,40,0,0.3)';
+    ctx.beginPath();
+    ctx.arc(-12, 0, r * 0.7, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.arc(12, 0, r * 0.7, -Math.PI * 0.5, Math.PI * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    
+    ctx.strokeStyle = inverted ? 'rgba(76,175,80,0.4)' : 'rgba(255,152,0,0.4)';
+    ctx.lineWidth = 1;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 15, -r * 0.5);
+      ctx.quadraticCurveTo(i * 15 + 5 * Math.sin(t + i), 0, i * 15, r * 0.5);
+      ctx.stroke();
+    }
+    
+    drawSpectrum(-r * 0.5, -8, r, 16, inverted);
+    
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, 0, r + 25);
+    
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = inverted ? '#81c784' : '#ffb74d';
+    const qualiaText = inverted ? '看到红花→绿色感受' : '看到红花→红色感受';
+    ctx.fillText(qualiaText, 0, r + 42);
+    
+    ctx.restore();
+  }
+  
+  function drawArrow(x1, y1, x2, y2, label, t) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 5]);
+    ctx.lineDashOffset = -t * 20;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - 8 * Math.cos(angle - 0.3), y2 - 8 * Math.sin(angle - 0.3));
+    ctx.lineTo(x2 - 8 * Math.cos(angle + 0.3), y2 - 8 * Math.sin(angle + 0.3));
+    ctx.closePath();
+    ctx.fill();
+    
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2 - 12;
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, mx, my);
+    ctx.restore();
+  }
+  
+  function draw() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = W / dpr;
+    const h = H / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('同样的词语，不同的感受', w / 2, 28);
+    
+    ctx.fillStyle = '#e53935';
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const px = w / 2 + Math.cos(a) * 18;
+      const py = h * 0.18 + Math.sin(a) * 18;
+      ctx.moveTo(px, py);
+      ctx.arc(px, py, 10, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.fillStyle = '#ffeb3b';
+    ctx.beginPath();
+    ctx.arc(w / 2, h * 0.18, 6, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('一朵红花', w / 2, h * 0.18 + 35);
+    ctx.fillText('两人都说："这是红色！"', w / 2, h * 0.18 + 52);
+    
+    drawArrow(w / 2 - 20, h * 0.18 + 55, brains[0].x, brains[0].y - 60, '光线', time);
+    drawArrow(w / 2 + 20, h * 0.18 + 55, brains[1].x, brains[1].y - 60, '光线', time);
+    
+    drawBrain(brains[0].x, brains[0].y, false, '小明', time);
+    drawBrain(brains[1].x, brains[1].y, true, '小红', time);
+    
+    const bubbleY = Math.max(brains[0].y, brains[1].y) + 65;
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 1;
+    const bw = 160, bh = 30;
+    ctx.beginPath();
+    ctx.roundRect(w / 2 - bw / 2, bubbleY, bw, bh, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('"红色！"', w / 2, bubbleY + 20);
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('同样的行为 · 同样的语言 · 不同的内心体验', w / 2, bubbleY + 50);
+    
+    time += 0.016;
+    requestAnimationFrame(draw);
+  }
+  
+  resize();
+  window.addEventListener('resize', resize);
+  draw();
+})();
+
+// ===== 颠倒视角互动 =====
+(function() {
+  const canvas = document.getElementById('invert-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, inverted = false, time = 0;
+  
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    W = canvas.width = rect.width * dpr;
+    H = canvas.height = rect.height * dpr;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+  }
+  
+  function drawScene(inv) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = W / dpr;
+    const h = H / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+    if (inv) {
+      skyGrad.addColorStop(0, '#1a0a00');
+      skyGrad.addColorStop(1, '#4a2000');
+    } else {
+      skyGrad.addColorStop(0, '#1565C0');
+      skyGrad.addColorStop(1, '#64B5F6');
+    }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h * 0.6);
+    
+    const sunColor = inv ? '#00ff88' : '#FFD54F';
+    ctx.fillStyle = sunColor;
+    ctx.beginPath();
+    ctx.arc(w * 0.8, h * 0.2, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = sunColor;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + time * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.8 + Math.cos(a) * 35, h * 0.2 + Math.sin(a) * 35);
+      ctx.lineTo(w * 0.8 + Math.cos(a) * 45, h * 0.2 + Math.sin(a) * 45);
+      ctx.stroke();
+    }
+    
+    ctx.fillStyle = inv ? 'rgba(0,100,50,0.3)' : 'rgba(255,255,255,0.8)';
+    drawCloud(w * 0.3, h * 0.15, 40);
+    drawCloud(w * 0.55, h * 0.22, 30);
+    
+    const groundGrad = ctx.createLinearGradient(0, h * 0.6, 0, h);
+    if (inv) {
+      groundGrad.addColorStop(0, '#8B0000');
+      groundGrad.addColorStop(1, '#4a0000');
+    } else {
+      groundGrad.addColorStop(0, '#4CAF50');
+      groundGrad.addColorStop(1, '#2E7D32');
+    }
+    ctx.fillStyle = groundGrad;
+    ctx.fillRect(0, h * 0.6, w, h * 0.4);
+    
+    drawTree(w * 0.7, h * 0.6, inv);
+    drawFlower(w * 0.2, h * 0.72, inv, time);
+    drawFlower(w * 0.35, h * 0.75, inv, time + 1);
+    drawFlower(w * 0.5, h * 0.7, inv, time + 2);
+    
+    const btnX = w / 2 - 70;
+    const btnY = h - 45;
+    const btnW = 140;
+    const btnH = 32;
+    ctx.fillStyle = inv ? '#4CAF50' : '#FF9800';
+    ctx.beginPath();
+    ctx.roundRect(btnX, btnY, btnW, btnH, 16);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(inv ? '恢复正常视角' : '颠倒视角', w / 2, btnY + 21);
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(inv ? '这是小红眼中的世界' : '这是小明眼中的世界', w / 2, h * 0.58);
+  }
+  
+  function drawCloud(x, y, r) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.arc(x + r * 0.8, y - r * 0.3, r * 0.7, 0, Math.PI * 2);
+    ctx.arc(x + r * 1.4, y, r * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  
+  function drawTree(x, y, inv) {
+    ctx.fillStyle = inv ? '#004488' : '#5D4037';
+    ctx.fillRect(x - 8, y - 60, 16, 60);
+    ctx.fillStyle = inv ? '#FF1744' : '#2E7D32';
+    ctx.beginPath();
+    ctx.arc(x, y - 75, 35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x - 20, y - 60, 25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x + 20, y - 60, 25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  
+  function drawFlower(x, y, inv, t) {
+    ctx.strokeStyle = inv ? '#8B0000' : '#4CAF50';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - 25);
+    ctx.stroke();
+    
+    const petalColor = inv ? '#00E676' : '#F44336';
+    ctx.fillStyle = petalColor;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + Math.sin(t) * 0.1;
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * 8, y - 25 + Math.sin(a) * 8, 6, 4, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = inv ? '#FFD54F' : '#FFEB3B';
+    ctx.beginPath();
+    ctx.arc(x, y - 25, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  
+  canvas.addEventListener('click', function(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const w = rect.width;
+    const h = rect.height;
+    const btnX = w / 2 - 70;
+    const btnY = h - 45;
+    if (x >= btnX && x <= btnX + 140 && y >= btnY && y <= btnY + 32) {
+      inverted = !inverted;
+    }
+  });
+  
+  function draw() {
+    drawScene(inverted);
+    time += 0.016;
+    requestAnimationFrame(draw);
+  }
+  
+  resize();
+  window.addEventListener('resize', resize);
+  draw();
+})();
+</script>
+</body>
+</html>

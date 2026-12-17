@@ -1,0 +1,39 @@
+# milestone-smoke-B0.log — B0 Skill 地基验证证据
+
+> 任务：长程Skill纵切计划 B0（runtime 骨架 + skills loader + activate_skill，未接线）
+> 流程：dev-with-tdd-review 七步 ｜ 时间：2026-09-08
+
+## Step 1 基线
+
+`node scripts/test.mjs smoke` 全绿，97.3s：
+shared PASS / backend:manifest PASS（1750 tests, 336 suites）/ frontend PASS（336 tests, 28 files）/ electron PASS（21）/ audit PASS。
+
+## Step 2 正交设计
+
+`plan/tmp/2026-09-08-b0-skill-foundation.md`：7 个正交维度（D1 注册合法性 / D2 查询 / D3 渲染 / D4 激活执行 / D5 元数据 / D6 系统拼装 / D7 集成引用语义）。
+
+## Step 3/4 TDD（28 用例先行，先红后绿）
+
+- 新增：`agents/skills/types.ts`、`agents/skills/loader.ts`、`agents/skills/activate-skill-tool.ts`、`agents/runtime/skill-loop.ts`
+- 新增测试：`skills/loader.test.ts`（12）+ `skills/activate-skill-tool.test.ts`（10，含 D7）+ `runtime/skill-loop.test.ts`（6）
+- 红灯确认：模块不存在 fail；实现后 28/28 绿；`tsc --noEmit` 干净。
+
+## Step 5 隔离评审（13 真 bug 已修 + 6 回归）
+
+子 agent 19 条怀疑 → 13 真实 bug 已修（空白名分裂键、description 换行伪造、registry 异常逃逸、异步回调误报成功、失败激活污染幂等集、整段判重丢增量、输入同名重复块、存取引用穿透、空 base 前导换行、非法元素抛错等），
+6 非 bug 翻转为回归用例（并发确定性、实例级跨会话约束、多余属性剥离惯例等）。
+新增：`skills/skill-review.test.ts`（18）+ `runtime/skill-loop.review.test.ts`（7）。亲验 53/53 + tsc 干净。
+
+## 插曲：smoke manifest 漏配（已修）
+
+新测试文件 depth=3（src/agents/skills/）不在 `scripts/smoke.manifest.json`（135 条）内，首次 smoke 未实际覆盖。
+已补 5 条目 → manifest scope 验证 1803/1803（含新增 53）。
+
+## Step 6 最终 smoke（全绿）
+
+`node scripts/test.mjs smoke` exit 0，90.9s：
+shared PASS 1.4s / backend:manifest PASS 71.8s（1803 tests, 0 fail）/ frontend PASS 17.1s / electron PASS 603ms / audit PASS 98ms。TOTAL PASS。
+
+## 回滚方式
+
+新目录 `agents/skills/`、`agents/runtime/` 未被现有代码 import，删目录即回；manifest 补的 5 行独立可 revert。

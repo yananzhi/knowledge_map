@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>英语连连看</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "english-link-game", htmlFile: "english-link-game.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "english-link-game", htmlFile: "english-link-game.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<style>
+  .game-header {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .game-header h1 {
+    font-size: 1.8em;
+    margin-bottom: 4px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .game-stats {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    font-size: 1.1em;
+    color: #555;
+    margin-bottom: 12px;
+  }
+  .game-stats span {
+    background: #f0f0f0;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+  .game-stats .timer { color: #e74c3c; }
+  .game-stats .score { color: #27ae60; }
+  .game-stats .pairs { color: #2980b9; }
+
+  .difficulty-bar {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .diff-btn {
+    padding: 6px 18px;
+    margin: 0 4px;
+    border: 2px solid #667eea;
+    background: white;
+    color: #667eea;
+    border-radius: 16px;
+    cursor: pointer;
+    font-size: 0.95em;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .diff-btn:hover { background: #667eea; color: white; }
+  .diff-btn.active { background: #667eea; color: white; }
+
+  .game-board {
+    display: grid;
+    gap: 8px;
+    max-width: 620px;
+    margin: 0 auto 20px;
+    perspective: 1000px;
+  }
+  .game-board.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+  .card {
+    aspect-ratio: 1;
+    cursor: pointer;
+    perspective: 600px;
+    position: relative;
+  }
+  .card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s ease;
+    border-radius: 12px;
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card.matched .card-inner { transform: rotateY(180deg); }
+  .card.matched { pointer-events: none; }
+
+  .card-front, .card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  .card-back {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    font-size: 1.6em;
+  }
+  .card-front {
+    background: white;
+    transform: rotateY(180deg);
+    border: 3px solid #e0e0e0;
+    flex-direction: column;
+    padding: 4px;
+    overflow: hidden;
+  }
+  .card.matched .card-front {
+    border-color: #27ae60;
+    background: #e8f8f0;
+    animation: matchPulse 0.5s ease;
+  }
+
+  .card-front .word {
+    font-size: 1em;
+    color: #333;
+    line-height: 1.2;
+  }
+  .card-front .word.small-text {
+    font-size: 0.75em;
+  }
+  .card-front .label {
+    font-size: 0.6em;
+    color: #999;
+    margin-top: 2px;
+  }
+
+  @keyframes matchPulse {
+    0% { transform: rotateY(180deg) scale(1); }
+    50% { transform: rotateY(180deg) scale(1.1); }
+    100% { transform: rotateY(180deg) scale(1); }
+  }
+
+  .card.wrong .card-front {
+    border-color: #e74c3c;
+    background: #fde8e8;
+    animation: shake 0.4s ease;
+  }
+  @keyframes shake {
+    0%,100% { transform: rotateY(180deg) translateX(0); }
+    25% { transform: rotateY(180deg) translateX(-6px); }
+    75% { transform: rotateY(180deg) translateX(6px); }
+  }
+
+  .game-controls {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .restart-btn {
+    padding: 10px 28px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 24px;
+    font-size: 1.05em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 3px 12px rgba(102,126,234,0.3);
+  }
+  .restart-btn:hover { transform: scale(1.05); box-shadow: 0 5px 18px rgba(102,126,234,0.4); }
+
+  .rules-box {
+    background: #f8f9ff;
+    border-left: 4px solid #667eea;
+    padding: 14px 18px;
+    border-radius: 0 10px 10px 0;
+    margin: 16px 0;
+    font-size: 0.95em;
+    line-height: 1.7;
+  }
+  .rules-box h3 { margin: 0 0 8px; color: #667eea; }
+
+  .win-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .win-overlay.show { display: flex; }
+  .win-box {
+    background: white;
+    padding: 36px 48px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    animation: popIn 0.4s ease;
+    max-width: 420px;
+    width: 90%;
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .win-box h2 { color: #27ae60; font-size: 1.8em; margin-bottom: 8px; }
+  .win-box p { font-size: 1.1em; color: #555; margin-bottom: 16px; }
+  .win-stars { font-size: 2.2em; margin-bottom: 12px; }
+
+  .vocab-review {
+    margin-top: 16px;
+    background: #f0f7ff;
+    border-radius: 12px;
+    padding: 14px;
+    text-align: left;
+  }
+  .vocab-review h4 { color: #2980b9; margin: 0 0 8px; }
+  .vocab-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px dashed #d0e0f0;
+    font-size: 0.9em;
+  }
+  .vocab-item:last-child { border-bottom: none; }
+  .vocab-item .en { font-weight: 600; color: #333; }
+  .vocab-item .cn { color: #666; }
+</style>
+
+<div class="game-header">
+  <h1>🃏 英语连连看</h1>
+  <p style="color:#888;margin:4px 0 0;">翻开卡片，找到配对的英语单词和中文意思！</p>
+</div>
+
+<div class="game-stats">
+  <span class="timer">⏱ <span id="timer">0:00</span></span>
+  <span class="score">⭐ <span id="score">0</span></span>
+  <span class="pairs">🔗 <span id="pairs">0</span>/<span id="totalPairs">0</span></span>
+</div>
+
+<div class="difficulty-bar">
+  <button class="diff-btn active" onclick="setDifficulty('easy')">🌱 简单</button>
+  <button class="diff-btn" onclick="setDifficulty('medium')">🌿 中等</button>
+  <button class="diff-btn" onclick="setDifficulty('hard')">🌳 困难</button>
+</div>
+
+<div class="rules-box">
+  <h3>📖 游戏规则</h3>
+  点击翻开两张卡片，一张是<strong>英语单词</strong>，一张是<strong>中文意思</strong>，如果它们是一对就配对成功！<br>
+  记住卡片位置，用最少的步数找到所有配对吧！<br>
+  💡 <strong>小提示</strong>：一边玩一边记单词，看看你认识几个～
+</div>
+
+<div class="game-board cols-4" id="gameBoard"></div>
+
+<div class="game-controls">
+  <button class="restart-btn" onclick="restartGame()">🔄 重新开始</button>
+</div>
+
+<div class="win-overlay" id="winOverlay">
+  <div class="win-box">
+    <div class="win-stars" id="winStars"></div>
+    <h2>🎉 恭喜通关！</h2>
+    <p id="winMsg"></p>
+    <div class="vocab-review" id="vocabReview"></div>
+    <button class="restart-btn" onclick="restartGame()" style="margin-top:14px;">🔄 再来一局</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  var VOCAB_SETS = {
+    easy: [
+      { en: 'apple', cn: '苹果' },
+      { en: 'cat', cn: '猫' },
+      { en: 'dog', cn: '狗' },
+      { en: 'sun', cn: '太阳' },
+      { en: 'moon', cn: '月亮' },
+      { en: 'fish', cn: '鱼' },
+      { en: 'bird', cn: '鸟' },
+      { en: 'book', cn: '书' },
+      { en: 'red', cn: '红色' },
+      { en: 'star', cn: '星星' },
+      { en: 'tree', cn: '树' },
+      { en: 'milk', cn: '牛奶' }
+    ],
+    medium: [
+      { en: 'happy', cn: '开心的' },
+      { en: 'water', cn: '水' },
+      { en: 'house', cn: '房子' },
+      { en: 'music', cn: '音乐' },
+      { en: 'dance', cn: '跳舞' },
+      { en: 'flower', cn: '花' },
+      { en: 'garden', cn: '花园' },
+      { en: 'friend', cn: '朋友' },
+      { en: 'family', cn: '家庭' },
+      { en: 'school', cn: '学校' },
+      { en: 'river', cn: '河流' },
+      { en: 'cloud', cn: '云' },
+      { en: 'color', cn: '颜色' },
+      { en: 'dream', cn: '梦想' },
+      { en: 'light', cn: '光' }
+    ],
+    hard: [
+      { en: 'beautiful', cn: '美丽的' },
+      { en: 'elephant', cn: '大象' },
+      { en: 'umbrella', cn: '雨伞' },
+      { en: 'mountain', cn: '山' },
+      { en: 'kitchen', cn: '厨房' },
+      { en: 'computer', cn: '电脑' },
+      { en: 'practice', cn: '练习' },
+      { en: 'language', cn: '语言' },
+      { en: 'daughter', cn: '女儿' },
+      { en: 'tomorrow', cn: '明天' },
+      { en: 'breakfast', cn: '早餐' },
+      { en: 'chocolate', cn: '巧克力' },
+      { en: 'hospital', cn: '医院' },
+      { en: 'adventure', cn: '冒险' },
+      { en: 'treasure', cn: '宝藏' },
+      { en: 'dinosaur', cn: '恐龙' },
+      { en: 'swimming', cn: '游泳' },
+      { en: 'sandwich', cn: '三明治' }
+    ]
+  };
+
+  var PAIRS_COUNT = { easy: 6, medium: 8, hard: 10 };
+
+  var difficulty = 'easy';
+  var cards = [];
+  var flippedCards = [];
+  var matchedPairs = 0;
+  var totalPairs = 0;
+  var moves = 0;
+  var timerInterval = null;
+  var seconds = 0;
+  var gameStarted = false;
+  var locked = false;
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function startTimer() {
+    if (timerInterval) return;
+    gameStarted = true;
+    timerInterval = setInterval(function() {
+      seconds++;
+      var m = Math.floor(seconds / 60);
+      var s = seconds % 60;
+      document.getElementById('timer').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+    }, 1000);
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  window.setDifficulty = function(diff) {
+    difficulty = diff;
+    var btns = document.querySelectorAll('.diff-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+    event.target.classList.add('active');
+    restartGame();
+  };
+
+  function initGame() {
+    stopTimer();
+    gameStarted = false;
+    seconds = 0;
+    moves = 0;
+    matchedPairs = 0;
+    flippedCards = [];
+    locked = false;
+    document.getElementById('timer').textContent = '0:00';
+    document.getElementById('score').textContent = '0';
+    document.getElementById('winOverlay').classList.remove('show');
+
+    var vocab = shuffle(VOCAB_SETS[difficulty]).slice(0, PAIRS_COUNT[difficulty]);
+    totalPairs = vocab.length;
+    document.getElementById('pairs').textContent = '0';
+    document.getElementById('totalPairs').textContent = totalPairs;
+
+    cards = [];
+    for (var i = 0; i < vocab.length; i++) {
+      cards.push({ id: i * 2, pairId: i, type: 'en', text: vocab[i].en, cn: vocab[i].cn });
+      cards.push({ id: i * 2 + 1, pairId: i, type: 'cn', text: vocab[i].cn, cn: vocab[i].cn });
+    }
+    cards = shuffle(cards);
+
+    var board = document.getElementById('gameBoard');
+    board.className = 'game-board cols-4';
+    board.innerHTML = '';
+
+    for (var idx = 0; idx < cards.length; idx++) {
+      (function(idx) {
+        var card = cards[idx];
+        var el = document.createElement('div');
+        el.className = 'card';
+        el.dataset.idx = idx;
+        var isLong = card.text.length > 6;
+        var label = card.type === 'en' ? 'EN' : '中';
+        el.innerHTML =
+          '<div class="card-inner">' +
+            '<div class="card-back">❓</div>' +
+            '<div class="card-front">' +
+              '<span class="word ' + (isLong ? 'small-text' : '') + '">' + card.text + '</span>' +
+              '<span class="label">' + label + '</span>' +
+            '</div>' +
+          '</div>';
+        el.addEventListener('click', function() { flipCard(el, idx); });
+        board.appendChild(el);
+      })(idx);
+    }
+  }
+
+  function flipCard(el, idx) {
+    if (locked) return;
+    if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
+    if (flippedCards.length >= 2) return;
+
+    if (!gameStarted) startTimer();
+
+    el.classList.add('flipped');
+    flippedCards.push({ el: el, idx: idx, card: cards[idx] });
+
+    if (flippedCards.length === 2) {
+      moves++;
+      checkMatch();
+    }
+  }
+
+  function checkMatch() {
+    locked = true;
+    var a = flippedCards[0];
+    var b = flippedCards[1];
+
+    if (a.card.pairId === b.card.pairId && a.card.type !== b.card.type) {
+      setTimeout(function() {
+        a.el.classList.add('matched');
+        b.el.classList.add('matched');
+        matchedPairs++;
+        document.getElementById('pairs').textContent = matchedPairs;
+        var points = Math.max(10, 100 - moves * 3);
+        var currentScore = parseInt(document.getElementById('score').textContent) || 0;
+        document.getElementById('score').textContent = currentScore + points;
+
+        flippedCards = [];
+        locked = false;
+
+        if (matchedPairs === totalPairs) {
+          stopTimer();
+          setTimeout(showWin, 500);
+        }
+      }, 400);
+    } else {
+      setTimeout(function() {
+        a.el.classList.add('wrong');
+        b.el.classList.add('wrong');
+        setTimeout(function() {
+          a.el.classList.remove('flipped', 'wrong');
+          b.el.classList.remove('flipped', 'wrong');
+          flippedCards = [];
+          locked = false;
+        }, 700);
+      }, 500);
+    }
+  }
+
+  function showWin() {
+    var m = Math.floor(seconds / 60);
+    var s = seconds % 60;
+    var timeStr = m + '分' + s + '秒';
+    var score = document.getElementById('score').textContent;
+
+    var stars = '⭐⭐⭐';
+    if (moves > totalPairs * 2.5) stars = '⭐⭐';
+    if (moves > totalPairs * 3.5) stars = '⭐';
+
+    document.getElementById('winStars').textContent = stars;
+    document.getElementById('winMsg').textContent = '用时 ' + timeStr + '，得分 ' + score + ' 分，翻了 ' + moves + ' 次牌！';
+
+    var pairs = [];
+    var seen = {};
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      if (!seen[c.pairId]) {
+        seen[c.pairId] = true;
+        pairs.push({ en: '', cn: c.cn });
+      }
+    }
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      if (c.type === 'en') {
+        for (var j = 0; j < pairs.length; j++) {
+          if (pairs[j].cn === c.cn) { pairs[j].en = c.text; break; }
+        }
+      }
+    }
+
+    var reviewHtml = '<h4>📚 本局单词复习</h4>';
+    for (var i = 0; i < pairs.length; i++) {
+      reviewHtml += '<div class="vocab-item"><span class="en">' + pairs[i].en + '</span><span class="cn">' + pairs[i].cn + '</span></div>';
+    }
+    document.getElementById('vocabReview').innerHTML = reviewHtml;
+
+    document.getElementById('winOverlay').classList.add('show');
+  }
+
+  window.restartGame = function() { initGame(); };
+
+  initGame();
+})();
+</script>
+</body>
+</html>

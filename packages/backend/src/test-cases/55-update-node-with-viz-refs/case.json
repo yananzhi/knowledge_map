@@ -1,0 +1,60 @@
+{
+  "id": "55-update-node-with-viz-refs",
+  "name": "update_node 传 viz_refs：显式嵌入已有可视化",
+  "description": "When update_node is called with viz_refs, it should use buildIntroPageWithViz to embed iframes instead of plain buildHtmlDocument.",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": ["math-fraction.html"],
+      "viz_files": ["viz-1.html"]
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "更新分数介绍页",
+      "selected_node_id": "math-fraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "update_node",
+              "args": {
+                "node_id": "math-fraction",
+                "html": "<h1>分数详解</h1><div class=\"animation-container\"></div><p>分数的加减</p>",
+                "viz_refs": [
+                  {
+                    "viz_id": "viz-1",
+                    "title": "分数可视化",
+                    "url": "/api/pages/case-55-update-node-with-viz-refs/math-fraction/viz/viz-1.html"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "text": "已更新分数介绍页！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "update_node", "result": "success" }
+    ],
+    "data": {
+      "nodes/math-fraction/math-fraction.html": {
+        "contains": ["<iframe", "viz-iframe", "allow-fullscreen", "fullscreen-btn"]
+      }
+    }
+  }
+}

@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>正方体展开图介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>正方体展开图：一张纸的魔术！</h1>
+
+<p>你有没有想过，快递纸箱是怎么从一张平面的纸板变成一个立体的盒子的？其实，正方体展开图就是解决这个问题的钥匙！</p>
+
+<div class="real-world">
+<h3>📦 生活中的展开图</h3>
+<p>拆开一个快递纸箱，把它完全摊平，你看到的那个平面形状就是一个"展开图"。工厂做纸盒的时候，也是先在一张平板纸上画出展开图的形状，裁剪后沿虚线折叠，就变成了立体的盒子！</p>
+</div>
+
+<ul class="prerequisites">
+<li>正方体有6个面，每个面都是完全相同的正方形</li>
+<li>正方体有12条棱，每条棱都是两个面的公共边</li>
+<li>展开图沿棱"剪开"后铺平，面与面之间通过棱连接</li>
+</ul>
+
+<h2>一、什么是正方体展开图？</h2>
+
+<p>想象一下，正方体就像穿了6件正方形的外套。如果我们用剪刀沿着某些棱剪开，把正方体"脱掉外套"铺平在桌面上，就得到了一个<strong>展开图</strong>。展开图是由6个正方形连在一起组成的平面图形。</p>
+
+<p>但是，不是随便6个正方形拼在一起都能折回正方体哦！有些拼法可以，有些就不行。正方体的展开图一共有<strong>11种</strong>正确的拼法。</p>
+
+<div class="animation-container" id="anim-unfold-fold">
+  <style>
+    #anim-unfold-fold { background: #f8f9fa; border-radius: 12px; padding: 20px; text-align: center; }
+    #anim-unfold-fold .scene { position: relative; width: 280px; height: 240px; margin: 0 auto; perspective: 600px; }
+    #anim-unfold-fold .cube-wrap { width: 100px; height: 100px; position: absolute; left: 90px; top: 40px; transform-style: preserve-3d; transition: transform 0.6s ease; }
+    #anim-unfold-fold .face { position: absolute; width: 100px; height: 100px; border: 2px solid #555; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: white; transition: all 1.2s ease; opacity: 0.92; }
+    #anim-unfold-fold .face-front { background: #FF6B6B; }
+    #anim-unfold-fold .face-back { background: #4ECDC4; }
+    #anim-unfold-fold .face-left { background: #45B7D1; }
+    #anim-unfold-fold .face-right { background: #96CEB4; }
+    #anim-unfold-fold .face-top { background: #FFEAA7; color: #333; }
+    #anim-unfold-fold .face-bottom { background: #DDA0DD; }
+    #anim-unfold-fold .ctrl-btn { display: inline-block; margin: 8px; padding: 10px 24px; border-radius: 20px; border: none; font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+    #anim-unfold-fold .btn-unfold { background: #FF6B6B; color: white; }
+    #anim-unfold-fold .btn-fold { background: #4a90d9; color: white; }
+    #anim-unfold-fold .ctrl-btn:hover { transform: scale(1.05); box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+    #anim-unfold-fold .state-label { font-size: 14px; color: #666; margin-top: 8px; }
+    #anim-unfold-fold.is-folded .cube-wrap { transform: rotateX(-20deg) rotateY(30deg); }
+    #anim-unfold-fold.is-folded .face-front { transform: translateZ(50px); }
+    #anim-unfold-fold.is-folded .face-back { transform: translateZ(-50px) rotateY(180deg); }
+    #anim-unfold-fold.is-folded .face-left { transform: translateX(-50px) rotateY(-90deg); }
+    #anim-unfold-fold.is-folded .face-right { transform: translateX(50px) rotateY(90deg); }
+    #anim-unfold-fold.is-folded .face-top { transform: translateY(-50px) rotateX(90deg); }
+    #anim-unfold-fold.is-folded .face-bottom { transform: translateY(50px) rotateX(-90deg); }
+    #anim-unfold-fold.is-unfolded .face-front { transform: translate(0, 0); }
+    #anim-unfold-fold.is-unfolded .face-back { transform: translate(-100px, 0); }
+    #anim-unfold-fold.is-unfolded .face-left { transform: translate(-200px, 0); }
+    #anim-unfold-fold.is-unfolded .face-right { transform: translate(100px, 0); }
+    #anim-unfold-fold.is-unfolded .face-top { transform: translate(0, -100px); }
+    #anim-unfold-fold.is-unfolded .face-bottom { transform: translate(0, 100px); }
+  </style>
+  <div class="scene">
+    <div class="cube-wrap">
+      <div class="face face-front">前</div>
+      <div class="face face-back">后</div>
+      <div class="face face-left">左</div>
+      <div class="face face-right">右</div>
+      <div class="face face-top">顶</div>
+      <div class="face face-bottom">底</div>
+    </div>
+  </div>
+  <div style="margin-top: 8px;">
+    <button class="ctrl-btn btn-fold" onclick="document.getElementById('anim-unfold-fold').className='animation-container is-folded'; document.querySelector('#anim-unfold-fold .state-label').textContent='🟦 正方体（3D立体）'">🟦 折叠</button>
+    <button class="ctrl-btn btn-unfold" onclick="document.getElementById('anim-unfold-fold').className='animation-container is-unfolded'; document.querySelector('#anim-unfold-fold .state-label').textContent='📄 展开图（2D平面）'">📄 展开</button>
+  </div>
+  <div class="state-label">🟦 正方体（3D立体）</div>
+  <script>
+  (function() {
+    var el = document.getElementById('anim-unfold-fold');
+    el.className = 'animation-container is-folded';
+    var angle = 30;
+    var rotating = true;
+    function rotate() {
+      if (el.classList.contains('is-folded') && rotating) {
+        angle += 0.3;
+        el.querySelector('.cube-wrap').style.transform = 'rotateX(-20deg) rotateY(' + angle + 'deg)';
+      }
+      requestAnimationFrame(rotate);
+    }
+    rotate();
+    el.querySelector('.btn-fold').addEventListener('click', function() { rotating = true; angle = 30; });
+    el.querySelector('.btn-unfold').addEventListener('click', function() { rotating = false; });
+  })();
+  </script>
+</div>
+
+<div class="example">
+<h3>🎯 折叠和展开是互逆的</h3>
+<p>展开图 → 沿棱折叠 → 正方体；正方体 → 沿棱剪开 → 展开图。就像拉拉链一样，可以拉开（展开），也可以拉上（折叠）。</p>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div>
+
+<h2>二、神奇的11种展开图大家族</h2>
+
+<p>数学家们已经证明：正方体的展开图有且仅有<strong>11种</strong>！我们可以用"每行正方形个数"来给它们分类。记住口诀：</p>
+
+<div class="tip">
+<h3>📝 记忆口诀</h3>
+<p><strong>"一四一，二三一，二二二，三三连"</strong></p>
+<ul>
+<li><strong>一四一型</strong>（6种）：中间一行4个，上下各1个</li>
+<li><strong>二三一型</strong>（3种）：行数分别为2、3、1</li>
+<li><strong>二二二型</strong>（1种）：每行2个，共3行，像阶梯</li>
+<li><strong>三三型</strong>（1种）：每行3个，共2行，错开两格</li>
+</ul>
+</div>
+
+<div class="animation-container" id="anim-11-nets">
+  <style>
+    #anim-11-nets { background: #f8f9fa; border-radius: 12px; padding: 16px; }
+    #anim-11-nets .nets-title { text-align: center; font-size: 18px; font-weight: bold; margin-bottom: 12px; color: #333; }
+    #anim-11-nets .category-tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+    #anim-11-nets .cat-tab { padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: bold; border: 2px solid #ddd; background: white; transition: all 0.3s; user-select: none; }
+    #anim-11-nets .cat-tab:hover { border-color: #4a90d9; }
+    #anim-11-nets .cat-tab.active { background: #4a90d9; color: white; border-color: #4a90d9; box-shadow: 0 2px 8px rgba(74,144,217,0.3); }
+    #anim-11-nets .nets-grid { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+    #anim-11-nets .net-card { background: white; border-radius: 10px; padding: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: pointer; transition: all 0.3s; position: relative; }
+    #anim-11-nets .net-card:hover { transform: translateY(-3px); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+    #anim-11-nets .net-card.highlight { outline: 3px solid #4a90d9; outline-offset: 2px; }
+    #anim-11-nets .net-card.dim { opacity: 0.2; pointer-events: none; }
+    #anim-11-nets .net-card .net-label { text-align: center; font-size: 12px; color: #666; margin-top: 6px; }
+    #anim-11-nets .net-svg { display: block; }
+    #anim-11-nets .net-svg rect { stroke: #555; stroke-width: 1.5; rx: 2; ry: 2; }
+    #anim-11-nets .net-svg .filled { fill: #4a90d9; }
+    #anim-11-nets .net-svg .empty { fill: #e8e8e8; }
+    #anim-11-nets .net-svg rect.filled:hover { fill: #ff6b6b; }
+    #anim-11-nets .hint { text-align: center; font-size: 13px; color: #888; margin-top: 8px; font-style: italic; }
+  </style>
+  <div class="nets-title">🎨 11种正方体展开图大家族</div>
+  <div class="category-tabs">
+    <div class="cat-tab active" data-cat="all">全部 (11种)</div>
+    <div class="cat-tab" data-cat="141">一四一型 (6种)</div>
+    <div class="cat-tab" data-cat="231">二三一型 (3种)</div>
+    <div class="cat-tab" data-cat="222">二二二型 (1种)</div>
+    <div class="cat-tab" data-cat="33">三三型 (1种)</div>
+  </div>
+  <div class="nets-grid" id="netsGrid"></div>
+  <div class="hint">💡 点击任意展开图查看放大效果</div>
+  <script>
+  (function() {
+    var S = 22;
+    var colors = ['#FF6B6B','#4ECDC4','#45B7D1','#96CEB4','#FFEAA7','#DDA0DD'];
+    /* 正确的11种正方体展开图，已验证无田字形 */
+    var nets = [
+      /* 一四一型 6种：中间4个，上下各1个 */
+      {id:'141a',cat:'141',label:'一四一①',grid:[[0,1,0,0],[1,1,1,1],[0,1,0,0]]},
+      {id:'141b',cat:'141',label:'一四一②',grid:[[0,1,0,0],[1,1,1,1],[0,0,1,0]]},
+      {id:'141c',cat:'141',label:'一四一③',grid:[[0,0,1,0],[1,1,1,1],[0,0,1,0]]},
+      {id:'141d',cat:'141',label:'一四一④',grid:[[0,0,1,0],[1,1,1,1],[0,1,0,0]]},
+      {id:'141e',cat:'141',label:'一四一⑤',grid:[[0,0,0,1],[1,1,1,1],[0,0,1,0]]},
+      {id:'141f',cat:'141',label:'一四一⑥',grid:[[0,0,1,0],[1,1,1,1],[0,0,0,1]]},
+      /* 二三一型 3种：上2中3下1，2个面只和中间行共享1条棱（避免田字） */
+      {id:'231a',cat:'231',label:'二三一①',grid:[[1,1,0,0],[0,1,1,1],[0,0,1,0]]},
+      {id:'231b',cat:'231',label:'二三一②',grid:[[1,1,0,0],[0,1,1,1],[0,0,0,1]]},
+      {id:'231c',cat:'231',label:'二三一③',grid:[[0,0,1,1],[1,1,1,0],[0,0,1,0]]},
+      /* 二二二型 1种：阶梯形 */
+      {id:'222a',cat:'222',label:'二二二',grid:[[1,1,0,0],[0,1,1,0],[0,0,1,1]]},
+      /* 三三型 1种：两行各3个，错开两格 */
+      {id:'33a',cat:'33',label:'三三',grid:[[1,1,1,0,0],[0,0,1,1,1]]}
+    ];
+    var container = document.querySelector('#anim-11-nets .nets-grid');
+    function renderNet(net) {
+      var rows = net.grid.length;
+      var cols = net.grid[0].length;
+      var w = cols * S + 4;
+      var h = rows * S + 4;
+      var svg = '<svg class="net-svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">';
+      var ci = 0;
+      for (var r = 0; r < rows; r++) {
+        for (var c = 0; c < cols; c++) {
+          var x = c * S + 2;
+          var y = r * S + 2;
+          var cls = net.grid[r][c] ? 'filled' : 'empty';
+          var fill = net.grid[r][c] ? colors[ci++ % 6] : '#e8e8e8';
+          svg += '<rect x="'+x+'" y="'+y+'" width="'+S+'" height="'+S+'" class="'+cls+'" fill="'+fill+'" rx="2" ry="2"/>';
+        }
+      }
+      svg += '</svg>';
+      var card = document.createElement('div');
+      card.className = 'net-card';
+      card.setAttribute('data-cat', net.cat);
+      card.innerHTML = svg + '<div class="net-label">' + net.label + '</div>';
+      card.addEventListener('click', function() {
+        var all = document.querySelectorAll('#anim-11-nets .net-card');
+        all.forEach(function(c2){ c2.classList.remove('highlight'); });
+        this.classList.add('highlight');
+      });
+      return card;
+    }
+    nets.forEach(function(net) {
+      container.appendChild(renderNet(net));
+    });
+    var tabs = document.querySelectorAll('#anim-11-nets .cat-tab');
+    tabs.forEach(function(tab) {
+      tab.addEventListener('click', function() {
+        tabs.forEach(function(t){ t.classList.remove('active'); });
+        this.classList.add('active');
+        var cat = this.getAttribute('data-cat');
+        var cards = document.querySelectorAll('#anim-11-nets .net-card');
+        cards.forEach(function(card) {
+          if (cat === 'all' || card.getAttribute('data-cat') === cat) {
+            card.classList.remove('dim');
+          } else {
+            card.classList.add('dim');
+          }
+        });
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+<h3>🔍 看图找规律</h3>
+<p>仔细观察11种展开图，你会发现：</p>
+<ul>
+<li>最多一行不能超过4个正方形（因为正方体绕一圈最多4个面）</li>
+<li>不能出现"田"字形（4个正方形拼成 $2 \times 2$ 的大方块）→ 折叠时面会重叠</li>
+<li>不能出现长长的一字排开（6个正方形排成一条线）→ 两端面会撞在一起</li>
+</ul>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉！"田"字形为什么折不成？</h3>
+<p>你可能觉得："4个正方形拼成 $2 \times 2$ 的田字，加上旁边2个，6个面够了，应该能折吧？"——错！田字的4个面围成一圈，折叠时，相邻的面往上翻90度，结果4个面两两重叠，只剩2个面在外面，根本凑不齐6个面。</p>
+<p>更关键的是：<strong>二三一型中那2个相邻的面，必须只和中间那3个面共享1条棱</strong>。如果共享2条棱（即2个面同时和中间行紧挨），就形成了田字，必然折不成！</p>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div>
+
+<h2>三、折不成的陷阱！为什么它们不行？</h2>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉！6个正方形 $\neq$ 一定能折成正方体</h3>
+<p>你可能会想："只要用6个正方形拼成连在一起的图形，就一定能折成正方体吧？"——错！虽然每个正方体展开图都是由6个正方形组成的，但<strong>反过来并不成立</strong>！很多6个正方形拼成的图形是<strong>折不成</strong>正方体的。</p>
+<p>为什么呢？因为折叠的时候，有些面会<strong>撞在一起</strong>（重叠），有些面会<strong>挤在外面</strong>（合不上），就像穿了一件太小的大衣，拉链怎么也拉不上！</p>
+</div>
+
+<p>下面是三种最常见的"折不成"陷阱：</p>
+
+<h3>陷阱1：田字型 ❌</h3>
+<p>4个正方形拼成 $2 \times 2$ 的"田"字。折叠时，4个面都想往上翻，但是它们绕着一圈翻上去之后，会<strong>两两重叠</strong>，就像两扇门同时往关，撞在一起了！只剩2个面在外面，凑不齐6个面。</p>
+
+<h3>陷阱2：一字型 ❌</h3>
+<p>6个正方形排成一条直线。折叠后，两头的面会重叠在同一侧，另一侧却留了一个洞，怎么也合不上。</p>
+
+<h3>陷阱3：7字型 / 凹字型 ❌</h3>
+<p>一条棱上连着3个面，或者形成"凹"字形。折叠时，3个面都挤到同一侧，面会重叠或者面不够用。</p>
+
+<div class="animation-container" id="anim-failed-fold">
+  <style>
+    #anim-failed-fold { background: #f8f9fa; border-radius: 12px; padding: 16px; }
+    #anim-failed-fold .fail-title { text-align: center; font-size: 18px; font-weight: bold; margin-bottom: 12px; color: #e74c3c; }
+    #anim-failed-fold .fail-grid { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+    #anim-failed-fold .fail-card { background: white; border-radius: 10px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); text-align: center; width: 180px; }
+    #anim-failed-fold .fail-card h4 { margin: 0 0 8px; font-size: 16px; color: #e74c3c; }
+    #anim-failed-fold .fail-card p { font-size: 12px; color: #666; margin: 4px 0; line-height: 1.5; }
+    #anim-failed-fold .fail-card .badge { display: inline-block; background: #e74c3c; color: white; padding: 2px 10px; border-radius: 10px; font-size: 12px; margin-top: 6px; }
+    #anim-failed-fold .fail-card svg { display: block; margin: 8px auto; }
+    #anim-failed-fold .fail-card svg rect { stroke: #555; stroke-width: 1.5; }
+    #anim-failed-fold .try-btn { display: inline-block; margin-top: 8px; padding: 5px 14px; background: #e74c3c; color: white; border: none; border-radius: 14px; font-size: 12px; cursor: pointer; transition: all 0.3s; }
+    #anim-failed-fold .try-btn:hover { background: #c0392b; }
+    #anim-failed-fold .result-msg { font-size: 13px; font-weight: bold; margin-top: 8px; min-height: 20px; }
+    #anim-failed-fold .result-msg.fail { color: #e74c3c; }
+    #anim-failed-fold .result-msg.trying { color: #f39c12; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+    #anim-failed-fold .shaking { animation: shake 0.15s linear 6; }
+    @keyframes flash-red { 0%,100%{fill:#e74c3c} 50%{fill:#ff9999} }
+  </style>
+  <div class="fail-title">❌ 这些折不成正方体！</div>
+  <div class="fail-grid">
+    <div class="fail-card" id="fail-tian">
+      <h4>田字型</h4>
+      <svg width="80" height="80" viewBox="0 0 84 84">
+        <rect x="2" y="2" width="38" height="38" fill="#FF6B6B" rx="3"/>
+        <rect x="42" y="2" width="38" height="38" fill="#4ECDC4" rx="3"/>
+        <rect x="2" y="42" width="38" height="38" fill="#45B7D1" rx="3"/>
+        <rect x="42" y="42" width="38" height="38" fill="#96CEB4" rx="3"/>
+        <rect x="-38" y="2" width="38" height="38" fill="#FFEAA7" rx="3" transform="translate(80, 42)"/>
+        <rect x="-38" y="-38" width="38" height="38" fill="#DDA0DD" rx="3" transform="translate(80, 42)"/>
+      </svg>
+      <p>4个面围成 $2 \\times 2$，折叠时<strong>面重叠</strong>！</p>
+      <button class="try-btn" id="tryTian">🔨 强行折叠</button>
+      <div class="result-msg" id="msgTian"></div>
+    </div>
+    <div class="fail-card" id="fail-line">
+      <h4>一字型</h4>
+      <svg width="160" height="32" viewBox="0 0 164 36">
+        <rect x="2" y="2" width="24" height="30" fill="#FF6B6B" rx="3"/>
+        <rect x="28" y="2" width="24" height="30" fill="#4ECDC4" rx="3"/>
+        <rect x="54" y="2" width="24" height="30" fill="#45B7D1" rx="3"/>
+        <rect x="80" y="2" width="24" height="30" fill="#96CEB4" rx="3"/>
+        <rect x="106" y="2" width="24" height="30" fill="#FFEAA7" rx="3"/>
+        <rect x="132" y="2" width="24" height="30" fill="#DDA0DD" rx="3"/>
+      </svg>
+      <p>6个排成一行，两端面<strong>重叠</strong>，对面留<strong>空洞</strong>！</p>
+      <button class="try-btn" id="tryLine">🔨 强行折叠</button>
+      <div class="result-msg" id="msgLine"></div>
+    </div>
+    <div class="fail-card" id="fail-seven">
+      <h4>L字型（7字型）</h4>
+      <svg width="64" height="80" viewBox="0 0 68 84">
+        <rect x="2" y="2" width="24" height="24" fill="#FF6B6B" rx="3"/>
+        <rect x="28" y="2" width="24" height="24" fill="#4ECDC4" rx="3"/>
+        <rect x="28" y="28" width="24" height="24" fill="#45B7D1" rx="3"/>
+        <rect x="28" y="54" width="24" height="24" fill="#96CEB4" rx="3"/>
+        <rect x="2" y="28" width="24" height="24" fill="#FFEAA7" rx="3"/>
+        <rect x="2" y="54" width="24" height="24" fill="#DDA0DD" rx="3"/>
+      </svg>
+      <p>一侧连3个面，折叠时<strong>挤不下</strong>！</p>
+      <button class="try-btn" id="trySeven">🔨 强行折叠</button>
+      <div class="result-msg" id="msgSeven"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    function tryFold(cardId, msgId, reason) {
+      var card = document.getElementById(cardId);
+      var msg = document.getElementById(msgId);
+      card.classList.add('shaking');
+      msg.className = 'result-msg trying';
+      msg.textContent = '⏳ 正在折叠...';
+      setTimeout(function() {
+        card.classList.remove('shaking');
+        msg.className = 'result-msg fail';
+        msg.textContent = '💥 失败！' + reason;
+        var rects = card.querySelectorAll('svg rect');
+        rects.forEach(function(r) {
+          r.style.animation = 'flash-red 0.3s ease 3';
+          r.style.fill = '#e74c3c';
+        });
+        setTimeout(function() {
+          rects.forEach(function(r) { r.style.fill = ''; r.style.animation = ''; });
+        }, 1200);
+      }, 1200);
+    }
+    document.getElementById('tryTian').addEventListener('click', function() {
+      tryFold('fail-tian', 'msgTian', '田字4面重叠，只剩2面！');
+    });
+    document.getElementById('tryLine').addEventListener('click', function() {
+      tryFold('fail-line', 'msgLine', '两端面重叠，对面留空洞！');
+    });
+    document.getElementById('trySeven').addEventListener('click', function() {
+      tryFold('fail-seven', 'msgSeven', '3个面挤同一侧，合不上！');
+    });
+  })();
+  </script>
+</div>
+
+<div class="tip">
+<h3>💡 快速判断口诀</h3>
+<p>看到展开图，先检查有没有这些"雷区"：</p>
+<ul>
+<li>有没有"田"字形？（4个面围成 $2 \times 2$）→ ❌ 折不成</li>
+<li>有没有"7"字形？（一条边连3个面）→ ❌ 折不成</li>
+<li>有没有"凹"字形？→ ❌ 折不成</li>
+<li>有没有一字排开6个？→ ❌ 折不成</li>
+<li>有没有一层超过4个？→ ❌ 折不成</li>
+</ul>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div>
+
+<h2>四、捉迷藏：寻找相对的面</h2>
+
+<p>正方体有三对"相对的面"——就像正方体的天花板和地板、左墙和右墙、前门和后门。相对的两个面<strong>永远不会碰到一起</strong>。</p>
+
+<p>在展开图上找相对面，有两条黄金法则：</p>
+
+<div class="tip">
+<h3>🔍 找相对面黄金法则</h3>
+<p><strong>法则一：同行相间</strong></p>
+<p>在同一行中，隔一个正方形的两个面是相对的。比如一行有4个面 A-B-C-D，A和C相对，B和D相对。</p>
+<p><strong>法则二：异行Z字</strong></p>
+<p>不在同一行的两个面，如果连起来像字母"Z"的形状，那它们也是相对的。</p>
+</div>
+
+<div class="animation-container" id="anim-opposite-faces">
+  <style>
+    #anim-opposite-faces { background: #f8f9fa; border-radius: 12px; padding: 16px; }
+    #anim-opposite-faces .opp-title { text-align: center; font-size: 17px; font-weight: bold; margin-bottom: 10px; color: #333; }
+    #anim-opposite-faces .net-area { position: relative; width: 260px; height: 200px; margin: 0 auto; }
+    #anim-opposite-faces .square { position: absolute; width: 50px; height: 50px; border: 2px solid #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; cursor: pointer; transition: all 0.4s ease; user-select: none; }
+    #anim-opposite-faces .square:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    #anim-opposite-faces .square.selected { background: #4a90d9 !important; color: white !important; box-shadow: 0 0 16px rgba(74,144,217,0.5); }
+    #anim-opposite-faces .square.opposite { background: #ff8c00 !important; color: white !important; animation: pulse-orange 1s ease infinite; }
+    #anim-opposite-faces .square.default-bg { background: #e8e8e8; color: #555; }
+    @keyframes pulse-orange { 0%,100%{box-shadow:0 0 8px rgba(255,140,0,0.4)} 50%{box-shadow:0 0 20px rgba(255,140,0,0.7)} }
+    #anim-opposite-faces .rule-box { margin-top: 14px; padding: 10px 14px; background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    #anim-opposite-faces .rule-box h4 { margin: 0 0 6px; font-size: 14px; color: #4a90d9; }
+    #anim-opposite-faces .rule-box p { margin: 4px 0; font-size: 13px; color: #555; line-height: 1.5; }
+    #anim-opposite-faces .label-row { display: flex; gap: 12px; justify-content: center; margin-top: 10px; font-size: 13px; }
+    #anim-opposite-faces .label-row .l1 { color: #4a90d9; font-weight: bold; }
+    #anim-opposite-faces .label-row .l2 { color: #ff8c00; font-weight: bold; }
+    #anim-opposite-faces .hint-text { text-align: center; font-size: 13px; color: #888; margin-top: 8px; font-style: italic; }
+  </style>
+  <div class="opp-title">🎯 鼠标悬停，找到相对的面！</div>
+  <div class="net-area" id="oppNet"></div>
+  <div class="label-row">
+    <span class="l1">🟦 蓝色 = 你选的面</span>
+    <span class="l2">🟧 橙色 = 和它相对的面</span>
+  </div>
+  <div class="rule-box">
+    <h4>📖 相对面规律</h4>
+    <p><strong>同行相间：</strong>在一行里，隔一个的就是相对的。如 A-B-C-D 中，A↔C，B↔D</p>
+    <p><strong>异行Z字：</strong>不同行的两个面，连起来像"Z"字形就是相对的。如 E 和 D</p>
+  </div>
+  <div class="hint-text">💡 把鼠标移到任意正方形上试试看！</div>
+  <script>
+  (function() {
+    var layout = [
+      {id:'E', label:'E', col:1, row:0, opposite:'D'},
+      {id:'A', label:'A', col:0, row:1, opposite:'C'},
+      {id:'B', label:'B', col:1, row:1, opposite:'F'},
+      {id:'C', label:'C', col:2, row:1, opposite:'A'},
+      {id:'D', label:'D', col:3, row:1, opposite:'E'},
+      {id:'F', label:'F', col:1, row:2, opposite:'B'}
+    ];
+    var S = 50;
+    var GAP = 54;
+    var OFFSET_X = 20;
+    var OFFSET_Y = 10;
+    var oppMap = {};
+    layout.forEach(function(sq) { oppMap[sq.id] = sq.opposite; });
+    var area = document.getElementById('oppNet');
+    var squares = {};
+    layout.forEach(function(sq) {
+      var div = document.createElement('div');
+      div.className = 'square default-bg';
+      div.style.left = (OFFSET_X + sq.col * GAP) + 'px';
+      div.style.top = (OFFSET_Y + sq.row * GAP) + 'px';
+      div.textContent = sq.label;
+      div.setAttribute('data-id', sq.id);
+      area.appendChild(div);
+      squares[sq.id] = div;
+    });
+    layout.forEach(function(sq) {
+      var el = squares[sq.id];
+      el.addEventListener('mouseenter', function() {
+        Object.values(squares).forEach(function(s) {
+          s.className = 'square default-bg';
+        });
+        el.className = 'square selected';
+        squares[oppMap[sq.id]].className = 'square opposite';
+      });
+    });
+    area.addEventListener('mouseleave', function() {
+      Object.values(squares).forEach(function(s) {
+        s.className = 'square default-bg';
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 相对面不相邻！</h3>
+<p>很多人觉得"挨着的两个面可能是相对的"——这是错的！在正方体上，相邻的两个面是挨在一起的（共用一条棱），它们不可能相对。相对的两个面<strong>中间隔着一个面</strong>，折叠后一个在天花板，一个在地板，碰都碰不到！</p>
+</div>
+
+<div class="example">
+<h3>🎯 实战技巧</h3>
+<p>做考试题的时候，先标出每个面的位置，然后用"相间"或"Z字"法则快速找到相对面。如果题目问你某个面折叠后和谁相对，就用这两条法则去找！</p>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div>
+
+<h2>五、动手试一试：展开图大闯关</h2>
+
+<p>学完了上面的知识，来挑战几道题，看看你掌握得怎么样吧！</p>
+
+<div class="animation-container" id="anim-quiz">
+  <style>
+    #anim-quiz { background: #f8f9fa; border-radius: 12px; padding: 20px; }
+    #anim-quiz .quiz-title { text-align: center; font-size: 20px; font-weight: bold; margin-bottom: 16px; color: #4a90d9; }
+    #anim-quiz .q-card { background: white; border-radius: 12px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    #anim-quiz .q-card h3 { margin: 0 0 10px; font-size: 15px; color: #333; }
+    #anim-quiz .q-card p { font-size: 13px; color: #666; margin: 6px 0; }
+    #anim-quiz .q-btns { display: flex; gap: 10px; margin-top: 10px; }
+    #anim-quiz .q-btn { padding: 8px 20px; border-radius: 18px; border: 2px solid #ddd; background: white; font-size: 14px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+    #anim-quiz .q-btn:hover { border-color: #4a90d9; background: #e8f0fe; }
+    #anim-quiz .q-btn.correct { background: #27ae60; color: white; border-color: #27ae60; }
+    #anim-quiz .q-btn.wrong { background: #e74c3c; color: white; border-color: #e74c3c; }
+    #anim-quiz .q-btn:disabled { opacity: 0.6; cursor: default; }
+    #anim-quiz .feedback { margin-top: 8px; font-size: 14px; font-weight: bold; min-height: 22px; }
+    #anim-quiz .feedback.ok { color: #27ae60; }
+    #anim-quiz .feedback.no { color: #e74c3c; }
+    #anim-quiz .score-box { text-align: center; font-size: 16px; font-weight: bold; color: #4a90d9; margin-top: 10px; padding: 10px; background: #e8f0fe; border-radius: 10px; }
+    #anim-quiz .net-svg { display: block; margin: 8px auto; }
+    #anim-quiz .net-svg rect { stroke: #555; stroke-width: 1.5; }
+    #anim-quiz .opp-options { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    #anim-quiz .opp-opt { padding: 6px 14px; border-radius: 14px; border: 2px solid #ddd; background: white; font-size: 14px; cursor: pointer; transition: all 0.3s; }
+    #anim-quiz .opp-opt:hover { border-color: #4a90d9; }
+    #anim-quiz .opp-opt.correct { background: #27ae60; color: white; border-color: #27ae60; }
+    #anim-quiz .opp-opt.wrong { background: #e74c3c; color: white; border-color: #e74c3c; }
+    @keyframes confetti-fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(60px) rotate(360deg);opacity:0} }
+    #anim-quiz .confetti { position: absolute; width: 8px; height: 8px; border-radius: 50%; animation: confetti-fall 1s ease forwards; pointer-events: none; }
+  </style>
+  <div class="quiz-title">🧩 展开图大闯关</div>
+
+  <div class="q-card" id="q1">
+    <h3>第1题：下面的图形能折成正方体吗？</h3>
+    <svg class="net-svg" width="100" height="68" viewBox="0 0 104 72">
+      <rect x="2" y="2" width="30" height="30" fill="#FF6B6B" rx="2"/>
+      <rect x="34" y="2" width="30" height="30" fill="#4ECDC4" rx="2"/>
+      <rect x="2" y="34" width="30" height="30" fill="#45B7D1" rx="2"/>
+      <rect x="34" y="34" width="30" height="30" fill="#96CEB4" rx="2"/>
+      <rect x="66" y="34" width="30" height="30" fill="#FFEAA7" rx="2"/>
+      <rect x="66" y="2" width="30" height="30" fill="#DDA0DD" rx="2"/>
+    </svg>
+    <p>这是一个含田字形（$2 \\times 2$）的图形，能折成正方体吗？</p>
+    <div class="q-btns">
+      <button class="q-btn" onclick="answerQ1(this)">❌ 不能</button>
+    </div>
+    <div class="feedback" id="fb1"></div>
+  </div>
+
+  <div class="q-card" id="q2">
+    <h3>第2题：在展开图中，面A的相对面是哪个？</h3>
+    <svg class="net-svg" width="210" height="100" viewBox="0 0 214 104">
+      <rect x="2" y="2" width="50" height="50" fill="#e8e8e8" rx="3"/>
+      <text x="22" y="32" text-anchor="middle" font-size="18" font-weight="bold" fill="#e74c3c">A</text>
+      <rect x="54" y="2" width="50" height="50" fill="#e8e8e8" rx="3"/>
+      <text x="74" y="32" text-anchor="middle" font-size="18" font-weight="bold" fill="#555">B</text>
+      <rect x="106" y="2" width="50" height="50" fill="#e8e8e8" rx="3"/>
+      <text x="126" y="32" text-anchor="middle" font-size="18" font-weight="bold" fill="#555">C</text>
+      <rect x="158" y="2" width="50" height="50" fill="#e8e8e8" rx="3"/>
+      <text x="178" y="32" text-anchor="middle" font-size="18" font-weight="bold" fill="#555">D</text>
+      <rect x="54" y="54" width="50" height="50" fill="#e8e8e8" rx="3"/>
+      <text x="74" y="84" text-anchor="middle" font-size="18" font-weight="bold" fill="#555">E</text>
+    </svg>
+    <p>同行相间：A和C中间隔着B，所以A的相对面是？</p>
+    <div class="opp-options" id="q2opts">
+      <div class="opp-opt" data-val="B" onclick="answerQ2(this)">B</div>
+      <div class="opp-opt" data-val="C" onclick="answerQ2(this)">C</div>
+      <div class="opp-opt" data-val="D" onclick="answerQ2(this)">D</div>
+      <div class="opp-opt" data-val="E" onclick="answerQ2(this)">E</div>
+    </div>
+    <div class="feedback" id="fb2"></div>
+  </div>
+
+  <div class="q-card" id="q3">
+    <h3>第3题：下面哪个是正确的正方体展开图？</h3>
+    <p>仔细看看，只有一个是对的！</p>
+    <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
+      <div class="opp-opt" style="padding:12px;" id="opt3a" onclick="answerQ3('a')">
+        <svg width="64" height="64" viewBox="0 0 68 68">
+          <rect x="2" y="2" width="20" height="20" fill="#FF6B6B" rx="2"/>
+          <rect x="2" y="24" width="20" height="20" fill="#4ECDC4" rx="2"/>
+          <rect x="2" y="46" width="20" height="20" fill="#45B7D1" rx="2"/>
+          <rect x="24" y="2" width="20" height="20" fill="#96CEB4" rx="2"/>
+          <rect x="24" y="24" width="20" height="20" fill="#FFEAA7" rx="2"/>
+          <rect x="24" y="46" width="20" height="20" fill="#DDA0DD" rx="2"/>
+        </svg>
+        <div style="font-size:11px; text-align:center; margin-top:4px;">甲</div>
+      </div>
+      <div class="opp-opt" style="padding:12px;" id="opt3b" onclick="answerQ3('b')">
+        <svg width="88" height="64" viewBox="0 0 92 68">
+          <rect x="2" y="2" width="20" height="20" fill="#FF6B6B" rx="2"/>
+          <rect x="24" y="2" width="20" height="20" fill="#4ECDC4" rx="2"/>
+          <rect x="24" y="24" width="20" height="20" fill="#45B7D1" rx="2"/>
+          <rect x="46" y="24" width="20" height="20" fill="#96CEB4" rx="2"/>
+          <rect x="46" y="46" width="20" height="20" fill="#FFEAA7" rx="2"/>
+          <rect x="68" y="46" width="20" height="20" fill="#DDA0DD" rx="2"/>
+        </svg>
+        <div style="font-size:11px; text-align:center; margin-top:4px;">乙</div>
+      </div>
+      <div class="opp-opt" style="padding:12px;" id="opt3c" onclick="answerQ3('c')">
+        <svg width="88" height="42" viewBox="0 0 92 46">
+          <rect x="2" y="2" width="20" height="20" fill="#FF6B6B" rx="2"/>
+          <rect x="24" y="2" width="20" height="20" fill="#4ECDC4" rx="2"/>
+          <rect x="46" y="2" width="20" height="20" fill="#45B7D1" rx="2"/>
+          <rect x="2" y="24" width="20" height="20" fill="#96CEB4" rx="2"/>
+          <rect x="24" y="24" width="20" height="20" fill="#FFEAA7" rx="2"/>
+          <rect x="46" y="24" width="20" height="20" fill="#DDA0DD" rx="2"/>
+        </svg>
+        <div style="font-size:11px; text-align:center; margin-top:4px;">丙</div>
+      </div>
+    </div>
+    <div class="feedback" id="fb3"></div>
+  </div>
+
+  <div class="score-box" id="scoreBox">得分：0 / 3</div>
+
+  <script>
+  (function() {
+    var score = 0;
+    function updateScore() {
+      document.getElementById('scoreBox').textContent = '得分：' + score + ' / 3';
+      if (score === 3) {
+        document.getElementById('scoreBox').innerHTML = '🎉 满分！' + score + ' / 3 太棒了！';
+        var container = document.getElementById('anim-quiz');
+        var colors = ['#FF6B6B','#4ECDC4','#FFEAA7','#DDA0DD','#45B7D1'];
+        for (var i = 0; i < 20; i++) {
+          var c = document.createElement('div');
+          c.className = 'confetti';
+          c.style.background = colors[i % 5];
+          c.style.left = (Math.random() * 90 + 5) + '%';
+          c.style.top = '0';
+          c.style.animationDelay = (Math.random() * 0.5) + 's';
+          container.appendChild(c);
+          setTimeout(function(){ c.remove(); }, 1500);
+        }
+      }
+    }
+    window.answerQ1 = function(btn) {
+      var fb = document.getElementById('fb1');
+      btn.classList.add('correct');
+      fb.className = 'feedback ok';
+      fb.textContent = '✅ 正确！这个图形含有田字形，折叠时面会重叠，折不成！';
+      score++;
+      updateScore();
+      btn.disabled = true;
+    };
+    window.answerQ2 = function(btn) {
+      var val = btn.getAttribute('data-val');
+      var fb = document.getElementById('fb2');
+      var opts = document.querySelectorAll('#q2opts .opp-opt');
+      opts.forEach(function(o){ o.style.pointerEvents = 'none'; });
+      if (val === 'C') {
+        btn.classList.add('correct');
+        fb.className = 'feedback ok';
+        fb.textContent = '✅ 正确！同行相间，A和C中间隔着B，所以A和C是相对面！';
+        score++;
+      } else {
+        btn.classList.add('wrong');
+        fb.className = 'feedback no';
+        fb.textContent = '❌ 不对哦！记住"同行相间"，A和C中间隔着B，所以C才是A的相对面！';
+      }
+      updateScore();
+    };
+    window.answerQ3 = function(choice) {
+      var fb = document.getElementById('fb3');
+      var elA = document.getElementById('opt3a');
+      var elB = document.getElementById('opt3b');
+      var elC = document.getElementById('opt3c');
+      elA.style.pointerEvents = 'none';
+      elB.style.pointerEvents = 'none';
+      elC.style.pointerEvents = 'none';
+      if (choice === 'b') {
+        elB.classList.add('correct');
+        elA.classList.add('wrong');
+        elC.classList.add('wrong');
+        fb.className = 'feedback ok';
+        fb.textContent = '✅ 正确！乙是二二二型（阶梯形），是11种展开图之一。甲和丙都有田字形，折不成！';
+        score++;
+      } else {
+        elB.classList.add('correct');
+        if (choice === 'a') elA.classList.add('wrong');
+        if (choice === 'c') elC.classList.add('wrong');
+        fb.className = 'feedback no';
+        fb.textContent = '❌ 再想想！甲和丙都含有田字形，折叠时面会重叠。乙是二二二阶梯型，可以折成正方体！';
+      }
+      updateScore();
+    };
+  })();
+  </script>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div></body>
+</html>

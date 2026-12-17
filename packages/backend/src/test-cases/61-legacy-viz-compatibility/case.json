@@ -1,0 +1,59 @@
+{
+  "id": "61-legacy-viz-compatibility",
+  "name": "旧数据兼容：viz 目录和 iframe 仍可正常加载",
+  "description": "Verify that old nodes with viz/ directories and iframe embedding still work correctly under the new single-file architecture. New pages use single-file, old pages are not migrated.",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "initial_data": [
+    {
+      "id": "physics-optics",
+      "label": "光学",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": ["physics-refraction"]
+    },
+    {
+      "id": "physics-refraction",
+      "label": "折射",
+      "parent": "physics-optics",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": ["physics-refraction.html"],
+      "viz_files": ["viz-1.html"]
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "查看折射的介绍页",
+      "selected_node_id": "physics-refraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "get_node",
+              "args": {
+                "node_id": "physics-refraction",
+                "include_html": true
+              }
+            }
+          ]
+        },
+        {
+          "text": "折射的介绍页包含一个折射演示动画。"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "get_node", "result": "success" }
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "04-create-equation-node",
+  "name": "用户说帮我创建一元一次方程 → Agent创建方程节点",
+  "description": "User says '帮我创建一元一次方程这个知识点' with math selected",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "帮我创建一元一次方程这个知识点",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-equation-linear",
+                "node_label": "一元一次方程",
+                "parent_id": "math"
+              }
+            }
+          ]
+        },
+        {
+          "text": "好的，一元一次方程节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": [
+      "tool_call_start",
+      "tool_call_end",
+      "text",
+      "done"
+    ],
+    "data": {
+      "nodes/math-equation-linear/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "math",
+          "status": "unvisited",
+          "children": "*empty"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "id": "32-learn-percent-with-page",
+  "name": "用户明确要求学百分数并添加页面",
+  "description": "User explicitly asks to learn percentages AND add an intro page",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited"
+    },
+    {
+      "id": "math-decimal",
+      "label": "小数",
+      "parent": "math",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "我想学百分数，并且添加一个介绍页面",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-percentage",
+                "node_label": "百分数",
+                "parent_id": "math",
+                "html": "<h1>百分数</h1><p>百分数表示一个数是另一个数的百分之几...</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "百分数节点和介绍页面已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/math-percentage/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "math",
+          "status": "unvisited"
+        }
+      },
+      "nodes/math-percentage/math-percentage.html": {
+        "exists": true
+      }
+    }
+  }
+}

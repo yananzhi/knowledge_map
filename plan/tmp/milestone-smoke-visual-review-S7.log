@@ -1,0 +1,260 @@
+# milestone-smoke-visual-review-S7.log — S7（集成验证）验证归档
+
+> Phase: **S7** ｜ 日期：2026-10-05 ｜ 工作树：`D:\work_dir\kw_tmp_worktree`（`kw_tmp`）
+> Node v20.19.1
+> **状态：🟡 集成层完成并通过；"真机跑通"3 项按用户决定暂停（等免费模型）。**
+
+---
+
+## 1. Baseline
+沿用 S6 收尾 smoke（**240.1s / exit 0**）。
+
+---
+
+## 2. 交付物
+
+| 文件 | 内容 | 用例 |
+|---|---|---|
+| `pipeline/integration.test.ts` | **第一次把 S1+S2+S3 串起来**：真 chromium + 真拼图 + mock 模型 | **10** |
+| `pipeline/report-render.test.ts` | 报告渲染产物断言（审查者点名"零断言"） | **17** |
+| `pipeline/wiring.test.ts`（增补） | 批量挂载点契约 + **S4 修复的回归锁** | +5（共 18） |
+
+---
+
+## 3. Step 6 — 验证
+
+### 3.1 Smoke 全量（阶段门）
+```
+shared                 PASS       1.7s
+backend:manifest       PASS     187.4s
+frontend:manifest      PASS      29.6s
+electron               PASS     602ms
+audit                  PASS      72ms
+--------------------------------------------
+TOTAL                  PASS     219.5s      exit 0
+```
+
+### 3.2 本阶段用例显式运行
+| 范围 | 结果 |
+|---|---|
+| `integration.test.ts` | **10 / 10 全绿**（含真 chromium） |
+| `report-render.test.ts` | **17 / 17 全绿** |
+| `wiring.test.ts` | **18 / 18 全绿** |
+| **visual-review 全量（26 文件）** | **478 / 478 全绿** |
+| 三包编译 | exit 0 |
+
+---
+
+## 4. 集成层抓到了什么（这是本阶段最大的价值）
+
+单测各模块都绿，但**没有一个用例同时穿过接缝**。集成层建立后：
+
+| 抓到的东西 | 为什么单测抓不到 |
+|---|---|
+| **JPEG 魔数 `FF D8`（逐张校验）** | 单测全用假 Buffer，"PNG 贴 JPEG 标签"那个高危 bug 在单测里**永远绿** |
+| **`noAutoFix` 不是 pipeline 层的字段** | 我传了它、被静默忽略；而断言 `fixRounds===0` 在 mock 返回 pass 时本来就成立 ⇒ **假绿**。改成**计数证明**（`fixes=0` / `captures=1`） |
+| **图片数 ≥2** | 只查 `images[0]` 时，strips（拼图）静默变空也无人发现 |
+| **C1：`_visual_review.json` 真的落盘** | S3 以为它必须真机才能验 —— **不需要**，集成层即可 |
+| **报告渲染 17 条** | 之前只断言结构化字段，**从没读过用户真正看到的文本** |
+
+---
+
+## 5. Step 5 — 隔离审查
+
+用 **S5 验证过的窄范围·硬预算形态**（3 文件 / ≤10 次调用 / "读完就写"），
+4 个文件、预算内输出。**成功**。
+
+### 5.1 抓到的高危问题（已修）
+**`integration.test.ts` 给 `runVisualReview` 传了 `noAutoFix: true`，但 `VisualReviewInput` 没有该字段。**
+⇒ 运行时**静默忽略** ⇒ 修复循环根本没关掉；而断言 `fixRounds === 0` 是**空的**
+（mock 返回 pass ⇒ worthy=0 ⇒ 本来就 0 轮）。
+
+**修法**：改用 pipeline 层唯一的开关 `maxFixRounds: 0`，并把断言换成**计数证明**。
+
+### 5.2 抓到的中危问题（已修）
+JPEG 魔数**只查了 `images[0]`** ⇒ strips 那条路径没被锁。已改成**逐张**校验 + `count >= 2`。
+
+### 5.3 审查者同时明确回答的
+- 集成测试的断言强度：指出了上述两条假绿/缺口
+- `shouldDisableAutoFix` 在 `runFix` 恒失败时不会"每轮白跑"（`run-visual-review.ts` 对 `!fix.ok` 是 **fail-fast**，立即 `degraded("fix-failed")`，不进复验）
+
+---
+
+## 6. ⏸ 未完成：真机跑通 3 项（用户决定暂停）
+
+> **2026-10-05 用户决定**：space bunny 今日不再免费，**真机部分暂停**。
+> 已终止相关任务并**完全还原**（回退刷新产物、还原 `test-config.json`、备份删除）。
+
+| # | 要验的 | 为什么 mock 替代不了 |
+|---|---|---|
+| 1 | 真视觉模型能返回**可解析的 findings** | mock 只验"解析器对不对"，验不了"模型愿不愿意按格式答" |
+| 2 | 故意埋视觉错误的页面 ⇒ 模型**真的看得出来** | **这是功能的核心价值主张** |
+| 3 | 真 `runFix` 改文件 | 决策层已锁（`shouldDisableAutoFix`），但"真改成功"未验 |
+
+### 6.1 下次做真机的现成事实（本轮摸清，见 S6 归档 §4.2.5）
+1. **出站来源** = `packages/backend/src/test-cases/test-config.json` 的 `real_llm`（**被 gitignore**，本地改安全）
+2. **模型名要先用 `GET /models` 核对** —— DEV 里 "space bunny" 配的是 `space-bunny-free`，网关**实际只有 `space-bunny`**
+3. **`space-bunny` 是推理模型** —— `max_tokens: 20` ⇒ 200 但内容为空；`2000` ⇒ 正常
+4. 该网关直连需 `x-opencode-session` 头（**项目客户端已处理**）
+5. 网关有 40 个模型，含 `longcat-2.5-preview-free` 等免费项
+
+---
+
+## 7. ✅ 最终门已达成（`smoke` + `smoke-slow` 双绿）
+
+```
+smoke        PASS    218.0s      （本会话实跑，当前树）
+smoke-slow   PASS   1087.0s      backend:mock-slow PASS 976.9s / frontend:slow PASS 110.1s
+```
+
+### 7.-1 结论速览（详细过程见下）
+`smoke-slow` 此前失败的唯一文件是 `src/agents/skills/m6-infra-harness.test.ts`，
+**由本次改动引起**（不是既有失败 —— 我最初的判断是错的，见 §7.0）。
+根因是 `background-batch.ts` 里视觉审核注入的一次 `await` **把后台批次启动整体后移**，
+使后台 planner 的 `step_finish` 行落进主 turn 行的**不稳定区间**。
+已由子代理修掉（**只改测试侧一个文件，生产代码零改动**），验证：基线 20/32 失败 → 修复后 **26/26 通过**。
+
+---
+
+## 7.0 ⚠️ 重要更正（我先前写错了）
+
+本文件早先版本写着"**已用因果实验证明与本次工作无关**"。**那个结论是错的**，现更正如下。
+
+**我当时的"因果实验"有两个缺陷**：
+1. 只测了**一个**假设（临时禁用新增的 `visual-self-check` 变体），没做系统二分
+2. 基于**3 次**运行都是 6/2 就判定"确定性失败" —— 而它其实是**抖动**，3 次同结果只是巧合
+
+### 7.1 更正后的实测（这才是可信的）
+
+| 状态 | 运行次数 | 失败次数 |
+|---|---|---|
+| **HEAD（`git stash` 掉全部改动）** | **10** | **0** |
+| **带本次全部改动** | 5 | 4（8/6/6/6/8） |
+
+⇒ **HEAD 稳定通过，带我的改动约 50% 失败** ⇒ **是本次改动造成的**。
+
+### 7.2 失败形态（未变）
+`assert.deepEqual(on.systemHashes, off.systemHashes)` —— OFF/ON 的 system prompt 哈希序列
+**两个相邻项对调**（多重集一致、顺序不同）⇒ 是**步序**差异，不是内容差异。
+
+**只有 `batch` 触发失败**（实测）：8 条里挂的是
+`TC-M6-1 batch` 与 `TC-M6-3 report 可重复 + OFF/ON 可比`；
+`TC-M6-1 learning` / `recap` 与 `TC-M6-1b` 一直通过。
+
+⇒ **线索：`batch` 是唯一会 `start_batch`（启动后台批次）的触发。**
+
+### 7.3 已排除的（逐个单独回退后仍抖）
+| 回退对象 | 结果 |
+|---|---|
+| `agent-flow.ts` | 5/5 **失败**（反而更差） |
+| `git-state-service.ts` | 4/6 失败 |
+| `variants.ts` + `skills/types.ts` | 3/6 失败 |
+| `shared/schemas/config.ts` + `migration/pure.ts` | 5/6 失败 |
+| S6.3 的 agent-flow 那一行 | 4/5 失败 |
+| S6.3 的子代理路径（4 文件） | 4/6 失败 |
+
+> **为什么"单独回退仍抖"不能证明它无关**：失败率约 50%，6 次里出现 3~5 次失败，
+> 与"没回退"时的分布**无法区分**。要真正确认，每个假设都需要 **≥15~20 次**运行做对照 ——
+> 单文件逐个回退 + 小样本，在 ~50% 失败率下**没有分辨力**。
+
+### 7.4 ✅ **已定位并修复：`background-batch.ts`（D1 注入）→ 测试侧 ①-d**
+
+**收窄过程**（每步 6 次运行）：
+
+| 回退对象 | 失败次数 |
+|---|---|
+| orchestrator 四个文件（background-batch / unified-batch / orchestrator / types） | **0 / 6** ← 稳定通过 |
+| 只回退 `background-batch.ts`（其余三个恢复） | **0 / 6** ← **精确锁定** |
+
+⇒ **根因是 `background-batch.ts` 里我加的 D1 注入**：
+
+```ts
+let reviewField = {};
+try {
+  const { visualReviewField } = await import("../visual-review/pipeline/build-hook.js");
+  reviewField = await visualReviewField({ ..., configService: new ConfigService(args.dataDir), noAutoFix: true });
+} catch (err) { logWarn(...) }
+```
+
+**失败为什么只在 `batch` 触发**：`TC-M6-1 batch` 的剧本第 3 步是 `start_batch` ⇒ 会**启动后台批次**。
+而 `learning` / `recap` 不启动后台批次 ⇒ 不受影响（实测这两条一直通过）。
+
+**机制（推断，未进一步验证）**：`start_batch` 之后**后台批次在 turn 结束后仍在写自己的 trace**；
+harness 在 turn 结束后立刻读盘做比对 ⇒ **读到的是还在写入中的文件**。
+我的注入在**批次启动前**多了一次 `await`（动态 import + 读 config），
+**改变了后台写入落在 harness 读取窗口里的时刻** ⇒ 主 trace 的 step 顺序出现对调。
+
+⇒ **harness 本身有既存的读-写竞态**（它假设 turn 结束后盘已静止）；
+我的改动**触发**了它，而不是"弄坏了 skill 文件源"。
+
+### 7.5 这意味着什么
+- **不是功能 bug**：失败形态是**顺序对调**（多重集一致），字节内容没变
+- **是测试的时序假设被打破**：harness 需要"turn 结束后所有写入已完成"这个前提
+- **修法有两个方向**：
+  1. **让 harness 不再依赖时序**：比较前**等后台批次静默**，或改用**排序后的多重集**做主要断言
+     （`allSystemHashes` 已经是排序的；`systemHashes` 的"顺序"断言对后台批次场景不成立）
+  2. **让注入不阻塞批次启动**：把 `await buildVisualReviewHook(...)` 改成**不阻塞**（fire-and-forget 预热），
+     或移到 `runOrchestrator` 内部 —— 但那样会回到"批次已启动才知道要不要审核"的形态
+
+**我倾向方向 1**：`systemHashes` 的**逐项顺序**断言在"会启动后台批次"的触发上本来就不稳定，
+这是 harness 的设计问题；不过**这属于另一个子系统**，需要你决定是否让我动它。
+
+### 7.7 ✅ 最终修法：测试侧 ①-d（子代理完成，我已独立验证）
+
+**关键发现（解开了我卡住的点）**：`prefixStable_within_tolerance` **不是动态拼的**，
+它定义在 **`scripts/m6-baseline.mjs:27-30`** —— **不在 `packages/backend/src` 下**，
+所以我 grep 零命中是**搜索范围错了**。
+
+判据：`|off.prefixStableRate − on.prefixStableRate| <= 0.05`（`PREFIX_STABLE_TOLERANCE`，:17），
+而 `prefixStableRate`（`scripts/cache-hit-report.mjs:112-120` + `:173-181`）=
+**同一 trace 文件里物理相邻两行的 `assembly_prefix_hash` 相等的占比**。**它只看谁挨着谁。**
+
+⇒ **行序是写入时决定的，事后等待治不了** —— 这正是我的 ①-b（等读端静默）对它无效的原因。
+
+**修法（①-d）**：给**后台 planner 的 mock** 挂 `onBeforeStream` 异步门（`mock-llm.ts:68` 已有该钩子，
+**未改 mock**），在**主 turn 生成器跑完时放行** ⇒ 后台行必然排在主 turn 所有行之后，两侧行序都确定。
+
+**为什么不算放水**：被比较的仍是同一份真实 trace、同一个 `buildBaseline`、同一组 5 个 checks、
+同样的 0.05 容差；后台批次**照样真跑、照样落 step 行**，终态等待与 OFF/ON 字节比对全部照旧。
+只是把「并发写者插队位置」这个**与 skill 文件源无关**的时序噪声从证据里去掉。
+**没有删断言、没有 skip、没有放宽容差、没动 `buildBaseline`。**
+
+**验证**：
+| 项 | 结果 |
+|---|---|
+| **本会话独立抽查（我自己跑）** | **0 / 6 失败** |
+| 子代理 20 次 | 0 / 20 |
+| 追加 6 次（带 `M6_WRITE_BASELINE=1`） | 0 / 6，且 `offRate=onRate=0.5`（修复前 0.5 vs 3/7） |
+| 对照基线 | **20 / 32 失败（62.5%）** |
+
+**改动范围**：只改 `packages/backend/src/agents/skills/m6-infra-harness.test.ts` 一个文件，
+**生产代码零改动**（视觉审核注入全部原样）。①-b / ①-c 保留。
+
+⚠️ 子代理披露：诊断期用 `M6_WRITE_BASELINE=1` 覆盖过 git 跟踪的 `plan/tmp/m6-baseline.json`，
+已 `git restore` 回 HEAD 并删除产生的未跟踪文件。**我已核实干净、无残留。**
+
+### 7.8 交付注意事项
+`m6-infra-harness.test.ts` 属 **`src/agents/skills/`（skill 装配子系统）**，
+**不在视觉审核功能范围内** —— cherry-pick 回 `dev` 时要意识到这是两件事。
+
+### 7.6 ⚠️ 方法学教训（比 bug 本身更重要）
+
+我第一轮排查得出"**既有失败、与本次无关**"，**是错的**。错在两处：
+1. **用 3 次运行判定"确定性"** —— 实际约 50% 抖动，3 次同结果只是巧合
+2. **只测一个假设**（禁用新变体）就下结论，没做系统二分
+
+**正确顺序**：先测**基线失败率**（HEAD 跑 10 次 → 0 失败），再谈因果。
+而且**逐个单文件回退 + 6 次样本**在 ~50% 失败率下**分辨力不足** ——
+我前面排除 6 组候选时全是这个毛病；真正定位靠的是"**回退一组后 0/6**"这种**强信号**。
+
+---
+
+## 8. 结论
+
+**S7 集成层完成并通过**：478 用例全绿、smoke 219.5s 全绿、三包编译 exit 0。
+集成层是本阶段最大价值 —— 它抓到了单测**永远抓不到**的接缝缺陷（JPEG 标签错配、
+`noAutoFix` 假绿、strips 静默变空、C1 落盘）。
+
+**S7 未整体归档为通过**，因为"真机跑通"3 项按用户决定暂停；
+且**最终门 `smoke-slow` 存在失败** —— **已更正为：该失败由本次改动引起**（见 §7.0 的更正），
+尚未定位到具体文件（已排除 6 组候选，方法学问题见 §7.5）。

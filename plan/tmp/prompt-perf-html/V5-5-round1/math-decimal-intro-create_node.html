@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小数的认识</title>
+<style>body{font-family:sans-serif;max-width:800px;margin:2em auto;padding:0 1em;line-height:1.6;}</style>
+</head>
+<body>
+<h1>认识小数</h1>
+
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<div class="real-world">
+  <h2>🎯 生活中的小数</h2>
+  <p>你去超市买零食，一包薯片标价 <strong>3.50元</strong>，一瓶果汁 <strong>4.80元</strong>，你的身高是 <strong>1.35米</strong>——这些数字里都有一个圆圆的小点，它叫<strong>小数点</strong>，带有小数点的数就是<strong>小数</strong>！</p>
+  <p>生活中到处都有小数：体温36.5°C、跑步成绩9.84秒、考试分数98.5分……小数帮我们表示"不够1"的那部分，让数字更精确！</p>
+</div>
+
+<ul class="prerequisites">
+  <li><strong>整数的认识</strong>：你已经会读、写整数，小数是在整数基础上"更精细"的数</li>
+  <li><strong>分数的初步认识</strong>：小数和分数是"好朋友"，0.5就是1/2，0.25就是1/4</li>
+  <li><strong>长度单位换算</strong>：1米=10分米=100厘米，这和小数每一位代表什么密切相关</li>
+</ul>
+
+<h2>🔍 小数长什么样？</h2>
+<p>小数由三部分组成：</p>
+<div style="text-align:center; margin:20px 0;">
+  <div style="display:inline-block; font-size:2.2em; font-weight:bold; letter-spacing:4px; color:#333;">
+    <span style="color:#4CAF50;">3</span><span style="color:#4CAF50;"> 5</span><span style="color:#FF5722; font-size:1.5em;"> . </span><span style="color:#2196F3;">7</span><span style="color:#9C27B0;">8</span>
+  </div>
+</div>
+<div style="display:flex; justify-content:center; gap:30px; flex-wrap:wrap; margin:10px 0 20px;">
+  <div style="text-align:center; padding:8px 16px; background:#E8F5E9; border-radius:8px;">
+    <span style="color:#4CAF50; font-weight:bold;">整数部分</span><br>小数点左边的"35"
+  </div>
+  <div style="text-align:center; padding:8px 16px; background:#FFF3E0; border-radius:8px;">
+    <span style="color:#FF5722; font-weight:bold;">小数点</span><br>整数和小数的分界线
+  </div>
+  <div style="text-align:center; padding:8px 16px; background:#E3F2FD; border-radius:8px;">
+    <span style="color:#2196F3; font-weight:bold;">小数部分</span><br>小数点右边的"78"
+  </div>
+</div>
+
+<div class="counter-intuitive">
+  <h3>⚠️ 小数点右边不是"几十"！</h3>
+  <p>读整数时，35是"三十五"——3在十位，5在个位。但小数部分<strong>没有"十位"</strong>！3.78 读作"三点七八"，<strong>不是</strong>"三点七十八"。小数点后第一位是十分位（表示几个0.1），第二位是百分位（表示几个0.01），它们不像整数那样"满十进一"地组合。</p>
+</div>
+
+<h2>📐 小数每一位代表什么？</h2>
+<p>让我们把 3.78 拆开来看每一位的含义：</p>
+
+<div id="decimal-place-value" class="interactive" style="max-width:600px; margin:20px auto; text-align:center;">
+  <div style="display:flex; justify-content:center; align-items:flex-end; gap:2px; margin-bottom:10px;">
+    <div class="place-box" data-place="tens" style="background:#C8E6C9; padding:10px 14px; border-radius:8px 0 0 8px; cursor:pointer; transition:transform 0.2s;">
+      <div style="font-size:0.7em; color:#666;">十位</div>
+      <div style="font-size:2em; font-weight:bold; color:#4CAF50;">3</div>
+      <div style="font-size:0.65em; color:#888;">= 30</div>
+    </div>
+    <div class="place-box" data-place="ones" style="background:#E8F5E9; padding:10px 14px; cursor:pointer; transition:transform 0.2s;">
+      <div style="font-size:0.7em; color:#666;">个位</div>
+      <div style="font-size:2em; font-weight:bold; color:#4CAF50;">5</div>
+      <div style="font-size:0.65em; color:#888;">= 5</div>
+    </div>
+    <div style="background:#FFE0B2; padding:10px 8px; font-size:2em; font-weight:bold; color:#FF5722;">.</div>
+    <div class="place-box" data-place="tenths" style="background:#BBDEFB; padding:10px 14px; cursor:pointer; transition:transform 0.2s;">
+      <div style="font-size:0.7em; color:#666;">十分位</div>
+      <div style="font-size:2em; font-weight:bold; color:#2196F3;">7</div>
+      <div style="font-size:0.65em; color:#888;">= 0.7</div>
+    </div>
+    <div class="place-box" data-place="hundredths" style="background:#E1BEE7; padding:10px 14px; border-radius:0 8px 8px 0; cursor:pointer; transition:transform 0.2s;">
+      <div style="font-size:0.7em; color:#666;">百分位</div>
+      <div style="font-size:2em; font-weight:bold; color:#9C27B0;">8</div>
+      <div style="font-size:0.65em; color:#888;">= 0.08</div>
+    </div>
+  </div>
+  <div id="place-detail" style="min-height:60px; padding:12px; background:#f5f5f5; border-radius:8px; font-size:0.95em; color:#555; transition:all 0.3s;">
+    👆 点击上方的每一位数字，看看它代表多少！
+  </div>
+</div>
+
+<script>
+(function(){
+  var details = {
+    tens: '📌 <strong>十位上的 3</strong>：表示 3 个十，也就是 30。这和整数一样！',
+    ones: '📌 <strong>个位上的 5</strong>：表示 5 个一，也就是 5。这也是整数部分。',
+    tenths: '📌 <strong>十分位上的 7</strong>：表示 7 个十分之一，也就是 0.7。把 1 平均分成 10 份，取其中 7 份！想象一根尺子，1厘米的7/10就是7毫米。',
+    hundredths: '📌 <strong>百分位上的 8</strong>：表示 8 个百分之一，也就是 0.08。把 1 平均分成 100 份，取其中 8 份！1厘米的8/100还不到1毫米呢。'
+  };
+  var boxes = document.querySelectorAll('.place-box');
+  boxes, .place-box');
+  boxes.forEach(function(box){
+    box.addEventListener('click', function(){
+      var place = box.getAttribute('data-place');
+      var detail = document.getElementById('place-detail');
+      detail.innerHTML = details[place] || '';
+      boxes.forEach(function(b){ b.style.transform='scale(1)'; });
+      box.style.transform='scale(1.15)';
+    });
+    box.addEventListener('mouseenter', function(){ box.style.transform='scale(1.08)'; });
+    box.addEventListener('mouseleave', function(){ box.style.transform='scale(1)'; });
+  });
+})();
+</script>
+
+<h2>📏 用尺子理解小数</h2>
+<p>想象一把1米长的尺子：</p>
+
+<div id="ruler-anim" class="interactive" style="max-width:620px; margin:20px auto; overflow:hidden;">
+  <svg viewBox="0 0 620 120" style="width:100%; border-radius:8px; background:#FFFDE7;">
+    <!-- 尺子主体 -->
+    <rect x="10" y="30" width="600" height="40" rx="4" fill="#8D6E63" stroke="#5D4037" stroke-width="2"/>
+    <rect x="10" y="30" width="600" height="35" rx="4" fill="#D7CCC8"/>
+    <!-- 刻度线 -->
+    <g id="ruler-marks"></g>
+    <!-- 标签 -->
+    <g id="ruler-labels" style="font-size:11px; fill:#333; text-anchor:middle;"></g>
+    <!-- 滑块 -->
+    <rect id="ruler-slider" x="10" y="25" width="4" height="50" rx="2" fill="#F44336" cursor="pointer" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,0.3));"/>
+    <circle id="ruler-handle" cx="12" cy="20" r="10" fill="#F44336" cursor="pointer" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,0.3));"/>
+    <text id="ruler-value" x="12" y="15" text-anchor="middle" font-size="9" fill="white" font-weight="bold">0</text>
+  </svg>
+  <div style="text-align:center; margin-top:8px; color:#666; font-size:0.85em;">
+    👆 拖动红色滑块，看看尺子上不同位置对应的小数
+  </div>
+</div>
+
+<script>
+(function(){
+  var marks = document.getElementById('ruler-marks');
+  var labels = document.getElementById('ruler-labels');
+  var slider = document.getElementById('ruler-slider');
+  var handle = document.getElementById('ruler-handle');
+  var valueText = document.getElementById('ruler-value');
+  var baseX = 10, rulerW = 600;
+
+  // 画刻度
+  for(var i=0; i<=100; i++){
+    var x = baseX + (i/100)*rulerW;
+    var h, sw;
+    if(i%10===0){ h=18; sw=1.5; }
+    else if(i%5===0){ h=12; sw=1; }
+    else { h=7; sw=0.5; }
+    var line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x); line.setAttribute('y1',65-h);
+    line.setAttribute('x2',x); line.setAttribute('y2',65);
+    line.setAttribute('stroke','#5D4037'); line.setAttribute('stroke-width',sw);
+    marks.appendChild(line);
+  }
+  // 标签
+  for(var i=0; i<=10; i++){
+    var x = baseX + (i/10)*rulerW;
+    var txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+    txt.setAttribute('x',x); txt.setAttribute('y',82);
+    txt.textContent = (i/10).toFixed(1);
+    labels.appendChild(txt);
+  }
+
+  var dragging = false;
+  function updateSlider(clientX){
+    var svg = slider.closest('svg');
+    var rect = svg.getBoundingClientRect();
+    var px = (clientX - rect.left) / rect.width * 620;
+    px = Math.max(baseX, Math.min(baseX+rulerW, px));
+    var val = ((px - baseX) / rulerW);
+    val = Math.round(val * 100) / 100;
+    px = baseX + val * rulerW;
+    slider.setAttribute('x', px-2);
+    handle.setAttribute('cx', px);
+    valueText.setAttribute('x', px);
+    valueText.textContent = val.toFixed(2);
+  }
+  handle.addEventListener('mousedown', function(e){ dragging=true; e.preventDefault(); });
+  slider.addEventListener('mousedown', function(e){ dragging=true; e.preventDefault(); });
+  document.addEventListener('mousemove', function(e){ if(dragging) updateSlider(e.clientX); });
+  document.addEventListener('mouseup', function(){ dragging=false; });
+  handle.addEventListener('touchstart', function(e){ dragging=true; e.preventDefault(); });
+  document.addEventListener('touchmove', function(e){ if(dragging) updateSlider(e.touches[0].clientX); });
+  document.addEventListener('touchend', function(){ dragging=false; });
+})();
+</script>
+
+<h2>🔄 小数和分数的关系</h2>
+<p>小数其实就是分数的另一种写法！它们是一一对应的：</p>
+
+<div class="example">
+  <table style="width:100%; border-collapse:collapse; font-size:1.05em;">
+    <tr style="background:#E3F2FD;">
+      <th style="padding:8px; text-align:center;">小数</th>
+      <th style="padding:8px; text-align:center;">分数</th>
+      <th style="padding:8px; text-align:center;">含义</th>
+    </tr>
+    <tr style="border-bottom:1px solid #ddd;">
+      <td style="padding:8px; text-align:center; color:#2196F3; font-weight:bold;">0.1</td>
+      <td style="padding:8px; text-align:center;">$\dfrac{1}{10}$</td>
+      <td style="padding:8px; text-align:center;">把1平均分成10份，取1份</td>
+    </tr>
+    <tr style="border-bottom:1px solid #ddd; background:#fafafa;">
+      <td style="padding:8px; text-align:center; color:#2196F3; font-weight:bold;">0.5</td>
+      <td style="padding:8px; text-align:center;">$\dfrac{5}{10} = \dfrac{1}{2}$</td>
+      <td style="padding:8px; text-align:center;">把1平均分成10份，取5份（也就是一半）</td>
+    </tr>
+    <tr style="border-bottom:1px solid #ddd;">
+      <td style="padding:8px; text-align:center; color:#2196F3; font-weight:bold;">0.01</td>
+      <td style="padding:8px; text-align:center;">$\dfrac{1}{100}$</td>
+      <td style="padding:8px; text-align:center;">把1平均分成100份，取1份</td>
+    </tr>
+    <tr style="border-bottom:1px solid #ddd; background:#fafafa;">
+      <td style="padding:8px; text-align:center; color:#2196F3; font-weight:bold;">0.25</td>
+      <td style="padding:8px; text-align:center;">$\dfrac{25}{100} = \dfrac{1}{4}$</td>
+      <td style="padding:8px; text-align:center;">把1平均分成100份，取25份（也就是四分之一）</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; text-align:center; color:#2196F3; font-weight:bold;">0.75</td>
+      <td style="padding:8px; text-align:center;">$\dfrac{75}{100} = \dfrac{3}{4}$</td>
+      <td style="padding:8px; text-align:center;">把1平均分成100份，取75份（也就是四分之三）</td>
+    </tr>
+  </table>
+</div>
+
+<div class="tip">
+  <strong>💡 记忆口诀：</strong>一位小数表示十分之几，两位小数表示百分之几。小数点后有几位，分母就写几个0！
+  <br>例如：0.3 = $\dfrac{3}{10}$（一位小数→分母10），0.07 = $\dfrac{7}{100}$（两位小数→分母100）
+</div>
+
+<h2>📝 小数的读法和写法</h2>
+<div class="example">
+  <p><strong>读法规则：</strong>整数部分按整数的读法来读，小数点读作"点"，小数部分依次读出每个数字。</p>
+  <ul>
+    <li><strong>3.5</strong> → 读作：三点五</li>
+    <li><strong>0.78</strong> → 读作：零点七八（注意：不是"零点七十八"！）</li>
+    <li><strong>12.03>12.03</strong> → 读作：十二点零三</li>
+    <li><strong>5.206</strong> → 读作：五点二零六</li>
+  </ul>
+</div>
+
+<div class="counter-intuitive">
+  <h3>⚠️ 小数末尾的0</h3>
+  <p><strong>3.50 和 3.5 一样大吗？</strong>在数学上，它们的大小完全相同！小数末尾添上0或去掉0，小数的大小不变。但在生活中，3.50元表示精确到"角"（即50角中的0角），3.5元表示精确到"角"——含义略有不同。超市标价3.50元是在告诉你：这个价格精确到了分（50分），不是随便写的！</p>
+</div>
+
+<h2>🎮 互动练习：读出小数</h2>
+<div id="read-practice" class="interactive" style="max-width:500px; margin:20px auto; padding:20px; background:#f8f9fa; border-radius:12px; text-align:center;">
+  <div style="font-size:2.5em; font-weight:bold; color:#2196F3; margin-bottom:10px;" id="practice-number">0.56</div>
+  <div style="margin-bottom:15px; color:#666;">这个数怎么读？</div>
+  <input type="text" id="practice-input" placeholder="输入读法，如：零点五六" style="padding:8px 16px; font-size:1em; border:2px solid #ddd; border-radius:8px; width:80%; text-align:center;" />
+  <div id="practice-result" style="margin-top:10px; font-weight:bold; min-height:24px;"></div>
+  <button onclick="checkReading()" style="margin-top:8px; padding:8px 24px; background:#4CAF50; color:white; border:none; border-radius:8px; font-size:1em; cursor:pointer;">检查答案</button>
+  <button onclick="nextPractice()" style="margin-top:8px; padding:8px 24px; background:#FF9800; color:white; border:none; border-radius:8px; font-size:1em; cursor:pointer; margin-left:8px;">换一个</button>
+</div>
+
+<script>
+(function(){
+  var numbers = ['0.56','3.7','12.03','0.5','5.206','0.08','2.34','10.01','0.9','7.15'];
+  var answers = ['零点五六','三点七','十二点零三','零点五','五点二零六','零点零八','二点三四','十点零一','零点九','七点一五'];
+  var current = 0;
+  window.checkReading = function(){
+    var input = document.getElementById('practice-input').value.trim();
+    var result = document.getElementById('practice-result');
+    if(input === answers[current]){
+      result.innerHTML = '<span style="color:#4CAF50;">✅ 正确！' + numbers[current] + ' 读作 ' + answers[current] + '</span>';
+    } else {
+      result.innerHTML = '<span style="color:#F44336;">❌ 再想想哦！提示：小数部分要一个一个数字读出来</span>';
+    }
+  };
+  window.nextPractice = function(){
+    current = (current + 1) % numbers.length;
+    document.getElementById('practice-number').textContent = numbers[current];
+    document.getElementById('practice-input').value = '';
+    document.getElementById('practice-result').innerHTML = '';
+  };
+})();
+</script>
+
+<div class="tip">
+  <strong>💡 学习小窍门：</strong>把小数想象成"带小数点的整数"——小数点左边按整数读，小数点读"点"，右边像报电话号码一样逐个读数字，就不会出错啦！
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</p>
+</body>
+</html>

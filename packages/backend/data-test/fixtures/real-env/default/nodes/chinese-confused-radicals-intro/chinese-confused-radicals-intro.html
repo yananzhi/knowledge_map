@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>易混偏旁字介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "chinese-confused-radicals-intro", htmlFile: "chinese-confused-radicals-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "chinese-confused-radicals-intro", htmlFile: "chinese-confused-radicals-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><h1>🔥 容易弄混偏旁的字，一次搞清楚！</h1>
+
+<p>考试时把"沫"写成"抹"？把"渴"写成"喝"？别担心，很多同学都会犯这样的错误！这些字长得太像了，但其实每个偏旁都有自己的"本职工作"。掌握了规律，就不会再搞错啦！</p>
+
+<div class="prerequisites">
+  <p>学习本节前，你需要先了解：</p>
+  <ul class="prerequisites">
+    <li><b>偏旁部首</b> — 汉字的"零件"，每个偏旁都暗示了字的意思</li>
+    <li><b>形声字</b> — 一半表意思（形旁），一半表读音（声旁），小学学的字大部分都是这种</li>
+  </ul>
+</div>
+
+<h2>一、先看看你的"老对手"：沫 vs 抹</h2>
+
+<p>这两个字都读 mò，右半边都是"末"，区别只在左边的偏旁：</p>
+
+<table style="width:100%; border-collapse:collapse; margin:15px 0;">
+  <tr style="background:#e3f2fd;">
+    <th style="border:1px solid #90caf9; padding:12px; font-size:1.2em;">沫</th>
+    <th style="border:1px solid #90caf9; padding:12px; font-size:1.2em;">抹</th>
+  </tr>
+  <tr>
+    <td style="border:1px solid #90caf9; padding:12px; text-align:center;">
+      <p style="font-size:2.5em; margin:5px;">💧沫</p>
+      <p>偏旁：<b>氵</b>（三点水）</p>
+      <p>意思：和<b>液体、水</b>有关</p>
+      <p>组词：泡沫、唾沫、肥皂沫</p>
+      <p><b>记忆口诀</b>：水里的泡泡 = 沫</p>
+    </td>
+    <td style="border:1px solid #90caf9; padding:12px; text-align:center;">
+      <p style="font-size:2.5em; margin:5px;">🤚抹</p>
+      <p>偏旁：<b>扌</b>（提手旁）</p>
+      <p>意思：和<b>手的动作</b>有关</p>
+      <p>组词：抹布、抹桌子、涂抹</p>
+      <p><b>记忆口诀</b>：用手去擦 = 抹</p>
+    </td>
+  </tr>
+</table>
+
+<div class="example">
+  <p><b>考试真题模拟：</b></p>
+  <p>① 洗碗的时候，水面上浮着一层肥皂 <b style="color:#1565c0;">沫</b>（氵，和水有关）</p>
+  <p>② 妈妈用 <b style="color:#2e7d32;">抹</b>（扌，用手）布擦干净了桌子</p>
+  <p>③ 他嘴角满是白 <b style="color:#1565c0;">沫</b>（氵，口水是液体）</p>
+  <p>④ 她在脸上 <b style="color:#2e7d32;">抹</b>（扌，手的动作）了一层防晒霜</p>
+</div>
+
+<h2>二、记住这条"黄金法则"：偏旁告诉你意思！</h2>
+
+<p>汉字中绝大多数是<b>形声字</b>——偏旁（形旁）负责告诉你这个字<b>和什么有关</b>，另一半（声旁）负责告诉你这个字<b>大概怎么读</b>。所以，区分形近字最核心的原则就是：</p>
+
+<div style="background:linear-gradient(135deg, #fff8e1, #fffde7); border-left:5px solid #ff8f00; padding:18px 22px; margin:15px 0; border-radius:0 8px 8px 0;">
+  <p style="font-size:1.15em; margin:0;">🎯 <b>先想意思 → 再选偏旁</b></p>
+  <p style="margin:8px 0 0 0;">看到题目里的词，先问自己：这个东西/动作和什么有关？是水？是手？是嘴？是火？想清楚，偏旁自然就选对了！</p>
+</div>
+
+<h2>三、小学高频"易混偏旁"大集合</h2>
+
+<p>下面按偏旁分组，帮你一次记住小学最常见的易混字组：</p>
+
+<h3>🌊 第1组：氵 vs 扌（三点水 vs 提手旁）</h3>
+<p>这是<b>出错率最高</b>的一组！水和手都是生活中最常见的东西，一不小心就搞混。</p>
+
+<table style="width:100%; border-collapse:collapse; margin:10px 0; font-size:0.95em;">
+  <tr style="background:#e3f2fd;">
+    <th style="border:1px solid #90caf9; padding:8px;">氵（水）→ 液体、水</th>
+    <th style="border:1px solid #90caf9; padding:8px;">扌（手）→ 手的动作</th>
+    <th style="border:1px solid #90caf9; padding:8px;">怎么记</th>
+  </tr>
+  <tr>
+    <td style="border:1px solid #bbdefb; padding:8px;">沫（肥皂沫）</td>
+    <td style="border:1px solid #bbdefb; padding:8px;">抹（抹桌子）</td>
+    <td style="border:1px solid #bbdefb; padding:8px;">水泡 = 沫；手擦 = 抹</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #bbdefb; padding:8px;">洒（洒水）</td>
+    <td style="border:1px solid #bbdefb; padding:8px;">撒（撒种）</td>
+    <td style="border:1px solid #bbdefb; padding:8px;">水洒出来 = 洒；手撒出去 = 撒</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #bbdefb; padding:8px;">泼（泼水）</td>
+    <td style="border:1px solid #bbdefb; padding:8px;">拔（拔草）</td>
+    <td style="border:1px solid #bbdefb; padding:8px;">水泼出去 = 泼；手往上拽 = 拔</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #bbdefb; padding:8px;">淘（淘气/淘米）</td>
+    <td style="border:1px solid #bbdefb; padding:8px;">掏（掏口袋）</td>
+    <td style="border:1px solid #bbdefb; padding:8px;">水里洗 = 淘；手伸进去 = 掏</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #bbdefb; padding:8px;">淌（淌汗）</td>
+    <td style="border:1px solid #bbdefb; padding:8px;">躺（躺下）</td>
+    <td style="border:1px solid #bbdefb; padding:8px;">水流下来 = 淌；身体平放 = 躺（身字旁）</td>
+  </tr>
+</table>
+
+<div class="tip">
+  <p><b>💡 秒记口诀：</b>遇到"沫、洒、泼、淘、淌"先想水 💧；遇到"抹、撒、拔、掏、躺"先想动作 🤚。</p>
+</div>
+
+<h3>👄 第2组：口 vs 氵（口字旁 vs 三点水）</h3>
+<p>嘴和水的字也很容易混，因为"喝"和"渴"经常一起出现！</p>
+
+<table style="width:100%; border-collapse:collapse; margin:10px 0; font-size:0.95em;">
+  <tr style="background:#fce4ec;">
+    <th style="border:1px solid #f48fb1; padding:8px;">口（嘴）→ 用嘴、说话</th>
+    <th style="border:1px solid #f48fb1; padding:8px;">氵（水）→ 水、液体</th>
+    <th style="border:1px solid #f48fb1; padding:8px;">怎么记</th>
+  </tr>
+  <tr>
+    <td style="border:1px solid #f8bbd0; padding:8px;">喝（喝水）</td>
+    <td style="border:1px solid #f8bbd0; padding:8px;">渴（口渴）</td>
+    <td style="border:1px solid #f8bbd0; padding:8px;">嘴去喝 = 喝；缺水就渴 = 渴</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #f8bbd0; padding:8px;">叨（唠叨）</td>
+    <td style="border:1px solid #f8bbd0; padding:8px;">泪（眼泪）</td>
+    <td style="border:1px solid #f8bbd0; padding:8px;">嘴不停 = 叨；眼里流水 = 泪</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #f8bbd0; padding:8px;">喘（喘气）</td>
+    <td style="border:1px solid #f8bbd0; padding:8px;">湍（湍急）</td>
+    <td style="border:1px solid #f8bbd0; padding:8px;">嘴急促呼吸 = 喘；水流很急 = 湍</td>
+  </tr>
+</table>
+
+<div class="counter-intuitive">
+  <p><b>⚠️ 特别注意："渴"和"喝"是最经典的混淆字！</b></p>
+  <p>很多同学会写反，因为觉得"喝水"要嘴巴，所以"渴"也用口字旁——<b>这是错的！</b></p>
+  <p>正确理解：<b>渴</b> = 身体缺水了，所以用<b>氵</b>（三点水）；<b>喝</b> = 用嘴喝，所以用<b>口</b>。</p>
+  <p>记住这句话：<b>"渴了要喝水"</b>——渴有水（氵），喝有口，顺序不能反！</p>
+</div>
+
+<h3>🔥 第3组：火 vs 日（火字旁 vs 日字旁）</h3>
+
+<table style="width:100%; border-collapse:collapse; margin:10px 0; font-size:0.95em;">
+  <tr style="background:#fff3e0;">
+    <th style="border:1px solid #ffcc80; padding:8px;">火/灬 → 火、热</th>
+    <th style="border:1px solid #ffcc80; padding:8px;">日 → 太阳、时间</th>
+    <th style="border:1px solid #ffcc80; padding:8px;">怎么记</th>
+  </tr>
+  <tr>
+    <td style="border:1px solid #ffe0b2; padding:8px;">烤（烤肉）</td>
+    <td style="border:1px solid #ffe0b2; padding:8px;">考（考试）</td>
+    <td style="border:1px solid #ffe0b2; padding:8px;">火上来烤 = 烤；考试没火 = 考</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #ffe0b2; padding:8px;">烧（烧饭）</td>
+    <td style="border:1px solid #ffe0b2; padding:8px;">绕（绕路）</td>
+    <td style="border:1px solid #ffe0b2; padding:8px;">用火烧 = 烧；丝线弯绕 = 绕（纟）</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #ffe0b2; padding:8px;">暖（温暖）</td>
+    <td style="border:1px solid #ffe0b2; padding:8px;">缓（缓慢）</td>
+    <td style="border:1px solid #ffe0b2; padding:8px;">太阳晒暖 = 暖（日）；慢如绞丝 = 缓（纟）</td>
+  </tr>
+</table>
+
+<h3>🌿 第4组：木 vs 禾（木字旁 vs 禾字旁）</h3>
+
+<table style="width:100%; border-collapse:collapse; margin:10px 0; font-size:0.95em;">
+  <tr style="background:#e8f5e9;">
+    <th style="border:1px solid #a5d6a7; padding:8px;">木 → 树木、木头</th>
+    <th style="border:1px solid #a5d6a7; padding:8px;">禾 → 庄稼、粮食</th>
+    <th style="border:1px solid #a5d6a7; padding:8px;">怎么记</th>
+  </tr>
+  <tr>
+    <td style="border:1px solid #c8e6c9; padding:8px;">杆（旗杆）</td>
+    <td style="border:1px solid #c8e6c9; padding:8px;">秆（麦秆）</td>
+    <td style="border:1px solid #c8e6c9; padding:8px;">木头杆子 = 杆；庄稼的茎 = 秆</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #c8e6c9; padding:8px;">桩（木桩）</td>
+    <td style="border:1px solid #c8e6c9; padding:8px;">庄（村庄）</td>
+    <td style="border:1px solid #c8e6c9; padding:8px;">木头打桩 = 桩；村庄没木 = 庄</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #c8e6c9; padding:8px;">棵（一棵树）</td>
+    <td style="border:1px solid #c8e6c9; padding:8px;">颗（一颗珠子）</td>
+    <td style="border:1px solid #c8e6c9; padding:8px;">树木用棵 = 棵；小粒用颗 = 颗（页）</td>
+  </tr>
+</table>
+
+<div class="tip">
+  <p><b>💡 "棵"和"颗"超容易混！</b>记住：<b>棵</b>用于植物（树→木字旁），<b>颗</b>用于小而圆的东西（一颗珠子、一颗星星）。</p>
+</div>
+
+<h3>❤️ 第5组：忄 vs 心（竖心旁 vs 心字底）</h3>
+
+<table style="width:100%; border-collapse:collapse; margin:10px 0; font-size:0.95em;">
+  <tr style="background:#f3e5f5;">
+    <th style="border:1px solid #ce93d8; padding:8px;">忄（竖心旁）→ 感情、心理</th>
+    <th style="border:1px solid #ce93d8; padding:8px;">易混字</th>
+    <th style="border:1px solid #ce93d8; padding:8px;">怎么记</th>
+  </tr>
+  <tr>
+    <td style="border:1px solid #e1bee7; padding:8px;">愤（愤怒）</td>
+    <td style="border:1px solid #e1bee7; padding:8px;">奋（奋斗）</td>
+    <td style="border:1px solid #e1bee7; padding:8px;">心里生气 = 愤；努力奋斗 = 奋（大）</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #e1bee7; padding:8px;">愉（愉快）</td>
+    <td style="border:1px solid #e1bee7; padding:8px;">偷（偷东西）</td>
+    <td style="border:1px solid #e1bee7; padding:8px;">心里高兴 = 愉；人不老实 = 偷（亻）</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #e1bee7; padding:8px;">惨（悲惨）</td>
+    <td style="border:1px solid #e1bee7; padding:8px;">参（参加）</td>
+    <td style="border:1px solid #e1bee7; padding:8px;">心里难受 = 惨；加入进去 = 参</td>
+  </tr>
+</table>
+
+<h2>四、五大区分原则，考试不再犹豫！</h2>
+
+<h3>原则一：💭 先想意思，再选偏旁</h3>
+<p>这是最最重要的原则！看到两个相似的字，先问自己：这个词说的是什么意思？跟什么有关？</p>
+<div class="example">
+  <p><b>例子：</b>泡沫的"沫"——泡沫是水里产生的，所以用<b>氵</b>。抹布的"抹"——是用<b>手</b>拿布去擦，所以用<b>扌</b>。</p>
+</div>
+
+<h3>原则二：🔧 偏旁 = 字的"职业标签"</h3>
+<p>每个偏旁都有自己的"本职工作"，记住它们，就像记同学的名字一样：</p>
+
+<div style="display:flex; flex-wrap:wrap; gap:10px; margin:15px 0;">
+  <div style="background:#e3f2fd; border:2px solid #64b5f6; border-radius:10px; padding:12px 16px; flex:1; min-width:130px; text-align:center;">
+    <p style="font-size:2em; margin:0;">💧</p>
+    <p style="margin:5px 0 0; font-weight:bold;">氵 = 水</p>
+    <p style="margin:0; font-size:0.85em;">液体、河流</p>
+  </div>
+  <div style="background:#e8f5e9; border:2px solid #66bb6a; border-radius:10px; padding:12px 16px; flex:1; min-width:130px; text-align:center;">
+    <p style="font-size:2em; margin:0;">🤚</p>
+    <p style="margin:5px 0 0; font-weight:bold;">扌 = 手</p>
+    <p style="margin:0; font-size:0.85em;">手的动作</p>
+  </div>
+  <div style="background:#fff3e0; border:2px solid #ffa726; border-radius:10px; padding:12px 16px; flex:1; min-width:130px; text-align:center;">
+    <p style="font-size:2em; margin:0;">👄</p>
+    <p style="margin:5px 0 0; font-weight:bold;">口 = 嘴</p>
+    <p style="margin:0; font-size:0.85em;">吃、喝、说</p>
+  </div>
+  <div style="background:#ffebee; border:2px solid #ef5350; border-radius:10px; padding:12px 16px; flex:1; min-width:130px; text-align:center;">
+    <p style="font-size:2em; margin:0;">🔥</p>
+    <p style="margin:5px 0 0; font-weight:bold;">火/灬 = 火</p>
+    <p style="margin:0; font-size:0.85em;">烧、烤、热</p>
+  </div>
+  <div style="background:#f3e5f5; border:2px solid #ab47bc; border-radius:10px; padding:12px 16px; flex:1; min-width:130px; text-align:center;">
+    <p style="font-size:2em; margin:0;">❤️</p>
+    <p style="margin:5px 0 0; font-weight:bold;">忄 = 心</p>
+    <p style="margin:0; font-size:0.85em;">感情、心理</p>
+  </div>
+  <div style="background:#efebe9; border:2px solid #8d6e63; border-radius:10px; padding:12px 16px; flex:1; min-width:130px; text-align:center;">
+    <p style="font-size:2em; margin:0;">🌲</p>
+    <p style="margin:5px 0 0; font-weight:bold;">木 = 树</p>
+    <p style="margin:0; font-size:0.85em;">木头、植物</p>
+  </div>
+  <div style="background:#e0f2f1; border:2px solid #26a69a; border-radius:10px; padding:12px 16px; flex:1; min-width:130px; text-align:center;">
+    <p style="font-size:2em; margin:0;">👁️</p>
+    <p style="margin:5px 0 0; font-weight:bold;">目 = 眼睛</p>
+    <p style="margin:0; font-size:0.85em;">看、盯、瞧</p>
+  </div>
+  <div style="background:#fce4ec; border:2px solid #ec407a; border-radius:10px; padding:12px 16px; flex:1; min-width:130px; text-align:center;">
+    <p style="font-size:2em; margin:0;">🚶</p>
+    <p style="margin:5px 0 0; font-weight:bold;">亻 = 人</p>
+    <p style="margin:0; font-size:0.85em;">人的行为</p>
+  </div>
+</div>
+
+<h3>原则三：🧩 同声旁的字，偏旁决定意思</h3>
+<p>"沫"和"抹"都含"末"，读音接近。但偏旁不同，意思完全不同。这叫<b>同声旁形近字</b>。遇到这种字，<b>偏旁是区分意思的唯一线索</b>。</p>
+<div class="example">
+  <p><b>更多同声旁的例子：</b></p>
+  <p>• <b>青</b>：清（氵，清水）— 请（讠，请客）— 情（忄，心情）— 晴（日，晴天）— 猜（犭，猜动物）</p>
+  <p>• <b>包</b>：泡（氵，水泡）— 抱（扌，拥抱）— 胞（月，同胞）— 饱（饣，吃饱）— 炮（火，炮火）</p>
+  <p>• <b>兆</b>：逃（辶，逃跑）— 桃（木，桃树）— 跳（足，跳跃）— 挑（扌，挑东西）</p>
+</div>
+
+<h3>原则四：📝 用组词法验证</h3>
+<p>拿不准的时候，把字放进词里读一读，看哪个更合理：</p>
+<div class="example">
+  <p><b>比如不确定该写"洒"还是"撒"：</b></p>
+  <p>• "洒水" → 水洒出来，和水有关 → <b>氵</b> → 洒 ✓</p>
+  <p>• "撒种子" → 用手把种子撒出去 → <b>扌</b> → 撒 ✓</p>
+  <p>把词读出来，想一下动作，偏旁自然就对了。</p>
+</div>
+
+<h3>原则五：🧠 编口诀、做联想</p>
+<p>有些字用口诀记最快，自己编也行！越搞笑越记得住：</p>
+<div class="tip">
+  <p><b>经典口诀合集：</b></p>
+  <p>🔸 <b>渴</b>了要<b>喝</b>水：渴有水（氵），喝有口</p>
+  <p>🔸 <b>泡</b>茶用水，<b>抱</b>人用手</p>
+  <p>🔸 <b>烧</b>饭用火，<b>绕</b>路用丝</p>
+  <p>🔸 有<b>水</b>才能<b>清</b>，有<b>日</b>才是<b>晴</b>，有<b>心</b>才有<b>情</b></p>
+  <p>🔸 一<b>棵</b>大树（木），一<b>颗</b>星星（小而圆）</p>
+</div>
+
+<h2>五、互动练习：你来试试看！</h2>
+
+<p>下面这些句子，你能选对字吗？先自己想想，然后点击"显示答案"来验证！</p>
+
+<div id="quiz-area" style="margin:15px 0;">
+
+  <div id="q1" style="background:#f5f5f5; border-radius:10px; padding:15px; margin:10px 0;">
+    <p style="font-weight:bold;">第1题：他渴极了，端起杯子大口（洒/撒）了一地水。</p>
+    <button class="interactive" onclick="showAnswer('q1','洒','撒','水洒出来和水有关，用氵 → 洒')" style="background:#1976d2; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">显示答案</button>
+    <p id="q1-ans" style="display:none; margin-top:10px; padding:10px; background:#e8f5e9; border-radius:6px;"></p>
+  </div>
+
+  <div id="q2" style="background:#f5f5f5; border-radius:10px; padding:15px; margin:10px 0;">
+    <p style="font-weight:bold;">第2题：奶奶在院子里（烤/考）红薯，好香啊！</p>
+    <button class="interactive" onclick="showAnswer('q2','烤','考','烤红薯要用火 → 烤（火字旁）')" style="background:#1976d2; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">显示答案</button>
+    <p id="q2-ans" style="display:none; margin-top:10px; padding:10px; background:#e8f5e9; border-radius:6px;"></p>
+  </div>
+
+  <div id="q3" style="background:#f5f5f5; border-radius:10px; padding:15px; margin:10px 0;">
+    <p style="font-weight:bold;">第3题：盆子里有很多肥皂（沫/抹），泡泡真多。</p>
+    <button class="interactive" onclick="showAnswer('q3','沫','抹','肥皂沫是水里的泡沫，和水有关 → 沫（氵）')" style="background:#1976d2; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">显示答案</button>
+    <p id="q3-ans" style="display:none; margin-top:10px; padding:10px; background:#e8f5e9; border-radius:6px;"></p>
+  </div>
+
+  <div id="q4" style="background:#f5f5f5; border-radius:10px; padding:15px; margin:10px 0;">
+    <p style="font-weight:bold;">第4题：今天的太阳真好，天气真（暖/缓）和。</p>
+    <button class="interactive" onclick="showAnswer('q4','暖','缓','温暖和太阳有关 → 暖（日字旁）')" style="background:#1976d2; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">显示答案</button>
+    <p id="q4-ans" style="display:none; margin-top:10px; padding:10px; background:#e8f5e9; border-radius:6px;"></p>
+  </div>
+
+  <div id="q5" style="background:#f5f5f5; border-radius:10px; padding:15px; margin:10px 0;">
+    <p style="font-weight:bold;">第5题：她心里很（愉/偷）快，因为考试考了100分。</p>
+    <button class="interactive" onclick="showAnswer('q5','愉','偷','愉快是心情好，和心有关 → 愉（忄）')" style="background:#1976d2; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">显示答案</button>
+    <p id="q5-ans" style="display:none; margin-top:10px; padding:10px; background:#e8f5e9; border-radius:6px;"></p>
+  </div>
+
+  <div id="q6" style="background:#f5f5f5; border-radius:10px; padding:15px; margin:10px 0;">
+    <p style="font-weight:bold;">第6题：小猴子（掏/淘）出口袋里的香蕉吃了起来。</p>
+    <button class="interactive" onclick="showAnswer('q6','掏','淘','掏口袋是手的动作 → 掏（扌）；淘米用水 → 淘（氵）')" style="background:#1976d2; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">显示答案</button>
+    <p id="q6-ans" style="display:none; margin-top:10px; padding:10px; background:#e8f5e9; border-radius:6px;"></p>
+  </div>
+
+</div>
+
+<script>
+function showAnswer(qid, correct, wrong, explanation) {
+  var el = document.getElementById(qid + '-ans');
+  el.style.display = 'block';
+  el.innerHTML = '✅ 正确答案是：<b style="font-size:1.3em;">' + correct + '</b><br>❌ 容易错写成：<b>' + wrong + '</b><br>💡 ' + explanation;
+}
+</script>
+
+<div class="real-world">
+  <p><b>🌍 生活中到处都是练习的机会！</b></p>
+  <p>逛超市时看看包装袋上的字（洗衣液上写"泡沫丰富"还是"抹沫丰富"？）；吃饭时看看菜单（"烤"肉还是"考"肉？）；写作业时多想一秒"这个字跟什么有关？"——不知不觉你就成了"识字小达人"！</p>
+</div>
+
+<h2>六、总结速记卡</h2>
+
+<div style="background:linear-gradient(135deg, #e8eaf6, #f3e5f5); border:2px solid #7986cb; border-radius:12px; padding:20px; margin:15px 0;">
+  <p style="font-size:1.1em; font-weight:bold; margin:0 0 12px;">📌 考试前看一眼，秒选偏旁！</p>
+  <table style="width:100%; border-collapse:collapse; font-size:0.95em;">
+    <tr style="border-bottom:1px solid #c5cae9;">
+      <td style="padding:8px; font-weight:bold;">沫 vs 抹</td>
+      <td style="padding:8px;">水泡 = 沫（氵）；手擦 = 抹（扌）</td>
+    </tr>
+    <tr style="border-bottom:1px solid #c5cae9;">
+      <td style="padding:8px; font-weight:bold;">渴 vs 喝</td>
+      <td style="padding:8px;">缺水 = 渴（氵）；用嘴 = 喝（口）</td>
+    </tr>
+    <tr style="border-bottom:1px solid #c5cae9;">
+      <td style="padding:8px; font-weight:bold;">烤 vs 考</td>
+      <td style="padding:8px;">用火 = 烤（火）；考试 = 考（老字头）</td>
+    </tr>
+    <tr style="border-bottom:1px solid #c5cae9;">
+      <td style="padding:8px; font-weight:bold;">棵 vs 颗</td>
+      <td style="padding:8px;">植物 = 棵（木）；小圆粒 = 颗（页）</td>
+    </tr>
+    <tr style="border-bottom:1px solid #c5cae9;">
+      <td style="padding:8px; font-weight:bold;">愉 vs 偷</td>
+      <td style="padding:8px;">心情 = 愉（忄）；偷东西 = 偷（亻）</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; font-weight:bold;">清/晴/情/请</td>
+      <td style="padding:8px;">水清（氵）日晴（日）心情（忄）请客（讠）</td>
+    </tr>
+  </table>
+  <p style="text-align:center; margin:15px 0 0; font-size:1.15em; font-weight:bold; color:#303f9f;">核心秘诀：先想意思 → 再选偏旁！</p>
+</div>
+
+<p class="feedback-hint">如果页面显示异常或有错别字，可以在聊天框告诉我，我会修复！</p>
+
+<button class="back-btn" onclick="goBack()">← 返回知识地图</button></body>
+</html>

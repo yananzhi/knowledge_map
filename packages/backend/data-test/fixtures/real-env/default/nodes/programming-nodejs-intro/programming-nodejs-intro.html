@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Node.js介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🚀 Node.js 入门——让 JavaScript 飞出浏览器！</h1>
+
+<p>你可能已经知道 JavaScript 是让网页"活"起来的魔法语言——点按钮会弹出对话框、图片会滑动切换。但你有没有想过：<strong>JavaScript 只能活在浏览器里吗？</strong></p>
+<p>答案是：<strong>不！</strong>有了 Node.js，JavaScript 就像长了翅膀，可以飞出浏览器，在电脑的任何角落大展身手！</p>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</div>
+
+<h2>🍳 烹饪 JavaScript 的神秘后厨——什么是 Node.js？</h2>
+
+<div class="animation-container" id="anim-javascript-node-js">
+  <style>
+    #anim-javascript-node-js .scene { display: flex; gap: 20px; justify-content: center; align-items: flex-start; padding: 20px; flex-wrap: wrap; }
+    #anim-javascript-node-js .box { border-radius: 16px; padding: 20px; width: 260px; text-align: center; transition: transform 0.3s, box-shadow 0.3s; position: relative; }
+    #anim-javascript-node-js .box:hover { transform: scale(1.05); box-shadow: 0 8px 25px rgba(0,0,0,0.15); }
+    #anim-javascript-node-js .browser-box { background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 3px solid #42a5f5; }
+    #anim-javascript-node-js .node-box { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border: 3px solid #66bb6a; }
+    #anim-javascript-node-js .box h3 { margin: 0 0 10px; font-size: 1.2em; }
+    #anim-javascript-node-js .box p { font-size: 0.9em; margin: 8px 0; }
+    #anim-javascript-node-js .chef { font-size: 3em; display: block; margin: 10px 0; }
+    #anim-javascript-node-js .tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+    #anim-javascript-node-js .tool-tag { background: rgba(255,255,255,0.7); border-radius: 8px; padding: 4px 10px; font-size: 0.8em; border: 1px solid #ccc; }
+    #anim-javascript-node-js .arrow-connector { font-size: 2em; color: #ff9800; align-self: center; animation: pulseArrow 1.5s ease-in-out infinite; }
+    @keyframes pulseArrow { 0%,100% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.15); } }
+    #anim-javascript-node-js .v8-badge { position: absolute; top: -10px; right: -10px; background: #ff9800; color: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.75em; box-shadow: 0 2px 8px rgba(255,152,0,0.4); }
+  </style>
+  <div class="scene">
+    <div class="box browser-box">
+      <span class="chef">🖥️</span>
+      <h3>浏览器 · 前台</h3>
+      <p>JavaScript 在这里招待客人</p>
+      <div class="tools">
+        <span class="tool-tag">🎨 DOM</span>
+        <span class="tool-tag">🖼️ window</span>
+        <span class="tool-tag">📡 fetch</span>
+      </div>
+    </div>
+    <div class="arrow-connector">⚡</div>
+    <div class="box node-box">
+      <div class="v8-badge">V8</div>
+      <span class="chef">👨‍🍳</span>
+      <h3>Node.js · 后厨</h3>
+      <p>JavaScript 在这里大展身手</p>
+      <div class="tools">
+        <span class="tool-tag">📁 fs</span>
+        <span class="tool-tag">🌐 http</span>
+        <span class="tool-tag">🔧 path</span>
+        <span class="tool-tag">💻 os</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ul class="prerequisites">
+  <li><strong>JavaScript 基础</strong>——知道 JavaScript 是让网页动起来的编程语言，Node.js 就是让它跑在服务器上的"引擎"</li>
+  <li><strong>浏览器和服务器</strong>——浏览器是你看到的网页前台，服务器是幕后帮你看不见的数据处理中心</li>
+  <li><strong>程序运行环境</strong>——就像做饭需要厨房一样，运行代码也需要一个"环境"来支撑</li>
+</ul>
+
+<div class="real-world">
+  <h3>🍔 餐厅类比</h3>
+  <p>想象一家餐厅：<strong>浏览器就像前台</strong>，服务员（JavaScript）在这里招待客人、展示菜单、记下订单。但前台不能炒菜！<strong>Node.js 就是后厨</strong>，让同样一个服务员（JavaScript）走进后厨，能开冰箱拿食材、用大火炉炒菜、帮前台出菜。</p>
+  <p>以前 JavaScript 被困在前台，只能改改菜单、贴贴海报。现在有了 Node.js，它变成了全能大厨！👨‍🍳</p>
+</div>
+
+<p>Node.js 的核心是一个叫 <strong>V8 引擎</strong>的东西。V8 是 Google 开发的超级翻译器，能把 JavaScript 代码翻译成电脑直接理解的机器语言，速度飞快！就好比 V8 是一个超级大厨的大脑🧠，运算速度快得惊人。浏览器里用的也是 V8，Node.js 把它搬到了服务器端。</p>
+
+<div class="tip">
+  <strong>小知识：</strong>Node.js 的创造者 Ryan Dahl 在 2009 年想出了一个点子——把浏览器的 V8 引擎独立出来，加上文件读写和网络通信的能力，就诞生了 Node.js！
+</div>
+
+<h2>🧰 前台与后厨的装备差异——Node.js 与浏览器 JS 的区别</h2>
+
+<p>虽然浏览器和 Node.js 都运行 JavaScript，但它们给 JavaScript 配备的"装备"（API）完全不同！就像前台有菜单和点菜机，后厨有冰箱和大火炉——工具不一样，干的活也不一样。</p>
+
+<div class="animation-container" id="anim-node-js-js">
+  <style>
+    #anim-node-js-js .drag-game { display: flex; flex-direction: column; align-items: center; padding: 15px; gap: 15px; }
+    #anim-node-js-js .zones { display: flex; gap: 20px; width: 100%; justify-content: center; flex-wrap: wrap; }
+    #anim-node-js-js .zone { border: 3px dashed #aaa; border-radius: 16px; min-width: 180px; min-height: 180px; padding: 15px; text-align: center; transition: border-color 0.3s, background 0.3s; }
+    #anim-node-js-js .zone.hover-over { border-color: #42a5f5; background: rgba(66,165,245,0.08); }
+    #anim-node-js-js .browser-zone { border-color: #42a5f5; background: linear-gradient(180deg, #e3f2fd, #fff); }
+    #anim-node-js-js .node-zone { border-color: #66bb6a; background: linear-gradient(180deg, #e8f5e9, #fff); }
+    #anim-node-js-js .zone h4 { margin: 0 0 8px; font-size: 1.1em; }
+    #anim-node-js-js .zone .emoji { font-size: 2em; }
+    #anim-node-js-js .zone .placed { display: inline-block; margin: 4px; padding: 5px 10px; border-radius: 8px; font-size: 0.8em; color: white; animation: popIn 0.3s ease; }
+    #anim-node-js-js .placed.correct { background: #4caf50; }
+    #anim-node-js-js .placed.wrong { background: #f44336; }
+    @keyframes popIn { 0% { transform: scale(0); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    #anim-node-js-js .tool-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px; background: #fff3e0; border-radius: 12px; min-height: 50px; }
+    #anim-node-js-js .tool-card { background: #fff; border: 2px solid #ff9800; border-radius: 10px; padding: 8px 14px; cursor: grab; font-size: 0.85em; user-select: none; transition: transform 0.15s, box-shadow 0.15s; }
+    #anim-node-js-js .tool-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    #anim-node-js-js .tool-card.dragging { opacity: 0.5; }
+    #anim-node-js-js .result-msg { text-align: center; font-size: 1.1em; padding: 8px; border-radius: 8px; display: none; }
+    #anim-node-js-js .result-msg.show { display: block; }
+    #anim-node-js-js .result-msg.success { background: #e8f5e9; color: #2e7d32; }
+    #anim-node-js-js .shake { animation: shake 0.4s ease; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+  </style>
+  <div class="drag-game">
+    <p><strong>👇 把工具牌拖到正确的区域吧！</strong></p>
+    <div class="tool-list" id="anim-node-js-js-tools"></div>
+    <div class="zones">
+      <div class="zone browser-zone" id="anim-node-js-js-browser">
+        <div class="emoji">🖥️</div>
+        <h4>浏览器 · 前台</h4>
+        <div class="drop-area"></div>
+      </div>
+      <div class="zone node-zone" id="anim-node-js-js-node">
+        <div class="emoji">👨‍🍳</div>
+        <h4>Node.js · 后厨</h4>
+        <div class="drop-area"></div>
+      </div>
+    </div>
+    <div class="result-msg" id="anim-node-js-js-result"></div>
+    <button onclick="(function(){location.reload()})()" style="padding:8px 20px;border-radius:8px;border:2px solid #ff9800;background:#fff3e0;cursor:pointer;font-size:0.9em;">🔄 重新开始</button>
+  </div>
+  <script>
+  (function() {
+    var tools = [
+      { name: '🎨 改网页 DOM', belongs: 'browser' },
+      { name: '📁 读电脑文件', belongs: 'node' },
+      { name: '🌐 发网络请求', belongs: 'both' },
+      { name: '🖼️ window 对象', belongs: 'browser' },
+      { name: '🔧 path 模块', belongs: 'node' },
+      { name: '💾 写文件到硬盘', belongs: 'node' },
+      { name: '🔔 alert() 弹窗', belongs: 'browser' },
+      { name: '💻 os 模块', belongs: 'node' }
+    ];
+    var container = document.getElementById('anim-node-js-js-tools');
+    var browserZone = document.getElementById('anim-node-js-js-browser');
+    var nodeZone = document.getElementById('anim-node-js-js-node');
+    var resultMsg = document.getElementById('anim-node-js-js-result');
+    var placed = { browser: [], node: [] };
+    var total = tools.length;
+    var correct = 0;
+
+    tools.forEach(function(t) {
+      var card = document.createElement('div');
+      card.className = 'tool-card';
+      card.textContent = t.name;
+      card.draggable = true;
+      card.dataset.belongs = t.belongs;
+      card.addEventListener('dragstart', function(e) {
+        e.dataTransfer.setData('text/plain', t.name + '|' + t.belongs);
+        card.classList.add('dragging');
+      });
+      card.addEventListener('dragend', function() { card.classList.remove('dragging'); });
+      container.appendChild(card);
+    });
+
+    [browserZone, nodeZone].forEach(function(zone) {
+      zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.classList.add('hover-over'); });
+      zone.addEventListener('dragleave', function() { zone.classList.remove('hover-over'); });
+      zone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        zone.classList.remove('hover-over');
+        var data = e.dataTransfer.getData('text/plain').split('|');
+        var toolName = data[0];
+        var toolBelongs = data[1];
+        var target = zone === browserZone ? 'browser' : 'node';
+        var isCorrect = toolBelongs === target || toolBelongs === 'both';
+        var dropArea = zone.querySelector('.drop-area');
+        var tag = document.createElement('span');
+        tag.className = 'placed ' + (isCorrect ? 'correct' : 'wrong');
+        tag.textContent = toolName;
+        if (!isCorrect) {
+          dropArea.appendChild(tag);
+          zone.classList.add('shake');
+          setTimeout(function() { zone.classList.remove('shake'); tag.remove(); }, 800);
+          return;
+        }
+        dropArea.appendChild(tag);
+        correct++;
+        var cards = container.querySelectorAll('.tool-card');
+        cards.forEach(function(c) { if (c.textContent === toolName) c.remove(); });
+        if (correct === total) {
+          resultMsg.textContent = '🎉 太棒了！全部放对了！';
+          resultMsg.className = 'result-msg show success';
+        }
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+  <h3>📝 浏览器 JS 的装备</h3>
+  <p>浏览器给 JavaScript 配了这些工具：</p>
+  <ul>
+    <li><strong>DOM</strong>——可以改网页上的文字、图片、按钮（就像前台可以换菜单、贴海报）</li>
+    <li><strong>window 对象</strong>——浏览器的"总管家"，能弹窗（alert）、定时器（setTimeout）</li>
+    <li><strong>fetch / XMLHttpRequest</strong>——能向服务器点"外卖"（请求数据）</li>
+  </ul>
+  <p>但浏览器<strong>不允许</strong> JavaScript 碰你电脑的硬盘！这是为了安全——万一你访问的网页偷偷删了你的文件怎么办？</p>
+</div>
+
+<div class="example">
+  <h3>🔧 Node.js 的装备</h3>
+  <p>Node.js 给 JavaScript 配了这些工具：</p>
+  <ul>
+    <li><strong>fs（文件系统）</strong>——能读写电脑上的文件（就像后厨可以开冰箱）</li>
+    <li><strong>http 模块</strong>——能创建 Web 服务器，接收和处理网络请求</li>
+    <li><strong>path 模块</strong>——能处理文件路径</li>
+    <li><strong>os 模块</strong>——能查看操作系统信息</li>
+  </ul>
+  <p>但 Node.js <strong>没有 DOM</strong>！因为它根本不在浏览器里，没有网页可以操作。</p>
+</div>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉！JavaScript 在 Node.js 里不能用 document.getElementById()！</strong>
+  <p>很多人以为 JavaScript 天生就能操控网页，但其实那只是浏览器"借给"它的能力。离开了浏览器，JavaScript 就像没有菜单的前台服务员——<code>document</code>、<code>window</code>、<code>alert()</code> 这些全都不存在了！反过来，在浏览器里你也用不了 <code>fs.readFile()</code>，因为浏览器没有给你"开冰箱"的权限。</p>
+  <p>记住：<strong>JavaScript 语言本身很简单，强大的是它所在的"环境"给它的装备！</strong></p>
+</div>
+
+<h2>🐙 八爪鱼厨师——事件循环与非阻塞 I/O</h2>
+
+<p>这是 Node.js 最核心的魔法！💡</p>
+<p>想象一个餐厅来了 3 个订单：炖汤（要 3 秒）、凉菜（要 1 秒）、切蛋糕（要 1 秒）。</p>
+
+<div class="animation-container" id="anim-i-o">
+  <style>
+    #anim-i-o .game-area { text-align: center; padding: 15px; }
+    #anim-i-o .btn-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 15px; flex-wrap: wrap; }
+    #anim-i-o .cook-btn { padding: 12px 24px; border-radius: 12px; border: 2px solid; font-size: 1em; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; font-weight: bold; }
+    #anim-i-o .cook-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+    #anim-i-o .btn-block { border-color: #ef5350; background: #ffebee; color: #c62828; }
+    #anim-i-o .btn-nonblock { border-color: #66bb6a; background: #e8f5e9; color: #2e7d32; }
+    #anim-i-o .kitchen { display: flex; gap: 15px; justify-content: center; align-items: flex-end; flex-wrap: wrap; margin: 15px 0; min-height: 220px; }
+    #anim-i-o .order { border-radius: 12px; padding: 15px; width: 130px; text-align: center; background: #fff; border: 2px solid #e0e0e0; position: relative; transition: border-color 0.3s; }
+    #anim-i-o .order.active { border-color: #ff9800; box-shadow: 0 0 12px rgba(255,152,0,0.3); }
+    #anim-i-o .order.done { border-color: #4caf50; background: #e8f5e9; }
+    #anim-i-o .order .emoji { font-size: 2em; }
+    #anim-i-o .order .label { font-size: 0.85em; margin: 5px 0; font-weight: bold; }
+    #anim-i-o .progress-bar { width: 100%; height: 8px; background: #e0e0e0; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+    #anim-i-o .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff9800, #ff5722); border-radius: 4px; transition: width 0.1s linear; }
+    #anim-i-o .order.done .progress-fill { background: #4caf50; width: 100%; }
+    #anim-i-o .chef-icon { font-size: 2.5em; position: absolute; top: -30px; left: 50%; transform: translateX(-50%); display: none; }
+    #anim-i-o .order.active .chef-icon { display: block; }
+    #anim-i-o .zzz { position: absolute; top: -25px; right: 5px; font-size: 1.2em; animation: floatZzz 1s ease-in-out infinite; display: none; }
+    #anim-i-o .order.waiting .zzz { display: block; }
+    @keyframes floatZzz { 0%,100%{transform:translateY(0);opacity:0.7} 50%{transform:translateY(-8px);opacity:1} }
+    #anim-i-o .timer-icon { font-size: 1.3em; position: absolute; top: -20px; right: 5px; display: none; }
+    #anim-i-o .order.background .timer-icon { display: block; animation: ring 0.5s ease infinite; }
+    @keyframes ring { 0%,100%{transform:rotate(0)} 25%{transform:rotate(15deg)} 75%{transform:rotate(-15deg)} }
+    #anim-i-o .timer-bar { position: absolute; bottom: -18px; left: 0; width: 100%; height: 4px; background: #e0e0e0; border-radius: 2px; }
+    #anim-i-o .timer-fill { height: 100%; width: 0%; background: #2196f3; border-radius: 2px; transition: width 0.1s linear; }
+    #anim-i-o .summary { margin-top: 15px; padding: 12px; border-radius: 10px; font-size: 1em; display: none; }
+    #anim-i-o .summary.show { display: block; }
+    #anim-i-o .summary.block-sum { background: #ffebee; color: #c62828; border: 2px solid #ef5350; }
+    #anim-i-o .summary.nonblock-sum { background: #e8f5e9; color: #2e7d32; border: 2px solid #66bb6a; }
+  </style>
+  <div class="game-area">
+    <div class="btn-row">
+      <button class="cook-btn btn-block" id="anim-i-o-block">😴 普通厨师做菜（阻塞）</button>
+      <button class="cook-btn btn-nonblock" id="anim-i-o-nonblock">🐙 八爪鱼厨师做菜（非阻塞）</button>
+    </div>
+    <div class="kitchen" id="anim-i-o-kitchen">
+      <div class="order" id="anim-i-o-soup">
+        <div class="chef-icon">👨‍🍳</div>
+        <div class="zzz">💤</div>
+        <div class="timer-icon">⏰</div>
+        <div class="emoji">🥣</div>
+        <div class="label">炖汤 (3秒)</div>
+        <div class="progress-bar"><div class="progress-fill" id="anim-i-o-soup-fill"></div></div>
+        <div class="timer-bar"><div class="timer-fill" id="anim-i-o-soup-timer"></div></div>
+      </div>
+      <div class="order" id="anim-i-o-salad">
+        <div class="chef-icon">👨‍🍳</div>
+        <div class="emoji">🥗</div>
+        <div class="label">凉菜 (1秒)</div>
+        <div class="progress-bar"><div class="progress-fill" id="anim-i-o-salad-fill"></div></div>
+      </div>
+      <div class="order" id="anim-i-o-cake">
+        <div class="chef-icon">👨‍🍳</div>
+        <div class="emoji">🍰</div>
+        <div class="label">切蛋糕 (1秒)</div>
+        <div class="progress-bar"><div class="progress-fill" id="anim-i-o-cake-fill"></div></div>
+      </div>
+    </div>
+    <div class="summary" id="anim-i-o-summary"></div>
+  </div>
+  <script>
+  (function() {
+    var running = false;
+    function reset() {
+      ['soup','salad','cake'].forEach(function(id) {
+        var el = document.getElementById('anim-i-o-' + id);
+        el.className = 'order';
+        document.getElementById('anim-i-o-' + id + '-fill').style.width = '0%';
+        el.querySelector('.chef-icon').style.display = 'none';
+      });
+      var timer = document.getElementById('anim-i-o-soup-timer');
+      if (timer) timer.style.width = '0%';
+      var sum = document.getElementById('anim-i-o-summary');
+      sum.className = 'summary'; sum.style.display = 'none';
+    }
+    function animProgress(fillId, duration, cb) {
+      var fill = document.getElementById(fillId);
+      var start = Date.now();
+      var iv = setInterval(function() {
+        var pct = Math.min(100, ((Date.now() - start) / duration) * 100);
+        fill.style.width = pct + '%';
+        if (pct >= 100) { clearInterval(iv); if (cb) cb(); }
+      }, 50);
+      return iv;
+    }
+    document.getElementById('anim-i-o-block').addEventListener('click', function() {
+      if (running) return; running = true; reset();
+      var soup = document.getElementById('anim-i-o-soup');
+      var salad = document.getElementById('anim-i-o-salad');
+      var cake = document.getElementById('anim-i-o-cake');
+      var sum = document.getElementById('anim-i-o-summary');
+      soup.className = 'order active';
+      animProgress('anim-i-o-soup-fill', 3000, function() {
+        soup.className = 'order done';
+        salad.className = 'order active';
+        animProgress('anim-i-o-salad-fill', 1000, function() {
+          salad.className = 'order done';
+          cake.className = 'order active';
+          animProgress('anim-i-o-cake-fill', 1000, function() {
+            cake.className = 'order done';
+            sum.textContent = '⏱️ 总耗时：5秒！普通厨师在炖汤时傻等了3秒…😴';
+            sum.className = 'summary show block-sum';
+            running = false;
+          });
+        });
+      });
+    });
+    document.getElementById('anim-i-o-nonblock').addEventListener('click', function() {
+      if (running) return; running = true; reset();
+      var soup = document.getElementById('anim-i-o-soup');
+      var salad = document.getElementById('anim-i-o-salad');
+      var cake = document.getElementById('anim-i-o-cake');
+      var sum = document.getElementById('anim-i-o-summary');
+      var soupTimer = document.getElementById('anim-i-o-soup-timer');
+      soup.className = 'order active background';
+      var soupIv = setInterval(function() {
+        var pct = Math.min(100, ((Date.now() - soupStart) / 3000) * 100);
+        soupTimer.style.width = pct + '%';
+        if (pct >= 100) clearInterval(soupIv);
+      }, 50);
+      var soupStart = Date.now();
+      setTimeout(function() {
+        soup.className = 'order background';
+        salad.className = 'order active';
+        animProgress('anim-i-o-salad-fill', 1000, function() {
+          salad.className = 'order done';
+          cake.className = 'order active';
+          animProgress('anim-i-o-cake-fill', 1000, function() {
+            cake.className = 'order done';
+          });
+        });
+      }, 200);
+      setTimeout(function() {
+        soup.className = 'order active';
+        animProgress('anim-i-o-soup-fill', 300, function() {
+          soup.className = 'order done';
+          sum.textContent = '⏱️ 总耗时：约3秒！八爪鱼厨师同时处理，效率翻倍！🐙✨';
+          sum.className = 'summary show nonblock-sum';
+          running = false;
+        });
+      }, 3000);
+    });
+  })();
+  </script>
+</div>
+
+<p><strong>普通厨师（阻塞式）</strong>：他先把汤放火上，然后<strong>死死盯着锅</strong>，等了 3 秒汤好了，才去做凉菜（1秒），再做蛋糕（1秒）。总共花了 <strong>5 秒</strong>！中间的 3 秒他啥也没干，就在那傻等。😴</p>
+
+<p><strong>八爪鱼厨师（Node.js 非阻塞式）</strong>：他把汤放火上后<strong>不等</strong>，立刻转身去切凉菜（1秒），再切蛋糕（1秒），2 秒后汤也刚好好了，叮🔔一声通知他，他去端汤。总共才花了 <strong>3 秒</strong>！🐙</p>
+
+<div class="tip">
+  <strong>事件循环的秘密：</strong>Node.js 内部有一个"事件循环"机制，就像八爪鱼厨师的眼观六路。当你发起一个耗时的操作（比如读文件、网络请求），Node.js 不会傻等，而是把它交给系统后台处理，自己继续干别的事。等后台搞定了，会发一个通知（事件），Node.js 再回来处理结果。这就是"非阻塞 I/O"！
+</div>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉！快不等于并发多！</strong>
+  <p>Node.js 是"单线程"的——同一时刻只有一条线在执行代码。很多人觉得单线程一定很慢，但恰恰相反！正因为单线程+非阻塞 I/O，Node.js 不用在切换线程上浪费时间，反而能高效处理<strong>成千上万</strong>个同时连接。就像一个八爪鱼厨师虽然只有一个大脑，但他能同时盯着 10 口锅！</p>
+</div>
+
+<h2>📦 神奇的菜谱百宝箱——npm 包管理器</h2>
+
+<p>写代码最怕什么？<strong>从零开始！</strong>如果你每次做饭都要先发明锅、发明刀、发明调料……那得等到猴年马月！</p>
+<p><strong>npm</strong>（Node Package Manager）就是 Node.js 的"菜谱百宝箱"📦。全世界的程序员把自己写好的工具包（叫 <strong>包 package</strong>）上传到 npm 云仓库，你只需要一行命令就能借用！</p>
+
+<div class="animation-container" id="anim-npm">
+  <style>
+    #anim-npm .npm-demo { padding: 15px; text-align: center; }
+    #anim-npm .terminal { background: #1e1e1e; color: #0f0; font-family: monospace; border-radius: 12px; padding: 15px; margin: 10px 0; min-height: 80px; font-size: 0.85em; text-align: left; line-height: 1.6; overflow: hidden; }
+    #anim-npm .terminal .prompt { color: #0f0; }
+    #anim-npm .terminal .comment { color: #888; }
+    #anim-npm .packages { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 15px 0; }
+    #anim-npm .pkg-card { background: linear-gradient(135deg, #fff3e0, #ffe0b2); border: 2px solid #ff9800; border-radius: 14px; padding: 14px 18px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; font-size: 0.9em; min-width: 140px; }
+    #anim-npm .pkg-card:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 6px 20px rgba(255,152,0,0.3); }
+    #anim-npm .pkg-card.selected { border-color: #4caf50; background: linear-gradient(135deg, #e8f5e9, #c8e6c9); }
+    #anim-npm .pkg-icon { font-size: 1.8em; display: block; margin-bottom: 5px; }
+    #anim-npm .pkg-name { font-weight: bold; font-size: 0.95em; }
+    #anim-npm .pkg-desc { font-size: 0.75em; color: #666; margin-top: 4px; }
+    #anim-npm .code-area { background: #263238; color: #aed581; font-family: monospace; border-radius: 12px; padding: 15px; margin: 10px 0; font-size: 0.85em; text-align: left; line-height: 1.6; min-height: 50px; }
+    #anim-npm .download-anim { display: none; margin: 10px 0; }
+    #anim-npm .download-anim.show { display: block; }
+    #anim-npm .cloud { text-align: center; font-size: 2em; }
+    #anim-npm .package-fall { display: inline-block; animation: fallDown 1s ease forwards; font-size: 1.5em; }
+    @keyframes fallDown { 0%{transform:translateY(-30px);opacity:0} 60%{opacity:1} 100%{transform:translateY(30px);opacity:0} }
+    #anim-npm .output-area { background: #1a1a2e; border-radius: 12px; padding: 15px; margin: 10px 0; font-family: monospace; font-size: 0.85em; text-align: left; min-height: 40px; }
+    #anim-npm .color-text { font-weight: bold; }
+    #anim-npm .hint { color: #888; font-size: 0.85em; font-style: italic; margin-top: 10px; }
+  </style>
+  <div class="npm-demo">
+    <p><strong>👇 点击一个魔法工具包试试！</strong></p>
+    <div class="packages">
+      <div class="pkg-card" data-pkg="chalk">
+        <span class="pkg-icon">🎨</span>
+        <span class="pkg-name">chalk</span>
+        <span class="pkg-desc">彩色画笔</span>
+      </div>
+      <div class="pkg-card" data-pkg="express">
+        <span class="pkg-icon">🏎️</span>
+        <span class="pkg-name">express</span>
+        <span class="pkg-desc">跑车引擎</span>
+      </div>
+      <div class="pkg-card" data-pkg="cowsay">
+        <span class="pkg-icon">🐄</span>
+        <span class="pkg-name">cowsay</span>
+        <span class="pkg-desc">会说话的牛</span>
+      </div>
+    </div>
+    <div class="terminal" id="anim-npm-terminal">
+      <span class="prompt">$ </span><span id="anim-npm-cmd">点击上面的包开始...</span><br>
+      <span id="anim-npm-log" class="comment"></span>
+    </div>
+    <div class="download-anim" id="anim-npm-download">
+      <div class="cloud">☁️ npm 云仓库</div>
+      <div class="package-fall">📦</div>
+      <p style="margin-top:25px;font-size:0.85em;">↓ 下载到本地 node_modules/ ↓</p>
+    </div>
+    <div class="code-area" id="anim-npm-code"></div>
+    <div class="output-area" id="anim-npm-output"></div>
+    <p class="hint">试试点击不同的包，看 npm 如何一行命令借到超能力！</p>
+  </div>
+  <script>
+  (function() {
+    var pkgs = {
+      chalk: {
+        install: 'npm install chalk',
+        code: 'const chalk = require("chalk");\nconsole.log(chalk.blue("你好！我是蓝色的！"));\nconsole.log(chalk.red("我是红色的！"));\nconsole.log(chalk.green("我是绿色的！"));',
+        output: '<span class="color-text" style="color:#42a5f5">你好！我是蓝色的！</span>\n<span class="color-text" style="color:#ef5350">我是红色的！</span>\n<span class="color-text" style="color:#66bb6a">我是绿色的！</span>'
+      },
+      express: {
+        install: 'npm install express',
+        code: 'const express = require("express");\nconst app = express();\napp.get("/", (req, res) => {\n  res.send("Hello World!");\n});\napp.listen(3000);',
+        output: '<span style="color:#4caf50">✓ 服务器启动成功！</span>\n<span style="color:#aaa">访问 http://localhost:3000</span>\n<span style="color:#fff">Hello World!</span>'
+      },
+      cowsay: {
+        install: 'npm install cowsay',
+        code: 'const cowsay = require("cowsay");\nconsole.log(cowsay.say({ text: "学Node.js真好玩！" }));',
+        output: '<pre style="color:#fff;margin:0"> __________________\n< 学Node.js真好玩！ >\n ------------------\n        \\   ^__^\n         \\  (oo)\\_______\n            (__)\\       )\\/\\\n                ||----w |\n                ||     ||</pre>'
+      }
+    };
+    var cards = document.querySelectorAll('#anim-npm .pkg-card');
+    cards.forEach(function(card) {
+      card.addEventListener('click', function() {
+        var pkgName = card.dataset.pkg;
+        var pkg = pkgs[pkgName];
+        cards.forEach(function(c) { c.classList.remove('selected'); });
+        card.classList.add('selected');
+        var terminal = document.getElementById('anim-npm-terminal');
+        var cmdEl = document.getElementById('anim-npm-cmd');
+        var logEl = document.getElementById('anim-npm-log');
+        cmdEl.textContent = pkg.install;
+        logEl.textContent = '';
+        var download = document.getElementById('anim-npm-download');
+        download.className = 'download-anim show';
+        var logs = ['⠋ Fetching...', '⠙ Downloading...', '⠹ Installing...', '⠸ Linking...', '✅ Done!'];
+        var i = 0;
+        var logIv = setInterval(function() {
+          logEl.textContent = logs[Math.min(i, logs.length - 1)];
+          i++;
+          if (i > logs.length) {
+            clearInterval(logIv);
+            download.className = 'download-anim';
+            document.getElementById('anim-npm-code').textContent = pkg.code;
+            document.getElementById('anim-npm-output').innerHTML = pkg.output;
+          }
+        }, 400);
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+  <h3>📝 npm 使用示例</h3>
+  <p>比如你想让终端输出的文字变成五颜六色，不用自己写一堆颜色代码，直接：</p>
+  <p><code>npm install chalk</code></p>
+  <p>这一行命令就从 npm 云仓库把 <code>chalk</code>（彩色画笔）包下载到你的电脑上了！然后在代码里引用：</p>
+  <p><code>const chalk = require('chalk');</code></p>
+  <p><code>console.log(chalk.blue('你好！我是蓝色的字！'));</code></p>
+  <p>两行代码，你就获得了超能力！✨</p>
+</div>
+
+<div class="real-world">
+  <h3>🌍 npm 是全球最大的代码共享平台</h3>
+  <p>npm 上有超过 <strong>200 万个包</strong>！从搭建网站服务器的 Express，到画炫酷图表的 Chart.js，到自动帮你格式化代码的 Prettier……几乎所有你想要的功能，npm 上都有人做好了，就等你来用！</p>
+</div>
+
+<h2>🦸 Node.js 的超能力展示——能做些什么？</h2>
+
+<p>Node.js 能做的事情太多了，这里列出三个最常见的"超能力"：</p>
+
+<div class="interactive" style="padding: 1em; margin: 0.5em 0; border-radius: 8px; border: 1px solid #ddd;">
+  <h3>🌐 1. 搭建 Web 服务器</h3>
+  <p>Node.js 最擅长的就是当"服务器"——接收用户请求，处理后返回数据。只需要几行代码就能创建一个服务器：</p>
+  <p><code>const http = require('http');</code></p>
+  <p><code>http.createServer((req, res) => { res.end('你好！'); }).listen(3000);</code></p>
+  <p>打开浏览器访问 <code>localhost:3000</code>，就能看到"你好！"</p>
+</div>
+
+<div class="interactive" style="padding: 1em; margin: 0.5em 0; border-radius: 8px; border: 1px solid #ddd;">
+  <h3>🛠️ 2. 命令行小工具</h3>
+  <p>想批量重命名 100 个文件？想自动下载每天的新闻？Node.js 可以写命令行脚本帮你自动完成！就像雇佣了一个不知疲倦的小机器人。🤖</p>
+</div>
+
+<div class="interactive" style="padding: 1em; margin: 0.5em 0; border-radius: 8px; border: 1px solid #ddd;">
+  <h3>📱 3. 开发 API（数据管道）</h3>
+  <p>手机 APP 需要数据——天气信息、聊天记录、游戏排行榜……Node.js 可以创建 API，像"数据管道"一样给前端 APP 喂食。微信、淘宝的后台都有 Node.js 的身影！</p>
+</div>
+
+<div class="real-world">
+  <h3>🌟 现实中的 Node.js</h3>
+  <p>你可能每天都在用 Node.js 驱动的产品：</p>
+  <ul>
+    <li><strong>Netflix</strong>（网飞）——视频流媒体巨头，用 Node.js 处理用户请求</li>
+    <li><strong>PayPal</strong>（贝宝）——全球支付平台，用 Node.js 替换了 Java 后端</li>
+    <li><strong>LinkedIn</strong>（领英）——职场社交 APP 的后端用了 Node.js</li>
+    <li><strong>VS Code</strong>——你写代码用的编辑器，也是用 Node.js 跑的！</li>
+  </ul>
+</div>
+
+<div class="tip">
+  <strong>下一步：</strong>了解了 Node.js 是什么之后，你可以试试安装它（去 nodejs.org 下载），然后在终端输入 <code>node</code>，就能进入 Node.js 的交互式环境，直接写 JavaScript 啦！🎉
+</div>
+
+<div class="feedback-hint">也许下一个用 Node.js 做出超酷工具的人就是你！如果动画显示异常，可以在聊天框告诉我～</div></body>
+</html>

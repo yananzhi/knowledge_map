@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>惯性介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "physics-inertia-intro", htmlFile: "physics-inertia.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "physics-inertia-intro", htmlFile: "physics-inertia.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>惯性——物体的"倔脾气" 🚗💥</h1>
+
+<p>你有没有想过：为什么坐公交车急刹车时，人会往前冲？为什么SUV警车撞人比普通小轿车撞人更狠？这背后都藏着一个神奇的物理规律——<strong>惯性</strong>。</p>
+
+<div class="animation-container" id="anim-inertia">
+  <style>
+    #anim-inertia .scene {
+      position: relative; width: 100%; max-width: 780px; height: 420px;
+      margin: 20px auto; border-radius: 16px; overflow: hidden; border: 2px solid #ccc;
+      background: linear-gradient(180deg, #b8d4e8 0%, #d0e8f7 55%, #888 55%, #777 56%, #555 100%);
+    }
+    #anim-inertia .road-line {
+      position: absolute; top: 55%; width: 100%; height: 3px;
+      background: repeating-linear-gradient(90deg, #fff 0px, #fff 30px, transparent 30px, transparent 50px);
+    }
+    #anim-inertia .lane-label {
+      position: absolute; top: 52%; font-size: 12px; color: #ddd; font-weight: bold;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    }
+    #anim-inertia .person {
+      position: absolute; width: 20px; z-index: 5;
+    }
+    #anim-inertia .person .head {
+      width: 14px; height: 14px; background: #ffcc99; border-radius: 50%;
+      margin: 0 auto; border: 1px solid #cc9966;
+    }
+    #anim-inertia .person .body {
+      width: 12px; height: 18px; background: #e74c3c; margin: 0 auto;
+      border-radius: 3px 3px 0 0;
+    }
+    #anim-inertia .person .legs {
+      display: flex; justify-content: center; gap: 3px;
+    }
+    #anim-inertia .person .leg {
+      width: 4px; height: 14px; background: #2c3e50; border-radius: 0 0 2px 2px;
+    }
+    #anim-inertia .car {
+      position: absolute; z-index: 4;
+    }
+    #anim-inertia .car-body {
+      position: relative;
+    }
+    #anim-inertia .car-top {
+      position: absolute; border-radius: 6px 6px 0 0;
+    }
+    #anim-inertia .car-window {
+      position: absolute; background: #b3d9ff; border-radius: 2px;
+    }
+    #anim-inertia .car-wheel {
+      position: absolute; background: #222; border-radius: 50%; border: 2px solid #555;
+    }
+    #anim-inertia .car-label {
+      position: absolute; font-size: 11px; font-weight: bold; white-space: nowrap;
+    }
+    #anim-inertia .distance-marker {
+      position: absolute; height: 2px; border-top: 2px dashed;
+    }
+    #anim-inertia .distance-text {
+      position: absolute; font-size: 13px; font-weight: bold; text-align: center;
+    }
+    #anim-inertia .impact-flash {
+      position: absolute; width: 30px; height: 30px; border-radius: 50%;
+      background: radial-gradient(circle, #ffff00, #ff8800, transparent);
+      z-index: 10; pointer-events: none;
+    }
+    #anim-inertia .btn-row {
+      text-align: center; margin: 15px 0;
+    }
+    #anim-inertia .btn-row button {
+      padding: 10px 28px; font-size: 16px; color: #fff; border: none;
+      border-radius: 8px; cursor: pointer; margin: 5px;
+    }
+    #anim-inertia .result-box {
+      text-align: center; font-size: 15px; color: #333; min-height: 30px; margin: 10px 0;
+    }
+    @keyframes #anim-inertia-flash-anim {
+      0% { opacity: 1; transform: scale(1); }
+      50% { opacity: 1; transform: scale(3); }
+      100% { opacity: 0; transform: scale(5); }
+    }
+  </style>
+
+  <div class="scene" id="crash-scene">
+    <!-- Road markings -->
+    <div class="road-line"></div>
+    <div class="lane-label" style="left:15px;">🚗 小轿车车道</div>
+    <div class="lane-label" style="left:15px; top:78%;">🚙 SUV车道</div>
+
+    <!-- Distance scale: 1m = 30px, scale starts at left:380px -->
+    <!-- Top lane scale: 0-3m -->
+    <div style="position:absolute; top:57%; left:380px; width:90px; height:1px; border-top:1px solid #aaa;"></div>
+    <div style="position:absolute; top:57.5%; left:380px; font-size:9px; color:#aaa;">0m</div>
+    <div style="position:absolute; top:57%; left:410px; width:1px; height:6px; background:#aaa;"></div>
+    <div style="position:absolute; top:57%; left:410px; width:60px; height:1px; border-top:1px solid #aaa;"></div>
+    <div style="position:absolute; top:57.5%; left:410px; font-size:9px; color:#aaa;">1m</div>
+    <div style="position:absolute; top:57%; left:440px; width:1px; height:6px; background:#aaa;"></div>
+    <div style="position:absolute; top:57%; left:440px; width:60px; height:1px; border-top:1px solid #aaa;"></div>
+    <div style="position:absolute; top:57.5%; left:440px; font-size:9px; color:#aaa;">2m</div>
+    <div style="position:absolute; top:57%; left:470px; width:1px; height:6px; background:#aaa;"></div>
+    <div style="position:absolute; top:57%; left:470px; width:30px; height:1px; border-top:1px solid #aaa;"></div>
+    <div style="position:absolute; top:57.5%; left:470px; font-size:9px; color:#aaa;">3m</div>
+
+    <!-- Bottom lane scale: 0-10m -->
+    <div style="position:absolute; top:82%; left:380px; width:300px; height:1px; border-top:1px solid #aaa;"></div>
+    <div style="position:absolute; top:82.5%; left:380px; font-size:9px; color:#aaa;">0m</div>
+    <div style="position:absolute; top:82%; left:410px; width:1px; height:6px; background:#aaa;"></div>
+    <div style="position:absolute; top:82.5%; left:405px; font-size:9px; color:#aaa;">1m</div>
+    <div style="position:absolute; top:82%; left=440px; width:1px; height:6px; background:#aaa;"></div>
+    <div style="position:absolute; top:82.5%; left:435px; font-size:9px; color:#aaa;">2m</div>
+    <div style="position:absolute; top:82%; left:470px; width:1px; height:6px; background:#aaa;"></div>
+    <div style="position:absolute; top:82.5%; left:465px; font-size:9px; color:#aaa;">3m</div>
+    <div style="position:absolute; top:82%; left:530px; width:1px; height:6px; background:#aaa;"></div>
+    <div style="position:absolute; top:82.5%; left:522px; font-size:9px; color:#aaa;">5m</div>
+    <div style="position:absolute; top:82%; left:590px; width:1px; height:6px; background:#aaa;"></div>
+    <div style="position:absolute; top:82.5%; left:580px; font-size:9px; color:#aaa;">7m</div>
+    <div style="position:absolute; top:82%; left=650px; width:1px; height:6px; background:#aaa;"></div>
+    <div style="position:absolute; top:82.5%; left:640px; font-size:9px; color:#aaa;">9m</div>
+    <div style="position:absolute; top:82%; left:680px; width:1px; height:6px; background:#aaa;"></div>
+    <div style="position:absolute; top:82.5%; left:672px; font-size:9px; color:#aaa;">10m</div>
+
+    <!-- Small Car (top lane) -->
+    <div class="car" id="small-car" style="top:38%; left:30px;">
+      <div class="car-body" style="width:90px; height:30px; background:#4a90d9; border-radius:6px 6px 2px 2px; position:relative;">
+        <div class="car-top" style="top:-16px; left:18px; width:46px; height:18px; background:#5aa0e9;"></div>
+        <div class="car-window" style="top:-12px; left:24px; width:14px; height:10px;"></div>
+        <div class="car-window" style="top:-12px; left:42px; width:14px; height:10px;"></div>
+        <div class="car-wheel" style="bottom:-8px; left:10px; width:16px; height:16px;"></div>
+        <div class="car-wheel" style="bottom:-8px; left:62px; width:16px; height:16px;"></div>
+        <div class="car-label" style="top:-30px; left:0; color:#4a90d9;">🚗 小轿车 1吨</div>
+      </div>
+    </div>
+
+    <!-- SUV (bottom lane) -->
+    <div class="car" id="suv-car" style="top:64%; left:30px;">
+      <div class="car-body" style="width:110px; height:36px; background:#1a1a2e; border-radius:4px 4px 2px 2px; position:relative;">
+        <div class="car-top" style="top:-22px; left:8px; width:64px; height:24px; background:#222244; border-radius:6px 6px 0 0;"></div>
+        <div class="car-window" style="top:-18px; left:18px; width:16px; height:12px; background:#445577;"></div>
+        <div class="car-window" style="top:-18px; left:40px; width:16px; height:12px; background:#445577;"></div>
+        <div id="police-light" style="position:absolute; top:-28px; left:34px; width:12px; height:8px; border-radius:50%; background:#ff0000;"></div>
+        <div class="car-wheel" style="bottom:-9px; left:12px; width:18px; height:18px;"></div>
+        <div class="car-wheel" style="bottom:-9px; left:78px; width:18px; height:18px;"></div>
+        <div class="car-label" style="top:-36px; left:0; color:#ffcc00;">🚙 SUV 2.5吨</div>
+      </div>
+    </div>
+
+    <!-- Person 1 (top lane, will be hit by small car) -->
+    <div class="person" id="person1" style="top:40%; left:380px;">
+      <div class="head"></div>
+      <div class="body"></div>
+      <div class="legs"><div class="leg"></div><div class="leg"></div></div>
+    </div>
+
+    <!-- Person 2 (bottom lane, will be hit by SUV) -->
+    <div class="person" id="person2" style="top:66%; left:380px;">
+      <div class="head"></div>
+      <div class="body"></div>
+      <div class="legs"><div class="leg"></div><div class="leg"></div></div>
+    </div>
+
+    <!-- Distance markers (shown after crash) - 1m=30px -->
+    <div id="dist1" style="display:none; position:absolute; top:50%; left:380px; width:90px; height:2px; border-top:3px solid #4a90d9; z-index:6;"></div>
+    <div id="dist1-label" style="display:none; position:absolute; top:48%; left:400px; font-size:14px; font-weight:bold; color:#4a90d9; z-index:6;">3米</div>
+    <div id="dist2" style="display:none; position:absolute; top:80%; left:380px; width:300px; height:2px; border-top:3px solid #e74c3c; z-index:6;"></div>
+    <div id="dist2-label" style="display:none; position:absolute; top:78%; left:500px; font-size:14px; font-weight:bold; color:#e74c3c; z-index:6;">10米</div>
+  </div>
+
+  <div class="btn-row">
+    <button class="interactive" onclick="startCrashDemo()" style="background:#4a90d9;">🚀 同速撞击演示</button>
+    <button class="interactive" onclick="resetDemo()" style="background:#888;">🔄 重置</button>
+  </div>
+  <div class="result-box" id="crash-result"></div>
+
+  <script>
+  (function() {
+    let animating = false;
+    const scene = document.getElementById('crash-scene');
+
+    // Police light flash
+    setInterval(function() {
+      const light = document.getElementById('police-light');
+      if (light) {
+        light.style.background = light.style.background === 'rgb(255, 0, 0)' ? '#0066ff' : '#ff0000';
+      }
+    }, 400);
+
+    function createImpactFlash(x, y) {
+      const flash = document.createElement('div');
+      flash.className = 'impact-flash';
+      flash.style.left = (x - 15) + 'px';
+      flash.style.top = (y - 15) + 'px';
+      flash.style.animation = 'flash-anim 0.4s ease-out forwards';
+      scene.appendChild(flash);
+      setTimeout(function() { flash.remove(); }, 500);
+    }
+
+    function startCrashDemo() {
+      if (animating) return;
+      animating = true;
+      resetDemo();
+
+      const smallCar = document.getElementById('small-car');
+      const suvCar = document.getElementById('suv-car');
+      const person1 = document.getElementById('person1');
+      const person2 = document.getElementById('person2');
+
+      let carX = 30;
+      const speed = 5;
+      const hitX = 280; // car front reaches person at this left value
+      let crashed = false;
+      let phase = 'approach'; // approach -> impact -> fly
+
+      // Person fly state
+      let p1FlyX = 0, p1FlyY = 0, p1FlyVx = 0, p1FlyVy = 0;
+      let p2FlyX = 0, p2FlyY = 0, p2FlyVx = 0, p2FlyVy = 0;
+      let flyTime = 0;
+      const gravity = 0.15;
+
+      // Small car: person flies 3m (90px), SUV: person flies 10m (300px)
+      // 1m = 30px scale
+      const p1TotalDist = 90; // 3m
+      const p2TotalDist = 300; // 10m
+      const flyDuration1 = 50; // frames for person 1
+      const flyDuration2 = 70; // frames for person 2
+
+      function frame() {
+        if (phase === 'approach') {
+          carX += speed;
+          smallCar.style.left = carX + 'px';
+          suvCar.style.left = carX + 'px';
+
+          if (carX >= hitX) {
+            phase = 'impact';
+
+            // Impact flash at person positions
+            const p1Rect = person1.getBoundingClientRect();
+            const sceneRect = scene.getBoundingClientRect();
+            createImpactFlash(380, p1Rect.top - sceneRect.top + 20);
+            createImpactFlash(380, person2.getBoundingClientRect().top - sceneRect.top + 20);
+
+            // Set fly velocities - start from scale origin at left:380px
+            p1FlyVx = p1TotalDist / flyDuration1;
+            p1FlyVy = -1.5; // gentle upward arc
+            p2FlyVx = p2TotalDist / flyDuration2;
+            p2FlyVy = -2.5; // slightly higher arc for SUV
+
+            // Cars slow down after impact
+            setTimeout(function() {
+              phase = 'fly';
+            }, 100);
+          }
+        }
+
+        if (phase === 'fly') {
+          flyTime++;
+
+          // Person 1 (small car hit) - flies 3m, stays in top lane
+          if (flyTime <= flyDuration1) {
+            p1FlyX += p1FlyVx;
+            p1FlyVy += gravity;
+            p1FlyY += p1FlyVy;
+            person1.style.left = (380 + p1FlyX) + 'px';
+            // Keep person1 in top lane (top:40%), only slight vertical bounce
+            var p1BounceY = Math.max(0, -p1FlyY) * 0.4;
+            person1.style.top = (40 - p1BounceY) + '%';
+            // Rotation for tumbling effect
+            person1.style.transform = 'rotate(' + (flyTime * 8) + 'deg)';
+          } else if (flyTime === flyDuration1 + 1) {
+            // Person 1 landed - back to lane position
+            person1.style.top = '40%';
+            person1.style.transform = 'rotate(' + (flyDuration1 * 8 % 360) + 'deg) scale(0.9)';
+            person1.style.opacity = '0.7';
+            // Show distance marker
+            document.getElementById('dist1').style.display = 'block';
+            document.getElementById('dist1-label').style.display = 'block';
+          }
+
+          // Person 2 (SUV hit) - flies 10m, stays in bottom lane
+          if (flyTime <= flyDuration2) {
+            p2FlyX += p2FlyVx;
+            p2FlyVy += gravity;
+            p2FlyY += p2FlyVy;
+            person2.style.left = (380 + p2FlyX) + 'px';
+            // Keep person2 in bottom lane (top:66%), only slight vertical bounce
+            var p2BounceY = Math.max(0, -p2FlyY) * 0.4;
+            person2.style.top = (66 - p2BounceY) + '%';
+            person2.style.transform = 'rotate(' + (flyTime * 12) + 'deg)';
+          } else if (flyTime === flyDuration2 + 1) {
+            // Person 2 landed - back to lane position
+            person2.style.top = '66%';
+            person2.style.transform = 'rotate(' + (flyDuration2 * 12 % 360) + 'deg) scale(0.9)';
+            person2.style.opacity = '0.7';
+            // Show distance marker
+            document.getElementById('dist2').style.display = 'block';
+            document.getElementById('dist2-label').style.display = 'block';
+          }
+
+          // Cars continue a bit then stop
+          if (flyTime < 20) {
+            carX += 2;
+            smallCar.style.left = carX + 'px';
+            suvCar.style.left = carX + 'px';
+          } else if (flyTime < 35) {
+            carX += 0.5;
+            smallCar.style.left = carX + 'px';
+            suvCar.style.left = carX + 'px';
+          }
+
+          // Show result when both landed
+          if (flyTime > flyDuration2 + 10) {
+            document.getElementById('crash-result').innerHTML =
+              '💥 <strong>小轿车</strong>（1吨）撞人 → 人飞出 <strong style="color:#4a90d9;">3米</strong><br>' +
+              '💥 <strong>SUV</strong>（2.5吨）撞人 → 人飞出 <strong style="color:#e74c3c;">10米</strong>！<br><br>' +
+              '🔑 同样速度下，质量越大 → 惯性越大 → 撞击力越强 → 人飞得越远！';
+            animating = false;
+            return;
+          }
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    function resetDemo() {
+      const smallCar = document.getElementById('small-car');
+      const suvCar = document.getElementById('suv-car');
+      const person1 = document.getElementById('person1');
+      const person2 = document.getElementById('person2');
+
+      smallCar.style.left = '30px';
+      suvCar.style.left = '30px';
+      person1.style.left = '380px';
+      person1.style.top = '40%';
+      person1.style.transform = '';
+      person1.style.opacity = '1';
+      person2.style.left = '380px';
+      person2.style.transform = '';
+      person2.style.opacity = '1';
+
+      document.getElementById('dist1').style.display = 'none';
+      document.getElementById('dist1-label').style.display = 'none';
+      document.getElementById('dist2').style.display = 'none';
+      document.getElementById('dist2-label').style.display = 'none';
+      document.getElementById('crash-result').innerHTML = '';
+      animating = false;
+    }
+
+    // Expose to global scope for button onclick
+    window.startCrashDemo = startCrashDemo;
+    window.resetDemo = resetDemo;
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦～</p>
+
+<h2>什么是惯性？</h2>
+
+<p>惯性是物体的一种"倔脾气"——<strong>不管外界怎么推它、拉它、拦它，它都只想保持原来的状态</strong>：</p>
+
+<ul>
+  <li>静止的物体，想继续<strong>静止</strong>（比如桌上的书不会自己动）</li>
+  <li>运动的物体，想继续<strong>按原来的速度和方向运动</strong>（比如滑出去的冰壶会一直滑）</li>
+</ul>
+
+<p>用物理学家牛顿的话来说，这就是<strong>牛顿第一定律</strong>（也叫惯性定律）：</p>
+
+<div class="example">
+  <p><strong>牛顿第一定律</strong>：一切物体在没有受到外力作用的时候，总保持静止状态或匀速直线运动状态。</p>
+  <p>简单说：<strong>没有力来改变，物体就不会改变</strong>。</p>
+</div>
+
+<p>惯性的大小只和一样东西有关——<strong>质量</strong>！质量越大，惯性越大，越难改变它的运动状态。</p>
+
+<h2>惯性公式</h2>
+
+<p>当我们说"撞得更厉害"，物理上指的是<strong>撞击力更大</strong>。撞击力和什么有关呢？</p>
+
+<div class="example">
+  <p><strong>撞击力</strong>可以这样理解：</p>
+  <p>$$F = \frac{\Delta p}{\Delta t} = \frac{m \times \Delta v}{\Delta t}$$</p>
+  <p>其中 $m$ 是质量，$\Delta v$ 是速度变化量，$\Delta t$ 是撞击时间。</p>
+  <p><strong>速度变化相同、撞击时间相同时，质量越大的车，撞击力越大！</strong></p>
+</div>
+
+<h2>🚔 为什么SUV警车撞人比普通小轿车更狠？</h2>
+
+<p>好，现在我们来回答核心问题！假设一辆<strong>普通小轿车</strong>（质量约1吨）和一辆<strong>SUV警车</strong>（质量约2.5吨）以<strong>相同速度</strong>撞上同样的目标：</p>
+
+<div class="counter-intuitive">
+  <p><strong>🤔 反直觉的地方</strong></p>
+  <p>很多人以为"速度一样，撞得就一样狠"——<strong>这是错的！</strong></p>
+  <p>同样的速度下，SUV警车的撞击力是小轿车的<strong>2.5倍</strong>！因为它的质量是小轿车的2.5倍。</p>
+  <p>想象一下：一个5岁小孩和一个成年大汉，都用每秒5米的速度跑向你撞来，你觉得谁撞得更疼？当然是大汉！虽然速度一样，但他的<strong>质量大，惯性大，很难被你"挡住"</strong>。</p>
+</div>
+
+<p>我们用一个具体例子算一算：</p>
+
+<div class="example">
+  <p>假设两车都以 $v = 60$ km/h（约 $16.7$ m/s）的速度行驶，撞上障碍物后速度变为0：</p>
+  
+  <p><strong>🚗 普通小轿车</strong>（$m = 1000$ kg）：</p>
+  <p>$$p_{\text{小车}} = m \times v = 1000 \times 16.7 = 16{,}700 \text{ kg}\cdot\text{m/s}$$</p>
+  
+  <p><strong>🚔 SUV警车</strong>（$m = 2500$ kg）：</p>
+  <p>$$p_{\text{SUV}} = m \times v = 2500 \times 16.7 = 41{,}750 \text{ kg}\cdot\text{m/s}$$</p>
+  
+  <p>SUV的动量是小车的 $\frac{2500}{1000} = 2.5$ 倍！同样的时间内停下来，SUV对障碍物的<strong>撞击力也是2.5倍</strong>！</p>
+</div>
+
+<p>所以SUV警车更"厉害"的关键原因：</p>
+<ol>
+  <li><strong>质量更大</strong> → 惯性更大 → 更难被"刹住"或"弹开"</li>
+  <li><strong>动量更大</strong> → 同样速度下携带更多"运动量"</li>
+  <li><strong>撞击力更大</strong> → 停下来需要更大的力，对被撞物体施加的力也更大</li>
+</ol>
+
+<h2>生活中的惯性现象</h2>
+
+<div class="real-world">
+  <p><strong>🏃 急刹车人前冲</strong>：公交车急刹时，车停了，但你的身体因为惯性还想继续往前走——所以你会往前冲。这就是为什么要系安全带！</p>
+  <p><strong>🏀 拍球弹起</strong>：把篮球往地上拍，球碰到地面后反弹。因为球有惯性，它带着向下的速度撞地面，地面的力把它"弹"回去。</p>
+  <p><strong>🥚 抽桌布魔术</strong>：快速抽桌布，桌上的碗碟不动——因为碗碟有惯性，想保持静止。抽得越快，效果越好！</p>
+  <p><strong>🚀 火箭推进</strong>：火箭向后喷出高速气体，气体有惯性要"向后走"，反作用力就把火箭"向前推"——这也是惯性的体现！</p>
+</div>
+
+<h2>惯性大小只看质量</h2>
+
+<div class="counter-intuitive">
+  <p><strong>🤔 另一个反直觉之处</strong></p>
+  <p>很多人觉得"速度越快惯性越大"——<strong>速度不影响惯性大小！</strong></p>
+  <p>惯性的大小<strong>只取决于质量</strong>。一吨的铁块，不管它是静止还是飞速运动，它的惯性都是"一吨的惯性"——即改变它的运动状态所需的力的大小只和其质量有关。</p>
+  <p>速度影响的是<strong>动量</strong>（$p = mv$）和<strong>动能</strong>（$E_k = \frac{1}{2}mv^2$），不是惯性本身。</p>
+  <p>简单记忆：<strong>惯性看质量，动量看质量乘速度，动能看质量乘速度的平方</strong></p>
+</div>
+
+<h2>安全小知识 🛡️</h2>
+
+<div class="tip">
+  <p>了解惯性后你就明白了：</p>
+  <ul>
+    <li><strong>安全带</strong>就是为了对抗急刹车时的惯性，防止你飞出去</li>
+    <li><strong>安全气囊</strong>给你更长的"减速时间"，减小撞击力（$F = \frac{\Delta p}{\Delta t}$，时间越长力越小）</li>
+    <li><strong>大货车</strong>刹车距离更长，因为质量大惯性大，更难停下来——所以路上看到大货车要远离！</li>
+    <li><strong>汽车限速</strong>的原因之一：速度虽不改惯性，但速度越快，动量和动能越大，撞击后果越严重</li>
+  </ul>
+</div>
+
+<h2>前置知识</h2>
+
+<ul class="prerequisites">
+  <li><strong>质量</strong>：物体含有物质的多少，单位是千克(kg)，质量越大惯性越大</li>
+  <li><strong>速度</strong>：物体运动的快慢，单位是米/秒(m/s)，速度变化时产生动量变化</li>
+  <li><strong>力</strong>：改变物体运动状态的原因，力的单位是牛顿(N)</li>
+</ul>
+
+<h2>总结</h2>
+
+<table style="width:100%; border-collapse:collapse; margin:15px 0;">
+  <tr style="background:#4a90d9; color:#fff;">
+    <th style="padding:10px; border:1px solid #ddd;">概念</th>
+    <th style="padding:10px; border:1px solid #ddd;">关键公式</th>
+    <th style="padding:10px; border:1px solid #ddd;">一句话总结</th>
+  </tr>
+  <tr style="background:#f0f7ff;">
+    <td style="padding:10px; border:1px solid #ddd;">惯性</td>
+    <td style="padding:10px; border:1px solid #ddd;">只看 $m$</td>
+    <td style="padding:10px; border:1px solid #ddd;">质量越大，越难改变运动状态</td>
+  </tr>
+  <tr>
+    <td style="padding:10px; border:1px solid #ddd;">动量</td>
+    <td style="padding:10px; border:1px solid #ddd;">$p = mv$</td>
+    <td style="padding:10px; border:1px solid #ddd;">质量乘速度，描述"运动量"的大小</td>
+  </tr>
+  <tr style="background:#f0f7ff;">
+    <td style="padding:10px; border:1px solid #ddd;">撞击力</td>
+    <td style="padding:10px; border:1px solid #ddd;">$F = \frac{\Delta p}{\Delta t}$</td>
+    <td style="padding:10px; border:1px solid #ddd;">动量变化越快，撞击力越大</td>
+  </tr>
+  <tr>
+    <td style="padding:10px; border:1px solid #ddd;">动能</td>
+    <td style="padding:10px; border:1px solid #ddd;">$E_k = \frac{1}{2}mv^2$</td>
+    <td style="padding:10px; border:1px solid #ddd;">质量乘速度的平方，撞击时释放的能量</td>
+  </tr>
+</table>
+
+<p>所以，SUV警车比普通小轿车撞得更厉害，核心原因就是：<strong>质量大 → 惯性大 → 动量大 → 撞击力大</strong>。同样速度下，质量翻几倍，撞击力就翻几倍！💪</p></body>
+</html>

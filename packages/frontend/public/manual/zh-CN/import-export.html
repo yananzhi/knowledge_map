@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>导入与导出 - KnowledgeWorld 使用说明书</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目录</a>
+
+    <h1><span class="h1-icon">📥</span>导入与导出</h1>
+    <p class="subtitle">分享知识、计划与配置，协同学习</p>
+
+    <h2>导出知识</h2>
+    <p>你可以将知识地图中的内容导出为文件，分享给其他 KnowledgeWorld 用户。</p>
+
+    <h3>导出子树</h3>
+    <ol class="step-list">
+      <li><strong>右键点击要导出的节点</strong></li>
+      <li><strong>选择“导出子树”</strong></li>
+      <li><strong>保存文件</strong>浏览器会自动下载一个 ZIP 文件</li>
+    </ol>
+
+    <p>导出的内容包含：</p>
+    <ul>
+      <li>该节点的所有信息（名称、状态、类型等）</li>
+      <li>所有子节点</li>
+      <li>关联的学习页面（HTML）</li>
+      <li>掌握度信息</li>
+    </ul>
+
+    <h3>导出全部</h3>
+    <ol class="step-list">
+      <li><strong>右键点击根节点（最顶层的节点）</strong></li>
+      <li><strong>选择“导出全部”</strong></li>
+      <li><strong>保存文件</strong>浏览器会下载包含整张地图的 ZIP 文件</li>
+    </ol>
+
+    <img src="../img/v2-root-menu.png" alt="根节点右键菜单：导出全部" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>导入知识</h2>
+    <p>你可以导入其他人分享的知识节点文件。有两个入口：</p>
+    <ul>
+      <li><strong>左侧栏导入图标</strong>：通用导入，导入时再选位置</li>
+      <li><strong>右键节点 → “导入子树”</strong>：直接导入到该节点下，省去选位置的步骤</li>
+    </ul>
+
+    <ol class="step-list">
+      <li>
+        <strong>打开导入对话框</strong>
+        点左侧栏导入图标，或右键目标节点选“导入子树”
+      </li>
+      <li>
+        <strong>选择文件</strong>
+        点击“选择文件”，选择别人分享的 ZIP 文件（也可以导入单个 HTML 页面，导入后地图上立即显示 📄）
+      </li>
+      <li>
+        <strong>预览导入内容</strong>
+        系统会显示即将导入的知识节点列表，你可以查看包含哪些内容；导入过程有进度条
+      </li>
+      <li>
+        <strong>选择导入位置</strong>
+        选择将这些节点放到地图的哪个位置（作为哪个节点的子节点；右键导入可跳过这步）
+      </li>
+      <li>
+        <strong>确认导入</strong>
+        点击“导入”按钮，完成导入
+      </li>
+    </ol>
+
+    <img src="../img/v2-import-modal.png" alt="导入对话框" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <div class="info-box tip">
+      <div class="box-title">💡 使用场景</div>
+      <ul>
+        <li><strong>老师分享知识</strong>：老师构建好知识地图后导出，学生导入即可使用</li>
+        <li><strong>同学间分享</strong>：把自己学得好的部分分享给同学</li>
+        <li><strong>备份</strong>：导出作为备份，防止数据丢失</li>
+      </ul>
+    </div>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ 导入注意事项</div>
+      <ul>
+        <li>导入的节点会获得新的 ID，不会覆盖已有节点</li>
+        <li>如果导入的内容与已有知识有重叠，可能需要手动整理</li>
+        <li>导入操作会创建 Git 快照，可以通过历史管理回退</li>
+      </ul>
+    </div>
+
+    <h2>学习计划的导入与导出</h2>
+    <p>在<a data-page="learning-plan" style="cursor:pointer;color:var(--kw-primary)">学习计划</a>面板里，可以把整个计划导出成文件分享；导入时如果与现有计划冲突，会弹窗让你选择处理方式（保留两者/覆盖/跳过）。</p>
+
+    <h2>LLM 配置的导入与导出</h2>
+    <p>在设置面板的 LLM 列表里，点“导出”可把单个配置存为 <code>.kw-llm.json</code> 文件，点“通过配置文件导入”可导入。注意：<strong>导出的文件永远不含真实 API Key</strong>，导入后需要重新填写 Key 再保存。</p>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

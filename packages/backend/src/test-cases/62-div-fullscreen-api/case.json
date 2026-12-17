@@ -1,0 +1,129 @@
+{
+  "id": "62-div-fullscreen-api",
+  "name": "动画全屏：div Fullscreen API 替代 iframe 全屏",
+  "description": "Verify that animation containers use div Fullscreen API (goFullscreen) instead of iframe-based fullscreen in single-file mode.",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "initial_data": [
+    {
+      "id": "science",
+      "label": "科学",
+      "parent": "root",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [
+        "physics-optics"
+      ]
+    },
+    {
+      "id": "physics-optics",
+      "label": "光学",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": []
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "学习光的直线传播",
+      "selected_node_id": "physics-light-rectilinear"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "html-authoring",
+                "reason": "要生成介绍页并填充全屏动画，先激活 HTML 创作能力"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "physics-light-rectilinear",
+                "node_label": "光的直线传播",
+                "parent_id": "physics-optics",
+                "node_type": "page:intro",
+                "html": "<h1>光的直线传播</h1><div class=\"animation-container\" id=\"anim-light-source\">加载中...</div>",
+                "html_filename": "physics-light-rectilinear-intro"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "search_html",
+              "args": {
+                "node_id": "physics-light-rectilinear",
+                "query": "animation-container",
+                "filename": "physics-light-rectilinear-intro.html"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "physics-light-rectilinear",
+                "filename": "physics-light-rectilinear-intro.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-light-source\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-light-source\">\n  <style>#anim-light-source .moon { fill: #ccc; }</style>\n  <div class=\"anim-scene\"><svg><!-- 光源 --></svg></div>\n  <script>(function() { /* 逻辑 */ })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已生成介绍页！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      {
+        "tool_name": "activate_skill",
+        "result": "success"
+      },
+      {
+        "tool_name": "create_node",
+        "result": "success"
+      },
+      {
+        "tool_name": "search_html",
+        "result": "success"
+      },
+      {
+        "tool_name": "edit_html",
+        "result": "success"
+      }
+    ],
+    "data": {
+      "nodes/physics-light-rectilinear/physics-light-rectilinear-intro.html": {
+        "contains": [
+          "goFullscreen",
+          "animation-container"
+        ],
+        "not_contains": [
+          "<iframe"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光的小名——"光线"</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[viz] postMessage failed:", e); }
+    }
+    const ro = new ResizeObserver(() => {
+      const h = document.documentElement.scrollHeight;
+      window.parent.postMessage({ action: "viz_resize", viz_id: "flashlight-beam", height: h }, window.location.origin);
+    });
+    document.addEventListener('DOMContentLoaded', () => { ro.observe(document.body); });
+    window.addEventListener('load', () => {
+      ro.observe(document.body);
+      window.parent.postMessage({ action: "viz_resize", viz_id: "flashlight-beam", height: document.documentElement.scrollHeight }, window.location.origin);
+    });
+  </script>
+</head>
+<body><style>
+  .lr-box {
+    position: relative;
+    max-width: 760px;
+    margin: 0 auto;
+    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    user-select: none;
+  }
+
+  .lr-title {
+    text-align: center;
+    font-size: 20px;
+    color: #ddd0b8;
+    margin-bottom: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .lr-room {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: #07071a;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid #181830;
+  }
+
+  /* 地板 */
+  .lr-room::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 50px;
+    background: linear-gradient(to top, rgba(18, 18, 42, 0.9), transparent);
+    border-top: 1px solid rgba(50, 50, 80, 0.2);
+    pointer-events: none;
+  }
+
+  /* 微弱纹理 */
+  .lr-room::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(90deg, transparent, transparent 100px, rgba(255,255,255,0.012) 100px, rgba(255,255,255,0.012) 101px),
+      repeating-linear-gradient(0deg, transparent, transparent 100px, rgba(255,255,255,0.008) 100px, rgba(255,255,255,0.008) 101px);
+    pointer-events: none;
+  }
+
+  .lr-canvas {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* 手电筒 */
+  .lr-flashlight {
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+  }
+
+  .lr-ft-label {
+    position: absolute;
+    top: -24px;
+    left: 4px;
+    color: rgba(190, 190, 210, 0.3);
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .lr-ft-handle {
+    width: 58px;
+    height: 32px;
+    background: linear-gradient(180deg, #5e5e6e, #3e3e4e, #30303d);
+    border-radius: 16px 3px 3px 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.7);
+    position: relative;
+  }
+
+  /* 手柄纹理线 */
+  .lr-ft-handle::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 4px;
+    bottom: 4px;
+    width: 1px;
+    background: rgba(255,255,255,0.06);
+    box-shadow: 6px 0 0 rgba(255,255,255,0.04), 12px 0 0 rgba(255,255,255,0.03);
+  }
+
+  .lr-ft-barrel {
+    width: 36px;
+    height: 26px;
+    background: linear-gradient(180deg, #6a6a7a, #505060);
+    margin-left: -2px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+
+  .lr-ft-head {
+    width: 24px;
+    height: 42px;
+    background: linear-gradient(180deg, #787888, #5a5a68);
+    border-radius: 2px 8px 8px 2px;
+    margin-left: -1px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+  }
+
+  .lr-ft-lens {
+    width: 10px;
+    height: 38px;
+    background: #15152a;
+    border-radius: 0 6px 6px 0;
+    margin-left: -1px;
+    transition: all 0.4s ease;
+    box-shadow: inset 0 0 4px rgba(0,0,0,0.6);
+  }
+
+  .lr-ft-lens.on {
+    background: #ffd700;
+    box-shadow: 0 0 20px rgba(255,215,0,0.8), 0 0 44px rgba(255,215,0,0.3), 0 0 8px rgba(255,255,200,0.9);
+  }
+
+  /* 开关按钮 */
+  .lr-switch {
+    position: absolute;
+    left: 38px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 14px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    background: #c0392b;
+    transition: all 0.25s;
+    z-index: 10;
+    outline: none;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+    padding: 0;
+  }
+
+  .lr-switch:hover {
+    background: #e74c3c;
+    transform: translateY(-50%) scale(1.15);
+  }
+  .lr-switch:active {
+    transform: translateY(-50%) scale(0.95);
+  }
+  .lr-switch:focus-visible {
+    outline: 2px solid #ff6b6b;
+    outline-offset: 2px;
+  }
+  .lr-switch.on {
+    background: #27ae60;
+    box-shadow: 0 0 8px rgba(39,174,96,0.5), inset 0 1px 0 rgba(255,255,255,0.15);
+  }
+  .lr-switch.on:hover {
+    background: #2ecc71;
+  }
+
+  /* 提示 */
+  .lr-hint {
+    position: absolute;
+    left: 22px;
+    bottom: 16px;
+    color: rgba(180, 180, 200, 0.32);
+    font-size: 13px;
+    pointer-events: none;
+    transition: opacity 0.6s;
+  }
+
+  /* 概念说明 */
+  .lr-concept {
+    margin-top: 16px;
+    padding: 16px 24px;
+    background: rgba(255,215,0,0.04);
+    border: 1px solid rgba(255,215,0,0.1);
+    border-radius: 8px;
+    text-align: center;
+    color: #c0ad8e;
+    font-size: 15px;
+    line-height: 2;
+  }
+
+  .lr-concept .em {
+    color: #ffd700;
+    font-weight: 700;
+    font-size: 17px;
+  }
+
+  .lr-concept .formula {
+    display: inline-block;
+    background: rgba(255,215,0,0.08);
+    border: 1px solid rgba(255,215,0,0.18);
+    padding: 6px 22px;
+    border-radius: 6px;
+    margin: 6px 0;
+    font-size: 19px;
+    letter-spacing: 2px;
+  }
+
+  .lr-concept .arrow-symbol {
+    display: inline-block;
+    color: #ffd700;
+    font-size: 20px;
+    margin: 0 4px;
+    vertical-align: middle;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lr-ft-lens, .lr-switch { transition: none; }
+  }
+</style>
+
+<div class="lr-box">
+  <div class="lr-title">认识光线 — 光是怎么传播的？</div>
+  <div class="lr-room" id="lrRoom">
+    <canvas class="lr-canvas" id="lrCanvas"></canvas>
+    <div class="lr-flashlight">
+      <div class="lr-ft-label">手电筒</div>
+      <div class="lr-ft-handle">
+        <button class="lr-switch" id="lrSwitch" aria-label="手电筒开关" title="点击开关手电筒"></button>
+      </div>
+      <div class="lr-ft-barrel"></div>
+      <div class="lr-ft-head"></div>
+      <div class="lr-ft-lens" id="lrLens"></div>
+    </div>
+    <div class="lr-hint" id="lrHint">👆 点击红色按钮打开手电筒</div>
+  </div>
+  <div class="lr-concept">
+    <span class="formula"><span class="em">光线</span> = 直线 + 箭头</span><br>
+    直线 <span class="arrow-symbol">→</span> 表示光的<span class="em">传播路径</span><br>
+    箭头 <span class="arrow-symbol">→</span> 表示光的<span class="em">传播方向</span>
+  </div>
+</div>
+
+<script>
+(function() {
+  var canvas = document.getElementById('lrCanvas');
+  var ctx = canvas.getContext('2d');
+  var room = document.getElementById('lrRoom');
+  var switchBtn = document.getElementById('lrSwitch');
+  var lensEl = document.getElementById('lrLens');
+  var hintEl = document.getElementById('lrHint');
+
+  var isOn = false;
+  var beamOpacity = 0;
+  var flashIntensity = 0;
+
+  /* 箭头相位（5 个均匀分布的箭头沿光束循环移动） */
+  var arrowCount = 5;
+  var arrowPhases = [];
+  for (var i = 0; i < arrowCount; i++) arrowPhases.push(i / arrowCount);
+  var ARROW_SPEED = 0.0045;
+
+  /* 尘埃粒子 */
+  var particles = [];
+  for (var j = 0; j < 22; j++) {
+    particles.push({
+      x: Math.random(),
+      y: (Math.random() - 0.5) * 2,
+      size: Math.random() * 1.5 + 0.5,
+      alpha: Math.random() * 0.35 + 0.1,
+      speed: Math.random() * 0.0007 + 0.0003
+    });
+  }
+
+  /* Canvas 尺寸适配（含 DPR） */
+  function resizeCanvas() {
+    var rect = room.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  /* 获取镜片在房间中的坐标 */
+  function getLensPos() {
+    var lr = lensEl.getBoundingClientRect();
+    var rr = room.getBoundingClientRect();
+    return { x: lr.right - rr.left, y: (lr.top + lr.bottom) / 2 - rr.top };
+  }
+
+  /* 开关交互 */
+  switchBtn.addEventListener('click', function() {
+    isOn = !isOn;
+    switchBtn.classList.toggle('on', isOn);
+    lensEl.classList.toggle('on', isOn);
+    hintEl.style.opacity = isOn ? '0' : '1';
+    if (isOn) flashIntensity = 1;
+  });
+
+  /* ---- 绘制函数 ---- */
+
+  /* 锥形光束 + 中心直线 + 发光 + 光斑 */
+  function drawBeam(w, h, lp, op) {
+    var endX = w - 16;
+    var cy = lp.y;
+    var ns = 15, fs = 62;
+
+    ctx.save();
+    ctx.globalAlpha = op;
+
+    /* 锥形填充 */
+    var g = ctx.createLinearGradient(lp.x, 0, endX, 0);
+    g.addColorStop(0, 'rgba(255,215,0,0.48)');
+    g.addColorStop(0.2, 'rgba(255,225,80,0.26)');
+    g.addColorStop(0.55, 'rgba(255,235,120,0.09)');
+    g.addColorStop(1, 'rgba(255,235,120,0.01)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(lp.x, cy - ns);
+    ctx.lineTo(endX, cy - fs);
+    ctx.lineTo(endX, cy + fs);
+    ctx.lineTo(lp.x, cy + ns);
+    ctx.closePath();
+    ctx.fill();
+
+    /* 中心直线 — 传播路径 */
+    var lg = ctx.createLinearGradient(lp.x, 0, endX, 0);
+    lg.addColorStop(0, 'rgba(255,255,210,0.95)');
+    lg.addColorStop(0.35, 'rgba(255,235,100,0.6)');
+    lg.addColorStop(1, 'rgba(255,235,100,0.06)');
+    ctx.strokeStyle = lg;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(lp.x, cy);
+    ctx.lineTo(endX, cy);
+    ctx.stroke();
+
+    /* 镜片处径向发光 */
+    var rg = ctx.createRadialGradient(lp.x, cy, 2, lp.x, cy, 55);
+    rg.addColorStop(0, 'rgba(255,255,230,0.6)');
+    rg.addColorStop(0.4, 'rgba(255,215,0,0.2)');
+    rg.addColorStop(1, 'rgba(255,215,0,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(lp.x, cy, 55, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* 远端墙面光斑 */
+    var sg = ctx.createRadialGradient(endX, cy, 3, endX, cy, 52);
+    sg.addColorStop(0, 'rgba(255,255,200,0.32)');
+    sg.addColorStop(0.5, 'rgba(255,215,0,0.08)');
+    sg.addColorStop(1, 'rgba(255,215,0,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(endX, cy, 52, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  /* 沿光束移动的箭头 */
+  function drawArrows(w, h, lp, op) {
+    var endX = w - 30;
+    var beamLen = endX - lp.x;
+    var cy = lp.y;
+
+    ctx.save();
+
+    for (var i = 0; i < arrowCount; i++) {
+      /* 仅开灯时更新位置 */
+      if (isOn) {
+        arrowPhases[i] += ARROW_SPEED;
+        if (arrowPhases[i] > 1) arrowPhases[i] -= 1;
+      }
+
+      var p = arrowPhases[i];
+      var x = lp.x + 26 + p * (beamLen - 26);
+      var size = 12 + p * 2.5;
+      /* 头尾淡、中间亮 */
+      var a = Math.sin(p * Math.PI) * 0.88 + 0.12;
+
+      ctx.save();
+      ctx.translate(x, cy);
+      ctx.globalAlpha = op * a;
+
+      /* 三角箭头 ▶ */
+      ctx.fillStyle = '#fffde8';
+      ctx.strokeStyle = '#b89400';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.85, -size * 0.5);
+      ctx.lineTo(size * 0.55, 0);
+      ctx.lineTo(-size * 0.85, size * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /* 尘埃粒子（营造光束体积感） */
+  function drawParticles(w, h, lp, op) {
+    var endX = w - 16;
+    var beamLen = endX - lp.x;
+    var cy = lp.y;
+
+    ctx.save();
+    ctx.globalAlpha = op * 0.55;
+
+    particles.forEach(function(p) {
+      if (isOn) p.x += p.speed;
+      if (p.x > 1) p.x -= 1;
+
+      var px = lp.x + p.x * beamLen;
+      var spread = 15 + (62 - 15) * p.x;
+      var py = cy + p.y * spread * 0.72;
+      var d = Math.abs(p.y);
+
+      if (d < 0.78) {
+        var fa = p.alpha * (1 - d * 0.85);
+        ctx.fillStyle = 'rgba(255,255,220,' + fa.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(0.3, p.size), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    ctx.restore();
+  }
+
+  /* 标注文字 + 指示虚线 */
+  function drawLabels(w, h, lp, op) {
+    var endX = w - 16;
+    var beamLen = endX - lp.x;
+    var cy = lp.y;
+
+    ctx.save();
+    ctx.globalAlpha = op * 0.92;
+
+    ctx.font = 'bold 13px Microsoft YaHei, PingFang SC, sans-serif';
+    ctx.fillStyle = '#ffd700';
+    ctx.textAlign = 'center';
+
+    /* "传播路径" 标注 */
+    var mx = lp.x + beamLen * 0.38;
+    ctx.fillText('传播路径（直线）', mx, cy - 22);
+
+    /* "传播方向" 标注 */
+    var ax = lp.x + beamLen * 0.66;
+    ctx.fillText('传播方向（箭头 →）', ax, cy + 30);
+
+    /* 指示虚线 */
+    ctx.strokeStyle = 'rgba(255,215,0,0.3)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+
+    ctx.beginPath();
+    ctx.moveTo(mx, cy - 17);
+    ctx.lineTo(mx, cy - 5);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(ax, cy + 20);
+    ctx.lineTo(ax, cy + 7);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  /* ---- 主循环 ---- */
+  function animate() {
+    var rect = room.getBoundingClientRect();
+    var w = rect.width, h = rect.height;
+
+    /* 尺寸变化时重新校准 */
+    if (Math.abs(canvas.width / (window.devicePixelRatio || 1) - w) > 2) {
+      resizeCanvas();
+    }
+
+    ctx.clearRect(0, 0, w, h);
+
+    /* 开灯瞬间闪光 */
+    if (flashIntensity > 0.01) {
+      ctx.fillStyle = 'rgba(255,255,200,' + (flashIntensity * 0.12).toFixed(4) + ')';
+      ctx.fillRect(0, 0, w, h);
+      flashIntensity *= 0.86;
+    }
+
+    /* 光束透明度渐变 */
+    if (isOn && beamOpacity < 1) beamOpacity = Math.min(1, beamOpacity + 0.028);
+    else if (!isOn && beamOpacity > 0) beamOpacity = Math.max(0, beamOpacity - 0.04);
+
+    if (beamOpacity > 0.01) {
+      var lp = getLensPos();
+      drawBeam(w, h, lp, beamOpacity);
+      drawParticles(w, h, lp, beamOpacity);
+      if (beamOpacity > 0.35) {
+        drawArrows(w, h, lp, beamOpacity);
+        drawLabels(w, h, lp, beamOpacity);
+      }
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+})();
+</script>
+```
+
+实现说明：
+
+**场景构成**
+- 深色房间用 `#07071a` 背景模拟黑暗环境，添加了微弱的地板线和墙壁纹理增加空间感
+- 手电筒用 4 个 CSS div 拼合（握把→筒身→头部→镜片），金属质感渐变，镜片开灯时有金色辉光
+- 红色开关按钮变为绿色表示"已开启"，有 hover/active 反馈
+
+**光束效果（Canvas 绘制）**
+- **锥形光束**：从镜片发出的梯形区域，线性渐变从亮金到透明
+- **中心亮线**：光束中心的直线，代表"传播路径"
+- **镜片发光**：径向渐变模拟光源处的强光
+- **远端光斑**：光打到右墙上的圆形亮斑
+- **开灯闪光**：点击瞬间全屏微弱闪烁，模拟突然开灯的冲击感
+
+**动态箭头**
+- 5 个三角箭头沿光束中心线等距排列，持续向右移动并循环
+- 箭头在光束中段最亮、两端渐淡（`sin` 曲线透明度），视觉更自然
+- 关灯后箭头停止移动，随光束一起淡出
+
+**教学标注**
+- Canvas 上绘制"传播路径（直线）"和"传播方向（箭头 →）"两个标注，用虚线连接到光束
+- 底部公式卡片：**光线 = 直线 + 箭头**，金色高亮关键概念</body>
+</html>

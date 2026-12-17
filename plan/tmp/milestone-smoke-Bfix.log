@@ -1,0 +1,43 @@
+# milestone-smoke-Bfix.log — TaskBatch 并发 B-fix 验证证据
+
+> 任务：batch-68480 torn write 事故修复（约束 docs/架构/TaskBatch并发与状态机设计.md）
+> 流程：设计文档先行 → 子 agent 评审文档（15 处）→ TDD → 隔离评审 → smoke ｜ 时间：2026-09-09
+
+## 根因（三层，实证）
+
+1. 直接死因 torn write：双写交错拼出两个半 JSON（position 3216 拼接缝）。
+2. 非原子写：fse.writeJson 直写最终路径。
+3. 真凶：per-batch 写锁长在 service 实例身上，10 个 `new TaskBatchService` 各一把，跨实例无序。
+
+## TDD 红→绿
+
+- 复现 `task-batch-concurrency.test.ts`（4 实例×50 交错 + 裸读探测）：修前红（同款 torn 错），修后 3 遍绿。
+- 途中抓到 2 个真问题：fse.move 先删后搬（换裸 rename）、Windows 读占锁 rename EPERM（renameAtomic 5×10ms 重试；
+  探测器 tight loop 自造 EPERM 系测试假阳性，降 5ms 轮询后消）。
+
+## 实施（§9 清单）
+
+锁表单例化（dataDir::batchId 全局 Map，path.resolve 归一）+ withBatchWrite 10s 上限；
+W1/W5/W10/W11/W12/W13 收进锁（含转移守卫；runSubAgent 留锁外）；
+writeBatch tmp+裸 rename；§7 转译（toUserBatchError，JSON 原文禁入聊天框）；
+rerun 正则放行 prebuild-*（评审定夺项 1）。
+
+## 隔离评审（8 真 bug 已修）
+
+路径穿越守卫（SAFE_BATCH_ID_RE，读写均拒）、batchId 碰撞 guard（S5/I1）、W5 脏读赋值、
+toUserBatchError 误伤 sparse（收紧正则）、lastErr 类型、dataDir 归一、头注释矛盾、sidecar 注记。
+新增 bfix-isolation-review ×3（16 用例）。亲验 79/79 + tsc。
+
+## 有意语义变更（1 处）
+
+b1 T1a：非法 batchId 由“不存在错”改为“非法 batchId 拒”（穿越守卫先行），断言已同步。
+
+## Step 6 最终 smoke（全绿）
+
+`node scripts/test.mjs smoke` exit 0，180.9s：shared PASS / backend PASS（1923 = 1906+17，0 fail）/
+frontend PASS / electron PASS / audit PASS。TOTAL PASS。manifest 补 4 条。
+
+## 未做（另立项）
+
+chat-service writeSessionFileAtomic 同款 fse.move 先删后搬（会话文件同病，频率低）；损坏自愈（C 方案）；
+R1 reopened 态；58 录制重录欠账（584b2a4 引入，早于本任务）。

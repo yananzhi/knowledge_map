@@ -1,0 +1,48 @@
+{
+  "id": "22-learn-area-calculation",
+  "name": "用户说我想学面积计算 → Agent创建节点带HTML",
+  "description": "User wants to learn area calculation",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想学面积计算",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-area",
+                "node_label": "面积计算",
+                "parent_id": "math",
+                "html": "<h1>面积计算</h1><p>常见图形面积公式...</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "面积计算节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/math-area/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "math",
+          "status": "unvisited"
+        }
+      },
+      "nodes/math-area/math-area.html": {
+        "exists": true
+      }
+    }
+  }
+}

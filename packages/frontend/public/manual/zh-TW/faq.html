@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>常見問題 - KnowledgeWorld 使用說明書</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目錄</a>
+
+    <h1><span class="h1-icon">❓</span>常見問題</h1>
+    <p class="subtitle">遇到問題？先看看這裡</p>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：AI 不回覆，一直轉圈怎麼辦？</div>
+      <div class="faq-answer">
+        <p>可能的原因和解決方法：</p>
+        <ul>
+          <li><strong>API Key 無效</strong>：檢查設定中的 API Key 是否正確，是否過期，是否含中文/空格等特殊字元</li>
+          <li><strong>網路問題</strong>：檢查網路連線，確保能存取 AI 服務商的 API 位址；直連不通時試試在進階設定裡配代理位址</li>
+          <li><strong>餘額不足</strong>：檢查 AI 服務商帳戶餘額是否充足</li>
+          <li><strong>模型過載</strong>：AI 服務可能暫時繁忙，稍後重試（部分服務商會自動透明重試）</li>
+          <li><strong>Max Tokens 太小</strong>：如果使用推理模型，輸出上限至少設為 100000</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：AI 回覆了但內容為空怎麼辦？</div>
+      <div class="faq-answer">
+        <p>這通常是因為推理模型（如 DeepSeek-R1、GLM-5.1）的輸出上限設定太低。推理模型會先「思考」消耗 token，如果預算不夠，思考階段就耗盡了全部 token，導致實際回覆為空。</p>
+        <p><strong>解決方法</strong>：在設定中將該模型的輸出上限調大到 100000 或更高。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：測試連線成功，但對話時報錯怎麼辦？</div>
+      <div class="faq-answer">
+        <p>測試連線只發送了一個很短的探測訊息，而實際對話時訊息更長、更複雜。可能的原因：</p>
+        <ul>
+          <li><strong>模型不支援 Tool Calling</strong>：KnowledgeWorld 需要 AI 支援工具呼叫功能。某些模型或代理可能不支援</li>
+          <li><strong>代理服務問題</strong>：如果你透過代理存取 AI 服務，代理可能截斷了長回覆</li>
+          <li><strong>Base URL 設定錯誤</strong>：確認 API 位址是否正確，是否需要加路徑（如 <code>/v1</code>）</li>
+          <li><strong>Responses 中轉需開無狀態模式</strong>：如果走 OpenAI Responses 協定的中轉端點（如 opencode.ai/zen），記得在進階設定裡開啟無狀態模式，否則工具呼叫第二輪會報錯</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：儲存 API Key 時提示含非法字元怎麼辦？</div>
+      <div class="faq-answer">
+        <p>API Key 裡混入了中文、全形字元或首尾空格（常見於從網頁複製時多帶了隱藏字元）。<strong>解決方法</strong>：重新從服務商後台複製 Key，貼到記事本檢查首尾沒有多餘字元後，再貼到設定裡儲存。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：點「獲取」拉不到模型列表怎麼辦？</div>
+      <div class="faq-answer">
+        <p>先確認 API 位址和協定正確、網路能直連（或代理已配好）。部分服務商不支援標準的模型列表介面，拉不到可以直接在「模型」框裡手動輸入模型名（照服務商文件抄），不影響使用。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：長任務一直顯示「執行中」不動，是不是卡死了？</div>
+      <div class="faq-answer">
+        <p>先別急，按這個順序自查：</p>
+        <ul>
+          <li>批次建頁本來就慢（幾十頁要幾分鐘），看進度數字是否還在漲，漲就是正常的</li>
+          <li>看聊天裡有沒有新的提問卡片等你回答——有就先回答，任務在等你</li>
+          <li>看後端是否還在執行（終端機/服務視窗沒關），網路是否正常</li>
+          <li>如果進度數字長時間不動、也沒有提問卡片，可以把任務取消掉重來，已生成的頁面不會遺失</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：提示音在哪關？太吵了怎麼辦？</div>
+      <div class="faq-answer">
+        <p>開關在<strong>聊天輸入框下方的「提示音」核取方塊</strong>，點一下即可開關，偏好儲存在本機。長連響（約 10 秒）只要你一打字、一點滑鼠、發新訊息就會立刻停止。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：圖片發不出去，提示模型不支援怎麼辦？</div>
+      <div class="faq-answer">
+        <p>到設定裡開啟該模型的「進階設定」，勾選「支援圖片輸入（vision）」再儲存。注意這個宣告要按模型文件來：模型本身不支援圖片硬勾選，發圖還是會失敗，那就換一個支援圖片的模型。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：知識地圖上沒有節點怎麼辦？</div>
+      <div class="faq-answer">
+        <p>知識地圖的節點是由 AI 根據你的對話建立的。如果你還沒有和 AI 對話過，地圖上可能只有預設的學科分類節點。</p>
+        <p><strong>解決方法</strong>：在對話框中輸入你想學的內容，比如「我想學數學」，AI 會自動建立知識節點。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：學習頁面打不開或顯示空白怎麼辦？</div>
+      <div class="faq-answer">
+        <p>可能的原因：</p>
+        <ul>
+          <li><strong>頁面正在生成</strong>：AI 生成頁面需要時間，請等待；批次任務可以去長任務面板看進度</li>
+          <li><strong>頁面生成失敗</strong>：AI 可能未能成功生成頁面，可以在對話中讓 AI 重新生成</li>
+          <li><strong>網路問題</strong>：頁面內容需要從伺服器載入，檢查網路連線</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：如何更換 AI 模型？</div>
+      <div class="faq-answer">
+        <p>在設定面板中，你可以新增多個 LLM 設定，然後點選「設為目前」切換。新的對話將使用目前選中的模型。</p>
+        <p>詳見<a data-page="settings-guide" style="cursor:pointer;color:var(--kw-primary)">設定說明</a>。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：匯出的設定檔裡怎麼沒有 API Key？</div>
+      <div class="faq-answer">
+        <p>這是故意的：出於安全考量，匯出的 <code>.kw-llm.json</code> 檔案永遠不含真實 Key（固定為空）。把檔案分享給別人、對方匯入後，需要重新填寫自己的 Key 再儲存。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：資料儲存在哪裡？</div>
+      <div class="faq-answer">
+        <p>所有資料都儲存在本機：</p>
+        <ul>
+          <li><strong>桌面端（Electron）</strong>：資料儲存在應用的資料目錄中，可以在設定中選擇和更改資料目錄</li>
+          <li><strong>伺服器端</strong>：資料儲存在伺服器端的 <code>data/</code> 目錄下</li>
+        </ul>
+        <p>你的資料不會上傳到任何雲端伺服器。API Key 等敏感資訊只儲存在本機設定檔中。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：如何備份資料？</div>
+      <div class="faq-answer">
+        <p>有幾種方式可以備份：</p>
+        <ul>
+          <li><strong>匯出知識地圖</strong>：右鍵根節點 → 匯出全部，儲存 ZIP 檔案</li>
+          <li><strong>複製資料目錄</strong>：直接複製資料資料夾作為備份</li>
+          <li><strong>歷史管理</strong>：系統自動記錄所有操作，可以透過歷史管理回復</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：手機端無法連接電腦端怎麼辦？</div>
+      <div class="faq-answer">
+        <p>請檢查：</p>
+        <ul>
+          <li>手機和電腦是否在同一個 Wi-Fi 網路</li>
+          <li>電腦端 KnowledgeWorld 是否已啟動</li>
+          <li>輸入的 IP 位址和連接埠是否正確（如 <code>http://你的電腦IP:3001</code>）</li>
+          <li>電腦防火牆是否阻止了 3001 連接埠的存取</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：AI 生成的頁面有 LaTeX 公式顯示為原始程式碼怎麼辦？</div>
+      <div class="faq-answer">
+        <p>LaTeX 公式（如 <code>$\frac{1}{2}$</code>）通常會在頁面載入時自動渲染為數學公式。如果顯示為原始程式碼：</p>
+        <ul>
+          <li>嘗試重新整理頁面</li>
+          <li>如果問題持續，可以在對話中告訴 AI 重新生成該頁面</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：開發者調試頁在哪裡？</div>
+      <div class="faq-answer">
+        <p>調試頁是給開發者看執行狀態用的（進行中的任務、鎖佇列、行程資訊等）。入口：桌面端左側欄的「調試」按鈕，或在設定頁「關於」區連點三下。普通使用不需要開啟它。</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">Q：如何回饋問題或建議？</div>
+      <div class="faq-answer">
+        <p>你可以透過以下方式聯絡我們：</p>
+        <ul>
+          <li><strong>桌面端</strong>：點選左側欄的郵件圖示，開啟 GitHub Issues</li>
+          <li><strong>手機端</strong>：在「更多」選單中點選「使用者回饋」，開啟 GitHub Issues</li>
+          <li><strong>GitHub Issues</strong>：<a href="https://github.com/yananzhi/knowledge_map/issues">https://github.com/yananzhi/knowledge_map/issues</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

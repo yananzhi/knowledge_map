@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>认识立体图形介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>认识立体图形 🎲🏀🥫</h1>
+
+<p>你有没有想过——为什么书本是扁扁的，而文具盒却是鼓鼓的？为什么一张纸可以平铺在桌上，一个球却怎么也压不平？答案就藏在<strong>"立体图形"</strong>里！今天，我们就来认识这些生活中无处不在的立体朋友！</p>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦~</div>
+
+<h2>一、出发前的小背包 ✨</h2>
+
+<p>学习立体图形之前，你需要先认识几个"老朋友"——平面图形。它们是打开立体世界大门的钥匙！</p>
+
+<ul class="prerequisites">
+  <li><strong>长方形和正方形</strong>——长方体的"面"就是长方形或正方形哦！</li>
+  <li><strong>圆</strong>——圆柱和圆锥的底面就是圆形！</li>
+  <li><strong>平面图形是扁的</strong>——平面图形只有长和宽，没有"厚"，像一张纸；而立体图形是鼓起来的，有长、宽、高，像一个纸盒。</li>
+</ul>
+
+<div class="real-world">
+  <strong>生活小实验：</strong>拿出一张长方形的纸，它是平的——这就是<strong>平面图形</strong>。然后把这张纸卷起来或者折成一个纸盒——它就变成了<strong>立体图形</strong>！平面图形像影子，立体图形像实物。
+</div>
+
+<h2>二、拆解立体图形的"零件"——面、棱、顶点 🔧</h2>
+
+<p>每种立体图形都有自己的"零件"，就像积木有不同形状的拼块。认识它们，你就能说清任何一种立体图形！</p>
+
+<p><strong>面（miàn）</strong>——图形的"皮肤"。有的面是平平的<strong>平面</strong>（像桌面），有的面是弯弯的<strong>曲面</strong>（像球的表面）。</p>
+
+<p><strong>棱（léng）</strong>——两个面相交的"接缝线"。就像文具盒上两个面碰在一起的那条边。</p>
+
+<p><strong>顶点（dǐng diǎn）</strong>——三条棱碰头的"角落"。摸一摸文具盒的角，扎扎的那个点就是顶点！</p>
+
+<div class="tip">
+  <strong>动手摸一摸！</strong>拿起身边的文具盒或课本，用手感受：平平的地方是"面"，直直的边是"棱"，尖尖的角是"顶点"。
+</div>
+
+<div class="counter-intuitive">
+  <strong>面不都是平的！</strong>很多人以为"面"就是平平的，但其实<strong>曲面也是面</strong>！篮球的表面是曲面，可乐罐的侧面也是曲面。面 = 平面 + 曲面，别漏掉曲面哦！
+</div>
+
+<div class="animation-container" id="anim-face-edge-vertex">
+  <style>
+    #anim-face-edge-vertex { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-face-edge-vertex .scene { perspective: 800px; width: 260px; height: 200px; margin: 10px auto; position: relative; }
+    #anim-face-edge-vertex .cube-wrap { width: 120px; height: 120px; position: absolute; left: 70px; top: 40px; transform-style: preserve-3d; transition: transform 0.3s; }
+    #anim-face-edge-vertex .face { position: absolute; width: 120px; height: 120px; border: 2px solid rgba(255,255,255,0.3); transition: background 0.4s, opacity 0.4s, box-shadow 0.4s; opacity: 0.7; }
+    #anim-face-edge-vertex .face-front  { background: rgba(66,133,244,0.5); transform: translateZ(60px); }
+    #anim-face-edge-vertex .face-back   { background: rgba(52,168,83,0.5); transform: rotateY(180deg) translateZ(60px); }
+    #anim-face-edge-vertex .face-left   { background: rgba(251,188,4,0.5); transform: rotateY(-90deg) translateZ(60px); }
+    #anim-face-edge-vertex .face-right  { background: rgba(234,67,53,0.5); transform: rotateY(90deg) translateZ(60px); }
+    #anim-face-edge-vertex .face-top    { background: rgba(171,71,188,0.5); transform: rotateX(90deg) translateZ(60px); }
+    #anim-face-edge-vertex .face-bottom { background: rgba(0,172,193,0.5); transform: rotateX(-90deg) translateZ(60px); }
+    #anim-face-edge-vertex .face.highlight-face { opacity: 0.9; box-shadow: inset 0 0 30px rgba(255,255,100,0.6); border-color: #fff; }
+    #anim-face-edge-vertex .face.dim { opacity: 0.15; }
+    #anim-face-edge-vertex .edge-lines { position: absolute; width: 100%; height: 100%; pointer-events: none; }
+    #anim-face-edge-vertex .vertex-dots { position: absolute; width: 100%; height: 100%; pointer-events: none; }
+    #anim-face-edge-vertex .controls { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+    #anim-face-edge-vertex .ctrl-btn { padding: 8px 18px; border: 2px solid rgba(255,255,255,0.4); border-radius: 20px; background: rgba(255,255,255,0.1); color: #fff; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+    #anim-face-edge-vertex .ctrl-btn:hover { background: rgba(255,255,255,0.25); }
+    #anim-face-edge-vertex .ctrl-btn.active { background: rgba(255,255,100,0.3); border-color: #ffd54f; color: #ffd54f; }
+    #anim-face-edge-vertex .info-bar { text-align: center; margin-top: 12px; font-size: 15px; min-height: 24px; color: #ffd54f; }
+    #anim-face-edge-vertex .drag-hint { text-align: center; font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 4px; }
+  </style>
+  <div class="scene" id="fev-scene">
+    <div class="cube-wrap" id="fev-cube">
+      <div class="face face-front"></div>
+      <div class="face face-back"></div>
+      <div class="face face-left"></div>
+      <div class="face face-right"></div>
+      <div class="face face-top"></div>
+      <div class="face face-bottom"></div>
+    </div>
+  </div>
+  <div class="drag-hint">← 拖拽旋转长方体 →</div>
+  <div class="controls">
+    <button class="ctrl-btn" data-mode="face">🔺 高亮面</button>
+    <button class="ctrl-btn" data-mode="edge">📏 高亮棱</button>
+    <button class="ctrl-btn" data-mode="vertex">🔴 高亮顶点</button>
+  </div>
+  <div class="info-bar" id="fev-info"></div>
+  <script>
+  (function() {
+    var cube = document.getElementById('fev-cube');
+    var scene = document.getElementById('fev-scene');
+    var info = document.getElementById('fev-info');
+    var btns = document.querySelectorAll('#anim-face-edge-vertex .ctrl-btn');
+    var rotX = -25, rotY = 35;
+    var mode = null;
+    var dragging = false, lastX = 0, lastY = 0;
+    var overlaySvg = null;
+
+    // 8 vertices of the cube in 3D (center at origin, half-size = 60)
+    var S = 60;
+    var verts3D = [
+      [-S, -S,  S], [ S, -S,  S], [ S,  S,  S], [-S,  S,  S],
+      [-S, -S, -S], [ S, -S, -S], [ S,  S, -S], [-S,  S, -S]
+    ];
+    var edgePairs = [
+      [0,1],[1,2],[2,3],[3,0],
+      [4,5],[5,6],[6,7],[7,4],
+      [0,4],[1,5],[2,6],[3,7]
+    ];
+    var PERSP = 800;
+    var CX = 130, CY = 100;
+
+    function project(v) {
+      var rx = rotX * Math.PI / 180, ry = rotY * Math.PI / 180;
+      var x1 = v[0]*Math.cos(ry) + v[2]*Math.sin(ry);
+      var y1 = v[1];
+      var z1 = -v[0]*Math.sin(ry) + v[2]*Math.cos(ry);
+      var x2 = x1;
+      var y2 = y1*Math.cos(rx) - z1*Math.sin(rx);
+      var z2 = y1*Math.sin(rx) + z1*Math.cos(rx);
+      var sc = PERSP / (PERSP - z2);
+      return { x: CX + x2*sc, y: CY + y2*sc, z: z2 };
+    }
+
+    function updateCube() {
+      cube.style.transform = 'rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg)';
+      drawOverlay();
+    }
+    updateCube();
+
+    function drawOverlay() {
+      if (!mode || mode === 'face') return;
+      var proj = verts3D.map(project);
+      if (!overlaySvg) {
+        overlaySvg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        overlaySvg.setAttribute('viewBox','0 0 260 200');
+        overlaySvg.style.cssText='position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;';
+        scene.appendChild(overlaySvg);
+      }
+      overlaySvg.innerHTML = '';
+
+      if (mode === 'edge') {
+        var ed = edgePairs.map(function(e){ return {e:e, z:(proj[e[0]].z+proj[e[1]].z)/2}; });
+        ed.sort(function(a,b){ return a.z - b.z; });
+        ed.forEach(function(d){
+          var p0=proj[d.e[0]], p1=proj[d.e[1]];
+          var op = Math.min(1, Math.max(0.25, 0.5 + d.z/(2*S)*0.5));
+          var ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+          ln.setAttribute('x1',p0.x.toFixed(1));
+          ln.setAttribute('y1',p0.y.toFixed(1));
+          ln.setAttribute('x2',p1.x.toFixed(1));
+          ln.setAttribute('y2',p1.y.toFixed(1));
+          ln.setAttribute('stroke','#FF9800');
+          ln.setAttribute('stroke-width','3');
+          ln.setAttribute('stroke-linecap','round');
+          if(d.z<0){ ln.setAttribute('stroke-dasharray','6,4'); op=Math.max(0.2,op*0.65); }
+          ln.setAttribute('opacity',op.toFixed(2));
+          overlaySvg.appendChild(ln);
+        });
+        var txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+        txt.setAttribute('x','130'); txt.setAttribute('y','196');
+        txt.setAttribute('text-anchor','middle');
+        txt.setAttribute('fill','#FF9800'); txt.setAttribute('font-size','12');
+        txt.setAttribute('font-weight','bold');
+        txt.textContent='12\u6761\u68F1';
+        overlaySvg.appendChild(txt);
+      } else if (mode === 'vertex') {
+        var vd = proj.map(function(p,i){ return {p:p,i:i,z:p.z}; });
+        vd.sort(function(a,b){ return a.z - b.z; });
+        vd.forEach(function(d){
+          var op = Math.min(1, Math.max(0.35, 0.5 + d.z/(2*S)*0.5));
+          var gl = document.createElementNS('http://www.w3.org/2000/svg','circle');
+          gl.setAttribute('cx',d.p.x.toFixed(1)); gl.setAttribute('cy',d.p.y.toFixed(1));
+          gl.setAttribute('r','11'); gl.setAttribute('fill','rgba(255,82,82,0.25)');
+          gl.setAttribute('opacity',op.toFixed(2));
+          overlaySvg.appendChild(gl);
+          var ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+          ring.setAttribute('cx',d.p.x.toFixed(1)); ring.setAttribute('cy',d.p.y.toFixed(1));
+          ring.setAttribute('r','7.5'); ring.setAttribute('fill','none');
+          ring.setAttribute('stroke','#fff'); ring.setAttribute('stroke-width','1.5');
+          ring.setAttribute('opacity',(op*0.55).toFixed(2));
+          overlaySvg.appendChild(ring);
+          var dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+          dot.setAttribute('cx',d.p.x.toFixed(1)); dot.setAttribute('cy',d.p.y.toFixed(1));
+          dot.setAttribute('r','5'); dot.setAttribute('fill','#FF5252');
+          dot.setAttribute('opacity',op.toFixed(2));
+          overlaySvg.appendChild(dot);
+        });
+        var txt2 = document.createElementNS('http://www.w3.org/2000/svg','text');
+        txt2.setAttribute('x','130'); txt2.setAttribute('y','196');
+        txt2.setAttribute('text-anchor','middle');
+        txt2.setAttribute('fill','#FF5252'); txt2.setAttribute('font-size','12');
+        txt2.setAttribute('font-weight','bold');
+        txt2.textContent='8\u4E2A\u9876\u70B9';
+        overlaySvg.appendChild(txt2);
+      }
+    }
+
+    scene.addEventListener('mousedown', function(e) { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('mousemove', function(e) {
+      if (!dragging) return;
+      rotY += (e.clientX - lastX) * 0.5;
+      rotX -= (e.clientY - lastY) * 0.5;
+      lastX = e.clientX; lastY = e.clientY;
+      updateCube();
+    });
+    window.addEventListener('mouseup', function() { dragging = false; });
+
+    scene.addEventListener('touchstart', function(e) { dragging = true; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }, {passive: true});
+    window.addEventListener('touchmove', function(e) {
+      if (!dragging) return;
+      rotY += (e.touches[0].clientX - lastX) * 0.5;
+      rotX -= (e.touches[0].clientY - lastY) * 0.5;
+      lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+      updateCube();
+    }, {passive: true});
+    window.addEventListener('touchend', function() { dragging = false; });
+
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var newMode = btn.getAttribute('data-mode');
+        if (mode === newMode) { mode = null; } else { mode = newMode; }
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        if (mode) btns.forEach(function(b) { if (b.getAttribute('data-mode') === mode) b.classList.add('active'); });
+        applyMode();
+      });
+    });
+
+    function applyMode() {
+      var faces = document.querySelectorAll('#anim-face-edge-vertex .face');
+      if (overlaySvg) { overlaySvg.remove(); overlaySvg = null; }
+      faces.forEach(function(f) { f.classList.remove('highlight-face', 'dim'); });
+
+      if (mode === 'face') {
+        faces.forEach(function(f) { f.classList.add('highlight-face'); });
+        info.textContent = '6\u4E2A\u9762 \u2014 \u957F\u65B9\u4F53\u7684\u201C\u76AE\u80A4\u201D\uFF0C\u5BF9\u9762\u76F8\u7B49\uFF01';
+      } else if (mode === 'edge') {
+        faces.forEach(function(f) { f.classList.add('dim'); });
+        info.textContent = '12\u6761\u68F1 \u2014 \u4E24\u4E2A\u9762\u76F8\u4EA4\u7684\u201C\u63A5\u7F1D\u7EBF\u201D\uFF01';
+        drawOverlay();
+      } else if (mode === 'vertex') {
+        faces.forEach(function(f) { f.classList.add('dim'); });
+        info.textContent = '8\u4E2A\u9876\u70B9 \u2014 \u4E09\u6761\u68F1\u78B0\u5934\u7684\u201C\u89D2\u843D\u201D\uFF01';
+        drawOverlay();
+      } else {
+        info.textContent = '';
+      }
+    }
+  })();
+  </script>
+</div>
+
+<div class="example">
+  <strong>长方体的"零件"数量：</strong>6个面（都是长方形）、12条棱、8个顶点。这是最经典的立体图形，记住这个组合！
+</div>
+
+<h2>三、方方正正两兄弟——长方体和正方体 📦🎲</h2>
+
+<p><strong>长方体</strong>就像一个扁扁的纸盒：6个面（对面相等）、12条棱（对边相等）、8个顶点。它有长、宽、高三个尺寸。</p>
+
+<p><strong>正方体</strong>就像一个魔方：6个面全都相等、12条棱全都相等、8个顶点。它的长宽高完全一样！</p>
+
+<div class="counter-intuitive">
+  <strong>正方体不是长方体的"弟弟"！</strong>很多人觉得正方体和长方体是两种不同的图形。其实，<strong>正方体就是长方体！</strong>准确地说，正方体是长、宽、高都相等的<strong>特殊长方体</strong>。就像"正方形是特殊的长方形"一样。所有正方体都是长方体，但不是所有长方体都是正方体。
+</div>
+
+<div class="real-world">
+  <strong>生活中的长方体：</strong>文具盒、电冰箱、砖头、课本<br>
+  <strong>生活中的正方体：</strong>魔方、骰子、礼物盒、积木方块
+</div>
+
+<div class="animation-container" id="anim-cuboid-cube">
+  <style>
+    #anim-cuboid-cube { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-cuboid-cube .scene { perspective: 600px; width: 300px; height: 220px; margin: 0 auto; position: relative; }
+    #anim-cuboid-cube .box { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; transition: width 0.3s, height 0.3s; }
+    #anim-cuboid-cube .box .face { position: absolute; border: 2px solid rgba(255,255,255,0.4); transition: all 0.3s; }
+    #anim-cuboid-cube .box .face-front  { background: rgba(66,133,244,0.45); }
+    #anim-cuboid-cube .box .face-back   { background: rgba(66,133,244,0.3); }
+    #anim-cuboid-cube .box .face-left   { background: rgba(251,188,4,0.45); }
+    #anim-cuboid-cube .box .face-right  { background: rgba(251,188,4,0.3); }
+    #anim-cuboid-cube .box .face-top    { background: rgba(171,71,188,0.45); }
+    #anim-cuboid-cube .box .face-bottom { background: rgba(171,71,188,0.3); }
+    #anim-cuboid-cube .sliders { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; align-items: center; }
+    #anim-cuboid-cube .slider-row { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+    #anim-cuboid-cube .slider-row label { width: 40px; text-align: right; color: #90caf9; font-weight: bold; }
+    #anim-cuboid-cube .slider-row input[type=range] { width: 160px; accent-color: #ffd54f; }
+    #anim-cuboid-cube .slider-row .val { width: 28px; text-align: center; color: #ffd54f; font-weight: bold; font-size: 16px; }
+    #anim-cuboid-cube .msg { text-align: center; margin-top: 10px; font-size: 15px; min-height: 22px; color: #ffd54f; transition: opacity 0.3s; }
+    #anim-cuboid-cube .sparkle { position: absolute; pointer-events: none; }
+    #anim-cuboid-cube .drag-hint { text-align: center; font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 4px; }
+  </style>
+  <div class="scene" id="cc-scene">
+    <div class="box" id="cc-box"></div>
+  </div>
+  <div class="drag-hint">← 拖拽旋转 →</div>
+  <div class="sliders">
+    <div class="slider-row"><label>长</label><input type="range" min="1" max="5" step="0.5" value="3" id="cc-l"><span class="val" id="cc-lv">3</span></div>
+    <div class="slider-row"><label>宽</label><input type="range" min="1" max="5" step="0.5" value="2" id="cc-w"><span class="val" id="cc-wv">2</span></div>
+    <div class="slider-row"><label>高</label><input type="range" min="1" max="5" step="0.5" value="4" id="cc-h"><span class="val" id="cc-hv">4</span></div>
+  </div>
+  <div class="msg" id="cc-msg"></div>
+  <script>
+  (function() {
+    var scene = document.getElementById('cc-scene');
+    var box = document.getElementById('cc-box');
+    var sl = document.getElementById('cc-l');
+    var sw = document.getElementById('cc-w');
+    var sh = document.getElementById('cc-h');
+    var vl = document.getElementById('cc-lv');
+    var vw = document.getElementById('cc-wv');
+    var vh = document.getElementById('cc-hv');
+    var msg = document.getElementById('cc-msg');
+    var rotX = -20, rotY = 30;
+    var dragging = false, lx = 0, ly = 0;
+    var isCube = false;
+
+    function buildBox() {
+      var l = parseFloat(sl.value) * 30;
+      var w = parseFloat(sw.value) * 30;
+      var h = parseFloat(sh.value) * 30;
+      vl.textContent = sl.value; vw.textContent = sw.value; vh.textContent = sh.value;
+      box.innerHTML = '';
+      box.style.marginLeft = (-l/2) + 'px';
+      box.style.marginTop = (-h/2) + 'px';
+      var faces = [
+        { cls: 'face-front',  w: l, h: h, tx: 'translateZ('+(w/2)+'px)' },
+        { cls: 'face-back',   w: l, h: h, tx: 'rotateY(180deg) translateZ('+(w/2)+'px)' },
+        { cls: 'face-left',   w: w, h: h, tx: 'rotateY(-90deg) translateZ('+(l/2)+'px)' },
+        { cls: 'face-right',  w: w, h: h, tx: 'rotateY(90deg) translateZ('+(l/2)+'px)' },
+        { cls: 'face-top',    w: l, h: w, tx: 'rotateX(90deg) translateZ('+(h/2)+'px)' },
+        { cls: 'face-bottom', w: l, h: w, tx: 'rotateX(-90deg) translateZ('+(h/2)+'px)' }
+      ];
+      faces.forEach(function(f) {
+        var el = document.createElement('div');
+        el.className = 'face ' + f.cls;
+        el.style.width = f.w + 'px';
+        el.style.height = f.h + 'px';
+        el.style.transform = f.tx;
+        el.style.left = (l/2 - f.w/2) + 'px';
+        el.style.top = (h/2 - f.h/2) + 'px';
+        box.appendChild(el);
+      });
+      updateTransform();
+
+      var allEqual = sl.value === sw.value && sw.value === sh.value;
+      if (allEqual && !isCube) {
+        isCube = true;
+        msg.textContent = '🎉 恭喜！长方体变身正方体啦！';
+        spawnSparkles();
+      } else if (!allEqual) {
+        isCube = false;
+        msg.textContent = '这是长方体（长≠宽≠高）';
+      } else {
+        msg.textContent = '🎉 正方体！长=宽=高，特殊的长方体！';
+      }
+    }
+
+    function updateTransform() {
+      box.style.transform = 'rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg)';
+    }
+
+    function spawnSparkles() {
+      var sceneRect = scene.getBoundingClientRect();
+      for (var i = 0; i < 12; i++) {
+        var sp = document.createElement('div');
+        sp.className = 'sparkle';
+        sp.style.cssText = 'position:absolute;width:6px;height:6px;border-radius:50%;background:#ffd54f;left:'+
+          (130 + (Math.random()-0.5)*120)+'px;top:'+(110 + (Math.random()-0.5)*80)+'px;opacity:1;transition:all 0.8s;pointer-events:none;';
+        scene.appendChild(sp);
+        (function(s) {
+          setTimeout(function() {
+            s.style.transform = 'translateY(-40px) scale(0)';
+            s.style.opacity = '0';
+            setTimeout(function() { s.remove(); }, 800);
+          }, 50);
+        })(sp);
+      }
+    }
+
+    sl.addEventListener('input', buildBox);
+    sw.addEventListener('input', buildBox);
+    sh.addEventListener('input', buildBox);
+
+    scene.addEventListener('mousedown', function(e) { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('mousemove', function(e) {
+      if (!dragging) return;
+      rotY += (e.clientX - lx) * 0.5; rotX -= (e.clientY - ly) * 0.5;
+      lx = e.clientX; ly = e.clientY;
+      updateTransform();
+    });
+    window.addEventListener('mouseup', function() { dragging = false; });
+    scene.addEventListener('touchstart', function(e) { dragging = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY; }, {passive:true});
+    window.addEventListener('touchmove', function(e) {
+      if (!dragging) return;
+      rotY += (e.touches[0].clientX - lx) * 0.5; rotX -= (e.touches[0].clientY - ly) * 0.5;
+      lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+      updateTransform();
+    }, {passive:true});
+    window.addEventListener('touchend', function() { dragging = false; });
+
+    buildBox();
+  })();
+  </script>
+</div>
+
+<div class="example">
+  <strong>记住口诀：</strong>长方体有"6-12-8"——6个面、12条棱、8个顶点。正方体也是"6-12-8"，只是面和棱全都相等！
+</div>
+
+<h2>四、会滚动的朋友——圆柱与圆锥 🥫🍦</h2>
+
+<p><strong>圆柱</strong>就像一个易拉罐：2个平平的圆形底面（上底面和下底面，大小相等）+ 1个弯弯的侧面。从侧面看，它是长方形；从上面看，它是圆形。</p>
+
+<p><strong>圆锥</strong>就像一个冰淇淋蛋筒：1个平平的圆形底面 + 1个弯弯的侧面 + 1个尖尖的顶点。从侧面看，它是三角形；从上面看，它是圆形。</p>
+
+<div class="tip">
+  <strong>圆柱和圆锥都没有"棱"！</strong>它们的侧面是曲面，和底面之间没有直直的"接缝线"，所以<strong>棱的数量是0</strong>。这和长方体很不一样！
+</div>
+
+<div class="real-world">
+  <strong>生活中的圆柱：</strong>易拉罐、铅笔杆、卷纸芯、电池<br>
+  <strong>生活中的圆锥：</strong>冰淇淋蛋筒、沙堆、圣诞帽、路锥
+</div>
+
+<div class="animation-container" id="anim-cylinder-cone">
+  <style>
+    #anim-cylinder-cone { background: #1b2838; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-cylinder-cone .shapes { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; }
+    #anim-cylinder-cone .shape-card { text-align: center; min-width: 200px; }
+    #anim-cylinder-cone .shape-card h3 { color: #90caf9; font-size: 16px; margin: 0 0 8px; }
+    #anim-cylinder-cone .shape-card svg { width: 180px; height: 180px; }
+    #anim-cylinder-cone .unfold-btn { display: inline-block; margin-top: 8px; padding: 6px 16px; border: 2px solid rgba(255,255,255,0.4); border-radius: 16px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 13px; transition: all 0.3s; }
+    #anim-cylinder-cone .unfold-btn:hover { background: rgba(255,255,255,0.2); }
+    #anim-cylinder-cone .unfold-btn.done { border-color: #66bb6a; color: #66bb6a; }
+    #anim-cylinder-cone .unfold-result { margin-top: 8px; padding: 8px 12px; background: rgba(255,255,255,0.05); border-radius: 8px; font-size: 13px; color: #ffd54f; min-height: 20px; }
+    #anim-cylinder-cone .info-grid { display: flex; gap: 6px; justify-content: center; margin-top: 6px; flex-wrap: wrap; }
+    #anim-cylinder-cone .info-tag { padding: 3px 10px; border-radius: 12px; font-size: 12px; background: rgba(255,255,255,0.1); color: #b0bec5; }
+    #anim-cylinder-cone .rot-hint { text-align: center; font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 4px; }
+  </style>
+  <div class="shapes">
+    <div class="shape-card" id="cc-cylinder">
+      <h3>🥫 圆柱</h3>
+      <svg viewBox="0 0 180 180" id="cc-cyl-svg">
+        <defs>
+          <linearGradient id="cyl-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" style="stop-color:#42a5f5;stop-opacity:0.6"/>
+            <stop offset="50%" style="stop-color:#42a5f5;stop-opacity:0.9"/>
+            <stop offset="100%" style="stop-color:#1565c0;stop-opacity:0.6"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="90" cy="36" rx="50" ry="14" fill="rgba(100,181,246,0.6)" stroke="#64b5f6" stroke-width="1.5"/>
+        <rect x="40" y="36" width="100" height="100" fill="url(#cyl-grad)" stroke="none"/>
+        <line x1="40" y1="36" x2="40" y2="136" stroke="#64b5f6" stroke-width="1.5"/>
+        <line x1="140" y1="36" x2="140" y2="136" stroke="#64b5f6" stroke-width="1.5"/>
+        <ellipse cx="90" cy="136" rx="50" ry="14" fill="rgba(66,165,245,0.35)" stroke="#64b5f6" stroke-width="1.5"/>
+        <text x="90" y="22" text-anchor="middle" fill="#ffd54f" font-size="12">上底面（圆）</text>
+        <text x="90" y="165" text-anchor="middle" fill="#ffd54f" font-size="12">下底面（圆）</text>
+        <text x="155" y="90" text-anchor="start" fill="#ce93d8" font-size="11">侧面</text>
+        <text x="155" y="104" text-anchor="start" fill="#ce93d8" font-size="10">（曲面）</text>
+      </svg>
+      <div class="info-grid">
+        <span class="info-tag">2底面</span>
+        <span class="info-tag">1侧面</span>
+        <span class="info-tag">0棱</span>
+        <span class="info-tag">0顶点</span>
+      </div>
+      <div style="margin-top:8px;">
+        <button class="unfold-btn" id="cyl-unfold">📄 撕开侧面</button>
+        <div class="unfold-result" id="cyl-result"></div>
+      </div>
+    </div>
+    <div class="shape-card" id="cc-cone">
+      <h3>🍦 圆锥</h3>
+      <svg viewBox="0 0 180 180" id="cc-cone-svg">
+        <defs>
+          <linearGradient id="cone-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" style="stop-color:#ef5350;stop-opacity:0.5"/>
+            <stop offset="50%" style="stop-color:#ef5350;stop-opacity:0.85"/>
+            <stop offset="100%" style="stop-color:#b71c1c;stop-opacity:0.5"/>
+          </linearGradient>
+        </defs>
+        <line x1="90" y1="26" x2="40" y2="136" stroke="#ef9a9a" stroke-width="1.5"/>
+        <line x1="90" y1="26" x2="140" y2="136" stroke="#ef9a9a" stroke-width="1.5"/>
+        <ellipse cx="90" cy="136" rx="50" ry="14" fill="rgba(229,57,53,0.35)" stroke="#ef9a9a" stroke-width="1.5"/>
+        <line x1="90" y1="26" x2="90" y2="136" stroke="#ffd54f" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="90" cy="26" r="4" fill="#ffd54f"/>
+        <text x="100" y="22" fill="#ffd54f" font-size="12">顶点</text>
+        <text x="90" y="165" text-anchor="middle" fill="#ffd54f" font-size="12">底面（圆）</text>
+        <text x="155" y="85" text-anchor="start" fill="#ce93d8" font-size="11">侧面</text>
+        <text x="155" y="99" text-anchor="start" fill="#ce93d8" font-size="10">（曲面）</text>
+      </svg>
+      <div class="info-grid">
+        <span class="info-tag">1底面</span>
+        <span class="info-tag">1侧面</span>
+        <span class="info-tag">0棱</span>
+        <span class="info-tag">1顶点</span>
+      </div>
+      <div style="margin-top:8px;">
+        <button class="unfold-btn" id="cone-unfold">📄 撕开侧面</button>
+        <div class="unfold-result" id="cone-result"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var cylBtn = document.getElementById('cyl-unfold');
+    var cylResult = document.getElementById('cyl-result');
+    var coneBtn = document.getElementById('cone-unfold');
+    var coneResult = document.getElementById('cone-result');
+    var cylUnfolded = false, coneUnfolded = false;
+
+    cylBtn.addEventListener('click', function() {
+      if (cylUnfolded) {
+        cylResult.innerHTML = '';
+        cylBtn.textContent = '📄 撕开侧面';
+        cylBtn.classList.remove('done');
+        cylUnfolded = false;
+        return;
+      }
+      cylUnfolded = true;
+      cylBtn.textContent = '🔄 还原';
+      cylBtn.classList.add('done');
+      cylResult.innerHTML = '<div style="text-align:center;"><svg viewBox="0 0 200 80" width="200" height="80"><rect x="10" y="10" width="130" height="55" fill="rgba(66,165,245,0.35)" stroke="#64b5f6" stroke-width="2" rx="2"/><ellipse cx="10" cy="37" rx="8" ry="20" fill="rgba(100,181,246,0.5)" stroke="#64b5f6" stroke-width="1.5"/><ellipse cx="180" cy="37" rx="8" ry="20" fill="rgba(100,181,246,0.5)" stroke="#64b5f6" stroke-width="1.5"/><text x="75" y="42" text-anchor="middle" fill="#fff" font-size="11">侧面展开</text><text x="75" y="74" text-anchor="middle" fill="#90caf9" font-size="10">长方形（长=底面周长，宽=高）</text></svg></div>';
+    });
+
+    coneBtn.addEventListener('click', function() {
+      if (coneUnfolded) {
+        coneResult.innerHTML = '';
+        coneBtn.textContent = '📄 撕开侧面';
+        coneBtn.classList.remove('done');
+        coneUnfolded = false;
+        return;
+      }
+      coneUnfolded = true;
+      coneBtn.textContent = '🔄 还原';
+      coneBtn.classList.add('done');
+      coneResult.innerHTML = '<div style="text-align:center;"><svg viewBox="0 0 200 120" width="200" height="120"><path d="M100,28 L136,7 A42,42 0 1,1 64,7 Z" fill="rgba(229,57,53,0.35)" stroke="#ef9a9a" stroke-width="2"/><line x1="100" y1="28" x2="136" y2="7" stroke="#ffd54f" stroke-width="1" stroke-dasharray="4,3"/><line x1="100" y1="28" x2="64" y2="7" stroke="#ffd54f" stroke-width="1" stroke-dasharray="4,3"/><circle cx="100" cy="28" r="3" fill="#ffd54f"/><circle cx="100" cy="88" r="14" fill="rgba(229,57,53,0.2)" stroke="#ef9a9a" stroke-width="1.5"/><text x="160" y="50" fill="#ce93d8" font-size="9">半径=母线</text><text x="100" y="75" text-anchor="middle" fill="#fff" font-size="11">侧面展开</text><text x="100" y="88" text-anchor="middle" fill="#ef9a9a" font-size="9">底面圆</text><text x="100" y="112" text-anchor="middle" fill="#ef9a9a" font-size="10">扇形</text></svg></div>';
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+  <strong>侧面展开的秘密：</strong>圆柱的侧面展开后是一个<strong>长方形</strong>（长 = 底面周长，宽 = 圆柱的高）；圆锥的侧面展开后是一个<strong>扇形</strong>。记住：曲面铺平就变成平面图形！
+</div>
+
+<h2>五、圆溜溜的球 ⚽</h2>
+
+<p><strong>球</strong>是所有立体图形中最特殊的一个！它只有<strong>1个曲面</strong>，没有平面，没有棱，没有顶点——干干净净，什么"零件"都没有！</p>
+
+<div class="counter-intuitive">
+  <strong>球连一个平平的面都没有！</strong>圆柱和圆锥好歹有平平的底面，但球整颗都是曲面。你试着把球放在桌上，它只会和一个点接触（接触点），而不是一个面——因为球的表面处处都是弯的，没有一处是平的！
+</div>
+
+<div class="tip">
+  <strong>无论从哪个方向看球，它都是圆的！</strong>正面看、侧面看、上面看——统统是圆形。这是球最神奇的地方。试试滚动篮球，它往任何方向都能滚，因为表面完全对称！
+</div>
+
+<div class="real-world">
+  <strong>生活中的球：</strong>篮球、足球、乒乓球、地球仪、玻璃弹珠、橙子
+</div>
+
+<div class="animation-container" id="anim-sphere">
+  <style>
+    #anim-sphere { background: #0a1628; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-sphere .main-area { display: flex; gap: 20px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+    #anim-sphere .sphere-view { width: 240px; height: 240px; position: relative; }
+    #anim-sphere .sphere-view svg { width: 240px; height: 240px; }
+    #anim-sphere .controls { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
+    #anim-sphere .cut-btn { padding: 8px 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 16px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 13px; transition: all 0.3s; }
+    #anim-sphere .cut-btn:hover { background: rgba(255,255,255,0.2); }
+    #anim-sphere .cut-btn.active { border-color: #ff5252; color: #ff5252; background: rgba(255,82,82,0.15); }
+    #anim-sphere .result-text { text-align: center; margin-top: 10px; font-size: 14px; color: #ffd54f; min-height: 22px; }
+    #anim-sphere .cross-svg { width: 140px; height: 140px; border: 2px solid rgba(255,82,82,0.3); border-radius: 8px; background: rgba(0,0,0,0.3); }
+    #anim-sphere .info-grid { display: flex; gap: 6px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+    #anim-sphere .info-tag { padding: 3px 10px; border-radius: 12px; font-size: 12px; background: rgba(255,255,255,0.1); color: #b0bec5; }
+  </style>
+  <div class="info-grid">
+    <span class="info-tag">1曲面</span>
+    <span class="info-tag">0平面</span>
+    <span class="info-tag">0棱</span>
+    <span class="info-tag">0顶点</span>
+  </div>
+  <div class="main-area">
+    <div class="sphere-view">
+      <svg viewBox="0 0 240 240" id="sphere-svg">
+        <defs>
+          <radialGradient id="sph-grad" cx="40%" cy="35%">
+            <stop offset="0%" style="stop-color:#e0e0e0;stop-opacity:0.9"/>
+            <stop offset="50%" style="stop-color:#9e9e9e;stop-opacity:0.7"/>
+            <stop offset="100%" style="stop-color:#424242;stop-opacity:0.9"/>
+          </radialGradient>
+          <radialGradient id="cross-grad" cx="50%" cy="50%">
+            <stop offset="0%" style="stop-color:#ff5252;stop-opacity:0.6"/>
+            <stop offset="100%" style="stop-color:#ff5252;stop-opacity:0.1"/>
+          </radialGradient>
+        </defs>
+        <circle cx="120" cy="120" r="85" fill="url(#sph-grad)" stroke="#78909c" stroke-width="1.5"/>
+        <ellipse cx="120" cy="120" rx="85" ry="12" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1" stroke-dasharray="4,3"/>
+        <g id="sphere-cut-group" style="display:none;">
+          <line id="sphere-cut-line" x1="120" y1="20" x2="120" y2="220" stroke="#ff5252" stroke-width="2" stroke-dasharray="6,3"/>
+          <ellipse id="sphere-cut-face" cx="120" cy="120" rx="85" ry="85" fill="url(#cross-grad)" stroke="#ff5252" stroke-width="2" opacity="0"/>
+        </g>
+      </svg>
+    </div>
+    <div class="controls">
+      <div style="font-size:15px;color:#90caf9;margin-bottom:4px;">🔪 选择切割方向</div>
+      <button class="cut-btn" data-angle="0">竖直切</button>
+      <button class="cut-btn" data-angle="45">斜着切</button>
+      <button class="cut-btn" data-angle="90">水平切</button>
+      <button class="cut-btn" data-angle="-45">反斜着切</button>
+      <div style="font-size:13px;color:#78909c;margin-top:4px;">截面预览 ↓</div>
+      <svg class="cross-svg" viewBox="0 0 140 140" id="cross-preview">
+        <circle cx="70" cy="70" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+      </svg>
+    </div>
+  </div>
+  <div class="result-text" id="sphere-result"></div>
+  <script>
+  (function() {
+    var cutGroup = document.getElementById('sphere-cut-group');
+    var cutLine = document.getElementById('sphere-cut-line');
+    var cutFace = document.getElementById('sphere-cut-face');
+    var crossPreview = document.getElementById('cross-preview');
+    var result = document.getElementById('sphere-result');
+    var btns = document.querySelectorAll('#anim-sphere .cut-btn');
+    var currentAngle = null;
+
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var angle = parseInt(btn.getAttribute('data-angle'));
+        if (currentAngle === angle) {
+          currentAngle = null;
+          cutGroup.style.display = 'none';
+          btns.forEach(function(b) { b.classList.remove('active'); });
+          crossPreview.innerHTML = '<circle cx="70" cy="70" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>';
+          result.textContent = '';
+          return;
+        }
+        currentAngle = angle;
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        cutGroup.style.display = '';
+
+        var rad = angle * Math.PI / 180;
+        var lx = Math.cos(rad) * 100;
+        var ly = Math.sin(rad) * 100;
+        cutLine.setAttribute('x1', 120 - lx);
+        cutLine.setAttribute('y1', 120 - ly);
+        cutLine.setAttribute('x2', 120 + lx);
+        cutLine.setAttribute('y2', 120 + ly);
+
+        var rx = 85 * Math.abs(Math.cos(rad));
+        var ry = 85 * Math.abs(Math.sin(rad));
+        if (rx < 10) rx = 10;
+        if (ry < 10) ry = 10;
+        cutFace.setAttribute('rx', rx);
+        cutFace.setAttribute('ry', ry);
+        cutFace.setAttribute('opacity', '0.6');
+        cutFace.setAttribute('transform', 'rotate(' + angle + ',120,120)');
+
+        var prx = 40 * Math.abs(Math.cos(rad));
+        var pry = 40 * Math.abs(Math.sin(rad));
+        if (prx < 8) prx = 8;
+        if (pry < 8) pry = 8;
+        crossPreview.innerHTML = '<circle cx="70" cy="70" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>' +
+          '<ellipse cx="70" cy="70" rx="' + prx + '" ry="' + pry + '" fill="rgba(255,82,82,0.3)" stroke="#ff5252" stroke-width="2" transform="rotate(' + angle + ',70,70)"/>' +
+          '<text x="70" y="130" text-anchor="middle" fill="#ffd54f" font-size="11">截面 = 圆形！</text>';
+
+        result.textContent = '无论从哪个方向切球，截面永远是圆形！✨';
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="example">
+  <strong>球的切面永远是圆：</strong>用刀从任何角度切球，切出来的截面一定是圆形（只是大小不同）。正中间切最大（大圆），偏边上切较小（小圆）。
+</div>
+
+<h2>六、小小图形鉴定师——综合大挑战 🕵️</h2>
+
+<p>现在来检验一下你的学习成果！下面是一张"身份证"对比表，记录了每种图形的"零件"数量：</p>
+
+<table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:15px;">
+  <tr style="background:#e8f4fd;">
+    <th style="border:1px solid #bbb;padding:8px;">图形</th>
+    <th style="border:1px solid #bbb;padding:8px;">面的数量</th>
+    <th style="border:1px solid #bbb;padding:8px;">面的类型</th>
+    <th style="border:1px solid #bbb;padding:8px;">棱</th>
+    <th style="border:1px solid #bbb;padding:8px;">顶点</th>
+  </tr>
+  <tr>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">📦 长方体</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">6</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">6个平面</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">12</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">8</td>
+  </tr>
+  <tr style="background:#f9f9f9;">
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">🎲 正方体</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">6</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">6个平面（全等）</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">12</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">8</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">🥫 圆柱</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">3</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">2平面+1曲面</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">0</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">0</td>
+  </tr>
+  <tr style="background:#f9f9f9;">
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">🍦 圆锥</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">2</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">1平面+1曲面</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">0</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">1</td>
+  </tr>
+  <tr>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">⚽ 球</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">1</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">1曲面</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">0</td>
+    <td style="border:1px solid #bbb;padding:8px;text-align:center;">0</td>
+  </tr>
+</table>
+
+<p>来吧！根据线索猜图形，看看你是不是合格的"图形鉴定师"！</p>
+
+<div class="animation-container" id="anim-challenge">
+  <style>
+    #anim-challenge { background: #162447; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-challenge .game-area { text-align: center; }
+    #anim-challenge .mystery-box { width: 160px; height: 160px; margin: 10px auto; background: rgba(255,255,255,0.05); border: 3px dashed rgba(255,255,255,0.3); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 60px; position: relative; transition: all 0.5s; }
+    #anim-challenge .mystery-box.revealed { border-color: #66bb6a; border-style: solid; background: rgba(102,187,106,0.1); }
+    #anim-challenge .mystery-box.wrong { animation: shake 0.4s; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+    #anim-challenge .clues { margin: 12px auto; max-width: 300px; text-align: left; }
+    #anim-challenge .clue-item { padding: 6px 12px; margin: 4px 0; background: rgba(255,255,255,0.08); border-radius: 8px; font-size: 14px; border-left: 3px solid #ffd54f; }
+    #anim-challenge .options { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+    #anim-challenge .opt-card { padding: 10px 16px; border: 2px solid rgba(255,255,255,0.25); border-radius: 12px; background: rgba(255,255,255,0.05); cursor: pointer; font-size: 14px; transition: all 0.3s; min-width: 80px; }
+    #anim-challenge .opt-card:hover { background: rgba(255,255,255,0.15); transform: scale(1.05); }
+    #anim-challenge .opt-card.correct { border-color: #66bb6a; background: rgba(102,187,106,0.2); color: #a5d6a7; pointer-events: none; }
+    #anim-challenge .opt-card.wrong-pick { border-color: #ef5350; background: rgba(239,83,80,0.15); color: #ef9a9a; }
+    #anim-challenge .next-btn { margin-top: 12px; padding: 8px 24px; border: 2px solid #42a5f5; border-radius: 16px; background: rgba(66,165,245,0.15); color: #90caf9; cursor: pointer; font-size: 14px; transition: all 0.3s; display: none; }
+    #anim-challenge .next-btn:hover { background: rgba(66,165,245,0.3); }
+    #anim-challenge .score-bar { margin-top: 10px; font-size: 14px; color: #90caf9; }
+    #anim-challenge .feedback { margin-top: 6px; font-size: 13px; color: #ef9a9a; min-height: 18px; }
+  </style>
+  <div class="game-area">
+    <div class="score-bar" id="ch-score">第 1 题 / 共 5 题 | 得分：0</div>
+    <div class="mystery-box" id="ch-box">❓</div>
+    <div class="clues" id="ch-clues"></div>
+    <div class="options" id="ch-options"></div>
+    <div class="feedback" id="ch-feedback"></div>
+    <button class="next-btn" id="ch-next">下一题 →</button>
+  </div>
+  <script>
+  (function() {
+    var questions = [
+      { emoji: '📦', answer: '长方体', clues: ['我有6个面，对面相等','我有12条棱','我有8个顶点','我的6个面不全都一样大'], options: ['长方体','正方体','圆柱','球'] },
+      { emoji: '🎲', answer: '正方体', clues: ['我的6个面全都相等','我的12条棱全都相等','我是特殊的长方体'], options: ['长方体','正方体','圆锥','球'] },
+      { emoji: '🥫', answer: '圆柱', clues: ['我有2个相等的圆形底面','我的侧面是曲面','我没有棱也没有顶点'], options: ['长方体','圆柱','圆锥','球'] },
+      { emoji: '🍦', answer: '圆锥', clues: ['我只有1个圆形底面','我有1个尖尖的顶点','我的侧面展开是扇形'], options: ['圆柱','圆锥','球','正方体'] },
+      { emoji: '⚽', answer: '球', clues: ['我只有1个曲面','我没有棱也没有顶点','无论怎么切截面都是圆形'], options: ['圆柱','圆锥','球','正方体'] }
+    ];
+    var qIdx = 0, score = 0, answered = false;
+    var box = document.getElementById('ch-box');
+    var clues = document.getElementById('ch-clues');
+    var options = document.getElementById('ch-options');
+    var feedback = document.getElementById('ch-feedback');
+    var nextBtn = document.getElementById('ch-next');
+    var scoreBar = document.getElementById('ch-score');
+
+    function loadQ() {
+      answered = false;
+      var q = questions[qIdx];
+      box.textContent = '❓';
+      box.classList.remove('revealed');
+      clues.innerHTML = q.clues.map(function(c) { return '<div class="clue-item">' + c + '</div>'; }).join('');
+      options.innerHTML = '';
+      feedback.textContent = '';
+      nextBtn.style.display = 'none';
+      scoreBar.textContent = '第 ' + (qIdx+1) + ' 题 / 共 ' + questions.length + ' 题 | 得分：' + score;
+      q.options.forEach(function(opt) {
+        var card = document.createElement('div');
+        card.className = 'opt-card';
+        card.textContent = opt;
+        card.addEventListener('click', function() {
+          if (answered) return;
+          if (opt === q.answer) {
+            answered = true;
+            score++;
+            card.classList.add('correct');
+            box.textContent = q.emoji;
+            box.classList.add('revealed');
+            feedback.textContent = '';
+            scoreBar.textContent = '第 ' + (qIdx+1) + ' 题 / 共 ' + questions.length + ' 题 | 得分：' + score;
+            if (qIdx < questions.length - 1) {
+              nextBtn.style.display = 'inline-block';
+              nextBtn.textContent = '下一题 →';
+            } else {
+              nextBtn.style.display = 'inline-block';
+              nextBtn.textContent = '🎉 查看成绩';
+            }
+          } else {
+            card.classList.add('wrong-pick');
+            box.classList.add('wrong');
+            setTimeout(function() { box.classList.remove('wrong'); }, 400);
+            feedback.textContent = '不对哦，再数数它的面和顶点吧~';
+            setTimeout(function() {
+              if (!answered) { card.classList.remove('wrong-pick'); }
+            }, 1000);
+          }
+        });
+        options.appendChild(card);
+      });
+    }
+
+    nextBtn.addEventListener('click', function() {
+      if (qIdx < questions.length - 1) {
+        qIdx++;
+        loadQ();
+      } else {
+        options.innerHTML = '';
+        clues.innerHTML = '';
+        box.textContent = '🏆';
+        box.classList.add('revealed');
+        feedback.textContent = '';
+        nextBtn.style.display = 'none';
+        scoreBar.innerHTML = '全部完成！你的成绩：<strong style="color:#ffd54f;font-size:18px;">' + score + ' / ' + questions.length + '</strong>' + (score === questions.length ? ' 🌟满分！你是图形鉴定大师！' : ' 继续加油，再复习一下吧~');
+      }
+    });
+
+    loadQ();
+  })();
+  </script>
+</div></body>
+</html>

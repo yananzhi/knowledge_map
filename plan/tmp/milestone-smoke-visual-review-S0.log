@@ -1,0 +1,175 @@
+# milestone-smoke-0.log — S0（前置改动）验证归档
+
+> Phase: **S0**
+> 日期：2026-10-05
+> 工作树：`D:\work_dir\kw_tmp_worktree`（分支 `kw_tmp`）
+> 设计文档：`plan/tmp/2026-10-05-visual-review-phase-S0.md`
+> Node：v20.19.1（`%LOCALAPPDATA%\nvm\v20.19.1\node.exe`）
+
+---
+
+## 1. Step 1 — Baseline（S0 开工前）
+
+| 套件 | 结果 | 耗时 |
+|---|---|---|
+| shared | PASS | 1.1s |
+| backend:manifest | PASS | 200.7s |
+| frontend:manifest | PASS | 27.8s |
+| electron | PASS | 592ms |
+| audit | PASS | 68ms |
+| **TOTAL** | **PASS (exit 0)** | **230.2s** |
+
+无 flaky 用例。
+
+---
+
+## 2. Step 6 — 验证（S0 完成后）
+
+### 2.1 Smoke 全量（阶段门）
+
+```
+shared                 PASS       1.1s
+backend:manifest       PASS     177.0s
+frontend:manifest      PASS      24.9s
+electron               PASS     407ms
+audit                  PASS      64ms
+--------------------------------------------
+TOTAL                  PASS     203.4s      exit 0
+```
+
+### 2.2 本阶段新增/改动用例显式运行（Skill Phased Mode 要求）
+
+**后端（4 个改动文件）**
+
+```
+# tests 143
+# suites 30
+# pass 143     # fail 0     # skipped 0
+duration_ms 39229.7      exit 0
+```
+含：`git-state-service.test.ts`(+5 新用例)、`subagent-llm-config.test.ts`(+5)、
+`debug-routes.test.ts`(+2)、`data-migrators.test.ts`(+6)
+
+**后端 visual-review 全量（6 个文件）**
+
+```
+# tests 62
+# suites 8
+# pass 62      # fail 0     # skipped 0
+duration_ms 7986.7       exit 0
+```
+含：`browser-availability.test.ts`(15)、`browser-pending-state.test.ts`(审查产物)、
+`capture/net-policy.test.ts`(11)、`capture/browser.test.ts`(9)、
+`capture/load-page.test.ts`(8)、`capture/targets.test.ts`(16)
+
+**前端（2 个文件）**
+
+```
+Test Files  2 passed (2)
+     Tests  14 passed (14)      exit 0
+```
+含：`SettingsPanel.vision.test.tsx`(11)、`SettingsPanel.visual-review-mode.test.tsx`(3)
+
+**前端 SettingsPanel 全目录回归（串行）**：`9 files / 87 tests passed`，exit 0
+
+**编译**：`shared` / `backend` / `frontend` 三包 `tsc` 全部 exit 0
+
+---
+
+## 3. Step 5 — 隔离子代理代码审查
+
+### 3.1 ⚠️ 委派过程（如实记录：这次委派**部分失败**）
+
+| 轮次 | agent | 结果 |
+|---|---|---|
+| 第 1 次 | `8b4c0423` | **失败**。无界运行，远超时间盒；发收敛指令后仍不收敛；终止后**未产出报告、未留下任何文件改动** |
+| 第 2 次 | `0916ebb4` | **部分成功**。带硬预算重派；它已完成分析并**改好了代码**，但在写报告前被终止（期间一度删除 `browser-availability.ts`，终止前自行恢复）。**其发现已从代码与测试产物中复原** |
+
+> **结论**：隔离审查的**产出有价值**（挖出 3 个真 bug），但**交付形态不达标**（无书面报告）。
+> 本文档第 3.2 节的结论是从它的代码改动 + 新增测试中**逆向复原**的，每条都已由我复核并跑通验证。
+
+### 3.2 审查发现（3 条，全部为真 bug，已修 + 有回归用例）
+
+| # | 高危类别 | 疑点 | 结论 | 证据 |
+|---|---|---|---|---|
+| **R1** | 类型安全 / 状态转换 | `routes/debug-routes.ts` 的 `/api/debug/process` 返回 `reason: "probing"`，**落在 `BrowserUnavailableReason` 联合之外**（只有 `playwright-missing` \| `browser-launch-failed`）。判别联合窄化失效，且只看 `available` 的消费者会把"还没探测完"误判成"能力缺失" | **真 bug，已修**：新增独立的 `BrowserProbePending`（判别位 `probing: true`，**不带 reason**）+ `BROWSER_PROBE_PENDING` 常量；`debug-routes.ts` 改用它 | 新增 `browser-pending-state.test.ts`；`debug-routes.test.ts` 的 browser 断言已收紧为"probing 态不得带 reason、失败态 reason 必须在联合内" |
+| **R2** | 状态转换（全量替换语义） | `SettingsPanel` 三个 `content_gen` handler 只回传 4 个字段，**漏了 `visual_review_mode`**；而 `PUT /content-gen` 是**全量替换** + zod `.default("auto")` ⇒ 用户设成 `"off"`/`"always"` 后，只要在设置里点任一个 content_gen 开关就被**静默重置回 `auto`** | **真 bug，已修**：加 `visualReviewMode` state + 配置加载时回显 + 三个 payload 都补上该字段；并给 `apiUpdateContentGen` 的参数类型补字段（否则 `tsc` 报 TS2353） | `SettingsPanel.visual-review-mode.test.tsx`（3 用例，修前 **3/3 红**、修后全绿） |
+| **R3** | 状态泄漏 | `visionExplicitFalse` 三态标志**跨表单泄漏**：编辑过 `vision:false` 的配置后改用「添加 → 自定义配置」，新建的 LLM 会被写上 `vision:false` —— 勾选框外观是未勾选，却把一个从未配置过 vision 的模型标成"拒收图片"，静默关掉用户发图能力 | **真 bug，已修**：在 add-custom 入口补 `setVisionExplicitFalse(false)` | `SettingsPanel.vision.test.tsx` 的 V11 用例 |
+
+**审查覆盖度自评**：6 个高危类别中，R1 命中「类型安全」、R2/R3 命中「状态转换」。
+边界条件、异常路径、并发/时序、与既有代码一致性四类**未见书面疑点**（因报告缺失，无法确认它是否分析过）。
+→ **S1 阶段的审查委派需要改进**（见 §5 待改进项）。
+
+### 3.3 主 agent 自查发现的 bug（2 条）
+
+| # | 疑点 | 结论 | 证据 |
+|---|---|---|---|
+| **M1** | `browser-availability.ts` 的缓存策略：成功与失败**都永久缓存** ⇒ 一次瞬时启动失败（内存压力等）会让视觉审核在**本进程内永久不可用**，必须重启 | **真 bug，已修**：成功永久缓存；失败只缓存 30s TTL（`isCacheFresh` 纯函数 + `FAILURE_CACHE_TTL_MS`），TTL 过后自动重试自愈 | `browser-availability.test.ts` 新增 5 条 TTL 策略用例（成功不过期 / 失败 TTL 内有效 / 越界失效 / 边界恰好在 TTL） |
+| **M2** | `load-page.ts` 首版写 `page.waitForFunction(expr, { timeout })` ——**选项被当成 arg**，`mathWaitMs` 静默失效、走 Playwright 默认 **30s** | **真 bug，已修**：改为 `waitForFunction(expr, undefined, { timeout })` | 用例加**耗时断言**：修复前 `pending→超时` 用例 **30.7s**、整文件 **67s**；修复后 **0.8s** / **7s** |
+
+> **M2 的教训（已写入 S1 设计文档 §4.1 红线）**：带超时的 API，测试必须断言**耗时**，
+> 不能只断言结果——首版 8/8 全绿却慢 10 倍，纯结果断言抓不到"超时参数被忽略"。
+
+### 3.4 非 bug：测试 fixture 写错（1 条）
+
+`targets.test.ts` 的"0 尺寸容器"用例首版失败。排查结论：**代码正确，fixture 错误**——
+样式表里的 `.animation-container { padding: 8px; min-height: 40px }` 让该元素实际是 16×40，
+并非 0 尺寸。已修 fixture（显式清 `padding/margin/min-height`）而非改代码。
+
+---
+
+## 4. 改动清单
+
+```
+ docs/数据schema设计/数据格式 兼容升级方案.md            |   1 +   （豁免表登记 visual_review_mode）
+ packages/backend/src/agents/tools/subagent-llm-config.ts       |   3 +   （+vision 透传）
+ packages/backend/src/routes/debug-routes.ts                    |  +12     （+browser 字段 / BROWSER_PROBE_PENDING）
+ packages/backend/src/services/git-state-service.ts             | +15      （+attachments/ ignore + untrack）
+ packages/backend/src/services/migration/pure.ts                |  +8      （+visual_review_mode lazy 迁移）
+ packages/backend/src/test-cases/_runner/run-case.ts            |   4 ±    （补新字段，编译级连带）
+ packages/frontend/src/services/api/config.ts                   |  +3      （apiUpdateContentGen 参数类型）
+ packages/frontend/src/components/SettingsPanel/SettingsPanel.tsx | +26    （vision 三态 + visualReviewMode 回显 + add-custom 清零）
+ packages/shared/src/schemas/config.ts                          | +13      （+visual_review_mode）
+ 测试：+460 行（含 3 条审查回归用例）
+ 新增：packages/backend/src/agents/visual-review/{browser-availability.ts, capture/*}
+```
+
+**S0 范围外但必须改的连带**：`run-case.ts`（2 处字面量缺新字段 → `tsc` 报错）、
+`api/config.ts`（参数类型缺新字段 → `tsc` 报错）。两者均为**编译级连带，不改行为**。
+
+---
+
+## 5. Flaky / 环境说明与待改进项
+
+### 5.1 Flaky 记录（附证据）
+
+**`packages/frontend` SettingsPanel 整目录「并行」运行退出码为 1，但全部用例通过。**
+
+| 证据 | 结果 |
+|---|---|
+| 整目录 + 默认并行 | `9 files / 87 tests passed`，**exit 1** |
+| 整目录 + `--no-file-parallelism` | `9 files / 87 tests passed`，**exit 0** |
+| 两两组合（model-list+vision / model-list+visual-review-mode / vision+visual-review-mode） | 均 **exit 0** |
+| 7 个未改动文件并行 | **exit 0** |
+| 各文件单独运行 | 均 **exit 0** |
+
+**判定**：并行执行下的 `act(...)` 警告伪影（警告源自 `SettingsPanel.model-list.test.tsx`，
+该文件本阶段未改动），**非真实缺陷**。项目自身的 `node scripts/test.mjs smoke`（frontend:manifest）
+**exit 0 全绿**，本阶段两个前端文件均不在该 manifest 内，故不影响阶段门。
+**处置**：记录为环境性 flaky，不作为阻塞。
+
+### 5.2 待改进项（带入 S1）
+
+1. **审查委派需要约束**：本轮两次委派均未产出书面报告（第 1 次无界、第 2 次超时被终止）。
+   S1 应改为：**先要求"只读分析 + 输出疑点清单"，再单独授权"修 bug"**，分两步委派，避免长任务失联。
+2. **S0.5 的原始方案已被判定有害并缩小**（见设计文档 §0.1）：审计建议的"未勾选就写 `vision:false`"
+   会让从未配置过的老用户一保存就关掉自己的发图能力；已改为"只保留盘上已有的 false"。
+3. **`visual_review_mode` 目前无 UI**（属 S5）。本阶段已保证它不被全量替换抹掉（R2），
+   S5 加 UI 时直接绑定 `visualReviewMode` state 即可。
+
+---
+
+## 6. 结论
+
+**S0 通过。** 阶段门（smoke 全绿）达成，本阶段新增用例全部显式跑通，
+三包编译通过，审查发现的 3 个真 bug + 自查的 2 个真 bug 全部修复并有回归用例。

@@ -1,0 +1,52 @@
+{
+  "id": "28-create-under-science",
+  "name": "在已有物理节点的情况下添加化学节点",
+  "description": "User wants to add chemistry under science, where physics already exists",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "science-physics",
+      "label": "物理",
+      "parent": "science",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "在科学下面添加一个化学节点",
+      "selected_node_id": "science"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "science-chemistry",
+                "node_label": "化学",
+                "parent_id": "science"
+              }
+            }
+          ]
+        },
+        {
+          "text": "化学节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/science-chemistry/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "science",
+          "status": "unvisited"
+        }
+      }
+    }
+  }
+}

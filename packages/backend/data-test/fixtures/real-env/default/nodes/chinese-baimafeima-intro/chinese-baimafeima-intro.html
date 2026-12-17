@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>白马非马讲解</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "chinese-baimafeima-intro", htmlFile: "chinese-baimafeima-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "chinese-baimafeima-intro", htmlFile: "chinese-baimafeima-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🐴 白马非马——古代"文字魔法"大揭秘！</h1>
+
+<p>你听过"白马不是马"这句话吗？听起来是不是很荒唐？明明白马就是马呀！但两千多年前，有个古人偏偏这么说，还把守城门的士兵说蒙了！让我们一起来破解这个"文字魔法"吧！</p>
+
+<h2>📖 古代有个"抬杠大王"</h2>
+
+<p>战国时期，有一位叫<strong>公孙龙</strong>的思想家。他特别擅长辩论，用现在的话说就是一个"抬杠大王"🤣。有一天，他骑着一匹白马要过关卡，守卫说"马不能过去"，公孙龙却说：</p>
+
+<div class="real-world">
+<p><strong>🗺️ 历史小故事</strong></p>
+<p>公孙龙来到城门口，守卫拦住他说："上面说了，<strong>马</strong>不能出关！"</p>
+<p>公孙龙笑嘻嘻地说："我骑的是<strong>白马</strong>，不是马呀！"</p>
+<p>守卫："白马不是马？？？"</p>
+<p>公孙龙开始他的"文字魔法"："马"说的是<strong>形状</strong>，"白"说的是<strong>颜色</strong>，形状和颜色不是一回事，所以白马不是马！"</p>
+<p>守卫听得脑袋嗡嗡的，最后竟然放他过去了！😱</p>
+</div>
+
+<h2>🤔 白马到底是不是马？</h2>
+
+<p>让我们先看看公孙龙的"拆分魔法"是怎么变的：</p>
+
+<div class="example">
+<p><strong>公孙龙的论证步骤：</strong></p>
+<p>① "马"这个词 → 指的是<strong>形状</strong>（四条腿、长尾巴、能跑的动物）</p>
+<p>② "白"这个词 → 指的是<strong>颜色</strong>（雪一样的白色）</p>
+<p>③ 形状 $\neq$ 颜色</p>
+<p>④ 所以：白马 $\neq$ 马 ❌</p>
+</div>
+
+<div class="counter-intuitive">
+<p><strong>⚠️ 等等！这不对劲！</strong></p>
+<p>我们的常识明明告诉我们：白马<strong>就是</strong>马！说"白马不是马"就像说"红苹果不是苹果"一样荒唐。那公孙龙到底在玩什么把戏？秘密就在于——他偷换了一个关键的词！</p>
+</div>
+
+<p>来，玩一玩下面的互动，看看公孙龙是怎么把"白马"拆开的 👇</p>
+
+<div class="animation-container" id="anim-split-horse">
+  <style>
+    #anim-split-horse { background: #f9f5eb; border-radius: 12px; padding: 20px; position: relative; overflow: hidden; }
+    #anim-split-horse .scene { display: flex; flex-direction: column; align-items: center; gap: 16px; min-height: 320px; }
+    #anim-split-horse .horse-display { width: 240px; height: 200px; position: relative; display: flex; align-items: center; justify-content: center; }
+    #anim-split-horse .horse-shape { font-size: 100px; line-height: 1; transition: all 0.5s ease; }
+    #anim-split-horse .color-fill { position: absolute; width: 80px; height: 80px; border-radius: 50%; transition: all 0.5s ease; opacity: 0; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+    #anim-split-horse .controls { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+    #anim-split-horse .switch-group { background: white; border-radius: 10px; padding: 12px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    #anim-split-horse .switch-group h4 { margin: 0; font-size: 14px; color: #555; }
+    #anim-split-horse .switch-group label { font-size: 13px; cursor: pointer; padding: 4px 10px; border-radius: 6px; border: 2px solid #ddd; transition: all 0.3s; }
+    #anim-split-horse .switch-group label:hover { border-color: #f0a040; }
+    #anim-split-horse .switch-group label.active { border-color: #f0a040; background: #fff3e0; color: #e65100; font-weight: bold; }
+    #anim-split-horse .result-box { background: white; border-radius: 10px; padding: 14px 20px; text-align: center; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); min-width: 260px; line-height: 1.6; }
+    #anim-split-horse .emoji-big { font-size: 60px; transition: all 0.5s; }
+    #anim-split-horse .color-blob { width: 70px; height: 70px; border-radius: 50%; transition: all 0.5s; }
+    #anim-split-horse .empty-shape { font-size: 80px; opacity: 0.2; transition: all 0.5s; }
+    #anim-split-horse .combined { font-size: 90px; }
+    #anim-split-horse .divider { width: 1px; height: 40px; background: #ccc; margin: 0 4px; }
+    #anim-split-horse .split-view { display: flex; align-items: center; gap: 8px; justify-content: center; min-height: 80px; }
+    #anim-split-horse .btn-fullscreen { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.15); color: white; border: none; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+    #anim-split-horse .btn-fullscreen:hover { background: rgba(0,0,0,0.3); }
+  </style>
+  <div class="scene">
+    <div style="text-align:center; font-size:16px; font-weight:bold; color:#5d4037;">
+      🎮 公孙龙的"拆分魔法"——把"白"和"马"拆开！
+    </div>
+    <div class="split-view" id="anim-split-display">
+      <span class="empty-shape" id="shape-show">🐴</span>
+      <span class="divider"></span>
+      <span class="color-blob" id="color-show" style="background:transparent; opacity:0;"></span>
+    </div>
+    <div class="controls">
+      <div class="switch-group">
+        <h4>🎨 颜色开关</h4>
+        <label data-color="none" class="active" onclick="setColor(this,'none')">关闭</label>
+        <label data-color="white" onclick="setColor(this,'white')">⚪ 白</label>
+        <label data-color="black" onclick="setColor(this,'black')">⚫ 黑</label>
+        <label data-color="brown" onclick="setColor(this,'brown')">🟤 棕</label>
+      </div>
+      <div class="switch-group">
+        <h4>🐴 形状开关</h4>
+        <label data-shape="none" class="active" onclick="setShape(this,'none')">关闭</label>
+        <label data-shape="horse" onclick="setShape(this,'horse')">🐴 马</label>
+        <label data-shape="cow" onclick="setShape(this,'cow')">🐄 牛</label>
+      </div>
+    </div>
+    <div class="result-box" id="split-result">
+      两个开关都关闭中。<br>试着分别打开"颜色"和"形状"，<br>体会公孙龙是怎么拆分的！
+    </div>
+    <button class="btn-fullscreen" onclick="goFullscreen('anim-split-horse')">⛶ 全屏</button>
+  </div>
+  <script>
+  (function() {
+    var currentColor = 'none';
+    var currentShape = 'none';
+    var colorMap = { white: '#f5f5f5', black: '#333', brown: '#8B4513' };
+    var emojiMap = { horse: '🐴', cow: '🐄', none: '' };
+    var colorEmoji = { white: '⚪', black: '⚫', brown: '🟤' };
+
+    window.setColor = function(el, c) {
+      var labels = el.parentElement.querySelectorAll('label');
+      labels.forEach(function(l){ l.classList.remove('active'); });
+      el.classList.add('active');
+      currentColor = c;
+      update();
+    };
+    window.setShape = function(el, s) {
+      var labels = el.parentElement.querySelectorAll('label');
+      labels.forEach(function(l){ l.classList.remove('active'); });
+      el.classList.add('active');
+      currentShape = s;
+      update();
+    };
+
+    function update() {
+      var shapeEl = document.querySelector('#anim-split-horse #shape-show');
+      var colorEl = document.querySelector('#anim-split-horse #color-show');
+      var resultEl = document.querySelector('#anim-split-horse #split-result');
+
+      if (currentShape === 'none') {
+        shapeEl.textContent = '';
+        shapeEl.style.opacity = 0.15;
+        shapeEl.style.fontSize = '80px';
+      } else {
+        shapeEl.textContent = emojiMap[currentShape] || '';
+        shapeEl.style.opacity = 1;
+        shapeEl.style.fontSize = '80px';
+      }
+
+      if (currentColor === 'none') {
+        colorEl.style.opacity = 0;
+      } else {
+        colorEl.style.background = colorMap[currentColor];
+        colorEl.style.opacity = 1;
+        if (currentColor === 'white') {
+          colorEl.style.border = '2px solid #ccc';
+        } else {
+          colorEl.style.border = 'none';
+        }
+      }
+
+      if (currentColor === 'none' && currentShape === 'none') {
+        resultEl.innerHTML = '两个开关都关闭中。<br>试着分别打开"颜色"和"形状"，<br>体会公孙龙是怎么拆分的！';
+      } else if (currentColor !== 'none' && currentShape === 'none') {
+        resultEl.innerHTML = '只有<b>颜色</b>（' + colorEmoji[currentColor] + '），没有<b>形状</b>。<br>这只是一团颜色，不是一匹马！<br>👉 公孙龙说："白"只是一种颜色！';
+      } else if (currentColor === 'none' && currentShape !== 'none') {
+        resultEl.innerHTML = '只有<b>形状</b>（' + emojiMap[currentShape] + '），没有<b>颜色</b>。<br>这是一匹没有颜色的马！<br>👉 公孙龙说："马"只是一种形状！';
+      } else {
+        var shapeName = currentShape === 'horse' ? '马' : '牛';
+        var colorName = currentColor === 'white' ? '白' : currentColor === 'black' ? '黑' : '棕';
+        var result = colorName + shapeName;
+        if (currentShape === 'horse') {
+          resultEl.innerHTML = '颜色 + 形状合体 = <b>' + result + '</b>！🐴<br>现在是一匹有颜色的马了！<br>👉 公孙龙把"白马"拆成了"白"和"马"，<br>但生活中它们是<b>合在一起</b>的！';
+        } else {
+          resultEl.innerHTML = '颜色 + 形状合体 = <b>' + result + '</b>！🐄<br>看！换了形状就不是马了！<br>👉 说明"颜色"和"形状"是两回事，<br>公孙龙就是利用这个来"拆分"的！';
+        }
+      }
+    }
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>🔓 破解魔法："属于"不等于"等于"</h2>
+
+<ul class="prerequisites">
+<li><strong>"属于"</strong>——"是…的一种"，比如"白马是马的一种"</li>
+<li><strong>"等于"</strong>——"完全一样"，比如"1+1等于2"</li>
+</ul>
+
+<p>公孙龙的秘密武器就是偷换了一个字——<strong>"是"</strong>！</p>
+
+<div class="tip">
+<p><strong>🔑 破案关键</strong></p>
+<p>我们说"白马<strong>是</strong>马"的时候，"是"的意思是<strong>"属于"</strong>——白马属于马这个大家庭。</p>
+<p>公孙龙说"白马<strong>非</strong>马"的时候，他把"是"偷偷换成了<strong>"等于"</strong>——白马这个概念不等于马这个概念。</p>
+<p>这就好比：🍎 "红苹果<strong>属于</strong>苹果" ✅，但 "红苹果<strong>等于</strong>所有苹果" ❌——因为苹果还有绿的、黄的呀！</p>
+</div>
+
+<p>再看几个例子，帮你想通：</p>
+
+<div class="example">
+<p>✅ <strong>"苹果手机是手机"</strong> — 苹果手机<strong>属于</strong>手机大家庭 ✅</p>
+<p>❌ <strong>"苹果手机等于手机"</strong> — 还有华为、小米呢！苹果手机$\neq$所有手机 ❌</p>
+<p>✅ <strong>"白马是马"</strong> — 白马<strong>属于</strong>马大家庭 ✅</p>
+<p>❌ <strong>"白马等于马"</strong> — 还有黑马、棕马呢！白马$\neq$所有马 ❌</p>
+</div>
+
+<p>所以公孙龙说"白马非马"，其实是说"白马这个概念$\neq$马这个概念"，他是对的！但如果他是在说"白马不属于马"，那就是错的！他只是偷换了"是"的意思 😏</p>
+
+<h2>⭕ 用"圈子"来破案！</h2>
+
+<p>我们可以用画圈圈的方式来理解：</p>
+
+<div class="example">
+<p>想象地上画了两个圈：</p>
+<p>🔵 <strong>大圈</strong> = "马" — 里面装着所有马：白马、黑马、棕马、花马……</p>
+<p>⚪ <strong>小圈</strong> = "白马" — 小圈在大圈<strong>里面</strong>，只装白马</p>
+<p></p>
+<p>公孙龙说的"白马$\neq$马"，就像说"小圈$\neq$大圈"——没错，小圈确实比大圈小！</p>
+<p>但白马确实<strong>在大圈里面</strong>，所以白马<strong>属于</strong>马！✅</p>
+</div>
+
+<p>来玩一玩拖拖乐，自己把动物分类进圈子里 👇</p>
+
+<div class="animation-container" id="anim-circle-sort">
+  <style>
+    #anim-circle-sort { background: #f0f7ec; border-radius: 12px; padding: 20px; position: relative; overflow: hidden; }
+    #anim-circle-sort .scene { display: flex; gap: 20px; min-height: 340px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+    #anim-circle-sort .animal-pool { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 10px; background: white; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); min-width: 140px; }
+    #anim-circle-sort .animal-item { font-size: 40px; cursor: grab; padding: 6px 10px; border-radius: 8px; border: 2px dashed #ccc; transition: all 0.3s; user-select: none; background: white; }
+    #anim-circle-sort .animal-item:hover { border-color: #f0a040; transform: scale(1.1); }
+    #anim-circle-sort .animal-item.placed { opacity: 0.3; pointer-events: none; }
+    #anim-circle-sort .circle-area { position: relative; width: 300px; height: 300px; }
+    #anim-circle-sort .big-circle { position: absolute; width: 280px; height: 280px; border: 3px solid #4caf50; border-radius: 50%; top: 10px; left: 10px; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+    #anim-circle-sort .big-circle.highlight { border-color: #ff9800; box-shadow: 0 0 20px rgba(255,152,0,0.3); }
+    #anim-circle-sort .big-circle-label { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font-weight: bold; color: #4caf50; font-size: 16px; }
+    #anim-circle-sort .small-circle { position: absolute; width: 120px; height: 120px; border: 3px solid #2196f3; border-radius: 50%; top: 80px; left: 90px; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+    #anim-circle-sort .small-circle.highlight { border-color: #ff9800; box-shadow: 0 0 20px rgba(255,152,0,0.3); }
+    #anim-circle-sort .small-circle-label { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); font-weight: bold; color: #2196f3; font-size: 13px; }
+    #anim-circle-sort .drop-zone { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    #anim-circle-sort .placed-animals { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    #anim-circle-sort .placed-emoji { position: absolute; font-size: 28px; pointer-events: none; transition: all 0.4s; animation: popIn 0.3s ease; }
+    @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+    #anim-circle-sort .msg-box { position: absolute; bottom: -40px; left: 50%; transform: translateX(-50%); background: white; border-radius: 8px; padding: 8px 16px; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); white-space: nowrap; opacity: 0; transition: opacity 0.3s; }
+    #anim-circle-sort .msg-box.show { opacity: 1; }
+    #anim-circle-sort .info-bar { width: 100%; text-align: center; font-size: 14px; color: #555; margin-top: 8px; min-height: 50px; background: white; border-radius: 8px; padding: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); line-height: 1.6; }
+    #anim-circle-sort .btn-fullscreen { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.15); color: white; border: none; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+    #anim-circle-sort .btn-fullscreen:hover { background: rgba(0,0,0,0.3); }
+    #anim-circle-sort .btn-reset { background: #ff7043; color: white; border: none; border-radius: 8px; padding: 6px 16px; font-size: 13px; cursor: pointer; margin-top: 6px; }
+    #anim-circle-sort .btn-reset:hover { background: #f4511e; }
+  </style>
+  <div class="scene">
+    <div style="text-align:center; width:100%; font-size:16px; font-weight:bold; color:#33691e;">
+      🎯 拖拽动物到圈子里分类！
+    </div>
+    <div class="animal-pool" id="sort-animal-pool">
+      <div class="animal-item" draggable="true" data-animal="white-horse" data-emoji="🐴" data-name="白马" style="font-size:28px;">🐴<br><small>白马</small></div>
+      <div class="animal-item" draggable="true" data-animal="black-horse" data-emoji="🐎" data-name="黑马" style="font-size:28px;">🐎<br><small>黑马</small></div>
+      <div class="animal-item" draggable="true" data-animal="brown-horse" data-emoji="🐴" data-name="棕马" style="font-size:28px;">🐴<br><small>棕马</small></div>
+      <div class="animal-item" draggable="true" data-animal="dog" data-emoji="🐕" data-name="小狗" style="font-size:28px;">🐕<br><small>小狗</small></div>
+    </div>
+    <div class="circle-area" id="sort-circle-area">
+      <div class="big-circle" id="sort-big-circle">
+        <div class="big-circle-label">🐴 马（大圈）</div>
+      </div>
+      <div class="small-circle" id="sort-small-circle">
+        <div class="small-circle-label">白马（小圈）</div>
+      </div>
+      <div class="placed-animals" id="sort-placed"></div>
+    </div>
+    <div class="info-bar" id="sort-info">
+      把左边的动物拖进右边的圈子里！<br>白马放进小白圈，其他马放进大圈！
+    </div>
+    <button class="btn-reset" onclick="resetSort()">🔄 重来</button>
+    <button class="btn-fullscreen" onclick="goFullscreen('anim-circle-sort')">⛶ 全屏</button>
+  </div>
+  <script>
+  (function() {
+    var placed = {};
+    var positions = {
+      'white-horse': { x: 130, y: 150, inSmall: true },
+      'black-horse': { x: 40, y: 60, inSmall: false },
+      'brown-horse': { x: 40, y: 190, inSmall: false },
+    };
+
+    var items = document.querySelectorAll('#anim-circle-sort .animal-item');
+    items.forEach(function(item) {
+      item.addEventListener('dragstart', function(e) {
+        e.dataTransfer.setData('text/plain', item.getAttribute('data-animal'));
+      });
+      // Click fallback for mobile
+      item.addEventListener('click', function() {
+        var animal = item.getAttribute('data-animal');
+        if (animal === 'dog') {
+          showMsg('🐕 小狗不是马！不能放进圈子里哦！');
+          return;
+        }
+        if (placed[animal]) return;
+        item.classList.add('placed');
+        placeAnimal(animal);
+      });
+    });
+
+    var bigCircle = document.querySelector('#anim-circle-sort #sort-big-circle');
+    var smallCircle = document.querySelector('#anim-circle-sort #sort-small-circle');
+
+    [bigCircle, smallCircle].forEach(function(zone) {
+      zone.addEventListener('dragover', function(e) { e.preventDefault(); });
+      zone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        var animal = e.dataTransfer.getData('text/plain');
+        if (animal === 'dog') {
+          showMsg('🐕 小狗不是马！不能放进圈子里哦！');
+          return;
+        }
+        if (placed[animal]) return;
+        var item = document.querySelector('#anim-circle-sort .animal-item[data-animal="'+animal+'"]');
+        if (item) item.classList.add('placed');
+        placeAnimal(animal);
+      });
+    });
+
+    function placeAnimal(animal) {
+      placed[animal] = true;
+      var pos = positions[animal];
+      if (!pos) return;
+      var container = document.querySelector('#anim-circle-sort #sort-placed');
+      var emoji = document.querySelector('#anim-circle-sort .animal-item[data-animal="'+animal+'"]').getAttribute('data-emoji');
+      var name = document.querySelector('#anim-circle-sort .animal-item[data-animal="'+animal+'"]').getAttribute('data-name');
+      var el = document.createElement('span');
+      el.className = 'placed-emoji';
+      el.style.left = pos.x + 'px';
+      el.style.top = pos.y + 'px';
+      el.textContent = emoji;
+      container.appendChild(el);
+
+      if (pos.inSmall) {
+        smallCircle.classList.add('highlight');
+        bigCircle.classList.add('highlight');
+        showMsg(name + ' 在小圈（白马）里，也在大圈（马）里！✅');
+      } else {
+        bigCircle.classList.add('highlight');
+        showMsg(name + ' 在大圈（马）里，但不在小圈（白马）里！✅');
+      }
+
+      setTimeout(function() {
+        bigCircle.classList.remove('highlight');
+        smallCircle.classList.remove('highlight');
+      }, 1500);
+
+      checkComplete();
+    }
+
+    function showMsg(text) {
+      var info = document.querySelector('#anim-circle-sort #sort-info');
+      info.innerHTML = text;
+    }
+
+    function checkComplete() {
+      if (placed['white-horse'] && placed['black-horse'] && placed['brown-horse']) {
+        var info = document.querySelector('#anim-circle-sort #sort-info');
+        info.innerHTML = '🎉 全部分类完成！<br><b>小圈（白马集合）$\neq$ 大圈（马集合）</b>，<br>但小圈里的每一匹白马，<b>都在大圈里</b>！<br>这就是"属于"和"等于"的区别！';
+      }
+    }
+
+    window.resetSort = function() {
+      placed = {};
+      var container = document.querySelector('#anim-circle-sort #sort-placed');
+      container.innerHTML = '';
+      var items = document.querySelectorAll('#anim-circle-sort .animal-item');
+      items.forEach(function(item) { item.classList.remove('placed'); });
+      var info = document.querySelector('#anim-circle-sort #sort-info');
+      info.innerHTML = '把左边的动物拖进右边的圈子里！<br>白马放进小白圈，其他马放进大圈！';
+    };
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>🌟 为什么要学这个"抬杠"故事？</h2>
+
+<p>你可能会想："公孙龙不就是抬杠吗？学这个有啥用？"</p>
+
+<div class="real-world">
+<p><strong>🏥 生活中的真实案例</strong></p>
+<p>假设法律写着"保护<strong>野生动物</strong>"，那我问你：</p>
+<p>🐱 野猫算不算野生动物？</p>
+<p>🐀 家里跑出来的老鼠算不算？</p>
+<p>🐍 养殖场里的蛇算不算？</p>
+<p>如果概念不清楚，该保护的没保护，不该保护的反而占了资源——就像"白马到底算不算马"一样，概念清楚才能公平合理！</p>
+</div>
+
+<div class="tip">
+<p><strong>💡 小总结</strong></p>
+<p>日常生活中，我们按习惯说话——"白马是马"没问题 ✅</p>
+<p>但写法律、做数学、搞科学的时候，概念必须精确——每个词到底是什么意思，边界在哪里，说清楚才不会出岔子！</p>
+<p>公孙龙虽然像在抬杠，但他提醒了我们：<strong>说话和思考时，概念一定要准确！</strong>🎯</p>
+</div>
+
+<h2>🔍 你来当小侦探！</h2>
+
+<p>现在轮到你出手了！下面有几句话，你来判断——它是在<strong>日常说话</strong>（"属于"的意思），还是在<strong>抬杠/玩逻辑</strong>（"等于"的意思）？</p>
+
+<div class="animation-container" id="anim-detective">
+  <style>
+    #anim-detective { background: #fff8e1; border-radius: 12px; padding: 20px; position: relative; overflow: hidden; }
+    #anim-detective .scene { display: flex; flex-direction: column; align-items: center; gap: 16px; min-height: 300px; }
+    #anim-detective .title-bar { font-size: 18px; font-weight: bold; color: #5d4037; text-align: center; }
+    #anim-detective .magic-book { width: 320px; min-height: 180px; background: linear-gradient(135deg, #8d6e63, #5d4037); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: white; box-shadow: 0 6px 20px rgba(0,0,0,0.25); position: relative; transition: transform 0.3s; }
+    #anim-detective .magic-book:hover { transform: translateY(-2px); }
+    #anim-detective .book-emoji { font-size: 36px; }
+    #anim-detective .book-text { font-size: 20px; font-weight: bold; text-align: center; padding: 0 20px; line-height: 1.5; }
+    #anim-detective .question-num { font-size: 12px; opacity: 0.7; position: absolute; top: 10px; left: 16px; }
+    #anim-detective .btn-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+    #anim-detective .choice-btn { padding: 10px 22px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+    #anim-detective .choice-btn:hover { transform: scale(1.05); }
+    #anim-detective .btn-daily { background: #4caf50; color: white; }
+    #anim-detective .btn-daily:hover { background: #388e3c; }
+    #anim-detective .btn-logic { background: #ff9800; color: white; }
+    #anim-detective .btn-logic:hover { background: #f57c00; }
+    #anim-detective .feedback { text-align: center; font-size: 14px; padding: 10px 16px; border-radius: 8px; min-height: 50px; line-height: 1.6; transition: all 0.3s; }
+    #anim-detective .feedback.correct { background: #e8f5e9; color: #2e7d32; border: 2px solid #4caf50; }
+    #anim-detective .feedback.wrong { background: #fce4ec; color: #c62828; border: 2px solid #ef5350; }
+    #anim-detective .score-bar { font-size: 14px; color: #5d4037; }
+    #anim-detective .stars { font-size: 24px; letter-spacing: 4px; }
+    #anim-detective .shake { animation: shake 0.4s ease; }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    #anim-detective .venn-mini { display: inline-block; position: relative; width: 100px; height: 60px; margin: 4px auto; }
+    #anim-detective .venn-mini .big { border: 2px solid #4caf50; border-radius: 50%; width: 80px; height: 50px; position: absolute; top: 5px; left: 10px; }
+    #anim-detective .venn-mini .small { border: 2px solid #2196f3; border-radius: 50%; width: 36px; height: 26px; position: absolute; top: 17px; left: 18px; background: rgba(33,150,243,0.15); }
+    #anim-detective .btn-fullscreen { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.15); color: white; border: none; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+    #anim-detective .btn-fullscreen:hover { background: rgba(0,0,0,0.3); }
+    #anim-detective .btn-restart { background: #795548; color: white; border: none; border-radius: 8px; padding: 8px 20px; font-size: 14px; cursor: pointer; }
+    #anim-detective .btn-restart:hover { background: #5d4037; }
+    #anim-detective .sparkle { position: absolute; font-size: 20px; animation: sparkleAnim 0.6s ease forwards; pointer-events: none; }
+    @keyframes sparkleAnim { 0% { opacity: 1; transform: scale(1) translateY(0); } 100% { opacity: 0; transform: scale(0.5) translateY(-40px); } }
+  </style>
+  <div class="scene">
+    <div class="title-bar">🕵️ 小侦探，来判断！</div>
+    <div class="score-bar" id="det-score">第 1 题 / 共 5 题　⭐ 0 分</div>
+    <div class="magic-book" id="det-book">
+      <div class="question-num" id="det-qnum">Q1</div>
+      <div class="book-emoji">📖</div>
+      <div class="book-text" id="det-text">准备开始...</div>
+    </div>
+    <div class="btn-row" id="det-btns">
+      <button class="choice-btn btn-daily" onclick="detAnswer('daily')">✅ 日常说法（属于）</button>
+      <button class="choice-btn btn-logic" onclick="detAnswer('logic')">🤨 抬杠说法（等于）</button>
+    </div>
+    <div class="feedback" id="det-feedback">选一个按钮，看看你的判断对不对！</div>
+    <button class="btn-fullscreen" onclick="goFullscreen('anim-detective')">⛶ 全屏</button>
+  </div>
+  <script>
+  (function() {
+    var questions = [
+      { text: '"红花不是花"', answer: 'logic', explain: '"红花"属于"花"这个大家庭，但红花$\neq$所有花。这是在偷换"是"的意思！', concept: '红花属于花' },
+      { text: '"苹果是水果"', answer: 'daily', explain: '日常生活中"是"=属于，苹果确实属于水果大家庭，没毛病！✅', concept: '苹果属于水果' },
+      { text: '"男生不是人"', answer: 'logic', explain: '男生当然属于人！这句话把"不是人"偷换成了"不等于所有人"，纯属抬杠！', concept: '男生属于人' },
+      { text: '"金鱼是鱼"', answer: 'daily', explain: '金鱼属于鱼类大家庭，日常说法完全正确！', concept: '金鱼属于鱼' },
+      { text: '"白马非马"', answer: 'logic', explain: '公孙龙的经典抬杠！白马属于马，但"白马"这个概念$\neq$"马"这个概念，他偷换了"是"的意思！', concept: '白马属于马' },
+    ];
+
+    var current = 0;
+    var score = 0;
+    var answered = false;
+
+    function showQ() {
+      answered = false;
+      var q = questions[current];
+      document.querySelector('#anim-detective #det-qnum').textContent = 'Q' + (current + 1);
+      document.querySelector('#anim-detective #det-text').textContent = q.text;
+      document.querySelector('#anim-detective #det-feedback').className = 'feedback';
+      document.querySelector('#anim-detective #det-feedback').textContent = '选一个按钮，看看你的判断对不对！';
+      document.querySelector('#anim-detective #det-btns').style.display = 'flex';
+    }
+
+    window.detAnswer = function(choice) {
+      if (answered) return;
+      answered = true;
+      var q = questions[current];
+      var fb = document.querySelector('#anim-detective #det-feedback');
+      var book = document.querySelector('#anim-detective #det-book');
+
+      if (choice === q.answer) {
+        score++;
+        fb.className = 'feedback correct';
+        fb.innerHTML = '🎉 回答正确！' + q.explain;
+        spawnStars();
+      } else {
+        fb.className = 'feedback wrong';
+        fb.innerHTML = '😅 再想想哦！' + q.explain;
+        book.classList.add('shake');
+        setTimeout(function(){ book.classList.remove('shake'); }, 500);
+      }
+
+      document.querySelector('#anim-detective #det-score').innerHTML = '第 ' + (current + 1) + ' 题 / 共 ' + questions.length + ' 题　⭐ ' + score + ' 分';
+
+      if (current < questions.length - 1) {
+        setTimeout(function() {
+          current++;
+          showQ();
+        }, 2500);
+      } else {
+        setTimeout(function() {
+          showResult();
+        }, 2500);
+      }
+    };
+
+    function showResult() {
+      var book = document.querySelector('#anim-detective #det-book');
+      document.querySelector('#anim-detective #det-btns').style.display = 'none';
+      document.querySelector('#anim-detective #det-qnum').textContent = '';
+      var starStr = '';
+      var pct = score / questions.length;
+      if (pct >= 0.8) starStr = '⭐⭐⭐';
+      else if (pct >= 0.5) starStr = '⭐⭐';
+      else starStr = '⭐';
+      document.querySelector('#anim-detective #det-text').innerHTML = '测验完成！<br><span class="stars">' + starStr + '</span><br>你答对了 ' + score + ' / ' + questions.length + ' 题！';
+      var fb = document.querySelector('#anim-detective #det-feedback');
+      fb.className = 'feedback correct';
+      fb.innerHTML = pct >= 0.8 ? '🏆 你已经识破了文字魔法！是个合格的小侦探！' : '💪 再看看上面的讲解，下次一定能全对！';
+      var container = document.querySelector('#anim-detective .scene');
+      var btn = document.createElement('button');
+      btn.className = 'btn-restart';
+      btn.textContent = '🔄 再来一次';
+      btn.onclick = function() {
+        current = 0; score = 0; answered = false;
+        container.removeChild(btn);
+        document.querySelector('#anim-detective #det-btns').style.display = 'flex';
+        showQ();
+      };
+      container.appendChild(btn);
+    }
+
+    function spawnStars() {
+      var scene = document.querySelector('#anim-detective .scene');
+      var emojis = ['✨', '🌟', '⭐', '🎉'];
+      for (var i = 0; i < 6; i++) {
+        var sp = document.createElement('span');
+        sp.className = 'sparkle';
+        sp.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        sp.style.left = (30 + Math.random() * 260) + 'px';
+        sp.style.top = (20 + Math.random() * 200) + 'px';
+        sp.style.animationDelay = (i * 0.1) + 's';
+        scene.appendChild(sp);
+        (function(el) {
+          setTimeout(function(){ scene.removeChild(el); }, 800);
+        })(sp);
+      }
+    }
+
+    showQ();
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p></body>
+</html>

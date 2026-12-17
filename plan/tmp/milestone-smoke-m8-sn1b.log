@@ -1,0 +1,49 @@
+# milestone-smoke-m8-sn1b.log — M8 S-N1b（通道 C 里程碑消息）实施记录
+
+## T18（红测试 TC-M8-24..27）
+
+- 红：`reportBatchMilestone` 未导出（SyntaxError: does not provide an export）。
+
+## T19（batch-terminal-followup.ts 内追加，不另起文件）
+
+- `reportBatchMilestone(deps, batchId, "planned"|"reviewing")`＋M1/M2 模板（§2.4.3）＋
+  marker milestones 字段（planned 时间戳 at-most-once；reviewing 内容 sha256 去重阀）。
+- marker 全形 `{ver, batchId, channel?, reportedAt?, milestones?}`；
+  终态幂等只认 `channel`（里程碑不触发 skipped-already）；
+  所有写路径读-改-写合并（终态写保留 milestones，里程碑写保留 channel）。
+- 去重阀看"快照本身"（轮次后缀不参与 hash）：同快照第二轮 ⇒ skipped-duplicate；
+  快照变化 ⇒ round = 已记 hash 数 +1（"第 N 轮"，首轮无后缀）。
+
+## T20（orchestrator.ts 仅 3 处各 1 行＋types.ts 1 可选字段）
+
+- `types.ts`：`OrchestratorInput.onMilestone?`（与 onProgress 分离，`?.` 空安全）。
+- 挂点：`batch_start` 旁（planned）＋首轮 review turn 返回后＋retry review turn 返回后。
+
+## T21（startBatchJob 缺省 reporter＋skipMilestones＋resume.ts 同理）
+
+- prebuild-runner 未传 onMilestone ⇒ prebuild 无里程碑（与 prebuild-followup 正交，不双报）。
+
+## T22（集成 TC-M8-28/29/31 全绿；30/32 随 smoke）
+
+- TC-M8-28：缺省 followup 端到端 3 条（规划→审核→终态，顺序＋marker milestones＋channel:push）。
+- TC-M8-29：无 onMilestone 的旧调用方照常跑、零消息、零 marker。
+- TC-M8-31：`parentSessionId === ""` 时里程碑与终态一律 skipped-no-session。
+- TC-M8-30（resume 去重）：resume 需真 LLM（ConfigService 无 override 注入），推迟；
+  去重机制＝scan 只收非终态（既有测试覆盖）＋marker 兜底（TC-M8-5/24/26 覆盖）。
+- TC-M8-32（前端浮现）：零前端改动，随 smoke 的既有用例覆盖（同 T7）。
+
+## 途中抓到的真 bug（S-N1 回填）
+
+1. `listBatches` 把 `*.terminal-reported.json` 当批次（幽灵批次→grounding 护栏误拦、
+   skill-batch-flow `batches.length===1` 挂）。修：同 C4-G0 模式排除该后缀＋回归用例
+   （task-batch-service.test.ts "M8 S-N1" 1 例）。
+2. TC-M8-10e2e 竞态：等 marker 落盘不断言消息（marker 先写、append 在后）→ 改等会话 3 条消息。
+
+## T23（见全量 smoke；M8 出口门）
+
+- backend:manifest 2098/2098（隔离修复后重跑）；pre-commit TOTAL PASS（521s：
+  shared/backend:mock/frontend/electron/audit 全绿）。
+- real 用例前瞻修复（force/`all` 门）：42/v1/m6-trigger-batch 三处 assistant 计数
+  断言加 `isBatchNotifyMessage` 剔除（`test-real/_helpers.ts` 新增，模板见 M8 §2.2.3/§2.4.3）；
+  replay 模式 turn 瞬时完成、后台远落后，本不污染，修的是 force 慢 turn 竞态。
+  本轮未跑全量 force（成本：39 单例 9 页真建页可达 25min）；mock e2e 已覆盖通知通道。

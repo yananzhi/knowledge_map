@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第1步：基础概念</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+  </style>
+  <script>
+    var HOST_ORIGIN = "http://localhost:5173";
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, HOST_ORIGIN); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+  </script>
+</head>
+<body><h1>第1步：基础概念 — 认识一元二次方程</h1>
+<p>🎯 <b>学习目标</b>：能判断一个方程是不是一元二次方程</p>
+
+<h2>拆解名字</h2>
+<p>一元二次方程，名字里有三个关键词：</p>
+<div class="example">
+<p>🔵 <b>一元</b>：只有一个未知数（比如 $x$）</p>
+<p>🔴 <b>二次</b>：未知数的最高次数是 2（最高到 $x^2$）</p>
+<p>🟢 <b>方程</b>：含有等号 "$=$" 的式子</p>
+</div>
+<p>合起来就是：<b>只含一个未知数，且未知数最高次数是2的方程</b></p>
+
+<div class="tip">
+<p>💡 额外条件：化简后 $x^2$ 的系数 $a \neq 0$</p>
+<p>如果 $a = 0$，二次项就没了，变成一元一次方程啦！</p>
+</div>
+
+<h2>标准形式长这样</h2>
+<p style="text-align:center; font-size:1.4em;">$$ax^2 + bx + c = 0 \quad (a \neq 0)$$</p>
+<p>$a$ 叫<b>二次项系数</b>，$b$ 叫<b>一次项系数</b>，$c$ 叫<b>常数项</b>。</p>
+
+<h2>判断三步走</h2>
+<div class="example">
+<p><b>第1步 化简</b>：展开括号、合并同类项</p>
+<p><b>第2步 看</b>：只有一个未知数吗？最高次数是2吗？</p>
+<p><b>第3步 查</b>：二次项系数 $a \neq 0$ 吗？</p>
+</div>
+
+<h2>看例子，谁是？谁不是？</h2>
+<div class="example">
+<p>✅ $x^2 - 5x + 6 = 0$ — 一元、二次、$a=1$，是！</p>
+<p>✅ $2x^2 = 8$ — 化简为 $2x^2 - 8 = 0$，是！</p>
+<p>❌ $x^2 + y = 3$ — 有两个未知数，不是！</p>
+<p>❌ $3x + 5 = 0$ — 最高次数是1，不是！</p>
+<p>❌ $x^2 + 1 = x^2 + 3$ — 化简后二次项消失，不是！</p>
+</div>
+
+<h2>🎮 互动练习：判断是不是一元二次方程</h2>
+<p>点击"是"或"不是"，看看你答对了吗？</p>
+<div id="quiz-area"></div>
+
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<script>
+(function(){
+  var questions = [
+    {eq:'x^2 - 3x + 2 = 0', answer:'yes', reason:'一元、二次、a=1, 是一元二次方程！'},
+    {eq:'2x^2 + x = 0', answer:'yes', reason:'一元、二次、a=2, 是！'},
+    {eq:'x^2 + y = 5', answer:'no', reason:'有两个未知数 x 和 y，不是"一元"'},
+    {eq:'3x - 7 = 0', answer:'no', reason:'最高次数是1，不是"二次"'},
+    {eq:'x^2 = x^2 + 1', answer:'no', reason:'化简后 0=1，二次项抵消了'},
+    {eq:'-x^2 + 4 = 0', answer:'yes', reason:'一元、二次、a=-1, 是！'},
+    {eq:'(x+1)(x-2) = 0', answer:'yes', reason:'展开后是 x^2-x-2=0，是！'},
+    {eq:'x^3 + x^2 = 0', answer:'no', reason:'最高次数是3，不是"二次"'}
+  ];
+  var html = '';
+  for(var i=0;i<questions.length;i++){
+    var q = questions[i];
+    html += '<div style="margin:10px 0;padding:10px;background:#f9f9ff;border-radius:8px;border-left:4px solid #7c4dff;">';
+    html += '<p><b>第'+(i+1)+'题</b>：'+q.eq+'</p>';
+    html += '<button onclick="showAns(this,\'yes\')" style="margin:4px;padding:8px 18px;background:#4CAF50;color:#fff;border:none;border-radius:16px;cursor:pointer;">✅ 是</button>';
+    html += '<button onclick="showAns(this,\'no\')" style="margin:4px;padding:8px 18px;background:#f44336;color:#fff;border:none;border-radius:16px;cursor:pointer;">❌ 不是</button>';
+    html += '<div class="ans" style="display:none;margin-top:8px;padding:8px;border-radius:6px;"></div>';
+    html += '</div>';
+  }
+  document.getElementById('quiz-area').innerHTML = html;
+  window.showAns = function(btn, choice){
+    var idx = btn.parentNode;
+    var allBtns = idx.querySelectorAll('button');
+    allBtns[0].disabled = true;
+    allBtns[1].disabled = true;
+    var qIdx = 0;
+    var divs = document.getElementById('quiz-area').children;
+    for(var j=0;j<divs.length;j++){if(divs[j]===idx){qIdx=j;}}
+    var q = questions[qIdx];
+    var ansDiv = idx.querySelector('.ans');
+    ansDiv.style.display = 'block';
+    if(choice === q.answer){
+      ansDiv.innerHTML = '<span style="color:#4CAF50;font-weight:bold;">回答正确！</span> ' + q.reason;
+      ansDiv.style.background = '#e8f5e9';
+    } else {
+      ansDiv.innerHTML = '<span style="color:#f44336;font-weight:bold;">再想想哦～</span> 正确答案：' + q.reason;
+      ansDiv.style.background = '#fce4ec';
+    }
+  };
+})();
+</script></body>
+</html>

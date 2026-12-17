@@ -1,0 +1,61 @@
+# 强制全项目源码 / 文本文件使用 LF 行尾。
+#
+# 背景：Windows 上 core.autocrlf 行为依赖每个开发者本机配置，不可靠。
+# 之前只有 recorded-responses.json 锁了 LF，其他 .ts/.tsx/.json 靠
+# core.autocrlf=false + 编辑器默认（CRLF），导致 working tree(CRLF) 与
+# index(LF) 不一致，每次编辑后 git diff 显示全文件重写，污染 review 与 blame。
+#
+# 用 eol=lf 在 git 层硬锁：签出 / 提交时统一 LF，跨平台跨编辑器一致。
+# 已跟踪文件行尾的规整用 `git add --renormalize .` 一次性完成。
+
+# 源码
+*.ts        text eol=lf
+*.tsx       text eol=lf
+*.js        text eol=lf
+*.mjs       text eol=lf
+*.cjs       text eol=lf
+*.jsx       text eol=lf
+*.json      text eol=lf
+*.json5     text eol=lf
+*.md        text eol=lf
+*.css       text eol=lf
+*.html      text eol=lf
+*.svg       text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+
+# 脚本：.sh 必须 LF（bash 对 CRLF 敏感），.bat 必须 CRLF（CMD 需要）
+*.sh        text eol=lf
+*.bat       text eol=crlf
+
+# 配置 / 元数据
+*.toml      text eol=lf
+*.ini       text eol=lf
+*.lock      text eol=lf
+*.jsonl     text eol=lf
+*.service   text eol=lf
+*.timer     text eol=lf
+*.bak       text eol=lf
+.gitignore  text eol=lf
+.gitattributes text eol=lf
+
+# Excalidraw 图（本质是 JSON 文本）
+*.excalidraw text eol=lf
+
+# 二进制（显式标记，避免误判）
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.ico       binary
+*.woff      binary
+*.woff2     binary
+*.ttf       binary
+*.otf       binary
+*.eot       binary
+*.pdf       binary
+*.zip       binary
+*.asar      binary
+
+# 原 recorded-responses 规则已被上方 *.json eol=lf 覆盖，保留显式声明以备查阅
+packages/backend/src/test-cases/*/recorded-responses.json eol=lf

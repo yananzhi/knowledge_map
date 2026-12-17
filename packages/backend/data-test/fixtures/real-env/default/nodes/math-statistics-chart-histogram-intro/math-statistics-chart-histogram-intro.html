@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>直方图·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>📊 直方图——给数据"量身高"的分布大师</h1>
+
+<h2>一、出发前的准备清单 🎒</h2>
+<p>学习直方图之前，你需要先掌握这些"小装备"：</p>
+<ul class="prerequisites">
+  <li><strong>条形统计图</strong> — 已经会画和读条形图，方便对比理解区别</li>
+  <li><strong>频数与频率</strong> — 知道"频数"是出现的次数，"频率"是频数除以总数</li>
+  <li><strong>坐标系的初步认识</strong> — 知道横轴和纵轴</li>
+</ul>
+
+<h2>二、认识新朋友——直方图是干什么的？ 🤔</h2>
+<p>想象一下：老师报出全班40个同学的身高，数字哗啦啦一大堆——142、155、138、161……看得眼花缭乱！怎么办？</p>
+<p>直方图就是来<strong>给数据"分家"</strong>的！它把数据按大小范围分成几个"区间"，看每个区间里有多少人，一眼就能看出：大多数人集中在哪个范围？最高和最矮差多少？</p>
+
+<div class="real-world">
+  <p><strong>📏 班级身高分布：</strong>140-145cm有5人，145-150cm有12人，150-155cm有15人……直方图就像给全班同学"量身高"，一眼看出哪个范围最多！</p>
+  <p><strong>📝 期末成绩分布：</strong>60-70分几个，70-80分一堆，80-90分最多——直方图告诉你成绩是"两头少中间多"还是"参差不齐"。</p>
+</div>
+
+<div class="animation-container" id="anim-magic">
+  <style>
+    #anim-magic { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-magic .data-balls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 10px 0; min-height: 40px; }
+    #anim-magic .ball { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; background: #4fc3f7; color: #0d1b2a; transition: all 0.4s; cursor: default; }
+    #anim-magic .ball.sorted { border-radius: 4px; }
+    #anim-magic .magic-btn { display: block; margin: 10px auto; padding: 10px 24px; border: 2px solid #76ff03; background: transparent; color: #76ff03; border-radius: 8px; cursor: pointer; font-size: 15px; transition: all 0.2s; }
+    #anim-magic .magic-btn:hover { background: #76ff03; color: #0d1b2a; }
+    #anim-magic .hist-area { text-align: center; margin-top: 10px; }
+    #anim-magic .hist-area svg { width: 100%; max-width: 400px; height: 200px; }
+    #anim-magic .step-label { text-align: center; font-size: 14px; color: #90caf9; margin-top: 6px; }
+  </style>
+  <h3 style="text-align:center;">✨ 杂乱数据变身直方图！</h3>
+  <div class="data-balls" id="dataBalls"></div>
+  <button class="magic-btn" onclick="magicTransform()">🪄 变身魔法！</button>
+  <div class="hist-area" id="histArea"></div>
+  <div class="step-label" id="stepLabel">↑ 点击按钮，看数据如何分组！</div>
+  <script>
+  (function() {
+    var heights = [142,155,138,161,148,152,157,144,163,151,149,156,140,153,159,147,150,165,143,158];
+    var step = 0;
+    function showBalls() {
+      var area = document.querySelector('#anim-magic #dataBalls');
+      var s = '';
+      heights.forEach(function(h) {
+        s += '<div class="ball">'+h+'</div>';
+      });
+      area.innerHTML = s;
+    }
+    showBalls();
+    function drawHist() {
+      var bins = [[135,140],[140,145],[145,150],[150,155],[155,160],[160,165]];
+      var counts = bins.map(function(){return 0;});
+      heights.forEach(function(h) {
+        for (var i = 0; i < bins.length; i++) {
+          if (h >= bins[i][0] && h < bins[i][1]) { counts[i]++; break; }
+        }
+      });
+      var maxC = Math.max.apply(null, counts);
+      var svg = '<svg viewBox="0 0 400 200">';
+      svg += '<line x1="40" y1="180" x2="380" y2="180" stroke="#555" stroke-width="1"/>';
+      svg += '<line x1="40" y1="20" x2="40" y2="180" stroke="#555" stroke-width="1"/>';
+      var colors = ['#FF6B6B','#4FC3F7','#FFD54F','#81C784','#BA68C8','#FF8A65'];
+      var barW = 50;
+      var gap = 5;
+      bins.forEach(function(b, i) {
+        var h = counts[i] / maxC * 140;
+        var x = 50 + i * (barW + gap);
+        svg += '<rect x="'+x+'" y="'+(180-h)+'" width="'+barW+'" height="'+h+'" fill="'+colors[i]+'" opacity="0.85" rx="3"/>';
+        svg += '<text x="'+(x+barW/2)+'" y="'+(175-h)+'" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">'+counts[i]+'人</text>';
+        svg += '<text x="'+(x+barW/2)+'" y="195" text-anchor="middle" fill="#aaa" font-size="9">'+b[0]+'-'+b[1]+'</text>';
+      });
+      svg += '<text x="20" y="30" text-anchor="middle" fill="#aaa" font-size="10">人数</text>';
+      svg += '<text x="210" y="13" text-anchor="middle" fill="#aaa" font-size="10">身高区间(cm)</text>';
+      svg += '</svg>';
+      document.querySelector('#anim-magic #histArea').innerHTML = svg;
+    }
+    window.magicTransform = function() {
+      step++;
+      if (step === 1) {
+        var balls = document.querySelectorAll('#anim-magic .ball');
+        var colors = {135:'#FF6B6B',140:'#FF6B6B',142:'#4FC3F7',143:'#4FC3F7',144:'#4FC3F7',147:'#FFD54F',148:'#FFD54F',149:'#FFD54F',150:'#81C784',151:'#81C784',152:'#81C784',153:'#BA68C8',155:'#BA68C8',156:'#BA68C8',157:'#FF8A65',158:'#FF8A65',159:'#FF8A65',161:'#FF6B6B',163:'#FF6B6B',165:'#FF6B6B'};
+        balls.forEach(function(b) {
+          var v = parseInt(b.textContent);
+          b.style.background = colors[v] || '#4fc3f7';
+          b.classList.add('sorted');
+        });
+        document.querySelector('#anim-magic #stepLabel').textContent = '第一步：按身高区间染色分类！再点一次→';
+      } else if (step === 2) {
+        drawHist();
+        document.querySelector('#anim-magic #dataBalls').innerHTML = '';
+        document.querySelector('#anim-magic #stepLabel').textContent = '🎉 直方图诞生！每个矩形代表一个区间的人数！点击按钮重置';
+      } else {
+        step = 0;
+        showBalls();
+        document.querySelector('#anim-magic #histArea').innerHTML = '';
+        document.querySelector('#anim-magic #stepLabel').textContent = '↑ 点击按钮，看数据如何分组！';
+      }
+    };
+  })();
+  </script>
+</div>
+
+<h2>三、找茬游戏——直方图和条形图哪里不一样？ 🔍</h2>
+<p>直方图看起来和条形图有点像，但有<strong>两个关键区别</strong>：</p>
+
+<div class="example">
+  <p><strong>区别1：横轴不同</strong></p>
+  <p>📊 条形图：横轴是<strong>离散的类别</strong>（苹果🍎、香蕉🍌、橘子🍊），类别之间没有大小关系</p>
+  <p>📈 直方图：横轴是<strong>连续的区间</strong>（140-145cm、145-150cm），区间之间是连续的数字</p>
+  <p><strong>区别2：间隔不同</strong></p>
+  <p>📊 条形图：条与条之间<strong>有间隔</strong>，因为类别是独立的</p>
+  <p>📈 直方图：条与条之间<strong>没有间隔</strong>，因为是连续的数据范围，紧挨着才对</p>
+</div>
+
+<div class="animation-container" id="anim-compare">
+  <style>
+    #anim-compare { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-compare .two-charts { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+    #anim-compare .chart-col { text-align: center; }
+    #anim-compare .chart-col h4 { margin: 0 0 5px; font-size: 15px; }
+    #anim-compare .chart-col svg { width: 220px; height: 200px; }
+    #anim-compare .chart-col .label { font-size: 12px; color: #90caf9; margin-top: 4px; }
+    #anim-compare .highlight { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+    #anim-compare .hl-item { padding: 6px 14px; border-radius: 6px; font-size: 13px; }
+    #anim-compare .hl-item.gap { background: #2e7d32; } 
+    #anim-compare .hl-item.nogap { background: #b71c1c; }
+  </style>
+  <h3 style="text-align:center;">🔍 仔细对比：条形图 vs 直方图</h3>
+  <div class="two-charts">
+    <div class="chart-col">
+      <h4>📊 条形图</h4>
+      <svg viewBox="0 0 200 180" id="cmpBarSvg"></svg>
+      <div class="label">🍎 苹果 🍌 香蕉 🍊 橘子 🍇 葡萄</div>
+    </div>
+    <div class="chart-col">
+      <h4>📈 直方图</h4>
+      <svg viewBox="0 0 200 180" id="cmpHistSvg"></svg>
+      <div class="label">140-145 145-150 150-155 155-160</div>
+    </div>
+  </div>
+  <div class="highlight">
+    <span class="hl-item gap">✅ 条形图：有条间距</span>
+    <span class="hl-item nogap">❌ 直方图：无间距</span>
+  </div>
+  <script>
+  (function() {
+    var barSvg = document.querySelector('#anim-compare #cmpBarSvg');
+    var barData = [{l:'苹果',v:30,c:'#FF6B6B'},{l:'香蕉',v:45,c:'#FFD54F'},{l:'橘子',v:25,c:'#4FC3F7'},{l:'葡萄',v:20,c:'#81C784'}];
+    var maxV = 45; var s = '';
+    s += '<line x1="20" y1="155" x2="195" y2="155" stroke="#555" stroke-width="1"/>';
+    barData.forEach(function(d, i) {
+      var h = d.v / maxV * 120;
+      var x = 30 + i * 42;
+      s += '<rect x="'+x+'" y="'+(155-h)+'" width="28" height="'+h+'" fill="'+d.c+'" opacity="0.85" rx="3"/>';
+      s += '<text x="'+(x+14)+'" y="'+(150-h)+'" text-anchor="middle" fill="#fff" font-size="10">'+d.v+'</text>';
+      s += '<text x="'+(x+14)+'" y="170" text-anchor="middle" fill="#aaa" font-size="9">'+d.l+'</text>';
+    });
+    barSvg.innerHTML = s;
+    var histSvg = document.querySelector('#anim-compare #cmpHistSvg');
+    var histData = [{l:'140-145',v:4,c:'#FF6B6B'},{l:'145-150',v:8,c:'#FFD54F'},{l:'150-155',v:10,c:'#4FC3F7'},{l:'155-160',v:6,c:'#81C784'}];
+    var maxH = 10; var s2 = '';
+    s2 += '<line x1="20" y1="155" x2="195" y2="155" stroke="#555" stroke-width="1"/>';
+    var startX = 30;
+    histData.forEach(function(d, i) {
+      var h = d.v / maxH * 120;
+      var x = startX + i * 42;
+      s2 += '<rect x="'+x+'" y="'+(155-h)+'" width="38" height="'+h+'" fill="'+d.c+'" opacity="0.85" rx="0"/>';
+      s2 += '<text x="'+(x+19)+'" y="'+(150-h)+'" text-anchor="middle" fill="#fff" font-size="10">'+d.v+'</text>';
+      s2 += '<text x="'+(x+19)+'" y="170" text-anchor="middle" fill="#aaa" font-size="7">'+d.l+'</text>';
+      startX = x + 38;
+    });
+    histSvg.innerHTML = s2;
+  })();
+  </script>
+</div>
+
+<h2>四、大揭秘！直方图看的是"面积"而不是"高度" 🧐</h2>
+<p>这是直方图最容易让人犯错的地方！</p>
+<p>当每个区间的宽度（组距）相等时，柱子越高确实代表频数越多——这没问题。</p>
+<p><strong>但本质上，矩形面积 = 频数！</strong>当组距不等时，高的柱子不一定人最多！</p>
+
+<div class="counter-intuitive">
+  <p><strong>🤯 反直觉大揭秘：</strong>组距不等时，<strong>高个子不一定人最多</strong>！</p>
+  <p>比如：A区间宽5cm，高4人；B区间宽10cm，高3人。</p>
+  <p>A的面积 = $5 \times 4 = 20$人 ✅</p>
+  <p>B的面积 = $10 \times 3 = 30$人 ✅</p>
+  <p>B看起来矮，但面积更大，频数反而更多！</p>
+  <p><strong>为什么？</strong>因为直方图用的是"频率/组距"当纵轴，高 = 频率 $\div$ 组距，面积 = 频率 $\div$ 组距 $\times$ 组距 = 频率。所以面积才是真正的频数！</p>
+</div>
+
+<div class="tip">
+  <strong>💡 想象成积木：</strong>把直方图想象成不同宽度的积木🧱，积木占的地方越大（面积），里面装的数据才越多。又高又窄的积木，可能不如又矮又宽的积木装得多！
+</div>
+
+<div class="animation-container" id="anim-area">
+  <style>
+    #anim-area { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-area .demo { display: flex; gap: 24px; justify-content: center; align-items: flex-end; flex-wrap: wrap; margin: 15px 0; }
+    #anim-area .bar-box { text-align: center; }
+    #anim-area .bar-box svg { width: 120px; height: 180px; }
+    #anim-area .bar-label { font-size: 12px; color: #90caf9; margin-top: 4px; }
+    #anim-area .slider-area { text-align: center; margin: 10px 0; }
+    #anim-area .slider-area input[type=range] { width: 200px; accent-color: #4fc3f7; }
+    #anim-area .slider-label { font-size: 13px; color: #90caf9; }
+    #anim-area .msg { text-align: center; font-size: 15px; font-weight: bold; color: #76ff03; min-height: 24px; margin-top: 8px; }
+  </style>
+  <h3 style="text-align:center;">🧐 拖动滑块改变组距，面积不变！</h3>
+  <div class="slider-area">
+    <span class="slider-label">B区间组距：</span>
+    <input type="range" id="areaSlider" min="2" max="16" value="10" oninput="updateAreaDemo()">
+    <span class="slider-label" id="areaSliderVal">10cm</span>
+  </div>
+  <div class="demo">
+    <div class="bar-box" id="areaBarA"></div>
+    <div class="bar-box" id="areaBarB"></div>
+  </div>
+  <div class="msg" id="areaMsg"></div>
+  <script>
+  (function() {
+    var freqA = 20, freqB = 30;
+    function drawBar(containerId, w, h, freq, color, label) {
+      var svg = '<svg viewBox="0 0 120 180">';
+      svg += '<line x1="10" y1="160" x2="110" y2="160" stroke="#555" stroke-width="1"/>';
+      svg += '<rect x="'+(60-w/2)+'" y="'+(160-h)+'" width="'+w+'" height="'+h+'" fill="'+color+'" opacity="0.8" rx="2"/>';
+      svg += '<text x="60" y="'+(155-h)+'" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">'+freq+'人</text>';
+      svg += '<text x="60" y="175" text-anchor="middle" fill="#aaa" font-size="10">'+label+'</text>';
+      var area = w * h;
+      svg += '<text x="60" y="12" text-anchor="middle" fill="#f48fb1" font-size="11">面积='+area+'</text>';
+      svg += '</svg>';
+      document.querySelector('#anim-area #'+containerId).innerHTML = svg;
+    }
+    function update() {
+      var w = +document.querySelector('#anim-area #areaSlider').value;
+      document.querySelector('#anim-area #areaSliderVal').textContent = w + 'cm';
+      var hA = freqA / 5 * 20;
+      var wA = 10;
+      drawBar('areaBarA', wA * 4, hA, freqA, '#4FC3F7', 'A区间(5cm)');
+      var hB = freqB / w * 20;
+      drawBar('areaBarB', w * 4, hB, freqB, '#FFD54F', 'B区间('+w+'cm)');
+      var areaA = wA * 4 * hA;
+      var areaB = w * 4 * hB;
+      if (Math.abs(hB - hA) < 5) {
+        document.querySelector('#anim-area #areaMsg').innerHTML = '⚠️ B看起来和A差不多高，但B面积更大(30>20)！<br>高不能代表频数，面积才能！';
+      } else if (hB < hA) {
+        document.querySelector('#anim-area #areaMsg').innerHTML = '🤯 B比A矮，但B面积更大(30>20)！<br>矮个子反而人多——面积才是真相！';
+      } else {
+        document.querySelector('#anim-area #areaMsg').innerHTML = 'B比A高，频数也确实更多。<br>但记住：只有组距相等时，高才=频数多！';
+      }
+    }
+    window.updateAreaDemo = update;
+    update();
+  })();
+  </script>
+</div>
+
+<h2>五、切蛋糕的学问——组距和组数怎么选？ 🎂</h2>
+<p>画直方图之前，要把数据分成几个区间——但分几组？每组多宽？这个选择很关键！</p>
+
+<div class="example">
+  <p><strong>组数太少（组距太大）</strong> $→$ 像"一块砖"：只有两三个大宽块，细节全无，看不出分布规律</p>
+  <p><strong>组数太多（组距太小）</strong> $→$ 像"刺猬"：很多细长刺，忽高忽低像心电图，也看不出规律</p>
+  <p><strong>组数适中</strong> $→$ 像"小山丘"：呈现漂亮的"中间多、两边少"的钟形轮廓</p>
+</div>
+
+<div class="tip">
+  <strong>📏 经验法则：</strong>一般分 <strong>5~12组</strong> 比较合适。数据少（如30个）就分少点（5-6组），数据多（如200个）就分多点（10-12组）。
+</div>
+
+<div class="animation-container" id="anim-groups">
+  <style>
+    #anim-groups { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-groups .slider-row { text-align: center; margin: 10px 0; }
+    #anim-groups .slider-row input[type=range] { width: 280px; accent-color: #4fc3f7; }
+    #anim-groups .slider-val { font-size: 18px; font-weight: bold; color: #76ff03; }
+    #anim-groups .hist-area { text-align: center; margin: 10px 0; }
+    #anim-groups .hist-area svg { width: 100%; max-width: 420px; height: 200px; }
+    #anim-groups .feedback { text-align: center; font-size: 14px; min-height: 24px; margin-top: 8px; }
+    #anim-groups .feedback.good { color: #76ff03; }
+    #anim-groups .feedback.bad { color: #ff5252; }
+    #anim-groups .feedback.ok { color: #ffd54f; }
+  </style>
+  <h3 style="text-align:center;">🎂 拖动滑块，找到最合适的组数！</h3>
+  <div class="slider-row">
+    <span style="font-size:13px;color:#90caf9;">组数：</span>
+    <input type="range" id="groupSlider" min="2" max="25" value="6" oninput="updateGroups()">
+    <span class="slider-val" id="groupVal">6</span>
+  </div>
+  <div class="hist-area" id="groupHist"></div>
+  <div class="feedback" id="groupFeedback"></div>
+  <script>
+  (function() {
+    var scores = [52,58,63,65,67,68,70,71,72,73,74,75,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,95,98];
+    function makeHist(numBins) {
+      var min = 50, max = 100, range = max - min;
+      var binW = range / numBins;
+      var bins = []; var counts = [];
+      for (var i = 0; i < numBins; i++) {
+        bins.push(min + i * binW);
+        counts.push(0);
+      }
+      scores.forEach(function(s) {
+        var idx = Math.min(Math.floor((s - min) / binW), numBins - 1);
+        counts[idx]++;
+      });
+      return { bins: bins, counts: counts, binW: binW };
+    }
+    function draw() {
+      var n = +document.querySelector('#anim-groups #groupSlider').value;
+      document.querySelector('#anim-groups #groupVal').textContent = n;
+      var d = makeHist(n);
+      var maxC = Math.max.apply(null, d.counts) || 1;
+      var svg = '<svg viewBox="0 0 420 200">';
+      svg += '<line x1="30" y1="175" x2="400" y2="175" stroke="#555" stroke-width="1"/>';
+      var colors = ['#FF6B6B','#FF8A65','#FFD54F','#81C784','#4FC3F7','#4DD0E1','#BA68C8','#F48FB1','#AED581','#64B5F6'];
+      var totalW = 360;
+      var barW = totalW / n;
+      d.counts.forEach(function(c, i) {
+        var h = c / maxC * 140;
+        var x = 35 + i * barW;
+        svg += '<rect x="'+x+'" y="'+(175-h)+'" width="'+(barW-1)+'" height="'+h+'" fill="'+colors[i%colors.length]+'" opacity="0.8"/>';
+        if (barW > 25) {
+          svg += '<text x="'+(x+barW/2)+'" y="'+(172-h)+'" text-anchor="middle" fill="#fff" font-size="9">'+c+'</text>';
+        }
+        if (barW > 35 && i % Math.ceil(n/8) === 0) {
+          svg += '<text x="'+(x+barW/2)+'" y="190" text-anchor="middle" fill="#aaa" font-size="8">'+Math.round(d.bins[i])+'</text>';
+        }
+      });
+      svg += '</svg>';
+      document.querySelector('#anim-groups #groupHist').innerHTML = svg;
+      var fb = document.querySelector('#anim-groups #groupFeedback');
+      if (n <= 3) { fb.className = 'feedback bad'; fb.textContent = '😵 组数太少——像砖头，看不出规律！'; }
+      else if (n <= 5) { fb.className = 'feedback ok'; fb.textContent = '🤔 还行，但有点粗，细节不够……'; }
+      else if (n <= 10) { fb.className = 'feedback good'; fb.textContent = '😊 不错！分布轮廓清晰，中间多两边少！'; }
+      else if (n <= 15) { fb.className = 'feedback ok'; fb.textContent = '🤔 有点细了，开始像刺猬了……'; }
+      else { fb.className = 'feedback bad'; fb.textContent = '😵 组数太多——像刺猬，忽高忽低像心电图！'; }
+    }
+    window.updateGroups = draw;
+    draw();
+  })();
+  </script>
+</div>
+
+<h2>六、你在哪里？——在直方图中找到自己 📍</h2>
+
+<div class="real-world">
+  <p>全国12岁男生的身高分布：140-145cm约占15%，145-150cm约占30%，150-155cm约占28%，155-160cm约占18%，160-165cm约占9%。</p>
+  <p>你的身高在哪个区间？你是"大多数"还是"特别的一员"？直方图让你一眼找到自己的位置！</p>
+</div>
+
+<div class="animation-container" id="anim-findme">
+  <style>
+    #anim-findme { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-findme .input-row { display: flex; gap: 10px; justify-content: center; align-items: center; margin: 12px 0; }
+    #anim-findme .input-row input { width: 80px; padding: 6px 10px; border: 2px solid #4fc3f7; border-radius: 6px; background: #1a2a3a; color: #fff; font-size: 16px; text-align: center; }
+    #anim-findme .input-row button { padding: 8px 18px; border: 2px solid #76ff03; background: transparent; color: #76ff03; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+    #anim-findme .input-row button:hover { background: #76ff03; color: #0d1b2a; }
+    #anim-findme .hist-area { text-align: center; margin: 10px 0; }
+    #anim-findme .hist-area svg { width: 100%; max-width: 420px; height: 200px; }
+    #anim-findme .msg { text-align: center; font-size: 15px; min-height: 24px; margin-top: 8px; color: #76ff03; }
+    @keyframes glow { 0%,100%{opacity:0.8;filter:brightness(1)} 50%{opacity:1;filter:brightness(1.5)} }
+  </style>
+  <h3 style="text-align:center;">📍 输入你的身高，在直方图中找到自己！</h3>
+  <div class="input-row">
+    <span style="font-size:14px;color:#90caf9;">我的身高：</span>
+    <input type="number" id="myHeight" placeholder="142" min="100" max="200">
+    <span style="font-size:14px;color:#90caf9;">cm</span>
+    <button onclick="findMe()">🔍 找找我！</button>
+  </div>
+  <div class="hist-area" id="findmeHist"></div>
+  <div class="msg" id="findmeMsg"></div>
+  <script>
+  (function() {
+    var bins = [[120,130],[130,135],[135,140],[140,145],[145,150],[150,155],[155,160],[160,165],[165,170],[170,180]];
+    var counts = [1,2,4,10,18,22,16,12,5,2];
+    var labels = ['120-130','130-135','135-140','140-145','145-150','150-155','155-160','160-165','165-170','170-180'];
+    var colors = ['#FF6B6B','#FF8A65','#FFD54F','#81C784','#4FC3F7','#4DD0E1','#BA68C8','#F48FB1','#AED581','#64B5F6'];
+    var activeBin = -1;
+    function draw() {
+      var maxC = Math.max.apply(null, counts) || 1;
+      var svg = '<svg viewBox="0 0 420 200">';
+      svg += '<line x1="25" y1="175" x2="400" y2="175" stroke="#555" stroke-width="1"/>';
+      var barW = 360 / bins.length;
+      counts.forEach(function(c, i) {
+        var h = c / maxC * 140;
+        var x = 30 + i * barW;
+        var op = (activeBin === i) ? '1' : '0.7';
+        var col = (activeBin === i) ? '#76ff03' : colors[i];
+        svg += '<rect x="'+x+'" y="'+(175-h)+'" width="'+(barW-3)+'" height="'+h+'" fill="'+col+'" opacity="'+op+'" rx="2"/>';
+        if (activeBin === i) {
+          svg += '<rect x="'+x+'" y="'+(175-h)+'" width="'+(barW-3)+'" height="'+h+'" fill="none" stroke="#76ff03" stroke-width="3" rx="2" style="animation:glow 0.6s infinite"/>';
+        }
+        svg += '<text x="'+(x+barW/2-1)+'" y="'+(172-h)+'" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">'+c+'%</text>';
+        svg += '<text x="'+(x+barW/2-1)+'" y="190" text-anchor="middle" fill="#aaa" font-size="7" transform="rotate(-30,'+(x+barW/2-1)+',188)">'+labels[i]+'</text>';
+      });
+      svg += '</svg>';
+      document.querySelector('#anim-findme #findmeHist').innerHTML = svg;
+    }
+    draw();
+    window.findMe = function() {
+      var h = parseInt(document.querySelector('#anim-findme #myHeight').value);
+      if (!h || h < 100 || h > 200) {
+        document.querySelector('#anim-findme #findmeMsg').textContent = '⚠️ 请输入100-200之间的身高！';
+        activeBin = -1; draw(); return;
+      }
+      activeBin = -1;
+      for (var i = 0; i < bins.length; i++) {
+        if (h >= bins[i][0] && h < bins[i][1]) { activeBin = i; break; }
+      }
+      if (activeBin === -1) activeBin = bins.length - 1;
+      draw();
+      var pct = counts[activeBin];
+      document.querySelector('#anim-findme #findmeMsg').innerHTML = '⭐ 你在 <strong style="color:#76ff03">' + labels[activeBin] + 'cm</strong> 区间！全国约有 <strong style="color:#76ff03">' + pct + '%</strong> 的同龄人和你在一起！';
+    };
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p></body>
+</html>

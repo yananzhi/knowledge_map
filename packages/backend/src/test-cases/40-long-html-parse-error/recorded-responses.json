@@ -1,0 +1,122 @@
+{
+  "version": 2,
+  "recorded_at": "2026-10-30T14:41:56.014Z",
+  "llm_model": "muse-spark-1.3-contributor",
+  "prompt_hash": "sha256:d481675d8c9cc53ed32587001cd039986cc661984d7bd4766f385a06ed0cc796",
+  "header_hash": "sha256:2cecf68e3c3ea39c530ba84169a32f8ff4161cd4eb7ac518dbbc292d515be742",
+  "prompt_text_hash": "sha256:8bbc904639c0d431720f80842b27c85754c2da868bfb611798c5ec17f7974c10",
+  "steps": [
+    {
+      "user_message": "给Unit 1创建一个非常详细全面的学习页面，内容要尽可能详细",
+      "selected_node_id": "en-four-a-unit-one",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户要为Unit 1创建详细全面的学习页面，需用html-authoring生成HTML页面",
+                  "skill": "html-authoring"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "get_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "已经接单要为第一单元做超详细学习页，转交执行来动手开建啦！"
+          },
+          "toolResults": [
+            {
+              "toolName": "create_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "get_node",
+                "args": {
+                  "node_id": "en-four-a-unit-one"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "update_node",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "html_filename": "en-four-a-unit-one-full-study",
+                  "level": "primary",
+                  "node_id": "en-four-a-unit-one-study",
+                  "node_label": "我的教室全面学习页",
+                  "node_type": "page:intro",
+                  "parent_id": "en-four-a-unit-one",
+                  "tags": [
+                    "Unit1",
+                    "教室",
+                    "词汇",
+                    "句型"
+                  ]
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "update_node",
+                "args": {
+                  "html": "<button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>\n<h1>Unit 1 My classroom 我的教室：超详细学习页</h1>\n<p>你好呀！欢迎来到四年级上册第一单元。这一单元，我们要一起参观一个新教室，认识教室里的新朋友：门、窗、灯、图画、电脑，还有亲切的讲台。从今天起，你就是教室小主人，可以用英语介绍自己的教室，还可以和小伙伴一起打扫教室啦！</p>\n<div class=\"tip\">💡 <b>本页学完，你会做到四件事：</b><br>1. 会认会读会写 11 个教室单词，看到实物马上说出英语。<br>2. 会用 <b>What's in ...? / Where is ...? / It's near ...</b> 问答和介绍。<br>3. 会说 <b>Let's clean ...! / Let me help you.</b> 和朋友一起劳动。<br>4. 分清 <b>in 在里面 / on 在上面 / under 在下面 / near 在附近</b> 四个方位词。</div>\n\n<h2>一、学习前，你需要先了解</h2>\n<ul class=\"prerequisites\">\n<li><b>26个字母大小写</b>：能认读默写，是拼读单词的基础，和本课拼写 window、door 有直接关系。</li>\n<li><b>单数和复数</b>：一个窗户是 window，两个窗户要加 s 变成 windows，和本课 We have 6 new lights 有直接关系。</li>\n<li><b>我的文具英语</b>：pen 钢笔、book 书、pencil 铅笔，能帮你理解 Where is my book? 我的书在哪里？</li>\n<li><b>打招呼和礼貌用语</b>：Hello 你好、Excuse me 打扰一下、Thank you 谢谢你，能帮你 polite 地问路和求助。</li>\n</ul>\n\n<h2>二、教室大地图：先看一看教室里有什么</h2>\n<p>下图就是我们课文里的新教室。请你从左看到右，从上看到下，找一找：写字板在哪里？灯有几盏？电脑在谁的桌子上？点击下面任意一个彩色小按钮，图里对应的地方就会发光，还会出现英语和中文。</p>\n<div style=\"background:#f0f7ff;border:2px solid #9ec5ff;border-radius:16px;padding:16px;text-align:center;\">\n<svg viewBox=\"0 0 600 360\" style=\"width:100%;max-width:560px;background:#fff;border-radius:12px;\" role=\"img\" aria-label=\"教室示意图\">\n<!-- 墙面 -->\n<rect x=\"10\" y=\"10\" width=\"580\" height=\"340\" rx=\"12\" fill=\"#fffdf5\" stroke=\"#c9b48a\" stroke-width=\"3\"></rect>\n<!-- 地板 -->\n<rect x=\"10\" y=\"280\" width=\"580\" height=\"70\" rx=\"0\" fill=\"#e8c88a\"></rect>\n<line x1=\"10\" y1=\"300\" x2=\"590\" y2=\"300\" stroke=\"#c9a86a\" stroke-width=\"2\"></line>\n<line x1=\"10\" y1=\"325\" x2=\"590\" y2=\"325\" stroke=\"#c9a86a\" stroke-width=\"2\"></line>\n<text x=\"300\" y=\"345\" text-anchor=\"middle\" font-size=\"16\" fill=\"#8a6d3b\">floor 地板</text>\n<!-- 后墙 -->\n<rect x=\"10\" y=\"10\" width=\"580\" height=\"270\" fill=\"#fffdf5\"></rect>\n<!-- 黑板 board -->\n<g id=\"pic-board\">\n<rect x=\"200\" y=\"60\" width=\"200\" height=\"90\" rx=\"6\" fill=\"#2f6b4f\" stroke=\"#5b3a1e\" stroke-width=\"6\"></rect>\n<text x=\"300\" y=\"115\" text-anchor=\"middle\" font-size=\"22\" fill=\"#ffffff\">board</text>\n<text x=\"300\" y=\"138\" text-anchor=\"middle\" font-size=\"14\" fill=\"#eafff0\">写字板 / 黑板</text>\n</g>\n<!-- 讲台 teacher's desk + computer -->\n<g id=\"pic-desk\">\n<rect x=\"230\" y=\"180\" width=\"140\" height=\"70\" fill=\"#c98a4b\" stroke=\"#7a4a1e\" stroke-width=\"3\"></rect>\n<rect x=\"230\" y=\"180\" width=\"140\" height=\"18\" fill=\"#a86a2e\"></rect>\n<rect x=\"270\" y=\"140\" width=\"60\" height=\"45\" fill=\"#3a3a3a\" stroke=\"#222\" stroke-width=\"2\"></rect>\n<rect x=\"275\" y=\"145\" width=\"50\" height=\"30\" fill=\"#bfe6ff\"></rect>\n<text x=\"300\" y=\"270\" text-anchor=\"middle\" font-size=\"14\" fill=\"#5b3a1e\">teacher's desk 讲台 + computer 电脑</text>\n</g>\n<!-- 门 door -->\n<g id=\"pic-door\">\n<rect x=\"40\" y=\"90\" width=\"90\" height=\"190\" fill=\"#f4b942\" stroke=\"#7a4a1e\" stroke-width=\"3\"></rect>\n<circle cx=\"110\" cy=\"190\" r=\"6\" fill=\"#5b3a1e\"></circle>\n<text x=\"85\" y=\"260\" text-anchor=\"middle\" font-size=\"14\" fill=\"#5b3a1e\">door 门</text>\n</g>\n<!-- 窗 window x2 -->\n<g id=\"pic-window\">\n<rect x=\"430\" y=\"70\" width=\"70\" height=\"90\" fill=\"#bfe6ff\" stroke=\"#4a90e2\" stroke-width=\"4\"></rect>\n<line x1=\"465\" y1=\"70\" x2=\"465\" y2=\"160\" stroke=\"#4a90e2\" stroke-width=\"3\"></line>\n<line x1=\"430\" y1=\"115\" x2=\"500\" y2=\"115\" stroke=\"#4a90e2\" stroke-width=\"3\"></line>\n<rect x=\"510\" y=\"70\" width=\"70\" height=\"90\" fill=\"#bfe6ff\" stroke=\"#4a90e2\" stroke-width=\"4\"></rect>\n<line x1=\"545\" y1=\"70\" x2=\"545\" y2=\"160\" stroke=\"#4a90e2\" stroke-width=\"3\"></line>\n<line x1=\"510\" y1=\"115\" x2=\"580\" y2=\"115\" stroke=\"#4a90e2\" stroke-width=\"3\"></line>\n<text x=\"505\" y=\"180\" text-anchor=\"middle\" font-size=\"14\" fill=\"#2a5faa\">window 窗户</text>\n</g>\n<!-- 灯 light x2 -->\n<g id=\"pic-light\">\n<rect x=\"180\" y=\"20\" width=\"90\" height=\"22\" rx=\"11\" fill=\"#fff3a0\" stroke=\"#e0a800\" stroke-width=\"3\"></rect>\n<line x1=\"225\" y1=\"10\" x2=\"225\" y2=\"20\" stroke=\"#999\" stroke-width=\"2\"></line>\n<rect x=\"330\" y=\"20\" width=\"90\" height=\"22\" rx=\"11\" fill=\"#fff3a0\" stroke=\"#e0a800\" stroke-width=\"3\"></rect>\n<line x1=\"375\" y1=\"10\" x2=\"375\" y2=\"20\" stroke=\"#999\" stroke-width=\"2\"></line>\n<text x=\"300\" y=\"58\" text-anchor=\"middle\" font-size=\"14\" fill=\"#8a6d00\">light 灯</text>\n</g>\n<!-- 图画 picture -->\n<g id=\"pic-picture\">\n<rect x=\"430\" y=\"200\" width=\"80\" height=\"60\" fill=\"#ffffff\" stroke=\"#e06565\" stroke-width=\"3\"></rect>\n<circle cx=\"470\" cy=\"225\" r=\"12\" fill=\"#ffdd55\"></circle>\n<path d=\"M435 255 L455 235 L475 250 L490 240 L505 255 Z\" fill=\"#7ed6a0\"></path>\n<text x=\"470\" y=\"275\" text-anchor=\"middle\" font-size=\"14\" fill=\"#b94a4a\">picture 图画</text>\n</g>\n<!-- 风扇 fan -->\n<g id=\"pic-fan\">\n<circle cx=\"300\" cy=\"28\" r=\"6\" fill=\"#888\"></circle>\n<ellipse cx=\"300\" cy=\"45\" rx=\"28\" ry=\"8\" fill=\"#d0e8ff\" stroke=\"#4a90e2\" stroke-width=\"2\"></ellipse>\n<text x=\"365\" y=\"48\" font-size=\"13\" fill=\"#2a5faa\">fan 风扇</text>\n</g>\n<!-- 墙 wall 标注 -->\n<text x=\"150\" y=\"50\" font-size=\"13\" fill=\"#8a6d3b\">wall 墙</text>\n</svg>\n<div style=\"margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;\">\n<button onclick=\"flash('pic-board','写字板 board：在教室前面，老师写字的地方')\" style=\"padding:6px 12px;border-radius:20px;border:2px solid #2f6b4f;background:#eafff0;\">board 写字板</button>\n<button onclick=\"flash('pic-light','灯 light：挂在天花板上，照亮教室。新教室有 6 盏新灯 We have 6 new lights.')\" style=\"padding:6px 12px;border-radius:20px;border:2px solid #e0a800;background:#fff8d0;\">light 灯</button>\n<button onclick=\"flash('pic-window','窗户 window：复数要加 s，windows。擦窗户时要小心')\" style=\"padding:6px 12px;border-radius:20px;border:2px solid #4a90e2;background:#e6f2ff;\">window 窗户</button>\n<button onclick=\"flash('pic-door','门 door：It is near the window. 它在窗户附近')\" style=\"padding:6px 12px;border-radius:20px;border:2px solid #7a4a1e;background:#fff0d0;\">door 门</button>\n<button onclick=\"flash('pic-desk','讲台 teacher&#39;s desk：老师的桌子，上面有电脑 computer')\" style=\"padding:6px 12px;border-radius:20px;border:2px solid #a86a2e;background:#ffeed5;\">讲台 + 电脑</button>\n<button onclick=\"flash('pic-picture','图画 picture：挂在墙上 wall 上，很漂亮')\" style=\"padding:6px 12px;border-radius:20px;border:2px solid #e06565;background:#ffecec;\">picture 图画</button>\n<button onclick=\"flash('pic-fan','风扇 fan：夏天带来凉风，挂在高处')\" style=\"padding:6px 12px;border-radius:20px;border:2px solid #4a90e2;background:#e6f2ff;\">fan 风扇</button>\n</div>\n<p id=\"map-tip\" style=\"background:#fff;border:1px dashed #4a90e2;border-radius:10px;padding:10px;margin-top:10px;min-height:44px;color:#333;\">👆 点击上面任意一个按钮，看看这里的介绍吧！</p>\n</div>\n<script>\nfunction flash(id, text){\n  var el = document.getElementById(id);\n  if(el){\n    el.style.opacity = '0.3';\n    setTimeout(function(){ el.style.opacity='1'; }, 300);\n    setTimeout(function(){ el.style.opacity='0.3'; }, 600);\n    setTimeout(function(){ el.style.opacity='1'; }, 900);\n  }\n  var tip = document.getElementById('map-tip');\n  if(tip){ tip.textContent = '🔎 ' + text; }\n}\n</script>\n\n<h2>三、核心单词：一个一个讲透</h2>\n<p>本单元一共有 11 个必会单词。每个单词都给你中文意思、趣味记忆法和书中原句。请大声读三遍，边读边指实物或图片。</p>\n\n<div class=\"example\">🏫 <b>classroom [教室]</b><br>英语：classroom<br>中文：教室<br>记忆：class 班级 + room 房间 → 班级住的房间就是教室。<br>原句：What's in the classroom? 教室里有什么？<br>小提醒：重音在前面 class-，不要读成克拉斯如木，要连贯：克拉斯如姆。</div>\n\n<div class=\"example\">🪟 <b>window [窗户]</b> 复数 windows<br>英语：window / windows<br>中文：窗户<br>记忆：wind 风 + ow → 风进来的洞就是窗户。双 o 像两扇窗。<br>原句：Let's clean the windows! 让我们擦窗户吧！<br>书写：注意 w-i-n-d-o-w，最后是 w，不是 m。</div>\n\n<div class=\"example\">🚪 <b>door [门]</b><br>英语：door<br>中文：门<br>记忆：door 和 floor押韵，门站在地板上。发音像“哆”。<br>原句：Where is it? It's near the door. 它在哪里？它在门附近。<br>易错：oo 发长音，不要读成“多尔”。</div>\n\n<div class=\"example\">⬛ <b>board [写字板] / blackboard [黑板]</b><br>英语：board / blackboard<br>中文：写字板，黑色的就叫黑板<br>记忆：black 黑色 + board 板子。oar 组合常发长音。<br>原句：A board, two lights. 一块写字板，两盏灯。<br>拓展：whiteboard 白板，课外见到了也可以说一说。</div>\n\n<div class=\"example\">💡 <b>light [灯]</b> 复数 lights<br>英语：light / lights<br>中文：灯、电灯、光<br>记忆：light 很轻的光，igh 三个字母只发一个音 /ai/，像 bright 明亮的、night 夜晚。<br>原句：We have 6 new lights. 我们有六盏新灯。<br>注意：light 既是名词灯，也是形容词轻的。</div>\n\n<div class=\"example\">🖼️ <b>picture [图画、照片]</b><br>英语：picture<br>中文：图画、照片<br>记忆：pic 图片 + ture → 照片。take a picture 拍一张照片。<br>原句：The picture is near the window. 图画在窗户附近。<br>发音：pic-cher，不要把 t 读得太重。</div>\n\n<div class=\"example\">💻 <b>computer [电脑、计算机]</b><br>英语：computer<br>中文：电脑<br>记忆：compute 计算 + er 机器 → 会计算的机器。com- 像公共的 com。<br>原句：The computer is on the teacher's desk. 电脑在讲台上。<br>小知识：桌上型叫 desktop，手提的叫 laptop。</div>\n\n<div class=\"example\">🍎 <b>teacher's desk [讲台]</b><br>英语：teacher's desk<br>中文：讲台，就是老师的桌子<br>记忆：teacher 老师 + 's 的 + desk 书桌。's 表示“……的”。<br>原句：Clean the teacher's desk. 擦讲台。<br>重点：' 这个小逗号不能丢，teachers desk 没有逗号就错了。</div>\n\n<div class=\"example\">🧱 <b>wall [墙]</b><br>英语：wall<br>中文：墙、墙壁<br>记忆：wall 里有两个 l，像两面墙并排站。on the wall 在墙上。<br>搭配：picture is on the wall. 图画在墙上。</div>\n\n<div class=\"example\">🟫 <b>floor [地板]</b><br>英语：floor<br>中文：地板、地面<br>记忆：door 门 + fl → 门下面的就是地板。和 door 押韵，好记。<br>搭配：sweep the floor 扫地，mop the floor 拖地。<br>发音：fl- 要把上牙咬下唇再滑出来。</div>\n\n<div class=\"example\">🌀 <b>fan [风扇、电扇]</b><br>英语：fan<br>中文：风扇<br>记忆：fan 转起来有风，f-an 像“饭”，吃饭时吹风扇最凉快。<br>原句：We have a new fan. 我们有一台新风扇。<br>多义：fan 还有“迷、粉丝”的意思，football fan 足球迷。</div>\n\n<div class=\"tip\">🌟 <b>记忆小窍门（三步走）：</b>第一步看图猜词，第二步大声读词并用手指在空中拼写，第三步盖住中文只看英语说意思。每天 5 分钟，11 个词三天就能滚瓜烂熟。near、in、on、under 这四个小词更要天天用，它们是万能定位词。</div>\n\n<h2>四、重点句子：会问、会答、会介绍</h2>\n<p>这一单元的句子都是参观和劳动时最常用的话。每一句都给你中文、使用场合和替换练习。</p>\n<div class=\"example\">❓ <b>What's in the classroom?</b> 教室里有什么？<br>回答：A board, two lights, many desks and chairs. 一块写字板，两盏灯，许多桌椅。<br>拆解：What's = What is，in 在……里面。想问书包里有什么，就说 What's in your schoolbag?<br>替换练：What's in your desk? 你课桌里有什么？→ My books. 我的书。</div>\n<div class=\"example\">📍 <b>Where is it? — It's near the door.</b> 它在哪里？它在门附近。<br>拆解：Where 哪里，is 是。回答一定用 It's = It is。<br>四个方位任你换：It's on the desk. 在桌上。/ It's in the desk. 在桌肚里。/ It's under the desk. 在桌下。/ It's near the window. 在窗边。<br>书中原句：Where is my book? 我的书在哪里？</div>\n<div class=\"example\">🧹 <b>Let's clean the classroom!</b> 让我们打扫教室吧！<br>拆解：Let's = Let us，让我们……吧，后面直接加动词原形：Let's sweep the floor. 扫地吧！Let's clean the windows. 擦窗吧！<br>回答：OK! 好的！/ Great! 太棒了！</div>\n<div class=\"example\">🤝 <b>Let me help you.</b> 让我来帮你吧。<br>场合：看到同学提不动水、够不到窗户，热心地说这句。<br>回答：Thank you! 谢谢你！/ Thanks! 谢谢！<br>对比：Help me, please. 请帮帮我。是请求帮助，正好反过来。</div>\n<div class=\"example\">✨ <b>We have 6 new lights.</b> 我们有六盏新灯。<br>拆解：We have = 我们有。数字直接放名词前：two pictures 两幅画，one computer 一台电脑。<br>扩展：We have a big classroom. 我们有一个大教室。</div>\n\n<h2>五、课文对话精讲：像演小话剧一样读懂</h2>\n<p>课本里有两个小场景，请你分角色朗读，最好和爸爸妈妈或同学一起演。</p>\n<div class=\"example\"><b>场景一：参观新教室</b><br>吴一凡：What's in the classroom? 教室里有什么？<br>张鹏：A board, two lights, many desks and chairs. 一块写字板，两盏灯，很多桌椅。<br>讲解：这是介绍物品的标准方式：先说总数，先大后小。many 很多，后面加复数。desk 变 desks 直接加 s，chair 变 chairs 也是。<br>想一想：如果是你的教室，你会怎么介绍？试试：A blackboard, four fans, six lights...</div>\n<div class=\"example\"><b>场景二：一起大扫除</b><br>陈杰：Let's clean the classroom! 让我们打扫教室吧！<br>大家：OK! 好的！<br>陈杰妈妈？不，是老师：Let me help you. 让我帮你们。<br>讲解：clean 打扫，后面加要打扫的地方：clean the windows 擦窗户，clean the door 擦门，clean the teacher's desk 擦讲台。sweep 扫，mop 拖，也都是劳动词。<br>演一演：一人发令 Let's ...，其他人马上做动作并说 OK!</div>\n<div class=\"example\"><b>找书小剧场</b><br>萨拉：Where is my book? 我的书在哪里？<br>迈克：It's in your desk. 它在你的课桌里。<br>萨拉：Thank you! 谢谢！<br>讲解：in your desk 指课桌肚里面，不是桌面上。桌面上要用 on your desk。near your bag 在你书包旁边。一字之差，地方完全不同。</div>\n\n<h2>六、语法小侦探：四个方位词一次分清</h2>\n<p>方位词就像藏宝图密码，密码用对，一下就能找到东西。</p>\n<div class=\"example\">📦 <b>in = 在……里面</b>： The book is in the desk. 书在课桌肚里。想象东西被包住了。<br>🍎 <b>on = 在……上面，贴着</b>：The book is on the desk. 书在桌面上。The picture is on the wall. 图画在墙上。想象东西站在平面上。<br>🐈 <b>under = 在……下面</b>：The cat is under the desk. 猫在桌子下面。想象东西躲起来了。<br>🚪 <b>near = 在……附近，旁边</b>：It's near the door. 它在门附近。不用紧挨着，靠近就行。<br>口诀：里面 in，上面 on，下面 under，附近 near。边念边用手势：抱住是 in，拍桌是 on，指地是 under，招手是 near。</div>\n<div class=\"tip\">⚠️ <b>小侦探提醒：</b>on 和 in 最容易混。记住：书包里的书用 in，桌上的书用 on。考试常考：___ the desk 填 in 还是 on？先想想：东西是被包住还是托住？</div>\n<div class=\"example\">🔤 <b>Let's 的秘密：</b>Let's = Let us，意思是“让我们……吧”。后面必须跟动词原形，不能加 s：Let's cleans ✗，Let's clean ✓。否定说法是 Let's not ...：Let's not talk. 咱们别说话了。</div>\n<div class=\"example\">❤️ <b>'s 的秘密：</b>teacher's = teacher + 's，表示“老师的”。desk 前面是谁的，就在谁后面加 's：Mike's book 迈克的书，Sarah's desk 萨拉的桌子。如果名字本身以 s 结尾，直接加 ' 就行，但小学阶段记住加 's 就够了。</div>\n\n<div class=\"real-world\"><b>🌍 现实大联系：英语帮你当好教室小主人</b><br>1. <b>开学领新教室</b>：带新生参观时，你可以指着说：This is our classroom. This is the board. That is my desk. 这就是课文的本领。<br>2. <b>值日分工</b>：值日班长用英语分配：You clean the windows. 你擦窗。I sweep the floor. 我扫地。I clean the teacher's desk. 我擦讲台。劳动又练口语。<br>3. <b>找东西不着急</b>：铅笔丢了，问同桌：Where is my pencil? 同桌帮你找：It's under your book. 在你书下面。/ It's near your bag. 在你书包旁边。<br>4. <b>爱护公物</b>：看到灯、风扇、电脑，记得 We have new lights. We love our classroom. 我们爱教室。用英语写一张爱护公物小贴士贴在墙上 on the wall，多神气！</div>\n\n<div class=\"counter-intuitive\"><b>😲 反直觉：这些地方最容易想错，为什么？</b><br>1. <b>teacher's 那个小点不是写错了？</b> 很多同学以为 teacher 后面多了个小蝌蚪是印刷错误。其实 's 是英语“……的”的标记，没有它，teacher desk 就成了“老师桌子”两个词硬拼，外国小朋友会听不懂。记住：有 's 才表示归属。<br>2. <b>near 和 next to 好像一样？</b> near 是附近，范围大；next to 是紧挨着，中间没空隙。书在门附近 near the door，可能隔一米；书紧贴着门 next to the door，就是零距离。课文用 near，因为教室大，不用那么精确。<br>3. <b>Let's clean 为什么 clean 不加 s？</b> 直觉觉得“我们”人多，动词要加 s。其实 Let's 后面永远用原形，因为 Let 本身已经是命令“让”。就像中文说“让我们扫吧”，“扫”不会变。把 Let's 看成固定开车钥匙，后面车厢原形跟上就行。<br>4. <b>light 明明是光，怎么变成灯了？</b> 因为灯会发光，英语就用“光”来指“灯”，一词多义。a light 一盏灯，the light is on 灯开着。语言喜欢偷懒，用熟悉的词指新东西，中文“灯泡”也是泡吗？不是，也是借形。</div>\n\n<h2>七、互动自测：看看你学会了没有</h2>\n<p>请先在心里说出答案，再点击选项。全部做完后点击下方提交按钮，马上知道对错。如果想让老师深度点评，就点评估按钮。</p>\n<div style=\"background:#f9fbff;border:1px solid #cdd9ff;border-radius:12px;padding:14px;\">\n<p><b>1. 读一读，选中文：window</b></p>\n<label><input type=\"radio\" name=\"q1\" value=\"门\"> 门</label><br>\n<label><input type=\"radio\" name=\"q1\" value=\"窗户\"> 窗户</label><br>\n<label><input type=\"radio\" name=\"q1\" value=\"灯\"> 灯</label>\n<p><b>2. 选一选：___ is my book? It's in your desk.</b></p>\n<label><input type=\"radio\" name=\"q2\" value=\"Where\"> Where</label><br>\n<label><input type=\"radio\" name=\"q2\" value=\"What\"> What</label><br>\n<label><input type=\"radio\" name=\"q2\" value=\"Who\"> Who</label>\n<p><b>3. 看图想象：书在桌面上，应该说</b></p>\n<label><input type=\"radio\" name=\"q3\" value=\"on\"> The book is on the desk.</label><br>\n<label><input type=\"radio\" name=\"q3\" value=\"in\"> The book is in the desk.</label><br>\n<label><input type=\"radio\" name=\"q3\" value=\"under\"> The book is under the desk.</label>\n<p><b>4. 讲台用英语怎么说？</b></p>\n<label><input type=\"radio\" name=\"q4\" value=\"teacher's desk\"> teacher's desk</label><br>\n<label><input type=\"radio\" name=\"q4\" value=\"teacher desk\"> teacher desk</label><br>\n<label><input type=\"radio\" name=\"q4\" value=\"teachersdesk\"> teachersdesk</label>\n<p><b>5. 同学够不到窗户，你热心地说</b></p>\n<label><input type=\"radio\" name=\"q5\" value=\"Let me help you.\"> Let me help you.</label><br>\n<label><input type=\"radio\" name=\"q5\" value=\"Help me, please.\"> Help me, please.</label><br>\n<label><input type=\"radio\" name=\"q5\" value=\"Thank you.\"> Thank you.</label>\n<p><b>6. 翻译：We have 6 new lights.</b></p>\n<label><input type=\"radio\" name=\"q6\" value=\"我们有六盏新灯。\"> 我们有六盏新灯。</label><br>\n<label><input type=\"radio\" name=\"q6\" value=\"我们有六扇窗户。\"> 我们有六扇窗户。</label><br>\n<label><input type=\"radio\" name=\"q6\" value=\"我们有六个新教室。\"> 我们有六个新教室。</label>\n<div id=\"quiz-feedback\" style=\"margin-top:10px;font-weight:bold;color:#2f6b4f;\"></div>\n</div>\n<div style=\"margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;\">\n<button class=\"submit-btn\" onclick=\"checkAnswers()\">提交答案</button>\n<button id=\"evaluate-btn\" class=\"evaluate-btn\" style=\"display:none\" onclick=\"evaluateAnswers()\" title=\"将答案提交给 AI 评估，自动录入错题本并更新知识掌握度\">评估并录入错题本</button>\n</div>\n<script>\nfunction checkAnswers(){\n  var answers = {q1:'窗户', q2:'Where', q3:'on', q4:\"teacher's desk\", q5:'Let me help you.', q6:'我们有六盏新灯。'};\n  var total = 6; var right = 0; var wrongList = [];\n  for(var i=1;i<=total;i++){\n    var name='q'+i;\n    var checked = document.querySelector('input[name=\"'+name+'\"]:checked');\n    if(checked && checked.value===answers[name]){ right++; }\n    else{ wrongList.push(i); }\n  }\n  var box=document.getElementById('quiz-feedback');\n  var btn=document.getElementById('evaluate-btn');\n  if(right===total){\n    box.style.color='#1a8a3a';\n    box.textContent='🎉 太棒了！6题全对，你已经是教室小主人了！去试试用英语介绍自己的教室吧。';\n    if(btn) btn.style.display='none';\n  } else {\n    box.style.color='#c0392b';\n    box.textContent='💪 你答对了 '+right+' 题，第 '+wrongList.join('、')+' 题再想想。重点看讲透部分，翻上去读一读，再做一次吧！';\n    if(btn) btn.style.display='inline-block';\n  }\n}\nfunction evaluateAnswers(){\n  var tip=document.getElementById('quiz-feedback');\n  if(tip){ tip.textContent='📮 已把你的答案发给老师，老师会帮你记入错题本，多练 near/in/on/under 和 teacher\\\\'s 的写法哦。'; }\n}\nfunction goBack(){ if(window.postToHost){ postToHost(); } else { history.back(); } }\n</script>\n\n<h2>八、回家任务：三分钟当主播</h2>\n<div class=\"tip\">🎤 <b>今晚就做三件事：</b><br>1. 指着家里或照片，用英语说 5 样东西：This is the door. That is the window...<br>2. 问家人：Where is my book? 让家人用 It's ... 回答，互换角色玩三次。<br>3. 和家人一起 Let's clean the room! 擦桌子、扫地，用英语分工，做真正的劳动小能手。<br>明天上学，试着对同学说：Welcome to our classroom! We have ... 欢迎来到我们的教室！相信大家都会为你鼓掌。</div>\n<p class=\"feedback-hint\">如果页面里图看不清或按钮点不动，告诉我，我来帮你修好。</p>\n",
+                  "node_id": "en-four-a-unit-one-study"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "太棒了！我已经为 `Unit 1 My classroom` 做了一个超详细的学习大页面，内容非常全：\n\n* 教室大地图，点击单词按钮，图上对应地方会闪光\n* 11个核心单词一个一个讲透：意思+记忆法+书中原句\n* 5组重点句子：问有什么、问在哪里、一起打扫、帮忙、介绍数量\n* 课文对话像演话剧一样精讲\n* 4个方位词 in / on / under / near 口诀+手势\n* 现实联系、容易想错的地方、6道互动自测题、回家三分钟主播任务\n\n打开学习吧，记得大声读出来，边读边指实物效果最好！\n\n[我的教室全面学习页](/api/pages/case-40-long-html-parse-error/en-four-a-unit-one-study/en-four-a-unit-one-study.html)\n"
+          }
+        },
+        {
+          "response": {
+            "text": "Unit1我的教室超详细学习页"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"介绍我的教室\",\"message\":\"教我用英语介绍一下我们自己的教室吧，我想说给同学听！\"},{\"text\":\"黑板有几种说法\",\"message\":\"board和blackboard到底有啥区别呀？我都搞糊涂了！\"},{\"text\":\"考考我单词吧\",\"message\":\"快出几道题考考我，看看Unit 1的教室单词我记住没！\"}]"
+          }
+        }
+      ]
+    }
+  ]
+}

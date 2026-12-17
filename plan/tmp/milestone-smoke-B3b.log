@@ -1,0 +1,41 @@
+# milestone-smoke-B3b.log — B3b agent-flow 双 run 验证证据
+
+> 任务：长程Skill纵切计划 B3b（run1 激活 → yield* 递归 run2；路由层不动，默认关闭）
+> 流程：dev-with-tdd-review 七步 ｜ 时间：2026-09-08/09
+
+## Step 1/2
+
+接缝：drain 循环 700 行不可复用 → 定 `yield*` 递归（run1 消息已持久化 = 天然历史携带）。
+设计：`plan/tmp/2026-09-08-b3b-agent-flow-tworun.md`（8 字段/7 维度；D7 真机）。
+
+## Step 3/4 TDD（4 用例，红→绿修 3 个脚手架坑）
+
+- 实现：input `skillBatch` / `skillBatchActive` + run1 接线 + run2 工具/系统/防重 append + 持久化后委托点。
+- 坑1：测试漏写磁盘 LLM 配置（flow 从 config.json 读 key）→ 改用 TestContext。
+- 坑2：测试漏建 session（assistant 无处持久化）→ ensureSession。
+- 坑3：D6 batchMode 分支无 mock 注入点，真调 LLM 卡死 280s → D6 改无 key 入口形态（旧分支优先、零 activate 照样证）。
+- 附带修了我 edit 误吞的 `input.reviewAnimationMode` 行（tsc 抓住）。
+- 4/4 绿 + 相关旧用例 142/142 + tsc 干净。
+
+## Step 5 隔离评审（3 真 bug 已修 + 9 回归）
+
+S1 非法 truthy 绕过持久化 / S3 外部直传 skillBatchActive 绕过 opt-in（双 gate `isSkillBatchRun2`）/
+S4f run 间切会话分裂（委托冻结 `sessionId: effectiveSessionId`）。新增 `b3b-isolation-review.test.ts`（12）。
+亲验 77/77 + tsc。
+
+## 真机调试（4 轮，3 个根因，全与产品代码无关 2 个、有关 1 个）
+
+1. 脚手架 bug：直接写文件绕过 MapService → get_node 报不存在（读工具 silent 故 SSE 无声，误导为“模型不动工具”）。mock+真机 setupNode 全改 MapService。
+2. 语义误读：manifest 管“生成页面”，测试喊“探索”→ 模型直调 silent 读工具是对的；改测不改码。
+3. **真产品 bug**：run1 系统缺 manifest 清单（工具给了、清单没给，LLM 不可发现）→ agent-flow 拼 `registry.buildManifestSection()`（初拼 + prepareStep 重拼 + run2 互斥）。修后真机：
+   `activate_skill → start_batch`，batch 4/4 completed，双消息，单 done。**42 号 1/1 通过。**
+4. 观察（非阻塞）：run1 偶发对冲直建（create_node×7 + activate 并存）。属全 prompt 注意力问题，Phase 5 瘦身时处理；选路集 19/20 证明发现率本身达标。
+
+## Step 6 最终 smoke（全绿）
+
+`node scripts/test.mjs smoke` exit 0，161.2s：shared PASS / backend PASS（1890 = 1874+16，0 fail）/ frontend PASS / electron PASS / audit PASS。TOTAL PASS。
+manifest 补 2 条。42 号真机（test-real，不进 smoke）单独通过。
+
+## 回滚方式
+
+agent-flow 改动全在 `skillBatch/skillBatchActive` 条件后（默认关零执行）；新文件 3 个未被旧代码 import；manifest 2 行可 revert。

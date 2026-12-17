@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>均匀vs不均匀介质</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[viz] postMessage failed:", e); }
+    }
+    const ro = new ResizeObserver(() => {
+      const h = document.documentElement.scrollHeight;
+      window.parent.postMessage({ action: "viz_resize", viz_id: "medium-uniform", height: h }, window.location.origin);
+    });
+    document.addEventListener('DOMContentLoaded', () => { ro.observe(document.body); });
+    window.addEventListener('load', () => {
+      ro.observe(document.body);
+      window.parent.postMessage({ action: "viz_resize", viz_id: "medium-uniform", height: document.documentElement.scrollHeight }, window.location.origin);
+    });
+  </script>
+</head>
+<body><style>
+.light-demo-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 26px;
+  background: linear-gradient(155deg, #fef9ef 0%, #f8eed8 100%);
+  border-radius: 20px;
+  box-shadow: 0 6px 28px rgba(90,60,20,0.1);
+  max-width: 760px;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.light-demo-title {
+  font-size: 21px;
+  font-weight: 800;
+  color: #5a3e28;
+  letter-spacing: 3px;
+}
+#lightCanvas {
+  border-radius: 12px;
+  display: block;
+  box-shadow: 0 2px 18px rgba(0,0,0,0.13);
+}
+.light-demo-btns {
+  display: flex;
+  gap: 18px;
+}
+.ld-btn {
+  padding: 11px 30px;
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  font-family: inherit;
+  letter-spacing: 1px;
+}
+.ld-btn:active:not(:disabled) { transform: scale(0.94); }
+.ld-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn-add {
+  background: linear-gradient(135deg, #f5a623, #e8871e);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(232,135,30,0.32);
+}
+.btn-add:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(232,135,30,0.48); }
+.btn-mix {
+  background: linear-gradient(135deg, #3ec9b0, #2ba89a);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(43,168,154,0.32);
+}
+.btn-mix:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(43,168,154,0.48); }
+.light-demo-hint {
+  font-size: 17px;
+  font-weight: 700;
+  min-height: 30px;
+  text-align: center;
+  padding: 6px 18px;
+  border-radius: 10px;
+  transition: all 0.5s;
+}
+</style>
+
+<div class="light-demo-wrap">
+  <div class="light-demo-title">光的直线传播与弯曲</div>
+  <canvas id="lightCanvas" width="720" height="430"></canvas>
+  <div class="light-demo-btns">
+    <button class="ld-btn btn-add" id="btnAdd">加糖</button>
+    <button class="ld-btn btn-mix" id="btnMix" disabled>搅拌均匀</button>
+  </div>
+  <div class="light-demo-hint" id="hint">均匀的水中，光沿直线传播</div>
+</div>
+
+<script>
+(function() {
+  var cvs = document.getElementById('lightCanvas');
+  var ctx = cvs.getContext('2d');
+  var W = 720, H = 430;
+
+  var btnAdd = document.getElementById('btnAdd');
+  var btnMix = document.getElementById('btnMix');
+  var hintEl = document.getElementById('hint');
+
+  /* 水缸参数 */
+  var TX = 170, TY = 62, TW = 340, TH = 275;
+  var WALL = 5;
+  var WTOP = TY + 7;
+  var WH = TH - 7;
+
+  /* 光线参数 */
+  var BY = 146;
+  var ENTRY_X = TX + WALL;
+  var EXIT_X = TX + TW - WALL;
+  var SCR_X = 588;
+
+  /* 状态变量 */
+  var sugar = 0;
+  var sugarTarget = 0;
+  var phase = 'uniform';
+  var particles = [];
+  var stirAng = 0;
+  var frame = 0;
+  var scrY = BY;
+
+  /* 贝塞尔插值 */
+  function bez(p0, p1, p2, p3, t) {
+    var mt = 1 - t;
+    return mt*mt*mt*p0 + 3*mt*mt*t*p1 + 3*mt*t*t*p2 + t*t*t*p3;
+  }
+
+  function setHint(text, color, bg) {
+    hintEl.textContent = text;
+    hintEl.style.color = color;
+    hintEl.style.background = bg;
+  }
+
+  /* ======== 更新逻辑 ======== */
+  function update() {
+    frame++;
+    var spd = 0.005;
+    if (sugar < sugarTarget) sugar = Math.min(sugar + spd, sugarTarget);
+    else if (sugar > sugarTarget) sugar = Math.max(sugar - spd * 1.4, sugarTarget);
+
+    /* 加糖时生成粒子 */
+    if (phase === 'adding' && frame % 5 === 0) {
+      for (var i = 0; i < 3; i++) {
+        particles.push({
+          x: TX + TW * 0.3 + Math.random() * TW * 0.4,
+          y: WTOP + 4,
+          vy: 0.7 + Math.random() * 0.5,
+          size: 2.2 + Math.random() * 2,
+          alpha: 0.7
+        });
+      }
+    }
+
+    /* 更新粒子 */
+    for (var j = particles.length - 1; j >= 0; j--) {
+      var p = particles[j];
+      p.y += p.vy;
+      p.vy += 0.015;
+      p.alpha -= 0.005;
+      if (p.alpha <= 0 || p.y > TY + TH - 12) particles.splice(j, 1);
+    }
+
+    /* 搅拌旋转 */
+    if (phase === 'stirring') stirAng += 0.12;
+
+    /* 状态转换 */
+    if (phase === 'adding' && sugar >= sugarTarget - 0.002) {
+      sugar = sugarTarget;
+      phase = 'added';
+      setHint('水不均匀了，光拐弯啦！', '#c0392b', 'rgba(192,57,43,0.08)');
+      btnMix.disabled = false;
+    }
+    if (phase === 'stirring' && sugar <= 0.003) {
+      sugar = 0;
+      phase = 'uniform';
+      setHint('搅拌均匀了，光又走直线啦！', '#27864a', 'rgba(39,134,74,0.08)');
+      btnAdd.disabled = false;
+      btnMix.disabled = true;
+    }
+  }
+
+  /* ======== 绘制函数 ======== */
+
+  /* 暗室背景 */
+  function drawBg() {
+    var g = ctx.createRadialGradient(W * 0.35, H * 0.4, 60, W * 0.5, H * 0.5, W * 0.72);
+    g.addColorStop(0, '#111d30');
+    g.addColorStop(1, '#080e1a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /* 水缸中的水 */
+  function drawWater() {
+    var wx = TX + WALL, ww = TW - WALL * 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(wx, WTOP, ww, WH);
+    ctx.clip();
+
+    if (sugar < 0.01) {
+      ctx.fillStyle = 'rgba(55, 162, 215, 0.22)';
+      ctx.fillRect(wx, WTOP, ww, WH);
+    } else {
+      var g = ctx.createLinearGradient(wx, WTOP, wx, WTOP + WH);
+      g.addColorStop(0, 'rgba(80, 188, 222, 0.18)');
+      g.addColorStop(0.22 + sugar * 0.08, 'rgba(155, 140, 75, ' + (0.08 + sugar * 0.1).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(135, 78, 22, ' + (0.1 + sugar * 0.52).toFixed(3) + ')');
+      ctx.fillStyle = g;
+      ctx.fillRect(wx, WTOP, ww, WH);
+    }
+
+    /* 水面微波 */
+    ctx.strokeStyle = 'rgba(120, 212, 255, 0.32)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (var x = wx; x <= wx + ww; x += 3) {
+      var wave = Math.sin(x * 0.04 + frame * 0.03) * 1.6;
+      if (x === wx) ctx.moveTo(x, WTOP + wave);
+      else ctx.lineTo(x, WTOP + wave);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 糖滴粒子 */
+  function drawParticles() {
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(158, 98, 28, ' + p.alpha.toFixed(2) + ')';
+      ctx.fill();
+    }
+  }
+
+  /* 光线（三层辉光 + 核心） */
+  function drawBeam() {
+    var bend = sugar * 74;
+    var exitY = BY + bend;
+    var cp1x = ENTRY_X + (EXIT_X - ENTRY_X) * 0.28;
+    var cp1y = BY + bend * 0.1;
+    var cp2x = ENTRY_X + (EXIT_X - ENTRY_X) * 0.72;
+    var cp2y = BY + bend * 0.58;
+
+    /* 出射方向 */
+    var edx = EXIT_X - cp2x;
+    var edy = exitY - cp2y;
+    var elen = Math.sqrt(edx * edx + edy * edy);
+    edx = elen > 0 ? edx / elen : 1;
+    edy = elen > 0 ? edy / elen : 0;
+    var scrDist = SCR_X - EXIT_X;
+    scrY = exitY + edy * scrDist / Math.max(edx, 0.01);
+    scrY = Math.max(TY + 15, Math.min(TY + TH - 15, scrY));
+
+    /* 对比虚线（如果光还是直的） */
+    if (sugar > 0.04) {
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = 'rgba(255, 210, 120, 0.15)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(ENTRY_X, BY);
+      ctx.lineTo(EXIT_X, BY);
+      ctx.lineTo(SCR_X, BY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    /* 三层光线绘制 */
+    var layers = [
+      { lw: 16, color: 'rgba(255,210,50,0.14)', blur: 32 },
+      { lw: 6,  color: 'rgba(255,225,80,0.42)', blur: 12 },
+      { lw: 2.4, color: '#ffe566', blur: 4 }
+    ];
+    for (var li = 0; li < layers.length; li++) {
+      var L = layers[li];
+      ctx.save();
+      ctx.shadowColor = 'rgba(255,200,50,0.35)';
+      ctx.shadowBlur = L.blur;
+      ctx.strokeStyle = L.color;
+      ctx.lineWidth = L.lw;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(38, BY);
+      ctx.lineTo(ENTRY_X, BY);
+      if (bend < 0.5) {
+        ctx.lineTo(EXIT_X, BY);
+      } else {
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, EXIT_X, exitY);
+      }
+      ctx.lineTo(SCR_X, scrY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 散射光点 */
+    if (sugar > 0.08) {
+      var nd = Math.floor(sugar * 7);
+      for (var di = 0; di < nd; di++) {
+        var dt = 0.12 + (di / nd) * 0.76;
+        var px = bez(ENTRY_X, cp1x, cp2x, EXIT_X, dt);
+        var py = bez(BY, cp1y, cp2y, exitY, dt);
+        var dg = ctx.createRadialGradient(px, py, 0, px, py, 7);
+        dg.addColorStop(0, 'rgba(255,240,120,0.35)');
+        dg.addColorStop(1, 'rgba(255,200,50,0)');
+        ctx.fillStyle = dg;
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    /* 方向箭头（入射处） */
+    var ax = 80, ay = BY;
+    ctx.fillStyle = 'rgba(255,225,100,0.55)';
+    ctx.beginPath();
+    ctx.moveTo(ax, ay - 5);
+    ctx.lineTo(ax + 9, ay);
+    ctx.lineTo(ax, ay + 5);
+    ctx.fill();
+  }
+
+  /* 水缸壁 */
+  function drawTankWalls() {
+    ctx.strokeStyle = 'rgba(138, 212, 248, 0.52)';
+    ctx.lineWidth = WALL;
+    ctx.lineCap = 'round';
+
+    ctx.beginPath(); ctx.moveTo(TX, TY); ctx.lineTo(TX, TY + TH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(TX, TY + TH); ctx.lineTo(TX + TW, TY + TH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(TX + TW, TY); ctx.lineTo(TX + TW, TY + TH); ctx.stroke();
+
+    /* 顶部开口虚线 */
+    ctx.strokeStyle = 'rgba(138, 212, 248, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(TX, TY); ctx.lineTo(TX + TW, TY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* 玻璃高光 */
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(TX + 9, TY + 14); ctx.lineTo(TX + 9, TY + TH - 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(TX + TW - 9, TY + 14); ctx.lineTo(TX + TW - 9, TY + TH - 8); ctx.stroke();
+  }
+
+  /* 搅拌效果 */
+  function drawStirEffect() {
+    if (phase !== 'stirring') return;
+    var cx = TX + TW * 0.5;
+    var cy = WTOP + WH * 0.42;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(stirAng);
+    ctx.strokeStyle = 'rgba(195, 175, 135, 0.6)';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, -52); ctx.lineTo(0, 52); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-11, 52); ctx.lineTo(11, 52); ctx.stroke();
+    ctx.restore();
+
+    /* 涟漪 */
+    ctx.strokeStyle = 'rgba(180, 225, 255, 0.09)';
+    ctx.lineWidth = 1;
+    for (var i = 1; i <= 3; i++) {
+      var r = 16 * i + Math.sin(stirAng * 2.5) * 3;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r * 1.4, r, stirAng * 0.25, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  /* 屏幕 */
+  function drawScreen() {
+    var stop = TY + 22, sbot = TY + TH - 22;
+    ctx.fillStyle = 'rgba(235, 235, 235, 0.1)';
+    ctx.fillRect(SCR_X - 4, stop, 8, sbot - stop);
+    ctx.strokeStyle = 'rgba(200, 200, 200, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(SCR_X - 4, stop, 8, sbot - stop);
+
+    /* 光斑 */
+    var sg = ctx.createRadialGradient(SCR_X, scrY, 0, SCR_X, scrY, 20);
+    sg.addColorStop(0, 'rgba(255,240,100,0.88)');
+    sg.addColorStop(0.35, 'rgba(255,210,60,0.35)');
+    sg.addColorStop(1, 'rgba(255,200,50,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(SCR_X, scrY, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('屏幕', SCR_X, sbot + 18);
+  }
+
+  /* 光源 */
+  function drawSource() {
+    var sg = ctx.createRadialGradient(26, BY, 0, 26, BY, 20);
+    sg.addColorStop(0, 'rgba(255,230,100,0.92)');
+    sg.addColorStop(0.45, 'rgba(255,200,50,0.28)');
+    sg.addColorStop(1, 'rgba(255,200,50,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(26, BY, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* 中心亮点 */
+    ctx.fillStyle = 'rgba(255,245,200,0.95)';
+    ctx.beginPath();
+    ctx.arc(26, BY, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('光源', 26, BY - 26);
+  }
+
+  /* 标注文字 */
+  function drawAnnotations() {
+    ctx.textAlign = 'center';
+    ctx.font = '13px sans-serif';
+
+    /* 水缸标签 */
+    ctx.fillStyle = 'rgba(138, 212, 248, 0.38)';
+    ctx.fillText('透明水缸', TX + TW * 0.5, TY - 10);
+
+    /* 水/糖水标注 */
+    if (sugar < 0.02) {
+      ctx.fillStyle = 'rgba(255,255,255,0.38)';
+      ctx.fillText('均匀的水', TX + TW * 0.5, TY + TH + 22);
+    } else if (sugar > 0.04) {
+      ctx.fillStyle = 'rgba(255,235,160,0.5)';
+      ctx.fillText('上层：淡糖水（折射率小）', TX + TW * 0.5, WTOP + 30);
+      ctx.fillStyle = 'rgba(210,160,90,0.65)';
+      ctx.fillText('下层：浓糖水（折射率大）', TX + TW * 0.5, TY + TH - 18);
+    }
+
+    /* 弯曲标注 */
+    if (sugar > 0.06) {
+      var mbend = sugar * 74 * 0.3;
+      ctx.fillStyle = 'rgba(255,230,100,0.55)';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('光路弯曲', TX + TW * 0.5 + 48, BY + mbend - 10);
+    }
+  }
+
+  /* ======== 主循环 ======== */
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawBg();
+    drawWater();
+    drawParticles();
+    drawBeam();
+    drawTankWalls();
+    drawStirEffect();
+    drawScreen();
+    drawSource();
+    drawAnnotations();
+    update();
+    requestAnimationFrame(draw);
+  }
+
+  /* ======== 事件 ======== */
+  btnAdd.addEventListener('click', function() {
+    if (phase === 'adding' || phase === 'stirring') return;
+    phase = 'adding';
+    sugarTarget = 1;
+    btnAdd.disabled = true;
+    setHint('正在加糖，水变得不均匀了...', '#d35400', 'rgba(211,84,0,0.08)');
+  });
+
+  btnMix.addEventListener('click', function() {
+    if (phase === 'stirring') return;
+    phase = 'stirring';
+    sugarTarget = 0;
+    stirAng = 0;
+    btnAdd.disabled = true;
+    btnMix.disabled = true;
+    setHint('搅拌中，水正在变均匀...', '#2980b9', 'rgba(41,128,185,0.08)');
+  });
+
+  /* 初始化 */
+  setHint('均匀的水中，光沿直线传播', '#27864a', 'rgba(39,134,74,0.08)');
+  draw();
+})();
+</script>
+```
+
+实现说明：
+
+**场景构成**：深色暗室背景 + 透明玻璃水缸 + 金色激光束 + 右侧白色屏幕，让光线效果在暗背景上格外醒目。
+
+**物理逻辑**：
+- 均匀介质（清水）中光线笔直穿过水缸，打在屏幕中央
+- 加糖后糖浆下沉，下层密度和折射率变大，光线持续向折射率大的方向偏折，形成向下弯曲的弧线（用三次贝塞尔曲线模拟），出射方向也相应向下偏转
+- 搅拌均匀后折射率恢复一致，光线回到直线
+
+**交互流程**：点击"加糖"→ 棕色粒子下沉 + 水渐变色出现 + 光线平滑弯曲；点击"搅拌均匀"→ 搅拌棒旋转 + 涟漪扩散 + 颜色渐褪 + 光线恢复笔直。两条按钮交替可用，可反复演示。
+
+**视觉辅助**：弯曲时出现淡色虚线（"如果光还是直的"对比路径）和散射光点，右侧屏幕光斑同步下移/回位，让弯曲效果一目了然。</body>
+</html>

@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数的分类介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-number-classification-intro", htmlFile: "math-number-classification-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-number-classification-intro", htmlFile: "math-number-classification-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>数的分类：走进数字大家族 🏠</h1>
+
+<p>你每天都在和数字打交道——零花钱、考试成绩、身高体重……但你有没有想过，这些数字其实都有一个"家族身份"？有的数字是"亲戚"，有的数字是"邻居"，还有的数字特别神秘，好像来自另一个世界！今天就让我们一起来认识它们吧！</p>
+
+<ul class="prerequisites">
+  <li><strong>基本数数能力</strong>——你需要会从1数到100，这是认识数字家族的起点</li>
+  <li><strong>简单加减法</strong>——了解正数和负数时需要用到</li>
+  <li><strong>分数的基本概念</strong>——知道1/2表示"一半"就够了</li>
+</ul>
+
+<div class="tip">
+  💡 学数的分类就像认识一个大家族——先记住谁是谁，再弄清他们之间的亲戚关系。别着急，咱们一步一步来！
+</div>
+
+<h2>一、数是怎么"长大"的？——数系的发展故事 📜</h2>
+
+<p>数字不是一天就发明出来的！人类是因为遇到了不同的<strong>实际问题</strong>，才一步步创造了新的数。就像玩游戏解锁新角色一样，每解锁一种新数，我们的"数字工具箱"就更强大了！</p>
+
+<div class="animation-container" id="anim-timeline">
+  <style>
+    #anim-timeline { background: #f0f4ff; border-radius: 12px; padding: 20px; overflow: hidden; }
+    #anim-timeline .timeline-track { position: relative; height: 60px; background: linear-gradient(90deg, #e8d5b7, #d4e6f1, #d5f5e3, #fdebd0, #f9e79f, #f5b7b1); border-radius: 30px; margin: 40px 10px 20px; display: flex; align-items: center; justify-content: space-around; }
+    #anim-timeline .era-dot { width: 50px; height: 50px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.2); transition: transform 0.3s, box-shadow 0.3s; position: relative; z-index: 2; }
+    #anim-timeline .era-dot:hover { transform: scale(1.3); box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
+    #anim-timeline .era-dot.active { transform: scale(1.3); box-shadow: 0 0 0 4px rgba(255,255,255,0.6), 0 4px 16px rgba(0,0,0,0.3); }
+    #anim-timeline .era-info { margin-top: 16px; padding: 16px 20px; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); min-height: 80px; transition: opacity 0.3s; }
+    #anim-timeline .era-title { font-size: 18px; font-weight: bold; margin-bottom: 8px; }
+    #anim-timeline .era-desc { font-size: 14px; line-height: 1.6; color: #555; }
+    #anim-timeline .era-examples { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    #anim-timeline .num-badge { background: #e8f4fd; color: #2980b9; padding: 4px 10px; border-radius: 16px; font-size: 13px; font-weight: bold; animation: pop-in 0.4s ease; }
+    @keyframes pop-in { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    #anim-timeline .hint-text { text-align: center; color: #999; font-size: 13px; margin-top: 6px; }
+  </style>
+  <div class="anim-scene">
+    <div class="timeline-track">
+      <div class="era-dot" data-era="ancient" style="background:#e8d5b7" title="远古时代">🪨</div>
+      <div class="era-dot" data-era="merchant" style="background:#d4e6f1" title="商人时代">💰</div>
+      <div class="era-dot" data-era="debt" style="background:#d5f5e3" title="欠债时代">📝</div>
+      <div class="era-dot" data-era="pizza" style="background:#fdebd0" title="分披萨时代">🍕</div>
+      <div class="era-dot" data-era="measure" style="background:#f9e79f" title="测量时代">📐</div>
+      <div class="era-dot" data-era="equation" style="background:#f5b7b1" title="方程时代">🔮</div>
+    </div>
+    <div class="hint-text">👆 点击上方不同时代的图标，看看人类为什么发明了新的数！</div>
+    <div class="era-info" id="era-info-timeline">
+      <div class="era-title">选择一个时代开始探索</div>
+      <div class="era-desc">点击时光跑道上的图标，了解每种数是怎么被发明出来的～</div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var eras = {
+      ancient: { title: '🪨 远古时代：自然数诞生', desc: '远古的猎人打了几只兔子？羊圈里有几只羊？人类需要"数东西"，于是发明了最原始的数——自然数。1、2、3……这些数就是从搬石头计数开始的！', nums: ['1', '2', '3', '5', '10'], color: '#b7950b' },
+      merchant: { title: '💰 商人时代：0的发明', desc: '商人打开仓库，发现里面一个苹果都没有！"没有"怎么表示呢？古代印度人发明了一个神奇的符号——0。它表示"什么都没有"，但它的出现让数学变得完整了。', nums: ['0'], color: '#2471a3' },
+      debt: { title: '📝 欠债时代：负数诞生', desc: '我借了你5块钱，账本上怎么记？"欠5块"和"有5块"是相反的！中国古人用红色和黑色记账，后来数学家发明了负数：-1, -2, -3...正数和负数像镜子两边的好兄弟！', nums: ['-1', '-2', '-5', '-100'], color: '#1e8449' },
+      pizza: { title: '🍕 分披萨时代：分数诞生', desc: '3个人要分1个披萨，每人分多少？光用自然数解决不了"分东西"的问题！于是人类发明了分数：1/2、1/3、3/4……从此数学不光能数"整个"，还能算"部分"了！', nums: ['1/2', '1/3', '3/4', '2/5'], color: '#d35400' },
+      measure: { title: '📐 测量时代：无理数的发现', desc: '古希腊人量正方形的对角线，发现边长为1时，对角线长度既不是整数也不是分数！这是一个无限不循环的小数——人类第一次发现了"无理数"，据说发现者还被扔进海里了！', nums: ['\\sqrt{2}', '\\pi', 'e', '\\sqrt{3}'], color: '#b7950b' },
+      equation: { title: '🔮 方程时代：虚数与复数', desc: '解方程 $x^2 = -1$ 时，什么数乘自己等于-1呢？实数世界里找不到答案！数学家大胆想象，创造了虚数 $i$（规定 $i^2 = -1$），从此实数+虚数=复数，数字家族终于完整了！', nums: ['i', '2i', '1+i', '-3+2i'], color: '#c0392b' }
+    };
+    var dots = document.querySelectorAll('#anim-timeline .era-dot');
+    var infoDiv = document.getElementById('era-info-timeline');
+    dots.forEach(function(dot) {
+      dot.addEventListener('click', function() {
+        dots.forEach(function(d) { d.classList.remove('active'); });
+        dot.classList.add('active');
+        var key = dot.getAttribute('data-era');
+        var era = eras[key];
+        var numsHtml = era.nums.map(function(n, i) {
+          return '<span class="num-badge" style="animation-delay:' + (i * 0.1) + 's">$' + n + '$</span>';
+        }).join('');
+        infoDiv.innerHTML = '<div class="era-title" style="color:' + era.color + '">' + era.title + '</div>' +
+          '<div class="era-desc">' + era.desc + '</div>' +
+          '<div class="era-examples">' + numsHtml + '</div>';
+        if (typeof renderMath === 'function') { renderMath(infoDiv); }
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="real-world">
+  <strong>🌍 生活中的诞生</strong><br>
+  <strong>远古时代</strong>：猎人打了几只兔子？需要数数 → 发明了<strong>自然数</strong> 1, 2, 3...<br>
+  <strong>商人时代</strong>：仓库里一个苹果都没有 → 发明了<strong>0</strong><br>
+  <strong>欠债时代</strong>：我欠你5块钱，怎么表示？→ 发明了<strong>负数</strong> -1, -2, -3...<br>
+  <strong>分披萨时代</strong>：3个人分1个披萨 → 发明了<strong>分数</strong> 1/3<br>
+  <strong>测量时代</strong>：量正方形对角线发现无限不循环 → 发现了<strong>无理数</strong> $\sqrt{2}$, $\pi$<br>
+  <strong>方程时代</strong>：$x^2 = -1$ 的解是什么？→ 创造了<strong>虚数</strong> $i$，进而有了<strong>复数</strong>
+</div>
+
+<div class="example">
+  <strong>📌 举个例子</strong><br>
+  你问一个古人"1/3是多少"，他会一脸懵——因为他只有1、2、3这样的数！直到他需要把一块地分给3个儿子，才被迫发明了分数。每一种新数的诞生，都是因为<strong>旧数不够用了</strong>！
+</div>
+
+<h2>二、数字套娃——数的包含关系与层级结构 🔮</h2>
+
+<p>这是本页最核心的部分！数与数之间有<strong>包含关系</strong>，就像俄罗斯套娃——大套娃里面装着小套娃。最大的套娃是<strong>复数</strong>，最里面的小套娃是<strong>自然数</strong>。</p>
+
+<div class="animation-container" id="anim-concentric">
+  <style>
+    #anim-concentric { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; overflow: hidden; }
+    #anim-concentric .scene { display: flex; gap: 30px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    #anim-concentric .circles-wrap { position: relative; width: 320px; height: 320px; flex-shrink: 0; }
+    #anim-concentric .ring { position: absolute; border-radius: 50%; border: 3px solid; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.4s; }
+    #anim-concentric .ring:hover { filter: brightness(1.3); }
+    #anim-concentric .ring.active { filter: brightness(1.5); border-width: 5px; }
+    #anim-concentric .ring-label { font-size: 13px; font-weight: bold; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+    #anim-concentric .info-panel { flex: 1; min-width: 240px; background: rgba(255,255,255,0.08); border-radius: 12px; padding: 18px; min-height: 180px; }
+    #anim-concentric .info-panel h3 { margin: 0 0 8px; font-size: 18px; }
+    #anim-concentric .info-panel p { font-size: 13px; line-height: 1.6; color: #ccc; margin: 0 0 8px; }
+    #anim-concentric .info-panel .examples { display: flex; gap: 6px; flex-wrap: wrap; }
+    #anim-concentric .info-panel .ex { background: rgba(255,255,255,0.12); padding: 3px 10px; border-radius: 12px; font-size: 13px; }
+    #anim-concentric .hint { text-align: center; color: #888; font-size: 12px; margin-top: 10px; }
+    #anim-concentric .layer-label { position: absolute; font-size: 11px; color: #aaa; white-space: nowrap; }
+  </style>
+  <div class="anim-scene">
+    <div class="scene">
+      <div class="circles-wrap">
+        <!-- rings from outer to inner -->
+        <div class="ring" data-layer="complex" style="width:300px;height:300px;top:10px;left:10px;border-color:#e74c3c;background:rgba(231,76,60,0.08)"><span class="ring-label">复数</span></div>
+        <div class="ring" data-layer="real" style="width:240px;height:240px;top:40px;left:40px;border-color:#3498db;background:rgba(52,152,219,0.08)"><span class="ring-label">实数</span></div>
+        <div class="ring" data-layer="rational" style="width:180px;height:180px;top:70px;left:70px;border-color:#2ecc71;background:rgba(46,204,113,0.08)"><span class="ring-label">有理数</span></div>
+        <div class="ring" data-layer="integer" style="width:120px;height:120px;top:100px;left:100px;border-color:#f39c12;background:rgba(243,156,18,0.08)"><span class="ring-label">整数</span></div>
+        <div class="ring" data-layer="natural" style="width:64px;height:64px;top:128px;left:128px;border-color:#9b59b6;background:rgba(155,89,182,0.08)"><span class="ring-label" style="font-size:11px">自然数</span></div>
+        <!-- side labels for irrational and imaginary -->
+        <div class="layer-label" style="top:6px;right:-10px;color:#e74c3c">← 复数包含虚数</div>
+        <div class="layer-label" style="bottom:26px;right:-10px;color:#3498db">← 实数还包含无理数</div>
+      </div>
+      <div class="info-panel" id="info-panel-concentric">
+        <h3 style="color:#e74c3c">👆 点击圆环探索</h3>
+        <p>点击任意一个圆环，查看它包含哪些数，以及它和其他层级的关系！</p>
+      </div>
+    </div>
+    <div class="hint">💡 最外圈=最大的集合，最内圈=最小的集合。就像俄罗斯套娃一样！</div>
+  </div>
+  <script>
+  (function() {
+    var layers = {
+      complex: { name: '复数', color: '#e74c3c', desc: '复数是最大的"套娃"，包含所有你能想到的数！它由实数和虚数两部分组成，一般写成 $a + bi$ 的形式。', examples: ['$3$', '$-2$', '$1/2$', '$\\pi$', '$i$', '$2+3i$'], note: '所有实数都是复数（虚部为0），虚数也是复数（实部为0）' },
+      real: { name: '实数', color: '#3498db', desc: '实数就是你能画在数轴上的所有数！它包含有理数和无理数两大类。日常计算中用到的数基本都是实数。', examples: ['$1$', '$-5$', '$0.75$', '$\\pi$', '$\\sqrt{2}$', '$e$'], note: '实数 = 有理数 + 无理数' },
+      rational: { name: '有理数', color: '#2ecc71', desc: '有理数就是能写成两个整数之比（分数）的数！有限小数和无限循环小数都能化成分数，所以它们都是有理数。', examples: ['$3$', '$-7$', '$0$', '$1/2$', '$0.333...$', '$-2.5$'], note: '有理数 = 整数 + 分数' },
+      integer: { name: '整数', color: '#f39c12', desc: '整数就是没有小数部分的数，包括正整数、0和负整数。它们像楼梯上的台阶，一格一格地跳。', examples: ['$-3$', '$-1$', '$0$', '$1$', '$2$', '$100$'], note: '整数 = 正整数 + 0 + 负整数 = 自然数 + 负整数' },
+      natural: { name: '自然数', color: '#9b59b6', desc: '自然数是最"年轻"也最小的套娃！从0开始数：0, 1, 2, 3...它们是数数时最先用到的数。', examples: ['$0$', '$1$', '$2$', '$3$', '$10$', '$99$'], note: '自然数 = {0, 1, 2, 3, ...}' }
+    };
+    var rings = document.querySelectorAll('#anim-concentric .ring');
+    var panel = document.getElementById('info-panel-concentric');
+    rings.forEach(function(ring) {
+      ring.addEventListener('click', function() {
+        rings.forEach(function(r) { r.classList.remove('active'); });
+        ring.classList.add('active');
+        var key = ring.getAttribute('data-layer');
+        var l = layers[key];
+        var exHtml = l.examples.map(function(e) { return '<span class="ex">' + e + '</span>'; }).join('');
+        panel.innerHTML = '<h3 style="color:' + l.color + '">' + l.name + '</h3>' +
+          '<p>' + l.desc + '</p>' +
+          '<div class="examples">' + exHtml + '</div>' +
+          '<p style="margin-top:10px;color:' + l.color + ';font-weight:bold">📌 ' + l.note + '</p>';
+        if (typeof renderMath === 'function') { renderMath(panel); }
+      });
+    });
+  })();
+  </script>
+</div>
+
+<p>从外到内的层级关系是这样的：</p>
+
+<div class="example">
+  <strong>📌 套娃关系（从大到小）</strong><br>
+  <strong>复数</strong> = 实数 + 虚数（最大的套娃，包含一切）<br>
+  ┣ <strong>实数</strong> = 有理数 + 无理数（你能画在数轴上的所有数）<br>
+  ┃ ┣ <strong>有理数</strong> = 整数 + 分数（能写成两个整数之比的数）<br>
+  ┃ ┃ ┣ <strong>整数</strong> = 自然数 + 0 + 负整数<br>
+  ┃ ┃ ┃ ┗ <strong>自然数</strong> = 0, 1, 2, 3...（最小的套娃）<br>
+  ┃ ┃ ┗ <strong>分数</strong> = 1/2, -3/4, 2.5（有限小数和无限循环小数）<br>
+  ┃ ┗ <strong>无理数</strong> = $\pi$, $\sqrt{2}$, $e$（无限不循环小数）<br>
+  ┗ <strong>虚数</strong> = 包含 $i$ 的数（$i^2 = -1$，不能画在普通数轴上）
+</div>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉！</strong><br>
+  <strong>1. 0 也是自然数！</strong>很多人觉得自然数从1开始，但数学界早已规定0也是自然数。所以自然数 = {0, 1, 2, 3, ...}<br><br>
+  <strong>2. 分数和小数其实大都是"一家人"！</strong>有限小数（如0.5）和无限循环小数（如0.333...）都能化成分数，它们都是<strong>有理数</strong>。只有无限不循环小数才是无理数。<br><br>
+  <strong>3. 负数不只是一个种类！</strong>负数是按"比0大还是比0小"来分的，而整数、分数是按"能不能整除"来分的。所以 -3 既是一个负数，也是一个整数，还是一个有理数——一个数可以同时有多个身份！<br><br>
+  <strong>4. $\pi$ 不是有理数！</strong>虽然 $\pi \approx 3.14159...$，但它永远不会循环，不能写成两个整数的比值，所以它是无理数，不是有理数。
+</div>
+
+<h2>三、数字的"多重身份"——横切分类与表现形式 🎭</h2>
+
+<p>上面我们按<strong>包含关系</strong>来分类（套娃式），但其实还有另外两种重要的分类方式：</p>
+
+<p><strong>第一种：按正负分（横切一刀）</strong>——看这个数和0的大小关系：</p>
+<ul>
+  <li><strong>正数</strong>：大于0的数，如 +3, 1/2, $\pi$, $\sqrt{2}$</li>
+  <li><strong>零</strong>：就是0，既不是正数也不是负数</li>
+  <li><strong>负数</strong>：小于0的数，如 -5, -0.7, $-\sqrt{3}$</li>
+</ul>
+
+<p><strong>第二种：按表现形式分（穿什么外衣）</strong>——看这个数长什么样：</p>
+<ul>
+  <li><strong>整数形式</strong>：没有小数点，如 -3, 0, 7</li>
+  <li><strong>小数/分数形式</strong>：有小数点或分数线，如 2.5, -1/3, 0.333...</li>
+  <li><strong>根号/特殊符号形式</strong>：如 $\sqrt{2}$, $\pi$, $e$</li>
+</ul>
+
+<div class="animation-container" id="anim-identity">
+  <style>
+    #anim-identity { background: #fafafa; border-radius: 12px; padding: 20px; overflow: hidden; }
+    #anim-identity .controls { display: flex; gap: 12px; margin-bottom: 16px; justify-content: center; flex-wrap: wrap; }
+    #anim-identity .filter-btn { padding: 8px 20px; border-radius: 20px; border: 2px solid #ddd; background: #fff; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.3s; }
+    #anim-identity .filter-btn.active { border-color: #3498db; background: #3498db; color: #fff; }
+    #anim-identity .filter-btn:hover { border-color: #3498db; }
+    #anim-identity .numbers-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; min-height: 50px; }
+    #anim-identity .num-card { width: 56px; height: 56px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: bold; cursor: default; transition: all 0.5s; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    #anim-identity .num-card.pos { background: #d5f5e3; color: #1e8449; }
+    #anim-identity .num-card.neg { background: #fadbd8; color: #c0392b; }
+    #anim-identity .num-card.zero { background: #eaecee; color: #555; }
+    #anim-identity .zones { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; min-height: 100px; }
+    #anim-identity .zone { border: 2px dashed #bbb; border-radius: 12px; padding: 12px; min-width: 140px; text-align: center; transition: all 0.3s; }
+    #anim-identity .zone.highlight { border-color: #3498db; background: rgba(52,152,219,0.06); }
+    #anim-identity .zone-title { font-size: 15px; font-weight: bold; margin-bottom: 8px; }
+    #anim-identity .zone-items { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; min-height: 30px; }
+    #anim-identity .zone .mini-card { padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: bold; animation: slide-in 0.4s ease; }
+    @keyframes slide-in { 0% { transform: translateY(-10px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+    #anim-identity .hint { text-align: center; color: #999; font-size: 12px; margin-top: 10px; }
+  </style>
+  <div class="anim-scene">
+    <div class="controls">
+      <button class="filter-btn active" data-mode="sign">📏 按正负分</button>
+      <button class="filter-btn" data-mode="form">👕 按外衣分</button>
+    </div>
+    <div class="numbers-row" id="numbers-pool"></div>
+    <div class="zones" id="zones-container"></div>
+    <div class="hint">👆 点击按钮切换分类方式，看看同一个数字怎么"搬家"到不同的组！</div>
+  </div>
+  <script>
+  (function() {
+    var nums = [
+      { val: '+3', sign: 'pos', formCat: 'integer', color: '#1e8449' },
+      { val: '-2', sign: 'neg', formCat: 'integer', color: '#c0392b' },
+      { val: '0', sign: 'zero', formCat: 'integer', color: '#555' },
+      { val: '$1/2$', sign: 'pos', formCat: 'fraction', color: '#1e8449' },
+      { val: '-0.5', sign: 'neg', formCat: 'fraction', color: '#c0392b' },
+      { val: '$\\pi$', sign: 'pos', formCat: 'irrational', color: '#1e8449' },
+      { val: '$\\sqrt{2}$', sign: 'pos', formCat: 'irrational', color: '#1e8449' },
+      { val: '-7', sign: 'neg', formCat: 'integer', color: '#c0392b' },
+      { val: '2.5', sign: 'pos', formCat: 'fraction', color: '#1e8449' },
+    ];
+    var signZones = [
+      { id: 'pos-zone', title: '😊 正数营地', items: [] },
+      { id: 'zero-zone', title: '⚖️ 0（裁判）', items: [] },
+      { id: 'neg-zone', title: '😟 负数营地', items: [] }
+    ];
+    var formZones = [
+      { id: 'int-zone', title: '🔢 整数房间', items: [] },
+      { id: 'frac-zone', title: '🍕 分数/小数房间', items: [] },
+      { id: 'irr-zone', title: '🌀 无理数房间', items: [] }
+    ];
+    var currentMode = 'sign';
+    var pool = document.getElementById('numbers-pool');
+    var zonesC = document.getElementById('zones-container');
+
+    function renderPool() {
+      pool.innerHTML = '';
+      nums.forEach(function(n) {
+        var cls = n.sign === 'zero' ? 'zero' : n.sign;
+        var card = document.createElement('div');
+        card.className = 'num-card ' + cls;
+        card.innerHTML = n.val;
+        pool.appendChild(card);
+      });
+      if (typeof renderMath === 'function') { renderMath(pool); }
+    }
+
+    function renderZones() {
+      zonesC.innerHTML = '';
+      var zones = currentMode === 'sign' ? signZones : formZones;
+      zones.forEach(function(z) {
+        var div = document.createElement('div');
+        div.className = 'zone highlight';
+        var itemsHtml = z.items.map(function(n) {
+          var bgColor = currentMode === 'sign'
+            ? (n.sign === 'pos' ? '#d5f5e3' : n.sign === 'neg' ? '#fadbd8' : '#eaecee')
+            : (n.formCat === 'integer' ? '#d4e6f1' : n.formCat === 'fraction' ? '#fdebd0' : '#f9e79f');
+          return '<span class="mini-card" style="background:' + bgColor + '">' + n.val + '</span>';
+        }).join('');
+        div.innerHTML = '<div class="zone-title">' + z.title + '</div><div class="zone-items">' + itemsHtml + '</div>';
+        zonesC.appendChild(div);
+      });
+      if (typeof renderMath === 'function') { renderMath(zonesC); }
+    }
+
+    function classify() {
+      signZones.forEach(function(z) { z.items = []; });
+      formZones.forEach(function(z) { z.items = []; });
+      nums.forEach(function(n) {
+        if (n.sign === 'pos') signZones[0].items.push(n);
+        else if (n.sign === 'zero') signZones[1].items.push(n);
+        else signZones[2].items.push(n);
+        if (n.formCat === 'integer') formZones[0].items.push(n);
+        else if (n.formCat === 'fraction') formZones[1].items.push(n);
+        else formZones[2].items.push(n);
+      });
+    }
+
+    function update() {
+      classify();
+      renderPool();
+      renderZones();
+    }
+
+    var btns = document.querySelectorAll('#anim-identity .filter-btn');
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        currentMode = btn.getAttribute('data-mode');
+        update();
+      });
+    });
+
+    update();
+  })();
+  </script>
+</div>
+
+<div class="example">
+  <strong>📌 同一个数的不同身份</strong><br>
+  看看 <strong>-0.5</strong> 这个数：<br>
+  ✅ 它是<strong>负数</strong>（比0小）<br>
+  ✅ 它是<strong>有理数</strong>（等于 -1/2，能写成分数）<br>
+  ✅ 它是<strong>实数</strong>（能在数轴上找到位置）<br>
+  ✅ 它是<strong>复数</strong>（所有实数都是复数）<br>
+  ❌ 它不是<strong>整数</strong>（不能整除）<br>
+  ❌ 它不是<strong>自然数</strong>（它既不是整数，也不 $\geq$ 0）<br>
+  ❌ 它不是<strong>无理数</strong>（它能写成分数）<br>
+  一个数可以有好多身份，就像你既是爸爸妈妈的孩子，又是老师的学生，还是同桌的好朋友！
+</div>
+
+<div class="tip">
+  💡 <strong>关键记忆口诀</strong>：<br>
+  自然数 → 整数 → 有理数 → 实数 → 复数（一层包一层）<br>
+  正数/零/负数是"横切"，整数/分数是"竖切"，别搞混了！
+</div>
+
+<h2>四、完整分类图总结 🗺️</h2>
+
+<p>把所有分类放在一起，就是下面这棵"数字家族树"：</p>
+
+<div class="animation-container" id="anim-tree">
+  <style>
+    #anim-tree { background: #fefefe; border-radius: 12px; padding: 16px 20px; overflow-x: auto; }
+    #anim-tree .tree-title { text-align: center; font-size: 16px; font-weight: bold; color: #2c3e50; margin-bottom: 14px; }
+    #anim-tree .tree-svg { display: block; margin: 0 auto; }
+    #anim-tree .tree-svg text { font-family: -apple-system, sans-serif; }
+    #anim-tree .tree-svg .node-box { rx: 8; ry: 8; cursor: pointer; transition: filter 0.3s; }
+    #anim-tree .tree-svg .node-box:hover { filter: brightness(1.15); }
+    #anim-tree .tree-svg .branch-line { stroke: #bbb; stroke-width: 2; fill: none; }
+    #anim-tree .detail-box { margin-top: 12px; padding: 12px 16px; background: #f8f9fa; border-radius: 10px; border-left: 4px solid #3498db; font-size: 13px; line-height: 1.7; color: #555; min-height: 40px; }
+    #anim-tree .hint { text-align: center; color: #aaa; font-size: 12px; margin-top: 8px; }
+  </style>
+  <div class="anim-scene">
+    <div class="tree-title">🌳 数字家族树（点击任意节点查看详情）</div>
+    <svg class="tree-svg" viewBox="0 0 720 440" width="720" height="440">
+      <!-- Branches -->
+      <path class="branch-line" d="M360,56 L180,110"/>
+      <path class="branch-line" d="M360,56 L540,110"/>
+      <path class="branch-line" d="M180,150 L100,210"/>
+      <path class="branch-line" d="M180,150 L260,210"/>
+      <path class="branch-line" d="M100,250 L50,310"/>
+      <path class="branch-line" d="M100,250 L150,310"/>
+      <path class="branch-line" d="M50,350 L50,400"/>
+      <path class="branch-line" d="M150,350 L150,400"/>
+
+      <!-- Nodes -->
+      <g data-node="complex">
+        <rect class="node-box" x="290" y="20" width="140" height="36" fill="#e74c3c"/>
+        <text x="360" y="43" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">复数</text>
+      </g>
+      <g data-node="real">
+        <rect class="node-box" x="115" y="114" width="130" height="36" fill="#3498db"/>
+        <text x="180" y="137" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">实数</text>
+      </g>
+      <g data-node="imaginary">
+        <rect class="node-box" x="475" y="114" width="130" height="36" fill="#e67e22"/>
+        <text x="540" y="137" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">虚数</text>
+      </g>
+      <g data-node="rational">
+        <rect class="node-box" x="32" y="214" width="136" height="36" fill="#2ecc71"/>
+        <text x="100" y="237" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">有理数</text>
+      </g>
+      <g data-node="irrational">
+        <rect class="node-box" x="192" y="214" width="136" height="36" fill="#f39c12"/>
+        <text x="260" y="237" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">无理数</text>
+      </g>
+      <g data-node="integer">
+        <rect class="node-box" x="2" y="314" width="96" height="36" fill="#9b59b6"/>
+        <text x="50" y="337" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">整数</text>
+      </g>
+      <g data-node="fraction">
+        <rect class="node-box" x="100" y="314" width="100" height="36" fill="#1abc9c"/>
+        <text x="150" y="337" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">分数</text>
+      </g>
+      <g data-node="natural">
+        <rect class="node-box" x="5" y="400" width="90" height="30" fill="#8e44ad"/>
+        <text x="50" y="420" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">自然数</text>
+      </g>
+      <g data-node="negative-int">
+        <rect class="node-box" x="105" y="400" width="90" height="30" fill="#6c3483"/>
+        <text x="150" y="420" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">负整数</text>
+      </g>
+
+      <!-- Extra labels on right side for sign classification -->
+      <text x="380" y="240" fill="#999" font-size="12" font-style="italic">按正负切：正数 | 0 | 负数</text>
+      <text x="380" y="260" fill="#999" font-size="12" font-style="italic">（横穿所有数的分类方式）</text>
+    </svg>
+    <div class="detail-box" id="tree-detail">👆 点击树上任意节点，了解这个数系的详细信息！</div>
+    <div class="hint">这棵树展示了数的"竖切"包含关系。别忘了还有"横切"（正数/零/负数）哦！</div>
+  </div>
+  <script>
+  (function() {
+    var info = {
+      complex: { title: '复数', desc: '最大的数集！所有数都是复数。形式为 $a + bi$，其中 $a$ 是实部，$b$ 是虚部。当 $b=0$ 时就是实数，当 $a=0$ 时就是纯虚数。', examples: '$3$, $\\pi$, $i$, $2+3i$' },
+      real: { title: '实数', desc: '你能画在数轴上的一切数！实数 = 有理数 + 无理数。我们日常生活和中学阶段遇到的大多数数都是实数。', examples: '$1, -5, 0.5, \\pi, \\sqrt{2}$' },
+      imaginary: { title: '虚数', desc: '包含虚数单位 $i$ 的数，其中 $i^2 = -1$。纯虚数如 $i, 2i, -3i$；实数和虚数组合起来就是复数。虚数不能画在普通数轴上，但可以画在"复平面"上。', examples: '$i, 2i, -5i, 1+i$' },
+      rational: { title: '有理数', desc: '能写成两个整数之比的数，即 $\\frac{p}{q}$（$p,q$ 是整数，$q \\neq 0$）。有限小数和无限循环小数都能化成分数，所以都是有理数。', examples: '$3, -7, 0, \\frac{1}{2}, 0.\\overline{3}$' },
+      irrational: { title: '无理数', desc: '无限不循环小数！不能写成两个整数的比值。它们是实数中"不守规矩"的那部分，永远写不完也永远不循环。', examples: '$\\pi, \\sqrt{2}, e, \\sqrt{3}$' },
+      integer: { title: '整数', desc: '没有小数部分的数。整数 = 正整数 + 0 + 负整数 = 自然数 + 负整数。像楼梯台阶一样一格一格跳。', examples: '$-3, -1, 0, 1, 2, 100$' },
+      fraction: { title: '分数', desc: '有理数中不是整数的部分。能写成 $\\frac{p}{q}$ 且结果不是整数的数。有限小数和无限循环小数都属于此类。', examples: '$\\frac{1}{2}, -\\frac{3}{4}, 2.5, 0.\\overline{6}$' },
+      natural: { title: '自然数', desc: '最基础的数！从0开始数：0, 1, 2, 3... 它是所有数系的"内核"，就像套娃最里面的小娃娃。', examples: '$0, 1, 2, 3, 4, 5...$' },
+      'negative-int': { title: '负整数', desc: '比0小的整数。-1, -2, -3...有了负整数，整数家族才算完整！它们和正整数关于0对称。', examples: '$-1, -2, -3, -100...$' }
+    };
+    var nodes = document.querySelectorAll('#anim-tree .tree-svg [data-node]');
+    var detail = document.getElementById('tree-detail');
+    var colors = { complex:'#e74c3c', real:'#3498db', imaginary:'#e67e22', rational:'#2ecc71', irrational:'#f39c12', integer:'#9b59b6', fraction:'#1abc9c', natural:'#8e44ad', 'negative-int':'#6c3483' };
+    nodes.forEach(function(node) {
+      node.style.cursor = 'pointer';
+      node.addEventListener('click', function() {
+        var key = node.getAttribute('data-node');
+        var d = info[key];
+        detail.innerHTML = '<strong style="color:' + colors[key] + '">' + d.title + '</strong>：' + d.desc + '<br><strong>例子：</strong>' + d.examples;
+        detail.style.borderLeftColor = colors[key];
+        if (typeof renderMath === 'function') { renderMath(detail); }
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="real-world">
+  <strong>🌍 为什么要学数的分类？</strong><br>
+  就像去医院挂号要知道挂哪个科室一样，每个数字都有它"该去的地方"。做题的时候，知道一个数是什么类型，就能用对应的规则：<br>
+  • 有理数可以做精确运算，无理数经常要取近似值<br>
+  • 解方程时，如果在实数范围内找不到解，就要去复数里找<br>
+  • 判断一个数能不能化简，要先知道它属于哪个家族
+</div>
+
+<h2>五、挑战时刻：给数字找家！🎮</h2>
+
+<p>学了这么多，来试试看你掌握了没有！下面有一些数字，你能帮它们找到正确的"家"吗？点击你认为正确的分类，看看答对没有！</p>
+
+<div class="animation-container" id="anim-quiz">
+  <style>
+    #anim-quiz { background: #fffdf5; border-radius: 12px; padding: 20px; overflow: hidden; }
+    #anim-quiz .quiz-title { text-align: center; font-size: 17px; font-weight: bold; color: #2c3e50; margin-bottom: 14px; }
+    #anim-quiz .q-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 14px; background: #f8f9fa; border-radius: 10px; flex-wrap: wrap; }
+    #anim-quiz .q-num { font-size: 22px; font-weight: bold; min-width: 50px; text-align: center; }
+    #anim-quiz .q-text { font-size: 14px; color: #555; min-width: 60px; }
+    #anim-quiz .q-opts { display: flex; gap: 8px; flex-wrap: wrap; }
+    #anim-quiz .q-opt { padding: 5px 14px; border-radius: 16px; border: 2px solid #ddd; background: #fff; cursor: pointer; font-size: 13px; transition: all 0.3s; }
+    #anim-quiz .q-opt:hover { border-color: #3498db; }
+    #anim-quiz .q-opt.selected { border-color: #3498db; background: #d4e6f1; font-weight: bold; }
+    #anim-quiz .q-opt.correct { border-color: #2ecc71; background: #d5f5e3; color: #1e8449; }
+    #anim-quiz .q-opt.wrong { border-color: #e74c3c; background: #fadbd8; color: #c0392b; }
+    #anim-quiz .q-feedback { font-size: 12px; margin-left: auto; padding: 4px 10px; border-radius: 10px; display: none; }
+    #anim-quiz .q-feedback.show { display: inline-block; }
+    #anim-quiz .q-feedback.right { background: #d5f5e3; color: #1e8449; }
+    #anim-quiz .q-feedback.fail { background: #fadbd8; color: #c0392b; }
+    #anim-quiz .check-btn { display: block; margin: 14px auto 0; padding: 10px 30px; border-radius: 20px; border: none; background: #3498db; color: #fff; font-size: 15px; font-weight: bold; cursor: pointer; transition: background 0.3s; }
+    #anim-quiz .check-btn:hover { background: #2980b9; }
+    #anim-quiz .score-box { text-align: center; margin-top: 14px; font-size: 18px; font-weight: bold; color: #2c3e50; display: none; }
+    #anim-quiz .score-box.show { display: block; }
+    #anim-quiz .hint { text-align: center; color: #aaa; font-size: 12px; margin-top: 8px; }
+  </style>
+  <div class="anim-scene">
+    <div class="quiz-title">🎮 给数字找家：小测验</div>
+    <div id="quiz-items"></div>
+    <button class="check-btn" id="check-quiz-btn">✅ 查看答案</button>
+    <div class="score-box" id="quiz-score"></div>
+    <div class="hint">每道题问的是这个数"最内层"属于哪个集合——也就是套娃里最小的那个！</div>
+  </div>
+  <script>
+  (function() {
+    var questions = [
+      { num: '$-5$', answer: 'integer', text: '最内层属于？', opts: ['natural', 'integer', 'fraction', 'irrational'], explain: '-5是整数（没有小数部分），也是负数、有理数、实数、复数。最内层分类是"整数"。' },
+      { num: '$0$', answer: 'natural', text: '最内层属于？', opts: ['natural', 'integer', 'rational', 'not-real'], explain: '0既是自然数也是整数、有理数、实数、复数。这里问的是"最内层"——最核心的身份是自然数，因为自然数是0能归入的最小集合。' },
+      { num: '$\\frac{3}{4}$', answer: 'fraction', text: '最内层属于？', opts: ['integer', 'fraction', 'irrational', 'imaginary'], explain: '3/4不能整除，是分数，也是有理数。最内层分类是"分数"。' },
+      { num: '$\\pi$', answer: 'irrational', text: '最内层属于？', opts: ['rational', 'fraction', 'irrational', 'integer'], explain: '$\\pi$是无限不循环小数，不能写成分数，是无理数！' },
+      { num: '$\\sqrt{2}$', answer: 'irrational', text: '最内层属于？', opts: ['rational', 'fraction', 'irrational', 'integer'], explain: '$\\sqrt{2} \\approx 1.414...$，永远不循环，不能写成分数，是无理数。' },
+      { num: '$i$', answer: 'imaginary', text: '最内层属于？', opts: ['rational', 'irrational', 'imaginary', 'natural'], explain: '$i$是虚数单位，$i^2 = -1$。它不属于实数，是虚数（也是复数）。' },
+    ];
+    var optsMap = { natural: '自然数', integer: '整数', fraction: '分数', irrational: '无理数', rational: '有理数', imaginary: '虚数', 'not-real': '非实数' };
+    var container = document.getElementById('quiz-items');
+    var userAnswers = {};
+
+    questions.forEach(function(q, idx) {
+      userAnswers[idx] = null;
+      var row = document.createElement('div');
+      row.className = 'q-row';
+      var numSpan = '<span class="q-num">' + q.num + '</span>';
+      var textSpan = '<span class="q-text">' + (q.text || '属于？') + '</span>';
+      var optsHtml = q.opts.map(function(o) {
+        return '<span class="q-opt" data-qi="' + idx + '" data-val="' + o + '">' + optsMap[o] + '</span>';
+      }).join('');
+      row.innerHTML = numSpan + textSpan + '<div class="q-opts">' + optsHtml + '</div>' +
+        '<span class="q-feedback" id="fb-' + idx + '"></span>';
+      container.appendChild(row);
+    });
+
+    if (typeof renderMath === 'function') { renderMath(container); }
+
+    var optBtns = document.querySelectorAll('#anim-quiz .q-opt');
+    optBtns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var qi = parseInt(btn.getAttribute('data-qi'));
+        var val = btn.getAttribute('data-val');
+        var siblings = document.querySelectorAll('#anim-quiz .q-opt[data-qi="' + qi + '"]');
+        siblings.forEach(function(s) { s.classList.remove('selected'); });
+        btn.classList.add('selected');
+        userAnswers[qi] = val;
+      });
+    });
+
+    var checkBtn = document.getElementById('check-quiz-btn');
+    var scoreBox = document.getElementById('quiz-score');
+    checkBtn.addEventListener('click', function() {
+      var correct = 0;
+      questions.forEach(function(q, idx) {
+        var fb = document.getElementById('fb-' + idx);
+        var opts = document.querySelectorAll('#anim-quiz .q-opt[data-qi="' + idx + '"]');
+        opts.forEach(function(o) {
+          var v = o.getAttribute('data-val');
+          if (v === q.answer) { o.classList.add('correct'); }
+          if (o.classList.contains('selected')) {
+            if (v === q.answer) {
+              fb.textContent = '✅ 正确！';
+              fb.className = 'q-feedback show right';
+              correct++;
+            } else {
+              o.classList.add('wrong');
+              fb.textContent = '❌ ' + q.explain;
+              fb.className = 'q-feedback show fail';
+            }
+          }
+        });
+      });
+      scoreBox.textContent = '🎉 你答对了 ' + correct + ' / ' + questions.length + ' 题！';
+      scoreBox.classList.add('show');
+      checkBtn.style.display = 'none';
+    });
+  })();
+  </script>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</div></body>
+</html>

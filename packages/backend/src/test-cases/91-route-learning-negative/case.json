@@ -1,0 +1,25 @@
+{
+  "id": "91-route-learning-negative",
+  "name": "M13 R5 选路负样本（learning）：系统学三角函数 → 激活 learning，不激活 html-authoring",
+  "description": "M13 选路负样本。用户说「系统学一下三角函数，帮我做个学习计划」——要计划、要分步的系统学习，按 html-authoring 的 manifest 反重叠约定必须走 learning，不得激活 html-authoring。种子里已有三角函数知识节点（给系统学习一个明确的主题落点）。断言锁「learning 被激活 + html-authoring 没被激活」；batch 是否被激活只记 INFO（纯规划请求未要页，不作判据）。",
+  "mode": "real",
+  "initial_data": [
+    {
+      "id": "math-trigonometry",
+      "label": "三角函数",
+      "parent": "math",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": []
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "系统学一下三角函数，帮我做个学习计划",
+      "selected_node_id": "math-trigonometry"
+    }
+  ],
+  "expected": {
+    "tool_calls": ["activate_skill"]
+  }
+}

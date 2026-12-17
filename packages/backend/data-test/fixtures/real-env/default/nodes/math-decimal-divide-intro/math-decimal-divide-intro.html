@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小数除法·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🔢 小数除法</h1>
+
+<h2>一、探险准备——出发前要带好的装备！</h2>
+<p>学习小数除法之前，先检查一下你的"装备"：</p>
+<ul class="prerequisites">
+<li><strong>整数除法</strong>：能熟练用竖式计算整数除法（如 $784 \div 8$）</li>
+<li><strong>小数的基本性质</strong>：小数的末尾添上0或去掉0，小数的大小不变</li>
+<li><strong>商不变的性质</strong>：被除数和除数同时扩大（或缩小）相同的倍数，商不变</li>
+</ul>
+
+<div class="real-world">
+🛍️ <strong>想一想</strong>：去文具店买了5支笔共花了 $7.5$ 元，每支笔多少钱？这就需要小数除法！$7.5 \div 5 = 1.5$ 元
+</div>
+
+<h2>二、小数除以整数——小数点大排队</h2>
+<p>小数除以整数，最关键的一条规则：</p>
+
+<div class="tip">
+💡 <strong>商的小数点要和被除数的小数点对齐！</strong>
+</div>
+
+<div class="example">
+<h3>📝 例题：$7.2 \div 6 = ?$</h3>
+<p><strong>竖式计算</strong>：</p>
+<p>7 除以 6，商1余1 → 把2落下来 → 12 除以 6，商2</p>
+<p>在商的个位1后面<strong>对齐被除数的小数点</strong>点上小数点 → <strong>1.2</strong></p>
+<p style="font-size:1.2em;text-align:center;color:#e74c3c;"><strong>$7.2 \div 6 = 1.2$</strong></p>
+</div>
+
+<div class="example">
+<h3>📝 例题：$5.6 \div 8 = ?$</h3>
+<p>5 除以 8，不够除！在个位商0，点上小数点，50 除以 8 商6余2...</p>
+<p style="font-size:1.2em;text-align:center;color:#e74c3c;"><strong>$5.6 \div 8 = 0.7$</strong></p>
+</div>
+
+<div class="tip">
+💡 <strong>添0继续除</strong>：如果除到被除数末尾仍有余数，可以在余数后面添0继续除！
+</div>
+
+<div class="animation-container" id="anim-decimal-div-align">
+  <style>
+    #anim-decimal-div-align { background: #1a1a2e; border-radius: 12px; padding: 18px; color: #fff; }
+    #anim-decimal-div-align .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 12px; }
+    #anim-decimal-div-align .div-table { display: inline-grid; font-family: monospace; font-size: 1.6em; line-height: 1.6; margin: 10px auto; }
+    #anim-decimal-div-align .div-wrap { display: flex; justify-content: center; }
+    #anim-decimal-div-align .div-cell { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; position: relative; transition: all 0.4s; border-radius: 4px; }
+    #anim-decimal-div-align .div-cell.highlight { background: rgba(255,107,107,0.3); border-radius: 4px; }
+    #anim-decimal-div-align .div-cell.green { background: rgba(81,207,102,0.3); border-radius: 4px; }
+    #anim-decimal-div-align .div-cell .digit { color: #fff; transition: all 0.4s; }
+    #anim-decimal-div-align .div-cell .digit.accent { color: #51cf66; font-weight: bold; }
+    #anim-decimal-div-align .div-cell .digit.warn { color: #ff6b6b; font-weight: bold; }
+    #anim-decimal-div-align .bracket-col { width: 36px; display: flex; align-items: stretch; justify-content: center; }
+    #anim-decimal-div-align .bracket-right { border-right: 3px solid #ffd700; border-top: 3px solid #ffd700; border-bottom: 3px solid #ffd700; border-radius: 0 8px 8px 0; width: 18px; }
+    #anim-decimal-div-align .dot-arrow { position: absolute; font-size: 0.5em; color: #51cf66; top: -8px; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity 0.5s; }
+    #anim-decimal-div-align .dot-arrow.show { opacity: 1; }
+    #anim-decimal-div-align .msg-box { text-align: center; min-height: 2.4em; padding: 6px; margin: 8px 0; border-radius: 8px; font-size: 0.85em; transition: all 0.4s; }
+    #anim-decimal-div-align .msg-box.step-msg { color: #51cf66; background: rgba(81,207,102,0.1); }
+    #anim-decimal-div-align .msg-box.result-msg { color: #ffd700; background: rgba(255,215,0,0.1); }
+    #anim-decimal-div-align .btn-row { text-align: center; margin: 10px 0; }
+    #anim-decimal-div-align .btn { padding: 8px 20px; border-radius: 16px; border: none; cursor: pointer; font-size: 0.9em; margin: 0 5px; transition: all 0.3s; }
+    #anim-decimal-div-align .btn-step { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+    #anim-decimal-div-align .btn-reset { background: #444; color: #ccc; }
+    #anim-decimal-div-align .btn:hover { transform: scale(1.06); }
+    #anim-decimal-div-align .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    #anim-decimal-div-align .problem-label { text-align: center; color: #aaa; font-size: 0.85em; margin-bottom: 4px; }
+    #anim-decimal-div-align .align-line { position: absolute; width: 2px; background: #51cf66; top: 0; bottom: 0; left: 50%; opacity: 0; transition: opacity 0.5s; }
+    #anim-decimal-div-align .align-line.show { opacity: 0.6; }
+    @keyframes dda-pop { 0%{transform:scale(0);opacity:0;} 60%{transform:scale(1.3);} 100%{transform:scale(1);opacity:1;} }
+    #anim-decimal-div-align .digit.pop { animation: dda-pop 0.4s; }
+    @keyframes dda-glow { 0%,100%{box-shadow:0 0 0 rgba(81,207,102,0);} 50%{box-shadow:0 0 12px rgba(81,207,102,0.6);} }
+    #anim-decimal-div-align .div-cell.glow { animation: dda-glow 1s 2; }
+  </style>
+  <div class="title">📏 小数点对齐演示</div>
+  <div class="problem-label" id="dda-label"></div>
+  <div class="div-wrap">
+    <div class="div-table" id="dda-table"></div>
+  </div>
+  <div class="msg-box step-msg" id="dda-msg"></div>
+  <div class="btn-row">
+    <button class="btn btn-step" id="dda-btn-step">➡️ 下一步</button>
+    <button class="btn btn-reset" id="dda-btn-reset">🔄 换一题</button>
+  </div>
+  <script>
+  (function(){
+    /* 两道题，逐步演示竖式除法过程 */
+    var problems = [
+      {
+        dividend: [7,'.',2],
+        divisor: '6',
+        /* quotient 逐位填入，work 逐行记录计算过程 */
+        quotient: [1,'.',2],
+        steps: [
+          { msg: '第1步：7 ÷ 6 = 1……余1', qIdx: 0, qChar: '1', hlRows: [1], hlDividend: [0] },
+          { msg: '第2步：落下2，12 ÷ 6 = 2', qIdx: 2, qChar: '2', hlRows: [1], hlDividend: [2] },
+          { msg: '🔑 关键！商的小数点必须和被除数的小数点对齐！', qIdx: 1, qChar: '.', isDot: true, hlRows: [0,1], hlDividend: [1], alignLine: true },
+          { msg: '✅ 结果：7.2 ÷ 6 = 1.2', result: true }
+        ]
+      },
+      {
+        dividend: [5,'.',6],
+        divisor: '8',
+        quotient: [0,'.',7],
+        steps: [
+          { msg: '第1步：5 ÷ 8 不够除，商0', qIdx: 0, qChar: '0', hlRows: [1], hlDividend: [0] },
+          { msg: '🔑 不够除也要先点小数点！对齐被除数的小数点', qIdx: 1, qChar: '.', isDot: true, hlRows: [0,1], hlDividend: [1], alignLine: true },
+          { msg: '第2步：50 ÷ 8 = 6……余2，落下6', qIdx: 2, qChar: '6', hlRows: [1], hlDividend: [2], carryDown: true },
+          { msg: '第3步：26 ÷ 8 = 3……余2，添0继续：20 ÷ 8 = 2……余4……', qIdx: 2, qChar: '7', hlRows: [1], hlDividend: [2] },
+          { msg: '✅ 结果：5.6 ÷ 8 = 0.7', result: true }
+        ]
+      }
+    ];
+
+    var ci = 0, step = 0;
+    var table = document.querySelector('#anim-decimal-div-align #dda-table');
+    var msg = document.querySelector('#anim-decimal-div-align #dda-msg');
+    var btnS = document.querySelector('#anim-decimal-div-align #dda-btn-step');
+    var btnR = document.querySelector('#anim-decimal-div-align #dda-btn-reset');
+    var label = document.querySelector('#anim-decimal-div-align #dda-label');
+
+    /* 构建竖式表格：行0=商，行1=除数)被除数，行2=分割线 */
+    function buildTable(p) {
+      var cols = p.dividend.length + 2; /* 除数1列 + 右括号1列 + 被除数各列 */
+      table.style.gridTemplateColumns = '34px 36px ' + ('34px '.repeat(p.dividend.length));
+      table.innerHTML = '';
+
+      /* 行0：商 */
+      for (var i = 0; i < cols; i++) {
+        var cell = document.createElement('div');
+        cell.className = 'div-cell';
+        cell.style.borderBottom = '2px solid #4a4a8a';
+        if (i === 0) {
+          /* 除数列 - 空 */
+        } else if (i === 1) {
+          /* 括号列 */
+          var bk = document.createElement('div');
+          bk.className = 'bracket-right';
+          cell.appendChild(bk);
+        } else {
+          /* 被除数列对应的商位 */
+          cell.setAttribute('data-q', i - 2);
+          cell.innerHTML = '<span class="digit" style="color:#555;">_</span>';
+        }
+        table.appendChild(cell);
+      }
+
+      /* 行1：除数 + 括号 + 被除数 */
+      for (var i = 0; i < cols; i++) {
+        var cell = document.createElement('div');
+        cell.className = 'div-cell';
+        if (i === 0) {
+          cell.innerHTML = '<span class="digit accent">' + p.divisor + '</span>';
+          cell.setAttribute('data-row', '1');
+        } else if (i === 1) {
+          var bk = document.createElement('div');
+          bk.className = 'bracket-right';
+          cell.appendChild(bk);
+        } else {
+          var dIdx = i - 2;
+          var ch = p.dividend[dIdx];
+          var cls = ch === '.' ? 'digit warn' : 'digit';
+          cell.innerHTML = '<span class="' + cls + '">' + ch + '</span>';
+          cell.setAttribute('data-d', dIdx);
+          cell.setAttribute('data-row', '1');
+        }
+        table.appendChild(cell);
+      }
+    }
+
+    function render() {
+      var p = problems[ci]; step = 0;
+      label.textContent = '算式：' + p.dividend.join('') + ' ÷ ' + p.divisor;
+      msg.textContent = '点击「下一步」看竖式计算过程';
+      msg.className = 'msg-box step-msg';
+      buildTable(p);
+      btnS.disabled = false;
+    }
+
+    btnS.onclick = function() {
+      var p = problems[ci];
+      if (step >= p.steps.length) return;
+      var s = p.steps[step];
+
+      /* 高亮相关单元格 */
+      var cells = table.querySelectorAll('.div-cell');
+      cells.forEach(function(c) { c.classList.remove('highlight', 'green', 'glow'); });
+
+      /* 高亮被除数位 */
+      if (s.hlDividend) {
+        s.hlDividend.forEach(function(dIdx) {
+          var c = table.querySelector('[data-d="' + dIdx + '"]');
+          if (c) c.classList.add('highlight');
+        });
+      }
+
+      /* 填入商的数字 */
+      if (s.qChar) {
+        var qCell = table.querySelector('[data-q="' + s.qIdx + '"]');
+        if (qCell) {
+          var cls = s.isDot ? 'digit warn pop' : 'digit accent pop';
+          qCell.innerHTML = '<span class="' + cls + '">' + s.qChar + '</span>';
+          if (s.isDot) {
+            qCell.classList.add('green', 'glow');
+            /* 同时高亮被除数的小数点 */
+            var dCell = table.querySelector('[data-d="1"]');
+            if (dCell && p.dividend[1] === '.') dCell.classList.add('green', 'glow');
+          }
+        }
+      }
+
+      /* 对齐虚线 */
+      if (s.alignLine) {
+        var qCell = table.querySelector('[data-q="' + s.qIdx + '"]');
+        var dCell = table.querySelector('[data-d="1"]');
+        if (qCell && dCell) {
+          /* 给商小数点和被除数小数点加向上箭头 */
+          var arrow1 = document.createElement('div');
+          arrow1.className = 'dot-arrow show';
+          arrow1.textContent = '↑';
+          qCell.appendChild(arrow1);
+          var arrow2 = document.createElement('div');
+          arrow2.className = 'dot-arrow show';
+          arrow2.textContent = '↑';
+          dCell.appendChild(arrow2);
+        }
+      }
+
+      /* 显示步骤说明 */
+      msg.textContent = s.msg;
+      msg.className = s.result ? 'msg-box result-msg' : 'msg-box step-msg';
+
+      step++;
+      if (step >= p.steps.length) {
+        btnS.disabled = true;
+      }
+    };
+
+    btnR.onclick = function() {
+      ci = (ci + 1) % problems.length;
+      render();
+    };
+
+    render();
+  })();
+  </script>
+</div>
+
+<h2>三、变身魔法——除数是小数怎么办？</h2>
+<p>这是小数除法最重要的部分！<strong>除数是小数时，千万不要直接除！</strong></p>
+
+<div class="counter-intuitive">
+⚠️ <strong>除数是小数时，必须先变身！</strong><br>
+很多同学看到 $1.2 \div 0.3$ 就直接算，但竖式里除数是小数会很麻烦。<br><br>
+<strong>核心法则</strong>：利用"商不变的性质"——把除数的小数点向右移动，变成整数；被除数的小数点也向右移动<strong>相同的位数</strong>！位数不够用0补足！
+</div>
+
+<div class="example">
+<h3>📝 例题：$1.2 \div 0.3 = ?$</h3>
+<p><strong>第一步·看除数</strong>：$0.3$ 有1位小数</p>
+<p><strong>第二步·同时移动</strong>：除数和被除数的小数点都向右移1位</p>
+<p>$0.3 \rightarrow 3$，$1.2 \rightarrow 12$</p>
+<p><strong>第三步·变身完成</strong>：$12 \div 3 = 4$</p>
+<p style="font-size:1.2em;text-align:center;color:#e74c3c;"><strong>$1.2 \div 0.3 = 4$</strong></p>
+</div>
+
+<div class="example">
+<h3>📝 例题：$0.42 \div 0.2 = ?$</h3>
+<p>除数 $0.2$ 有1位小数，都右移1位：$0.2 \rightarrow 2$，$0.42 \rightarrow 4.2$</p>
+<p>现在变成 $4.2 \div 2 = 2.1$</p>
+<p style="font-size:1.2em;text-align:center;color:#e74c3c;"><strong>$0.42 \div 0.2 = 2.1$</strong></p>
+</div>
+
+<div class="example">
+<h3>📝 例题：$1.5 \div 0.03 = ?$</h3>
+<p>除数 $0.03$ 有2位小数，都右移2位：</p>
+<p>$0.03 \rightarrow 3$，$1.5 \rightarrow 150$（位数不够补0！）</p>
+<p>现在变成 $150 \div 3 = 50$</p>
+<p style="font-size:1.2em;text-align:center;color:#e74c3c;"><strong>$1.5 \div 0.03 = 50$</strong></p>
+</div>
+
+<div class="animation-container" id="anim-decimal-div-transform">
+  <style>
+    #anim-decimal-div-transform { background: #1a1a2e; border-radius: 12px; padding: 18px; color: #fff; }
+    #anim-decimal-div-transform .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 12px; }
+    #anim-decimal-div-transform .eq-row { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: monospace; font-size: 1.8em; margin: 16px 0; flex-wrap: wrap; }
+    #anim-decimal-div-transform .num { padding: 8px 12px; background: #2d2d5e; border: 2px solid #4a4a8a; border-radius: 8px; transition: all 0.5s; position: relative; }
+    #anim-decimal-div-transform .num .dp { color: #ff6b6b; font-weight: bold; transition: all 0.5s; }
+    #anim-decimal-div-transform .num .dp.moved { color: #51cf66; }
+    #anim-decimal-div-transform .num .pad { color: #ffd700; animation: pop-in 0.3s; }
+    @keyframes pop-in { 0%{transform:scale(0);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+    #anim-decimal-div-transform .op { color: #ffd700; font-size: 1.5em; }
+    #anim-decimal-div-transform .arrow { color: #51cf66; font-size: 1.2em; }
+    #anim-decimal-div-transform .btn-row { text-align: center; margin: 12px 0; }
+    #anim-decimal-div-transform .btn { padding: 7px 18px; border-radius: 16px; border: none; cursor: pointer; font-size: 0.9em; margin: 0 4px; transition: all 0.3s; }
+    #anim-decimal-div-transform .btn-move { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: #fff; }
+    #anim-decimal-div-transform .btn-calc { background: linear-gradient(135deg, #51cf66, #20c997); color: #fff; }
+    #anim-decimal-div-transform .btn-reset { background: #444; color: #ccc; }
+    #anim-decimal-div-transform .btn:hover { transform: scale(1.06); }
+    #anim-decimal-div-transform .result { text-align: center; font-size: 1.2em; color: #51cf66; margin: 8px 0; }
+    #anim-decimal-div-transform .hint { text-align: center; color: #aaa; font-size: 0.85em; }
+  </style>
+  <div class="title">🪄 除数变身魔法</div>
+  <div class="eq-row" id="ddiv-eq">
+    <span class="num" id="ddiv-nd">1<span class="dp">.</span>2</span>
+    <span class="op">÷</span>
+    <span class="num" id="ddiv-ds">0<span class="dp">.</span>3</span>
+    <span class="op">=</span>
+    <span class="num" id="ddiv-res" style="min-width:40px;">?</span>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-move" id="ddiv-btn-move">➡️ 移动小数点</button>
+    <button class="btn btn-calc" id="ddiv-btn-calc">🔢 计算</button>
+    <button class="btn btn-reset" id="ddiv-btn-reset">🔄 换一题</button>
+  </div>
+  <div class="result" id="ddiv-result"></div>
+  <div class="hint" id="ddiv-thint">把除数变成整数，被除数跟着移动相同位数！</div>
+  <script>
+  (function(){
+    var problems=[{nd:'1.2',ds:'0.3',dp:1,answer:'4'},{nd:'0.42',ds:'0.2',dp:1,answer:'2.1'},{nd:'1.5',ds:'0.03',dp:2,answer:'50'}];
+    var ci=0,phase=0;
+    var ndEl=document.querySelector('#anim-decimal-div-transform #ddiv-nd');
+    var dsEl=document.querySelector('#anim-decimal-div-transform #ddiv-ds');
+    var resEl=document.querySelector('#anim-decimal-div-transform #ddiv-res');
+    var result=document.querySelector('#anim-decimal-div-transform #ddiv-result');
+    var hint=document.querySelector('#anim-decimal-div-transform #ddiv-thint');
+    var btnM=document.querySelector('#anim-decimal-div-transform #ddiv-btn-move');
+    var btnC=document.querySelector('#anim-decimal-div-transform #ddiv-btn-calc');
+    var btnR=document.querySelector('#anim-decimal-div-transform #ddiv-btn-reset');
+    function render(){
+      var p=problems[ci];phase=0;
+      ndEl.innerHTML=p.nd.replace('.','<span class="dp">.</span>');
+      dsEl.innerHTML=p.ds.replace('.','<span class="dp">.</span>');
+      resEl.textContent='?';result.textContent='';
+      hint.textContent='除数有'+p.dp+'位小数，把两个数的小数点都右移'+p.dp+'位！';
+    }
+    btnM.onclick=function(){
+      if(phase!==0)return;phase=1;
+      var p=problems[ci];
+      var ndInt=parseFloat(p.nd)*Math.pow(10,p.dp);
+      var dsInt=parseFloat(p.ds)*Math.pow(10,p.dp);
+      var ndStr=ndInt.toString();var dsStr=dsInt.toString();
+      ndEl.innerHTML=ndStr;dsEl.innerHTML=dsStr;
+      hint.textContent='变身完成！'+ndStr+' ÷ '+dsStr+'（除数变整数了）';
+    };
+    btnC.onclick=function(){
+      if(phase!==1)return;phase=2;
+      var p=problems[ci];resEl.textContent=p.answer;
+      result.textContent='✅ '+p.nd+' ÷ '+p.ds+' = '+p.answer;
+    };
+    btnR.onclick=function(){ci=(ci+1)%problems.length;render();};
+    render();
+  })();
+  </script>
+</div>
+
+<h2>四、永远跑不完的小数——循环小数</h2>
+
+<div class="counter-intuitive">
+⚠️ <strong>有的除法永远除不完，这不是你算错了！</strong><br>
+比如 $1 \div 3$，你会发现余数永远是1，商永远是3...3...3...这个3会无限重复下去！<br><br>
+<strong>循环小数</strong>：从小数部分的某一位起，一个数字或几个数字依次不断重复出现，这样的小数叫<strong>循环小数</strong>。<br>
+重复出现的那部分数字叫<strong>循环节</strong>。
+</div>
+
+<div class="example">
+<h3>📝 循环小数的写法</h3>
+<p>$1 \div 3 = 0.333... = 0.\dot{3}$（循环节是3，在3头上点一个点）</p>
+<p>$2 \div 11 = 0.181818... = 0.\dot{1}\dot{8}$（循环节是18，在1和8头上各点一个点）</p>
+<p>$5 \div 6 = 0.8333... = 0.8\dot{3}$（从小数部分第二位开始循环）</p>
+</div>
+
+<div class="tip">
+💡 <strong>有限小数 vs 无限小数</strong>：<br>
+有限小数：小数位数有限，如 $0.5$、$0.75$<br>
+无限小数：小数位数无限，循环小数属于无限小数的一种。
+</div>
+
+<div class="animation-container" id="anim-decimal-recurring">
+  <style>
+    #anim-decimal-recurring { background: #1a1a2e; border-radius: 12px; padding: 18px; color: #fff; }
+    #anim-decimal-recurring .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 10px; }
+    #anim-decimal-recurring .calc-box { font-family: monospace; font-size: 1.3em; text-align: center; margin: 14px 0; line-height: 2; }
+    #anim-decimal-recurring .calc-box .remainder { color: #ff6b6b; }
+    #anim-decimal-recurring .calc-box .quotient-digit { display: inline-block; transition: all 0.3s; }
+    #anim-decimal-recurring .calc-box .recurring { color: #51cf66; animation: glow-pulse 1s infinite; }
+    @keyframes glow-pulse { 0%,100%{text-shadow:0 0 4px #51cf66;} 50%{text-shadow:0 0 12px #51cf66;} }
+    #anim-decimal-recurring .calc-box .dot-over { text-decoration: overline; color: #51cf66; }
+    #anim-decimal-recurring .conveyor { display: flex; justify-content: center; gap: 4px; margin: 10px 0; min-height: 40px; flex-wrap: wrap; }
+    #anim-decimal-recurring .conveyor .digit-box { width: 32px; height: 36px; background: #2d2d5e; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-family: monospace; font-size: 1.3em; animation: slide-in 0.4s; }
+    @keyframes slide-in { 0%{transform:translateX(60px);opacity:0;} 100%{transform:translateX(0);opacity:1;} }
+    #anim-decimal-recurring .btn-row { text-align: center; margin: 10px 0; }
+    #anim-decimal-recurring .btn { padding: 7px 18px; border-radius: 16px; border: none; cursor: pointer; font-size: 0.9em; margin: 0 4px; transition: all 0.3s; }
+    #anim-decimal-recurring .btn-start { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+    #anim-decimal-recurring .btn-stop { background: linear-gradient(135deg, #51cf66, #20c997); color: #fff; }
+    #anim-decimal-recurring .btn-reset { background: #444; color: #ccc; }
+    #anim-decimal-recurring .btn:hover { transform: scale(1.06); }
+    #anim-decimal-recurring .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    #anim-decimal-recurring .result { text-align: center; font-size: 1.1em; color: #51cf66; margin: 8px 0; }
+  </style>
+  <div class="title">🔄 循环小数·1÷3 永远算不完</div>
+  <div class="calc-box" id="drec-calc">1 ÷ 3 = ?</div>
+  <div class="conveyor" id="drec-conveyor"></div>
+  <div class="btn-row">
+    <button class="btn btn-start" id="drec-btn-start">🚀 开始计算</button>
+    <button class="btn btn-stop" id="drec-btn-stop" disabled>🛑 抓到规律了！</button>
+    <button class="btn btn-reset" id="drec-btn-reset">🔄 重来</button>
+  </div>
+  <div class="result" id="drec-result"></div>
+  <script>
+  (function(){
+    var timer=null,count=0;
+    var calc=document.querySelector('#anim-decimal-recurring #drec-calc');
+    var conveyor=document.querySelector('#anim-decimal-recurring #drec-conveyor');
+    var result=document.querySelector('#anim-decimal-recurring #drec-result');
+    var btnS=document.querySelector('#anim-decimal-recurring #drec-btn-start');
+    var btnSt=document.querySelector('#anim-decimal-recurring #drec-btn-stop');
+    var btnR=document.querySelector('#anim-decimal-recurring #drec-btn-reset');
+    function addDigit(){
+      var box=document.createElement('div');box.className='digit-box';
+      box.textContent='3';conveyor.appendChild(box);count++;
+      calc.innerHTML='1 ÷ 3 = 0.'+'<span class="recurring">3</span>'.repeat(Math.min(count,8));
+      if(count>8){var first=conveyor.firstChild;if(first)first.remove();}
+    }
+    btnS.onclick=function(){
+      btnS.disabled=true;btnSt.disabled=false;
+      calc.innerHTML='1 ÷ 3 = 0.';conveyor.innerHTML='';count=0;result.textContent='';
+      timer=setInterval(addDigit,500);
+    };
+    btnSt.onclick=function(){
+      clearInterval(timer);btnS.disabled=false;btnSt.disabled=true;
+      calc.innerHTML='1 ÷ 3 = 0.<span class="dot-over">3</span>';
+      result.textContent='✅ 循环小数！3不断重复 → 0.3̇（在3头上点个点表示循环节）';
+    };
+    btnR.onclick=function(){
+      clearInterval(timer);btnS.disabled=false;btnSt.disabled=true;
+      calc.innerHTML='1 ÷ 3 = ?';conveyor.innerHTML='';count=0;result.textContent='';
+    };
+  })();
+  </script>
+</div>
+
+<h2>五、差不多就行啦——商的近似值</h2>
+<p>很多时候我们不需要（也没法）写出所有小数位，用<strong>四舍五入法</strong>求商的近似值：</p>
+
+<div class="real-world">
+💰 <strong>人民币</strong>：我们日常用的最小单位是"分"（0.01元），所以算钱时一般保留<strong>两位小数</strong>。<br>
+比如 $10 \div 3 = 3.333...$，算钱就记作 $3.33$ 元。
+</div>
+
+<div class="example">
+<h3>📝 例题</h3>
+<p>计算 $10 \div 7$（保留两位小数）</p>
+<p>$10 \div 7 = 1.42857142857...$</p>
+<p>看第三位小数：$8 \geq 5$，向前进1 → <strong>$1.43$</strong></p>
+
+<h3>📝 例题</h3>
+<p>计算 $10 \div 7$（保留一位小数）</p>
+<p>看第二位小数：$2 < 5$，直接舍去 → <strong>$1.4$</strong></p>
+</div>
+
+<div class="animation-container" id="anim-decimal-quotient-round">
+  <style>
+    #anim-decimal-quotient-round { background: #1a1a2e; border-radius: 12px; padding: 18px; color: #fff; }
+    #anim-decimal-quotient-round .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 12px; }
+    #anim-decimal-quotient-round .num-display { font-family: monospace; font-size: 2em; text-align: center; margin: 14px 0; }
+    #anim-decimal-quotient-round .num-display .digit { display: inline-block; width: 28px; height: 34px; text-align: center; background: #2d2d5e; border-radius: 4px; margin: 0 2px; line-height: 34px; border: 2px solid #4a4a8a; transition: all 0.5s; }
+    #anim-decimal-quotient-round .num-display .digit.dropped { opacity: 0.15; transform: translateY(12px); }
+    #anim-decimal-quotient-round .num-display .digit.rounded { background: #51cf66; border-color: #51cf66; color: #fff; transform: scale(1.2); }
+    #anim-decimal-quotient-round .num-display .dot { background: none; border: none; color: #ffd700; }
+    #anim-decimal-quotient-round .ctrl { text-align: center; margin: 10px 0; }
+    #anim-decimal-quotient-round .ctrl label { color: #aaa; font-size: 0.85em; }
+    #anim-decimal-quotient-round .ctrl select { padding: 4px 10px; border-radius: 8px; background: #2d2d5e; color: #ffd700; border: 1px solid #4a4a8a; }
+    #anim-decimal-quotient-round .btn-row { text-align: center; margin: 10px 0; }
+    #anim-decimal-quotient-round .btn { padding: 7px 18px; border-radius: 16px; border: none; cursor: pointer; font-size: 0.9em; margin: 0 4px; }
+    #anim-decimal-quotient-round .btn-cut { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: #fff; }
+    #anim-decimal-quotient-round .btn-reset { background: #444; color: #ccc; }
+    #anim-decimal-quotient-round .btn:hover { transform: scale(1.06); }
+    #anim-decimal-quotient-round .result { text-align: center; color: #51cf66; font-size: 1.1em; margin: 8px 0; }
+  </style>
+  <div class="title">✂️ 四舍五入截商</div>
+  <div class="num-display" id="dqr-display"></div>
+  <div class="ctrl">
+    <label>保留：</label>
+    <select id="dqr-prec"><option value="1">一位小数</option><option value="2" selected>两位小数</option><option value="3">三位小数</option></select>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-cut" id="dqr-btn">✂️ 截断！</button>
+    <button class="btn btn-reset" id="dqr-btn-r">🔄 换题</button>
+  </div>
+  <div class="result" id="dqr-result"></div>
+  <script>
+  (function(){
+    var nums=['1.42857','0.55555','3.14159','0.83333','2.66666'];
+    var ci=0;
+    var disp=document.querySelector('#anim-decimal-quotient-round #dqr-display');
+    var sel=document.querySelector('#anim-decimal-quotient-round #dqr-prec');
+    var btn=document.querySelector('#anim-decimal-quotient-round #dqr-btn');
+    var btnR=document.querySelector('#anim-decimal-quotient-round #dqr-btn-r');
+    var result=document.querySelector('#anim-decimal-quotient-round #dqr-result');
+    function render(){
+      var n=nums[ci];disp.innerHTML='';result.textContent='';
+      for(var i=0;i<n.length;i++){
+        var d=document.createElement('span');d.className='digit';
+        if(n[i]==='.'){d.className='digit dot';}
+        d.textContent=n[i];d.setAttribute('data-i',i);disp.appendChild(d);
+      }
+    }
+    btn.onclick=function(){
+      var n=nums[ci];var p=parseInt(sel.value);
+      var dotIdx=n.indexOf('.');var cutIdx=dotIdx+p;
+      var digits=disp.querySelectorAll('.digit');
+      digits.forEach(function(d){
+        d.classList.remove('dropped','rounded');
+        var di=parseInt(d.getAttribute('data-i'));
+        if(di>cutIdx)d.classList.add('dropped');
+        else if(di===cutIdx){
+          var next=parseInt(n.charAt(cutIdx+1));
+          if(!isNaN(next)&&next>=5){d.classList.add('rounded');d.textContent=parseInt(d.textContent)+1;}
+        }
+      });
+      var val=parseFloat(n);result.textContent='✅ '+n+' ≈ '+val.toFixed(p);
+    };
+    btnR.onclick=function(){ci=(ci+1)%nums.length;render();};
+    render();
+  })();
+  </script>
+</div>
+
+<h2>六、魔法大通关——终极挑战</h2>
+<p>来试试这几道题，检验一下你学会了没有！</p>
+
+<div class="example">
+<h3>📝 练一练</h3>
+<p>1️⃣ $4.8 \div 4 = $ ____</p>
+<p>2️⃣ $0.36 \div 0.9 = $ ____</p>
+<p>3️⃣ $2.7 \div 0.06 = $ ____</p>
+<p>4️⃣ $1 \div 6 = $ ____（用循环小数表示）</p>
+<p>5️⃣ $5.2 \div 3 = $ ____（保留两位小数）</p>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</div></body>
+</html>

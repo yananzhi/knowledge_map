@@ -1,0 +1,130 @@
+{
+  "id": "59-css-scope-isolation",
+  "name": "CSS 作用域隔离：两个动画的同名类不冲突",
+  "description": "Verify that two animations in the same file using the same class name (.btn) but different #anim-xxx prefixes do not override each other's styles.",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "initial_data": [
+    {
+      "id": "physics-optics",
+      "label": "光学",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [
+        "physics-refraction"
+      ]
+    },
+    {
+      "id": "physics-refraction",
+      "label": "折射",
+      "parent": "physics-optics",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": [
+        "physics-refraction-intro.html"
+      ],
+      "html": "<h1>光的折射</h1><div class=\"animation-container\" id=\"anim-refraction-demo\">加载中...</div><div class=\"animation-container\" id=\"anim-snell-law\">加载中...</div><p>文字内容</p>",
+      "html_filename": "physics-refraction-intro"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "填充两个动画",
+      "selected_node_id": "physics-refraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "html-authoring",
+                "reason": "要填充两个动画的 HTML，先激活 HTML 创作能力"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "search_html",
+              "args": {
+                "node_id": "physics-refraction",
+                "query": "animation-container",
+                "filename": "physics-refraction-intro.html"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "physics-refraction",
+                "filename": "physics-refraction-intro.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-refraction-demo\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-refraction-demo\">\n  <style>#anim-refraction-demo .btn { background: blue; }</style>\n  <div class=\"anim-scene\"><button class=\"btn\">演示</button></div>\n  <script>(function() { /* refraction logic */ })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "physics-refraction",
+                "filename": "physics-refraction-intro.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-snell-law\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-snell-law\">\n  <style>#anim-snell-law .btn { background: red; }</style>\n  <div class=\"anim-scene\"><button class=\"btn\">定律</button></div>\n  <script>(function() { /* snell logic */ })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已填充两个动画！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      {
+        "tool_name": "activate_skill",
+        "result": "success"
+      },
+      {
+        "tool_name": "search_html",
+        "result": "success"
+      },
+      {
+        "tool_name": "edit_html",
+        "result": "success"
+      },
+      {
+        "tool_name": "edit_html",
+        "result": "success"
+      }
+    ],
+    "data": {
+      "nodes/physics-refraction/physics-refraction-intro.html": {
+        "contains": [
+          "#anim-refraction-demo .btn",
+          "#anim-snell-law .btn",
+          "(function()",
+          "})();"
+        ]
+      }
+    }
+  }
+}

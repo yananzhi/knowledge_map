@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chatting with AI - KnowledgeWorld User Manual</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← Back to contents</a>
+
+    <h1><span class="h1-icon">💬</span>Chatting with AI</h1>
+    <p class="subtitle">Master conversational techniques so the AI can help you learn better</p>
+
+    <h2>Chat panel</h2>
+    <p>The chat panel is on the right of the interface (desktop) or in the "Chat" tab (mobile), and is the main way you communicate with the AI. From top to bottom: the session title bar (click the title to see long-task progress in a dropdown), the message flow, and the input box.</p>
+    <p>Below the input box are two toggles: <strong>Tool cards</strong> (whether to show the AI's action cards in the message flow — turning it off makes the chat cleaner) and <strong>Sound</strong> (whether to play a sound on completion/error/question). At the bottom of the messages there's also a stats line: rounds, steps, token speed, cumulative usage, and cache hit rate.</p>
+
+    <img src="../img/v2-chat-panel.png" alt="Chat panel: input box, toggles, and stats" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>Node guidance (💡)</h2>
+    <p>After selecting a node on the map, if the AI has prepared guidance for it, a 💡 icon appears next to the node. Click it to open a popover with a few topics recommended for your current learning state — click any of them to start chatting about it right away.</p>
+    <p>Guidance prompts are generated per node: getting-started topics for untouched nodes, deeper explorations for mastered ones, and practice reminders when review is due. If you don't see 💡 yet, guidance for that node hasn't been generated — just ask in the chat directly.</p>
+
+    <h2>Sending images</h2>
+    <p>Click the <strong>＋ (add image) button</strong> next to the input box to send the AI photos of problems or screenshots (e.g. "How do I solve this problem?"). This requires the current model to have "Image input supported (vision)" checked in settings, otherwise you'll be asked to switch models. See <a data-page="settings-guide" style="cursor:pointer;color:var(--kw-primary)">Settings → Advanced</a>.</p>
+
+    <h2>Stopping and cancelling</h2>
+    <ul>
+      <li><strong>Stop button</strong>: While the AI is replying, a "Stop/Terminate" button appears above the input box — one click always stops the current task on the backend (it won't be squeezed out of view even in narrow windows)</li>
+      <li><strong>Ask in words</strong>: Just say "stop" or "cancel" in the chat, and the AI will first confirm with you which long-running task you want to cancel, then cancel it</li>
+    </ul>
+
+    <h2>The AI's question cards</h2>
+    <p>When the AI needs you to make a choice (e.g. your learning goal is too big, or a batch quiz lacks difficulty info), it pops up an <strong>option card</strong> in the chat: clicking an option is fastest, or just type your thoughts. Cards survive disconnects and reconnects; if you don't answer for a long time, the AI automatically continues with the best option and notes it on the card, instead of waiting forever.</p>
+
+    <img src="../img/v2-ask-card.png" alt="Question card: auto-continues with the best option after timeout" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>Conversation tips</h2>
+
+    <h3>Tell the AI what you want to learn</h3>
+    <p>State your learning goal directly — the more specific, the better. The AI can sense which learning page you currently have open, so "Why is option A correct for question 3 on this page?" works:</p>
+    <ul>
+      <li>✅ "I want to learn adding and subtracting fractions"</li>
+      <li>✅ "Help me understand how photosynthesis works"</li>
+      <li>✅ "Summarize what I learned this week" (the AI will only read and summarize what you've learned, without touching the map)</li>
+      <li>❌ "Study" (too vague — the AI doesn't know what you want to learn)</li>
+    </ul>
+
+    <h3>Ask the AI to generate learning pages</h3>
+    <p>You can say:</p>
+    <ul>
+      <li>"Generate a learning page about fractions for me"</li>
+      <li>"Create a set of quiz questions about photosynthesis"</li>
+      <li>"Make me a review page"</li>
+    </ul>
+
+    <h3>Ask the AI to evaluate your answers</h3>
+    <p>After you submit answers on a quiz page, the AI evaluates them automatically. You can also ask directly in the chat:</p>
+    <ul>
+      <li>"Is my understanding correct? ..."</li>
+      <li>"Please evaluate my answer: ..."</li>
+    </ul>
+
+    <h3>Ask the AI to expand the knowledge map</h3>
+    <ul>
+      <li>"Add programming-related knowledge under Math"</li>
+      <li>"Help me add more sub-topics about fractions"</li>
+    </ul>
+
+    <h2>Session management</h2>
+    <p>Each conversation is a "session". You can create multiple sessions for different learning topics. Click the session name in the title bar to switch via dropdown; each session has ✏️ rename and delete buttons (deletion cannot be undone). Unfinished background tasks from past sessions can also be resumed here to keep watching their progress.</p>
+
+    <img src="../img/v2-chat-sessions.png" alt="Session dropdown: switch, rename, delete" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>AI actions in the chat</h2>
+    <p>The AI performs various actions during a conversation, shown as cards in the chat (with ✓ and elapsed time). Cards persist across sessions for later review; if they feel spammy, turn off the "Tool cards" toggle under the input box. The AI also auto-appends links to pages created in that round at the end of its reply — click to open them directly in the app:</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>Action</th><th>Description</th><th>Effect on the map</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Create knowledge node</td><td>The AI adds a new knowledge point to the map</td><td>A new node appears on the map</td></tr>
+        <tr><td>Generate learning page</td><td>The AI generates HTML learning content for a knowledge point</td><td>The node gets a 📄 icon — click it to view the page</td></tr>
+        <tr><td>Update learning page</td><td>The AI modifies an existing learning page</td><td>The page tab shows a "refresh" hint</td></tr>
+        <tr><td>Update mastery status</td><td>The AI updates a node's status based on your learning</td><td>The node color changes</td></tr>
+        <tr><td>Add knowledge relation</td><td>The AI links two knowledge points</td><td>A relation line appears on the map</td></tr>
+        <tr><td>Update learning profile</td><td>The AI records your learning progress into your profile</td><td>The profile panel content changes</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ Note</div>
+      <p>AI replies take time, especially when generating learning pages — it may take tens of seconds. Please be patient and don't resend the same message repeatedly. Big jobs that build many pages in a batch automatically move to the background — you can keep chatting and get notified when they finish (see <a data-page="batch-tasks" style="cursor:pointer;color:var(--kw-primary)">Long-running Tasks</a>). Occasionally seeing "queued…" just means the previous task hasn't finished yet — wait a moment; if it says it can't connect to the server, check whether the backend is still running.</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

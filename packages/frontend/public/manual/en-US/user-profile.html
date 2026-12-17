@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning Profile - KnowledgeWorld User Manual</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← Back to contents</a>
+
+    <h1><span class="h1-icon">🧍</span>Learning Profile</h1>
+    <p class="subtitle">The AI remembers how you're doing — the more you use it, the better it knows you</p>
+
+    <h2>What is the learning profile?</h2>
+    <p>The learning profile is a "study record" the AI keeps for you: your mastery level on each knowledge point, weak spots, and recent quiz performance.</p>
+    <p>Every quiz submission updates the profile automatically; the profile in turn shapes what comes next: better recommendations, fewer diagnostics, and page content that suits you better.</p>
+
+    <h2>My Profile panel</h2>
+    <p>Click the "My Profile" icon in the left sidebar (in the "More" menu on mobile) to open the profile panel. The panel has two parts:</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>Area</th><th>Content</th><th>What you can do</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Student</td>
+          <td>Level, and AI-inferred learning traits (a one-line remark)</td>
+          <td>Click "Edit" to write a self description (e.g. "8th grader, weak in geometry") — the AI uses it as a personalization basis</td>
+        </tr>
+        <tr>
+          <td>Mastery by subject</td>
+          <td>Each knowledge point is marked <span class="status-badge need-review">Weak</span> / <span class="status-badge mastered">Mastered</span> / <span class="status-badge unvisited">Unassessed</span>, with weak spots listed first</td>
+          <td>Review weak spots specifically</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>The panel's top-right corner also has a 📌 pin button — pin it to study alongside it.</p>
+
+    <img src="../img/v2-profile-panel.png" alt="Learning Profile panel: student info and weak spots" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>How is the profile updated?</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>Trigger</th><th>Effect</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Quiz submit</td><td>Every quiz submission writes the score back to the profile, and weak spots change in real time</td></tr>
+        <tr><td>The AI reads and writes it in chat</td><td>The AI actively cites the profile ("You did well on sets last time — let's go straight to harder material") and updates it as you progress</td></tr>
+        <tr><td>You edit it manually</td><td>The self description can be changed anytime, taking effect immediately</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 Why a full profile helps</div>
+      <p>When the profile already holds enough evidence, new learning plans automatically skip the diagnostic quiz and start learning right away — saving both time and tokens.</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

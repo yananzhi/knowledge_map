@@ -1,0 +1,138 @@
+# milestone-smoke-visual-review-S3.log — S3（pipeline 编排 + 修复 + 复验）验证归档
+
+> Phase: **S3**
+> 日期：2026-10-05
+> 工作树：`D:\work_dir\kw_tmp_worktree`（分支 `kw_tmp`）
+> 设计文档：`plan/tmp/2026-10-05-visual-review-phase-S3.md`
+> Node：v20.19.1
+> 命名：沿用 `milestone-smoke-visual-review-S{N}.log`（`milestone-smoke-{N}.log` 已被更早的**已跟踪**产物占用）
+
+---
+
+## 1. Step 1 — Baseline
+
+沿用 S2 收尾时的 smoke 全绿（**PASS 200.0s / exit 0**，见 `milestone-smoke-visual-review-S2.log`）。
+
+---
+
+## 2. Step 4 — 交付物
+
+| ID | 模块 | 职责 | 用例 |
+|---|---|---|---|
+| S3.4 | `pipeline/types.ts` | 结果契约：**没有 "failed" 取值**（§17.8.7） | 类型层 |
+| S3.1/3.3/3.4 | `pipeline/run-visual-review.ts` | 编排：门禁 → 截图 → 评审 → 修复 → 复验（K 轮硬上限） | 34 |
+| S3.2 | `pipeline/findings-to-problem.ts` | findings → 修复用 problem 文本（纯函数） | 22 |
+| S3.5 | `pipeline/store.ts` | `_visual_review.json` 生命周期（原子写 + reader） | 21 |
+| — | `pipeline/prepare-images.ts` | 原始 PNG → 发模型的 JPEG（编码 + 拼图） | 见 S7 |
+| 回归 | `pipeline/review-fixes.test.ts` | 审查修复的回归锁 | 20 |
+| 配置 | `test-cases/_runner/workspace-expectation.ts` | 登记 `**/_visual_review.json`（E-6 教训） | — |
+| 修复 | `critic/prompt.ts` | `fullPageJpeg` 改必填（**修 S2 遗留 bug**，见 §4.2） | — |
+
+### 2.1 S3 暴露并修掉的 S2 遗留 bug
+
+**`buildCriticPrompt` 把 `capture.fullPage`（PNG 字节）贴上 `mediaType: "image/jpeg"` 标签发出去。**
+S2 的单测用假 Buffer 掩盖了这个不一致；S3 一接线（真去编码）就暴露了。
+
+修法：`CriticPromptInput.fullPageJpeg` 改为**必填**——类型上强制调用方提供已编码的字节，
+"标签说是 JPEG、其实是 PNG"从此写不出来。
+
+---
+
+## 3. Step 6 — 验证
+
+### 3.1 Smoke 全量（阶段门）
+
+```
+shared                 PASS       1.1s
+backend:manifest       PASS     176.9s
+frontend:manifest      PASS      24.5s
+electron               PASS      398ms
+audit                  PASS       63ms
+--------------------------------------------
+TOTAL                  PASS     202.9s      exit 0
+```
+
+### 3.2 visual-review 全量显式运行
+
+```
+文件数 21      # tests 377      # pass 377      # fail 0      exit 0
+```
+（S0 能力探测 + S1 capture 12 文件 + S2 critic 5 文件 + S3 pipeline 4 文件）
+
+### 3.3 编译
+
+`shared` / `backend` / `frontend` 三包 `tsc` 全部 **exit 0**。
+
+---
+
+## 4. Step 5 — 隔离审查（两步式，第三轮）
+
+委派形态同 S1/S2：**只读、硬预算、禁止改文件、禁止跑测试**，并要求读测试文件。
+结果：✅ 14 次调用，产出 **26 条**疑点，6 类高危全覆盖。
+
+### 4.1 真 bug 已修 + 有回归锁（本阶段修 8 条高/中）
+
+| # | 类别 | 问题 | 修法 |
+|---|---|---|---|
+| **#1** | 1 | **`maxFixRounds` 无校验 ⇒ 可用 `Infinity` 触发无界循环**：每轮真启一次 chromium + 调两次 LLM + **改写用户页面**，永不终止；`NaN`/负数则让循环体不执行却谎报"已达上限（-1）" | 新增 `HARD_MAX_FIX_ROUNDS = 3` + `clampFixRounds()`：非法值**回落 mode 默认**（非法输入不该换来更多轮次），合法值钳到硬上限。与 `maxImages` 的 `Number.isFinite` 防护拉齐标准 |
+| **#16** | 4 | **`fixedFindings` 语义失真**：第二轮把"复验后**仍然存在**"的问题也并进"已修复" ⇒ 报告里同一条同时出现在 `fixedFindings` 与 `findings`，读者以为修好了 | 改为**快照差集**：`fixedFindings` 只收"修复前有、复验后没有"的（`diffFindings` + 稳定指纹） |
+| **#8/#20** | 2/5 | **取消被静默丢弃**：复验 `prepareImages` 的 catch 漏了 abort 检查；`stripOf` 宽 catch 吞 AbortError；`prepareImages` 与 `runFix` 之间无 `throwIfAborted` ⇒ **用户按了取消之后页面仍可能被改写**，还把"用户取消"永久记成"基础设施故障" | 新增 `isCancellation()`（按名字优先）；复验编码 catch 补判并在取消时**原样抛出**；修复前加 `throwIfAborted`；`stripOf` 遇 AbortError 穿出去 |
+| **#9** | 2 | `toReport` **不复制 `degradeDetail`** ⇒ 降级报告丢掉最关键的原始错误摘要（`types.ts` 还声称"进报告用"） | 补上字段（含类型定义与注释） |
+| **#12** | 3 | reader 只校验三个顶层字段就 `as VisualReviewReport`（**不安全断言**）⇒ 盘上 `findings` 不是数组这类损坏原样通过，下游 `report.findings.length` 直接 TypeError | 新增 `validateReportShape()` 做**字段级**校验（含 status↔outcome 自洽、fixRounds 非负整数） |
+| **#13** | 3 | `status` 与 `outcome` 是**两个独立字段**，一致性只靠 `toReport` 保证 ⇒ 绕过它可写出 `status:"reviewed" + outcome:"skipped"` 的自相矛盾报告 | 抽出唯一的 `statusForOutcome()` 映射；`writeVisualReviewReport` **写前也校验**，矛盾报告拒写 |
+| **#10** | 6 | 同一故障（没装 chromium）在截图路径归 `browser-unavailable`、在编码路径归 `capture-failed` ⇒ "用户可修"被写成"基础设施故障" | 抽出 `classifyCaptureFailure()`，**两条路径共用** |
+| **#6/#25/#26** | 2/6 | `prepare-images` 有**空 catch**（`.catch(() => null)`，违反"每个错误都可搜索"）；编码失败与拼图失败共用一句 note；整页编码失败产生**两条重复 note** | 改为 `try/catch + logWarn`；失败信息按阶段分流；去掉重复 |
+
+### 4.2 顺手修的低危/健壮性项（6 条）
+
+| # | 问题 | 修法 |
+|---|---|---|
+| #11 | `fix-failed` 路径 `fixRounds` 传 `round`（首轮失败=0），但那一轮确实被调用了 | 改为 `round + 1`，与复核路径一致 |
+| #14 | `CriticStrip.staticPng/stepsPng` **命名残留 Png**（实为 JPEG）⇒ 会诱导下一位维护者塞 PNG | 改名 `staticJpeg`/`stepsJpeg`；并把 `!== null` 守卫改为 **`Buffer.isBuffer`**（`undefined !== null` 为真，字段名写错会把 `undefined` 当图塞进清单），配防御用例 |
+| #4 | tmp 名 = `pid + Date.now()`，同进程同毫秒两次写会撞同一路径 | 加随机后缀 |
+| #23 | rename 重试码缺 `EACCES`/`EEXIST`（Windows 覆盖已存在目标常见） | 补进重试集合 |
+| #15 | `dataUrlToBuffer` 无前缀校验 ⇒ 静默产出垃圾字节当 JPEG 送模型 | 校验前缀 + 非空，否则抛错 |
+| #3 | `findingsToProblem` 在"首块即超限"时谎称"已保留前面的" | 分支处理并配用例 |
+
+### 4.3 明确判定为"非问题"（审查者亦同意，5 条）
+
+- `store.ts` 的 `finally { remove(tmp) }` **不会**误删已 rename 的目标（tmp 已不存在，`remove` 是 no-op）
+- `**/_visual_review.json` 的 glob→regex 语义**正确**；且它不覆盖 `*.tmp-*` —— 残留 tmp 会被终态断言抓成未声明文件（**这是好事**，多一层检测）
+- `fullPageJpeg` 的取值表达式**正确**（`encodeForModel` 返回 null 时得 null）
+- `findingsToProblem` 的 O(n²) **可接受**（首次超限即 break，最坏几十次小拼接）
+- `reviewOnce` 对 `err.name === "AbortError"` 的额外判别是**加分项**（signal 未标记也能抛出）
+
+### 4.4 已知残留（明确记录，不在 S3 修）
+
+| # | 残留项 | 延后理由 |
+|---|---|---|
+| **#24** | **整套 pipeline 无生产接线**：`runVisualReview`/`writeVisualReviewReport` 的调用点全在测试里；`store.ts` 注释称"谁读 … + debug API"**与事实不符** | **接线属 S4（计划内）**。但注释会误导 → 已在 S4 验收清单写死"补 debug API reader + 接线后去掉该注释的将来时"。E-6 的"必须有 reader"目前只由单测自证 |
+| #21 | 单节点最多 ~5 次 chromium 启动，会话间**无并发上限**；S4 若并行多节点会 5×N | S4 用 `Semaphore(2)`（决策 D1）时一并收口 |
+| #22 | `browser.close()` 的 Promise 未 await（abort 时 `void close()` + `closed` 守卫使后续 close 立即返回） | 跨 S1 模块；极端情况短暂句柄泄漏，影响有限 |
+| #17 | 复验失败路径把"修复前"的 findings 当最终 `findings` 写进 degraded | 已在本次改为传 `beforeFix`（语义更准），但"degraded 时 findings 该表达什么"仍是开放语义，S7 定稿 |
+| #18 | `verdict:"issues"` 但 findings 为空 → 判 pass，模型自报 issues 的信息丢失 | 低危；S7 观察真实输出后决定是否进 notes |
+| #2 | `findingsToProblem` 实际可超 `MAX_PROBLEM_CHARS`（截断说明与结尾约束未预留） | 已加用例记录上界；超出的量（~90 字符）不影响修复 prompt 预算 |
+| #5 | `if (problem.length === 0) break` 是死分支 | 保留作防御（跨模块隐性耦合），不删 |
+
+---
+
+## 5. Flaky / 环境说明
+
+- S3 全部新测试**不在** smoke manifest 内（新增用例默认落 Smoke Slow）。阶段门由 smoke + 显式跑本阶段用例共同保证。
+- `frontend` SettingsPanel 并行 act() 警告伪影（S0 §5.1）状态不变；S3 未触碰前端。
+- **`undefined` 陷阱在本阶段又出现两次**（`CriticStrip` 改名的守卫、测试里 `makeDeps` 解构），
+  均已用 `Buffer.isBuffer` / 修正解构消除，并补了防御用例。这类"`undefined !== null` 为真"
+  是本功能里反复出现的 bug 形态，后续阶段优先用**正面类型守卫**而不是否定式判空。
+
+---
+
+## 6. 结论
+
+**S3 通过。** 编排模块全部实现；阶段门（smoke 202.9s）全绿；
+**377 个 visual-review 用例**显式跑通；三包编译通过；
+审查 26 条疑点中 **8 条高/中真 bug + 6 条低危已修且有回归锁**，
+残留 7 条已明确记录为 S4/S7 待办（其中 #24「无生产接线」是计划内的，已写进 S4 验收清单）。
+
+**里程碑 M3 达成**：在**零浏览器、零网络、零真实模型**（全部依赖注入）下，
+`capture → critic → fix → verify` 全链路可跑通并被 377 个用例覆盖；
+**没有任何路径会把基础设施失败表达成"页面失败"**（§17.8.7 的核心承诺）。

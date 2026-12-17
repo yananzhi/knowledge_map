@@ -1,0 +1,167 @@
+{
+  "version": 2,
+  "recorded_at": "2026-06-05T07:20:08.088Z",
+  "llm_model": "GLM-5.1",
+  "prompt_hash": "sha256:2f4a5b3e9a258f690ac9e8a4e8cdc0d17bfdb04bd7310966d9ff33bc6e0cdd35",
+  "steps": [
+    {
+      "user_message": "帮我生成水循环的介绍页面",
+      "selected_node_id": "water-cycle",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "plan_intro_page",
+                "args": {
+                  "node_id": "water-cycle-intro",
+                  "knowledge_desc": "水循环是地球上水在大气、地表和地下之间不断循环运动的过程。核心概念包括：蒸发（水从液态变为气态升入大气）、凝结（水蒸气遇冷变成小水滴形成云）、降水（云中的水滴或冰晶落到地面成为雨雪等）、径流（降水沿地表流动汇入河流湖泊）和渗透（水渗入地下成为地下水）。水循环的动力来自太阳辐射和重力。生活实例：晾衣服变干（蒸发）、窗户上的水珠（凝结）、下雨（降水）、小溪流淌（径流）。水循环是地球最重要的自然过程之一，维持着淡水的持续供应。"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {},
+              "accepted": false,
+              "result": "error"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "plan_intro_page",
+                "args": {
+                  "node_id": "water-cycle-intro",
+                  "knowledge_desc": "水循环是地球上水在大气、地表和地下之间不断循环运动的过程。核心概念包括：蒸发（水从液态变为气态升入大气）、凝结（水蒸气遇冷变成小水滴形成云）、降水（云中的水滴或冰晶落到地面成为雨雪等）、径流（降水沿地表流动汇入河流湖泊）和渗透（水渗入地下成为地下水）。水循环的动力来自太阳辐射和重力。生活实例：晾衣服变干（蒸发）、窗户上的水珠（凝结）、下雨（降水）、小溪流淌（径流）。"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "## 页面结构规划\n\n### 章节1：什么是水循环？\n- 内容说明：用生动有趣的语言向小朋友介绍水循环的概念，把水循环比作地球上水的“超级旅行”，说明水在大气、地表和地下之间不断转圈圈。引入这个概念时，使用 `<ul class=\"prerequisites\">` 列出前置知识（物质的三态：液态水、水蒸气、冰），帮小朋友做好知识准备。\n- 是否需要互动可视化：否\n\n### 章节2：水滴的奇妙旅行——五大站点\n- 内容说明：这是页面的核心部分，详细拆解水循环的五个关键环节：蒸发、凝结、降水、径流和渗透。每个环节都会配以生动的拟人化描述（例如“蒸发：水滴变身隐形飞人飞上天空”）。每个站点说明旁会放置对应的 `<div class=\"animation-container\">` 来承载全景互动可视化。\n- 是否需要互动可视化：是\n- 可视化描述：\n  - 表达的概念：水循环的完整过程及五个核心环节的动态演变。\n  - 交互方式：页面呈现一个包含高山、湖泊、海洋、地下和天空的横版卡通自然场景。用户可以点击场景中的五个高亮互动区域（用 `.interactive` 类标记，如太阳、云朵、雨滴、小溪、地面），也可以拖拽一个“温度滑块”来改变整体环境温度。\n  - 视觉效果：初始状态为宁静的自然风景。当用户点击“太阳（蒸发）”时，湖面和海面会冒出半透明的蒸汽小人向上飘；当点击“云朵（凝结）”时，半透明蒸汽会聚集成白色厚实的云朵；点击“雨滴（降水）”时，云变黑并落下雨滴和雪花（取决于温度滑块）；点击“小溪（径流）”时，雨水落在山坡上汇聚成流动的小溪闪烁着光芒；点击“地面（渗透）”时，水滴会穿过土壤层，来到地下蓄水层。拖拽温度滑块时，蒸发的速度和降水是雨还是雪会发生明显改变。\n\n### 章节3：谁在给水循环施魔法？\n- 内容说明：揭秘水循环背后的两大“幕后推手”——太阳和重力。用小朋友能懂的语言解释：太阳是“加热器”，让水变轻飞上天；重力是“吸铁石”，把水拉回地面。此处使用 `.tip` 类提示小朋友记忆口诀：“太阳推上天，重力拉下地”。\n- 是否需要互动可视化：是\n- 可视化描述：\n  - 表达的概念：太阳辐射和重力在水循环中分别扮演的驱动角色。\n  - 交互方式：场景中有两个分别代表“太阳”和“重力”的开关按钮（带有 `.interactive` 类）。用户可以分别点击开启或关闭它们。\n  - 视觉效果：初始状态下，水滴静止在湖面。只开启“太阳”开关时，水滴受热变红，变身水蒸气向上升起，但升到半空后因为没有重力，无法形成降水，蒸汽四散飘开；只开启“重力”开关时，天空中的水滴会迅速下落，但地面的水无法蒸发补充；当两个开关同时开启时，水滴正常完成“上升—凝结—下落—流动”的完整循环。通过对比，直观感受两个动力的缺一不可。\n\n### 章节4：生活中的水循环\n- 内容说明：将宏大的自然现象与小朋友的日常生活建立联系，帮助他们理解水循环就在身边。分别列举：晾衣服变干（蒸发）、冬天窗户上的水珠（凝结）、下雨天（降水）、小溪流淌（径流）。使用 `.real-world` 框强调这些日常现象就是水循环的缩影，使用 `.example` 框给出具体场景，并在每个例子下方用 `.feedback-hint` 提示小朋友思考（如：“想一想：刚洗完的头发是怎么变干的？”）。\n- 是否需要互动可视化：否\n\n### 章节5：打破沙锅问到底！\n- 内容说明：专门用来澄清小朋友最容易产生的误解。使用 `.counter-intuitive` 框抛出反直觉问题：“我们平时看到的白色云朵，真的是水蒸气吗？”随后揭秘：水蒸气是完全透明看不见的气体，我们看到的云，其实是无数个小水滴或小冰晶凑在一起的样子（也就是凝结后的产物）！\n- 是否需要互动可视化：否"
+          },
+          "toolResults": [
+            {
+              "toolName": "generate_viz",
+              "args": {},
+              "accepted": false,
+              "result": "error"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "generate_viz",
+                "args": {
+                  "node_id": "water-cycle-intro",
+                  "viz_id": "water-cycle-journey",
+                  "title": "水滴的奇妙旅行——五大站点",
+                  "description": "水循环的完整过程及五个核心环节的动态演变。页面呈现一个包含高山、湖泊、海洋、地下和天空的横版卡通自然场景。用户可以点击场景中的五个高亮互动区域（太阳、云朵、雨滴、小溪、地面），也可以拖拽一个\"温度滑块\"来改变整体环境温度。初始状态为宁静的自然风景。当用户点击\"太阳（蒸发）\"时，湖面和海面会冒出半透明的蒸汽小人向上飘；当点击\"云朵（凝结）\"时，半透明蒸汽会聚集成白色厚实的云朵；点击\"雨滴（降水）\"时，云变黑并落下雨滴和雪花（取决于温度滑块）；点击\"小溪（径流）\"时，雨水落在山坡上汇聚成流动的小溪闪烁着光芒；点击\"地面（渗透）\"时，水滴会穿过土壤层，来到地下蓄水层。拖拽温度滑块时，蒸发的速度和降水是雨还是雪会发生明显改变。"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "generate_viz",
+              "args": {},
+              "accepted": false,
+              "result": "error"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "generate_viz",
+                "args": {
+                  "description": "水循环的完整过程及五个核心环节的动态演变。页面呈现一个包含高山、湖泊、海洋、地下和天空的横版卡通自然场景。用户可以点击场景中的五个高亮互动区域（太阳、云朵、雨滴、小溪、地面），也可以拖拽一个\"温度滑块\"来改变整体环境温度。初始状态为宁静的自然风景。当用户点击\"太阳（蒸发）\"时，湖面和海面会冒出半透明的蒸汽小人向上飘；当点击\"云朵（凝结）\"时，半透明蒸汽会聚集成白色厚实的云朵；点击\"雨滴（降水）\"时，云变黑并落下雨滴和雪花（取决于温度滑块）；点击\"小溪（径流）\"时，雨水落在山坡上汇聚成流动的小溪闪烁着光芒；点击\"地面（渗透）\"时，水滴会穿过土壤层，来到地下蓄水层。拖拽温度滑块时，蒸发的速度和降水是雨还是雪会发生明显改变。",
+                  "node_id": "water-cycle-intro",
+                  "title": "水滴的奇妙旅行——五大站点",
+                  "viz_id": "water-cycle-journey"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "generate_viz",
+              "args": {},
+              "accepted": false,
+              "result": "error"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "generate_viz",
+                "args": {
+                  "description": "水循环的完整过程及五个核心环节的动态演变。页面呈现一个包含高山、湖泊、海洋、地下和天空的横版卡通自然场景。用户可以点击场景中的五个高亮互动区域（太阳、云朵、雨滴、小溪、地面），也可以拖拽一个\"温度滑块\"来改变整体环境温度。初始状态为宁静的自然风景。当用户点击\"太阳（蒸发）\"时，湖面和海面会冒出半透明的蒸汽小人向上飘；当点击\"云朵（凝结）\"时，半透明蒸汽会聚集成白色厚实的云朵；点击\"雨滴（降水）\"时，云变黑并落下雨滴和雪花（取决于温度滑块）；点击\"小溪（径流）\"时，雨水落在山坡上汇聚成流动的小溪闪烁着光芒；点击\"地面（渗透）\"时，水滴会穿过土壤层，来到地下蓄水层。拖拽温度滑块时，蒸发的速度和降水是雨还是雪会发生明显改变。",
+                  "node_id": "water-cycle-intro",
+                  "title": "水滴的奇妙旅行——五大站点",
+                  "viz_id": "water-cycle-journey"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "generate_viz",
+              "args": {},
+              "accepted": false,
+              "result": "error"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "generate_viz",
+                "args": {
+                  "description": "太阳辐射和重力在水循环中分别扮演的驱动角色。场景中有两个分别代表\"太阳\"和\"重力\"的开关按钮。用户可以分别点击开启或关闭它们。初始状态下，水滴静止在湖面。只开启\"太阳\"开关时，水滴受热变红，变身水蒸气向上升起，但升到半空后因为没有重力，无法形成降水，蒸汽四散飘开；只开启\"重力\"开关时，天空中的水滴会迅速下落，但地面的水无法蒸发补充；当两个开关同时开启时，水滴正常完成\"上升—凝结—下落—流动\"的完整循环。通过对比，直观感受两个动力的缺一不可。",
+                  "node_id": "water-cycle-intro",
+                  "title": "谁在给水循环施魔法？",
+                  "viz_id": "water-cycle-forces"
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_node",
+                "args": {
+                  "_raw_input": "{\"html\": \"\\n<button class=\\\"back-btn\\\" onclick=\\\"goBack()\\\">← 返回</button>\\n\\n<h1>🌊 水循环——地球水的超级旅行</h1>\\n\\n<p>你有没有想过：地球上的水从哪里来？又去了哪里？其实，地球上的水从来没有变多或变少，它们只是在不停地\\\"旅行\\\"——从海洋飞到天空，从天空落回大地，再从大地流回海洋。这个永不停歇的旅程，就叫做<strong>水循环</strong>！</p>\\n\\n<ul class=\\\"prerequisites\\\">\\n  <li><strong>物质的三态</strong>：水有三种样子——液态（我们喝的水）、气态（看不见的水蒸气）、固态（冰和雪）。水循环就是水在这三种样子之间来回变身的过程。</li>\\n  <li><strong>太阳是热源</strong>：太阳给地球带来温暖，是水循环最重要的\\\"发动机\\\"。</li>\\n  <li><strong>重力</strong>：地球的引力把一切东西往地面拉，包括天上的雨滴。</li>\\n</ul>\\n\\n<h2>🎒 水滴的奇妙旅行——五大站点</h2>\\n\\n<p>想象你是一颗小水滴，住在蓝蓝的大海里。接下来，你要经历一场奇妙的旅行，经过<strong>五个神奇的站点</strong>！</p>\\n\\n<div class=\\\"animation-container\\\">\\n  <style>\\n    .wc-scene {\\n      position: relative;\\n      width: 100%;\\n      height: 420px;\\n      background: linear-gradient(180deg, #87CEEB 0%, #b0d4f1 35%, #6ab04c 35%, #6ab04c 45%, #2d6a4f 45%, #1b4332 100%);\\n      border-radius: 12px;\\n      overflow: hidden;\\n      margin: 12px 0;\\n      cursor: default;\\n      user-select: none;\\n    }\\n    .wc-scene * { box-sizing: border-box; }\\n    /* Sun */\\n    .wc-sun {\\n      position: absolute; top: 10px; left: 20px;\\n      width: 60px; height: 60px;\\n      background: radial-gradient(circle, #FFD700, #FF8C00);\\n      border-radius: 50%;\\n      box-shadow: 0 0 30px 10px rgba(255,215,0,0.4);\\n      cursor: pointer;\\n      animation: wc-pulse 2s ease-in-out infinite;\\n    }\\n    .wc-sun.active { box-shadow: 0 0 50px 20px rgba(255,165,0,0.6); }\\n    /* Mountain */\\n    .wc-mountain {\\n      position: absolute; bottom: 90px; left: 50%;\\n      transform: translateX(-50%);\\n      width: 0; height: 0;\\n      border-left: 100px solid transparent;\\n      border-right: 100px solid transparent;\\n      border-bottom: 150px solid #5a7247;\\n    }\\n    .wc-mountain::after {\\n      content: ''; position: absolute; top: -10px; left: -25px;\\n      width: 0; height: 0;\\n      border-left: 25px solid transparent;\\n      border-right: 25px solid transparent;\\n      border-bottom: 40px solid #e8e8e8;\\n    }\\n    /* Lake */\\n    .wc-lake {\\n      position: absolute; bottom: 100px; right: 40px;\\n      width: 180px; height: 30px;\\n      background: linear-gradient(180deg, #74b9ff, #0984e3);\\n      border-radius: 50%;\\n      cursor: pointer;\\n    }\\n    /* Cloud */\\n    .wc-cloud {\\n      position: absolute; top: 60px; left: 50%;\\n      transform: translateX(-50%);\\n      width: 120px; height: 40px;\\n      background: #fff;\\n      border-radius: 40px;\\n      cursor: pointer;\\n      transition: background 0.5s;\\n    }\\n    .wc-cloud::before {\\n      content: ''; position: absolute; bottom: 10px; left: 20px;\\n      width: 50px; height: 40px;\\n      background: inherit; border-radius: 50%;\\n    }\\n    .wc-cloud::after {\\n      content: ''; position: absolute; bottom: 10px; right: 20px;\\n      width: 40px; height: 35px;\\n      background: inherit; border-radius: 50%;\\n    }\\n    .wc-cloud.rainy { background: #636e72; }\\n    /* Rain */\\n    .wc-rain-area {\\n      position: absolute; top: 100px; left: calc(50% - 50px);\\n      width: 100px; height: 160px;\\n      pointer-events: none;\\n    }\\n    .wc-raindrop {\\n      position: absolute; width: 3px; height: 12px;\\n      background: #74b9ff; border-radius: 0 0 3px 3px;\\n      opacity: 0; animation: none;\\n    }\\n    .wc-raindrop.falling {\\n      animation: wc-fall 0.6s linear infinite;\\n    }\\n    .wc-raindrop.snow {\\n      width: 6px; height: 6px; border-radius: 50%;\\n      background: #dfe6e9;\\n      animation: wc-snow-fall 1.5s linear infinite;\\n    }\\n    @keyframes wc-fall {\\n      0% { opacity: 1; transform: translateY(0); }\\n      100% { opacity: 0.3; transform: translateY(140px); }\\n    }\\n    @keyframes wc-snow-fall {\\n      0% { opacity: 1; transform: translateY(0) rotate(0deg); }\\n      100% { opacity: 0.5; transform: translateY(130px) rotate(180deg); }\\n    }\\n    /* Stream */\\n    .wc-stream {\\n      position: absolute; bottom: 100px; left: calc(50% + 20px);\\n      width: 80px; height: 8px;\\n      background: linear-gradient(90deg, #74b9ff, #0984e3);\\n      border-radius: 4px;\\n      opacity: 0;\\n      cursor: pointer;\\n      transition: opacity 0.5s;\\n    }\\n    .wc-stream.flowing { opacity: 1; }\\n    .wc-stream::after {\\n      content: ''; position: absolute; left: -20px; top: 2px;\\n      width: 60px; height: 5px;\\n      background: inherit; border-radius: 3px;\\n      transform: rotate(20deg);\\n    }\\n    /* Ground layers */\\n    .wc-ground {\\n      position: absolute; bottom: 0; left: 0; right: 0; height: 90px;\\n      background: linear-gradient(180deg, #6ab04c 0%, #2d6a4f 40%, #1b4332 100%);\\n    }\\n    .wc-underground {\\n      position: absolute; bottom: 10px; left: 80px;\\n      width: 160px; height: 50px;\\n      background: rgba(9,132,227,0.3);\\n      border-radius: 8px;\\n      border: 1px dashed rgba(9,132,227,0.5);\\n      cursor: pointer;\\n      display: flex; align-items: center; justify-content: center;\\n      color: #fff; font-size: 11px;\\n      opacity: 0;\\n      transition: opacity 0.5s;\\n    }\\n    .wc-underground.visible { opacity: 1; }\\n    /* Vapor particles */\\n    .wc-vapor {\\n      position: absolute; width: 10px; height: 10px;\\n      background: rgba(255,255,255,0.5);\\n      border-radius: 50%;\\n      opacity: 0;\\n      pointer-events: none;\\n    }\\n    .wc-vapor.rising {\\n      animation: wc-rise 2s ease-out forwards;\\n    }\\n    @keyframes wc-rise {\\n      0% { opacity: 0.8; transform: translateY(0) scale(1); }\\n      100% { opacity: 0; transform: translateY(-100px) scale(0.3); }\\n    }\\n    @keyframes wc-pulse {\\n      0%, 100% { transform: scale(1); }\\n      50% { transform: scale(1.05); }\\n    }\\n    /* Labels */\\n    .wc-label {\\n      position: absolute; font-size: 12px; font-weight: bold;\\n      padding: 2px 8px; border-radius: 10px;\\n      background: rgba(255,255,255,0.85);\\n      color: #2d3436;\\n      pointer-events: none;\\n      white-space: nowrap;\\n    }\\n    /* Temperature slider */\\n    .wc-slider-wrap {\\n      position: absolute; bottom: 10px; right: 10px;\\n      background: rgba(255,255,255,0.8);\\n      padding: 8px 12px; border-radius: 8px;\\n      font-size: 11px; color: #2d3436;\\n    }\\n    .wc-slider-wrap input[type=\\\"range\\\"] {\\n      width: 100px; margin-top: 4px;\\n    }\\n    /* Status text */\\n    .wc-status {\\n      position: absolute; top: 10px; right: 10px;\\n      background: rgba(255,255,255,0.85);\\n      padding: 6px 12px; border-radius: 8px;\\n      font-size: 12px; color: #2d3436;\\n      max-width: 180px;\\n    }\\n  </style>\\n  <div class=\\\"wc-scene\\\" id=\\\"wcScene\\\">\\n    <div class=\\\"wc-sun\\\" id=\\\"wcSun\\\" title=\\\"点击我：蒸发\\\"></div>\\n    <div class=\\\"wc-cloud\\\" id=\\\"wcCloud\\\" title=\\\"点击我：凝结\\\"></div>\\n    <div class=\\\"wc-rain-area\\\" id=\\\"wcRainArea\\\"></div>\\n    <div class=\\\"wc-mountain\\\"></div>\\n    <div class=\\\"wc-lake\\\" id=\\\"wcLake\\\" title=\\\"点击我：蒸发\\\"></div>\\n    <div class=\\\"wc-stream\\\" id=\\\"wcStream\\\" title=\\\"点击我：径流\\\"></div>\\n    <div class=\\\"wc-ground\\\">\\n      <div class=\\\"wc-underground\\\" id=\\\"wcUnderground\\\" title=\\\"点击我：渗透\\\">💧 地下水</div>\\n    </div>\\n    <div class=\\\"wc-label\\\" style=\\\"top:15px; left:85px;\\\">☀️ 太阳</div>\\n    <div class=\\\"wc-label\\\" style=\\\"top:45px; left:calc(50% + 65px);\\\">☁️ 云</div>\\n    <div class=\\\"wc-label\\\" style=\\\"bottom:95px; right:15px;\\\">💧 湖泊</div>\\n    <div class=\\\"wc-label\\\" style=\\\"bottom:115px; left:calc(50% + 55px);\\\">🏞️ 小溪</div>\\n    <div class=\\\"wc-slider-wrap\\\">\\n      🌡️ 温度：<input type=\\\"range\\\" id=\\\"wcTemp\\\" min=\\\"0\\\" max=\\\"2\\\" step=\\\"1\\\" value=\\\"1\\\">\\n      <span id=\\\"wcTempLabel\\\">温暖</span>\\n    </div>\\n    <div class=\\\"wc-status\\\" id=\\\"wcStatus\\\">👆 点击场景中的元素，开始水循环！</div>\\n  </div>\\n  <script>\\n    (function(){\\n      const scene = document.getElementById('wcScene');\\n      const sun = document.getElementById('wcSun');\\n      const cloud = document.getElementById('wcCloud');\\n      const lake = document.getElementById('wcLake');\\n      const stream = document.getElementById('wcStream');\\n      const underground = document.getElementById('wcUnderground');\\n      const rainArea = document.getElementById('wcRainArea');\\n      const status = document.getElementById('wcStatus');\\n      const tempSlider = document.getElementById('wcTemp');\\n      const tempLabel = document.getElementById('wcTempLabel');\\n      let vaporInterval = null;\\n      let rainInterval = null;\\n      let hasCloud = false;\\n      let isRaining = false;\\n\\n      function tempText(v) {\\n        if (v == 0) return '寒冷';\\n        if (v == 1) return '温暖';\\n        return '炎热';\\n      }\\n      tempSlider.addEventListener('input', function() {\\n        tempLabel.textContent = tempText(this.value);\\n        if (isRaining) stopRain();\\n        if (hasCloud) startRain();\\n      });\\n\\n      function createVapor(x, y) {\\n        const v = document.createElement('div');\\n        v.className = 'wc-vapor rising';\\n        v.style.left = (x + Math.random()*40 - 20) + 'px';\\n        v.style.bottom = (y + 10) + 'px';\\n        scene.appendChild(v);\\n        setTimeout(() => v.remove(), 2000);\\n      }\\n\\n      sun.addEventListener('click', function(){\\n        sun.classList.toggle('active');\\n        if (sun.classList.contains('active')) {\\n          status.textContent = '☀️ 蒸发：太阳加热水面，水变成水蒸气飞上天空！';\\n          vaporInterval = setInterval(() => {\\n            createVapor(220, 100);\\n            createVapor(40, 100);\\n          }, 300);\\n          if (!hasCloud) setTimeout(() => { hasCloud = true; cloud.style.opacity = '1'; }, 1500);\\n        } else {\\n          status.textContent = '太阳关闭，蒸发停止了。';\\n          clearInterval(vaporInterval);\\n        }\\n      });\\n\\n      cloud.addEventListener('click', function(){\\n        if (!hasCloud) {\\n          hasCloud = true;\\n          cloud.style.opacity = '1';\\n          status.textContent = '☁️ 凝结：水蒸气遇冷，变成小水滴聚成云朵！';\\n        } else {\\n          cloud.classList.toggle('rainy');\\n          if (cloud.classList.contains('rainy')) {\\n            startRain();\\n            status.textContent = '🌧️ 降水：云太重了，水滴落下来变成雨！';\\n          } else {\\n            stopRain();\\n            status.textContent = '云变白了，雨停了。';\\n          }\\n        }\\n      });\\n\\n      function startRain() {\\n        isRaining = true;\\n        const isSnow = tempSlider.value == 0;\\n        for (let i = 0; i < 15; i++) {\\n          const d = document.createElement('div');\\n          d.className = isSnow ? 'wc-raindrop snow falling' : 'wc-raindrop falling';\\n          d.style.left = Math.random()*90 + 'px';\\n          d.style.top = Math.random()*20 + 'px';\\n          d.style.animationDelay = (Math.random()*0.6) + 's';\\n          d.style.animationDuration = isSnow ? (1 + Math.random()*0.8) + 's' : (0.4 + Math.random()*0.3) + 's';\\n          rainArea.appendChild(d);\\n        }\\n        stream.classList.add('flowing');\\n      }\\n\\n      function stopRain() {\\n        isRaining = false;\\n        rainArea.innerHTML = '';\\n        stream.classList.remove('flowing');\\n      }\\n\\n      stream.addEventListener('click', function(){\\n        if (stream.classList.contains('flowing')) {\\n          status.textContent = '🏞️ 径流：雨水沿着山坡流下来，汇成小溪！';\\n        } else {\\n          stream.classList.add('flowing');\\n          status.textContent = '🏞️ 径流：你开启了小溪，水在地面流动！';\\n        }\\n      });\\n\\n      underground.addEventListener('click', function(){\\n        underground.classList.toggle('visible');\\n        if (underground.classList.contains('visible')) {\\n          status.textContent = '💦 渗透：水穿过土壤，渗入地下成为地下水！';\\n        } else {\\n          status.textContent = '地下水隐藏了。';\\n        }\\n      });\\n    })();\\n  </script>\\n</div>\\n\\n<div class=\\\"feedback-hint\\\">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</div>\\n\\n<h3>🚀 第一站：蒸发——水滴变身\\\"隐形飞人\\\"</h3>\\n<p>当太阳晒在湖面和海面上时，水获得了能量，变成了我们<strong>看不见的水蒸气</strong>，悄悄飞上天空。这就像晾在阳台上的湿衣服，过一会儿就变干了——衣服上的水就是被太阳\\\"蒸\\\"走了！</p>\\n<div class=\\\"example\\\">温度越高，蒸发越快！夏天晾衣服比冬天干得快，就是因为太阳更\\\"有劲\\\"。</div>\\n\\n<h3>☁️ 第二站：凝结——水蒸气在天空\\\"抱团\\\"</h3>\\n<p>水蒸气飞到高空后，遇到冷空气，就\\\"抱\\\"在一起变成了无数个小水滴或小冰晶。这些小水滴聚在一起，就是我们看到的<strong>云</strong>！</p>\\n<div class=\\\"tip\\\">记忆口诀：蒸发飞上天，遇冷就凝结，抱团变成云，白白飘眼前！</div>\\n\\n<h3>🌧️ 第三站：降水——云太\\\"重\\\"，水滴落下来</h3>\\n<p>当云里的小水滴越来越多、越来越大，空气托不住它们了，它们就会落下来——这就是<strong>降水</strong>！降水可以是雨、雪、冰雹等不同形式，取决于当时的温度。</p>\\n<div class=\\\"real-world\\\">炎热的夏天会下大雨，寒冷的冬天会下雪——这都是因为温度不同，降水的方式也不同！</div>\\n\\n<h3>🏞️ 第四站：径流——雨水在地面的\\\"旅行\\\"</h3>\\n<p>落下来的雨水不会待在原地不动，它们会沿着山坡流下来，汇聚成小溪、小河，最后流向大江大河，最终回到湖泊和海洋。这个在地面上流动的过程叫做<strong>径流</strong>。</p>\\n<div class=\\\"example\\\">下雨后，你有没有看到路边的小水流？那就是\\\"径流\\\"的缩影！雨水顺着地面流动，寻找回家的路。</div>\\n\\n<h3>💦 第五站：渗透——水钻进地下\\\"躲猫猫\\\"</h3>\\n<p>还有一部分降水不那么\\\"外向\\\"，它们不沿着地面跑，而是<strong>钻进土壤</strong>，一路向下渗透，来到地下的蓄水层，成为<strong>地下水</strong>。地下水慢慢流动，有的会在山脚涌出地面变成泉水，有的则会慢慢渗入河流。</p>\\n\\n<h2>🔮 谁在给水循环施魔法？</h2>\\n\\n<p>水循环能不停运转，全靠两位",
+                  "_parse_error": true
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

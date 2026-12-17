@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>简易方程测验</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-simple-equation-quiz", htmlFile: "math-simple-equation-quiz.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "{NODE_ID}", htmlFile: "{HTML_FILE}" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>📝 简易方程·综合测验</h1>
+<p>共20道题，涵盖字母表示数、等式性质、解方程、列方程解应用题。加油！💪</p>
+
+<h2>一、用字母表示数（第1~5题）</h2>
+
+<div class="question" data-q-id="Q1" data-answer="B" data-concepts="字母书写规则" data-explanation="数字要写在字母前面，$a \times 3$ 应写成 $3a$，乘号省略。">
+  <h3>Q1. $a \times 3$ 的正确简写是？</h3>
+  <label><input type="radio" name="Q1" value="A"> A. $a3$</label><br>
+  <label><input type="radio" name="Q1" value="B"> B. $3a$</label><br>
+  <label><input type="radio" name="Q1" value="C"> C. $3+a$</label><br>
+  <label><input type="radio" name="Q1" value="D"> D. $a+3$</label>
+</div>
+
+<div class="question" data-q-id="Q2" data-answer="C" data-concepts="字母表示数,代数式含义" data-explanation="小明 $a$ 岁，爸爸比小明大28岁，所以爸爸是 $a+28$ 岁。28不是爸爸的年龄，是年龄差。">
+  <h3>Q2. 小明今年 $a$ 岁，爸爸比小明大28岁，爸爸的年龄用式子表示是？</h3>
+  <label><input type="radio" name="Q2" value="A"> A. $28a$</label><br>
+  <label><input type="radio" name="Q2" value="B"> B. $28$</label><br>
+  <label><input type="radio" name="Q2" value="C"> C. $a+28$</label><br>
+  <label><input type="radio" name="Q2" value="D"> D. $a-28$</label>
+</div>
+
+<div class="question" data-q-id="Q3" data-answer="3a" data-concepts="字母书写规则,乘号省略" data-explanation="单价$\times$数量=总价，$3 \times a$ 写成 $3a$，数字在前，乘号省略。">
+  <h3>Q3. 一个笔记本 $a$ 元，买3个笔记本共多少钱？用含有字母的式子表示：______元</h3>
+  <input type="text" name="Q3" placeholder="填写答案">
+</div>
+
+<div class="question" data-q-id="Q4" data-answer="A" data-concepts="字母书写规则,平方" data-explanation="相同字母相乘用平方表示，$a \times a = a^2$，读作 a的平方。">
+  <h3>Q4. $a \times a$ 的正确简写是？</h3>
+  <label><input type="radio" name="Q4" value="A"> A. $a^2$</label><br>
+  <label><input type="radio" name="Q4" value="B"> B. $2a$</label><br>
+  <label><input type="radio" name="Q4" value="C"> C. $a+a$</label><br>
+  <label><input type="radio" name="Q4" value="D"> D. $aa$</label>
+</div>
+
+<div class="question" data-q-id="Q5" data-answer="13" data-concepts="字母求值" data-explanation="把 $x=5$ 代入式子：$2 \times 5 + 3 = 10 + 3 = 13$。">
+  <h3>Q5. 当 $x = 5$ 时，$2x + 3$ 的值是？</h3>
+  <input type="text" name="Q5" placeholder="填写数字">
+</div>
+
+<h2>二、等式的性质（第6~10题）</h2>
+
+<div class="question" data-q-id="Q6" data-answer="B" data-concepts="等式性质一" data-explanation="等式性质一：等式两边同时加上或减去同一个数，等式仍然成立。两边加5，$5=5$变成$10=10$，依然平衡。">
+  <h3>Q6. 如果 $a = 5$，那么等式两边同时加上5，结果正确的是？</h3>
+  <label><input type="radio" name="Q6" value="A"> A. $a + 5 > 5 + 5$</label><br>
+  <label><input type="radio" name="Q6" value="B"> B. $a + 5 = 5 + 5$，即 $a + 5 = 10$</label><br>
+  <label><input type="radio" name="Q6" value="C"> C. 等式被破坏了</label><br>
+  <label><input type="radio" name="Q6" value="D"> D. $a + 5 = 5$</label>
+</div>
+
+<div class="question" data-q-id="Q7" data-answer="D" data-concepts="等式性质二,除以0" data-explanation="等式性质二规定：除以同一个数时，这个数不能为0。除以0没有意义，所以是错的。">
+  <h3>Q7. 下列哪个操作会让等式被破坏？</h3>
+  <label><input type="radio" name="Q7" value="A"> A. 两边同时加5</label><br>
+  <label><input type="radio" name="Q7" value="B"> B. 两边同时减10</label><br>
+  <label><input type="radio" name="Q7" value="C"> C. 两边同时乘3</label><br>
+  <label><input type="radio" name="Q7" value="D"> D. 两边同时除以0</label>
+</div>
+
+<div class="question" data-q-id="Q8" data-answer="A,B,C" data-concepts="等式性质判断" data-explanation="A：两边同加3，正确；B：两边同除以2（2不等于0），正确；C：两边同乘5，正确；D：两边操作不同（一边减2一边加2），等式不成立。">
+  <h3>Q8.（多选）从 $2x = 10$ 出发，下列哪些变形是正确的？</h3>
+  <label><input type="checkbox" name="Q8" value="A"> A. 两边同时加3，得 $2x + 3 = 13$</label><br>
+  <label><input type="checkbox" name="Q8" value="B"> B. 两边同时除以2，得 $x = 5$</label><br>
+  <label><input type="checkbox" name="Q8" value="C"> C. 两边同时乘5，得 $10x = 50$</label><br>
+  <label><input type="checkbox" name="Q8" value="D"> D. 左边减2，右边加2，得 $2x - 2 = 12$</label>
+</div>
+
+<div class="question" data-q-id="Q9" data-answer="9" data-concepts="等式变形" data-explanation="等式两边同时减去3：$x + 3 - 3 = 12 - 3$，所以 $x = 9$。">
+  <h3>Q9. 已知 $x + 3 = 12$，等式两边同时减去3后，$x = $ ______</h3>
+  <input type="text" name="Q9" placeholder="填写数字">
+</div>
+
+<div class="question" data-q-id="Q10" data-answer="C" data-concepts="等式性质综合" data-explanation="先两边加4变成 $3x = 21$，再两边除以3变成 $x = 7$。两步都需要用到等式性质。">
+  <h3>Q10. 解方程 $3x - 4 = 17$，第一步应该做什么？</h3>
+  <label><input type="radio" name="Q10" value="A"> A. 两边同时除以3</label><br>
+  <label><input type="radio" name="Q10" value="B"> B. 两边同时减4</label><br>
+  <label><input type="radio" name="Q10" value="C"> C. 两边同时加4</label><br>
+  <label><input type="radio" name="Q10" value="D"> D. 两边同时乘3</label>
+</div>
+
+<h2>三、解方程（第11~15题）</h2>
+
+<div class="question" data-q-id="Q11" data-answer="7" data-concepts="解方程,加法方程" data-explanation="等式两边同时减去5：$x + 5 - 5 = 12 - 5$，$x = 7$。">
+  <h3>Q11. 解方程：$x + 5 = 12$，$x = $ ______</h3>
+  <input type="text" name="Q11" placeholder="填写数字">
+</div>
+
+<div class="question" data-q-id="Q12" data-answer="6" data-concepts="解方程,乘法方程" data-explanation="等式两边同时除以4：$4x \div 4 = 24 \div 4$，$x = 6$。">
+  <h3>Q12. 解方程：$4x = 24$，$x = $ ______</h3>
+  <input type="text" name="Q12" placeholder="填写数字">
+</div>
+
+<div class="question" data-q-id="Q13" data-answer="8" data-concepts="解方程,两步方程" data-explanation="先两边加3：$2x = 16$，再两边除以2：$x = 8$。">
+  <h3>Q13. 解方程：$2x - 3 = 13$，$x = $ ______</h3>
+  <input type="text" name="Q13" placeholder="填写数字">
+</div>
+
+<div class="question" data-q-id="Q14" data-answer="B" data-concepts="方程的解" data-explanation="方程的解是让方程左右两边相等的值。把 $x=4$ 代入：$4+3=7$，$7=7$，成立。$x=3$ 代入：$3+3=6 \neq 7$，不成立。">
+  <h3>Q14. $x + 3 = 7$ 的解是？</h3>
+  <label><input type="radio" name="Q14" value="A"> A. $x = 3$</label><br>
+  <label><input type="radio" name="Q14" value="B"> B. $x = 4$</label><br>
+  <label><input type="radio" name="Q14" value="C"> C. $x = 7$</label><br>
+  <label><input type="radio" name="Q14" value="D"> D. $x = 10$</label>
+</div>
+
+<div class="question" data-q-id="Q15" data-answer="C" data-concepts="方程的解,解方程,概念辨析" data-explanation="方程的解是结果（一个数），解方程是过程（求出这个数的步骤），一个是名词，一个是动词。">
+  <h3>Q15. 下列说法正确的是？</h3>
+  <label><input type="radio" name="Q15" value="A"> A. "方程的解"和"解方程"意思一样</label><br>
+  <label><input type="radio" name="Q15" value="B"> B. "方程的解"是一个过程</label><br>
+  <label><input type="radio" name="Q15" value="C"> C. "方程的解"是让等式成立的未知数的值，"解方程"是求出这个值的过程</label><br>
+  <label><input type="radio" name="Q15" value="D"> D. "解方程"是一个数</label>
+</div>
+
+<h2>四、列方程解应用题（第16~20题）</h2>
+
+<div class="question" data-q-id="Q16" data-concepts="列方程,应用题,等量关系" data-explanation="设每个笔记本 $x$ 元，4个笔记本花了 $4x$ 元，加上找回的14元等于付出的50元，所以 $4x+14=50$，解得 $4x=36$，$x=9$。">
+  <h3>Q16. 小明买4个笔记本，付了50元，找回14元。每个笔记本多少钱？</h3>
+  <p>请列方程并求解：</p>
+  <textarea name="Q16" rows="4" placeholder="写出设未知数、列方程、解方程的过程"></textarea>
+</div>
+
+<div class="question" data-q-id="Q17" data-concepts="列方程,应用题,年龄问题" data-explanation="设小明 $x$ 岁，爸爸 $x+28$ 岁，两人共52岁：$x + (x+28) = 52$，$2x+28=52$，$2x=24$，$x=12$。小明12岁，爸爸40岁。">
+  <h3>Q17. 爸爸比小明大28岁，两人年龄加起来共52岁。小明和爸爸各多少岁？</h3>
+  <p>请列方程并求解：</p>
+  <textarea name="Q17" rows="4" placeholder="写出设未知数、列方程、解方程的过程"></textarea>
+</div>
+
+<div class="question" data-q-id="Q18" data-answer="5x+15=60" data-concepts="等量关系,列方程" data-explanation="5箱苹果每箱 $x$ 千克共 $5x$ 千克，加上剩下的15千克等于总量60千克，所以等量关系为 $5x+15=60$。">
+  <h3>Q18. 水果店运来60千克苹果，卖出了5箱，每箱 $x$ 千克，还剩15千克。找出等量关系，列方程：______</h3>
+  <input type="text" name="Q18" placeholder="如：2x+3=10">
+</div>
+
+<div class="question" data-q-id="Q19" data-answer="B" data-concepts="列方程,长方形周长" data-explanation="长方形周长=$2 \times (长+宽)$，长=$x+4$，宽=$x$，所以 $2(x+x+4)=36$。">
+  <h3>Q19. 一个长方形的周长是36厘米，长比宽多4厘米。设宽为 $x$ 厘米，下列方程正确的是？</h3>
+  <label><input type="radio" name="Q19" value="A"> A. $x + (x+4) = 36$</label><br>
+  <label><input type="radio" name="Q19" value="B"> B. $2(x + x + 4) = 36$</label><br>
+  <label><input type="radio" name="Q19" value="C"> C. $x \times (x+4) = 36$</label><br>
+  <label><input type="radio" name="Q19" value="D"> D. $4x = 36$</label>
+</div>
+
+<div class="question" data-q-id="Q20" data-concepts="列方程,综合应用" data-explanation="设原有 $x$ 个橘子，第一天吃了一半多2个即 $\frac{x}{2}+2$ 个，剩下 $\frac{x}{2}-2$ 个；第二天吃了剩下的一半少1个即 $\frac{x}{4}-2$ 个，剩下10个。所以 $(\frac{x}{2}-2)-(\frac{x}{4}-2)=10$，$\frac{x}{4}=10$，$x=40$。妈妈一共买了40个橘子。">
+  <h3>Q20. 妈妈买了一些橘子，小明第一天吃了一半多2个，第二天吃了剩下的一半少1个，还剩10个橘子。妈妈一共买了多少个橘子？</h3>
+  <p>请列方程并求解：</p>
+  <textarea name="Q20" rows="5" placeholder="写出设未知数、列方程、解方程的过程"></textarea>
+</div>
+
+<div style="text-align:center; margin-top:24px;">
+  <button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+  <button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()">评估答案</button>
+</div></body>
+</html>

@@ -1,0 +1,43 @@
+P1-2 第三件：E02 导航与归档（双 e2e spec + 真模型共享模型）· 证据归档
+日期：2026-12-09 03:1x–03:4x（GMT+8）
+主树：dev@8b5f3300 + 未提交改动（至 E06 + 本轮 f02/f03/mm-e02）
+环境：node v20.19.1，CODEBUDDY_SAFE_DELETE_ENABLED=0，真机 LLM 同前；e2e 用 scoped 后端。
+
+[1] 落盘
+  A  frontend/e2e/multi-map-f02-navigation.spec.ts（3 例）
+     · 切图恢复各图标签与选中（桌面选择器 + localStorage 双通道：ui:tabs 含页文件名、
+       map:selectedNodeId；回切双向验证）
+     · 浏览器前进/后退切图 + 折叠按图隔离（expand-btn 折叠 A，B 不受影响；goBack/Forward
+       断 URL + 内容）
+     · 手机布局切图入口（顶栏选择器）+ 新建地图（prompt 打桩，自动切新图，清单核对）
+  A  frontend/e2e/multi-map-f03-archive.spec.ts（2 例）
+     · 管理面板归档 B（confirm 接受；API 轮询等落定）→ 原地址 map-blocked + 恢复按钮 →
+       归档图写入 POST → 409 MAP_ARCHIVED + 磁盘无偷渡节点
+     · API 归档 → 原地址点恢复 → active → 标签免重开恢复 + 历史面板可开
+  A  test-cases/mm-e02-shared-llm/（case.json + 录制 + 双 sidecar；two-maps 种子复用）
+  A  test-real/mm-e02-shared-llm-real.test.ts
+     · A/B 各一 turn 读自家指纹；两图 raw-log Model 行一致且非空（不断言具体名，与机器无关）；
+       各图恰一会话且含本 turn 用户消息（隔离）。
+  playwright --list：54 tests in 23 files（基线 46/20 + f06×2 + R04×1 + f02×3 + f03×2）。
+
+[2] 执行结果
+  · f02 spec：3 passed（10.8s）；f03 spec：2 passed（8.6s）；PW_EXIT=0。
+  · mm-e02 录制：1/1 PASS（首跑即过）；only-cached + mixed 回放全绿（修 1 抖动后 5/5 稳定）。
+  · test-multi-map f02 / f03（mock）：通过。
+  · tsc --noEmit（backend）：EXIT=0（spec 不在 tsc 范围）。
+
+[3] 途中修的用例 bug（非产品 bug，共 5 处）
+  · 开标签页会覆盖选中态 → A 先开页、切回地图页签再点 algebra（使标签/选中取值不同）。
+  · 回切后 active tab 恢复（页面视图）→ switchMap 不再等 SVG；移动端 tab-bar 本就 hidden。
+  · LS 读加 expect.poll（React effect 落定竞态）。
+  · f03 归档后管理弹窗疑似不刷新（应用横幅已切 blocked，弹窗行仍旧态）：改为 API 轮询等落定 +
+    条件关闭（两种存续语义都接受）；已在 spec 注释记为待产品侧排查，不属 E02。
+  · 归档写入 URL 曾拼错（mapId 重复致 404）：显式地址形为 /api/users/U/maps/M/map/nodes。
+  · mm-e02 回放抖动 1 次（only-cached 首跑失败、重跑过）：raw-log 改名 TOCTOU，
+    readModelFromRawLogs 加重扫后 5/5 稳定。
+
+[4] 口径
+  · E02 本轮 = 切图恢复（标签/选中/折叠）+ 选择器/手机/前进后退 + 新建 + 归档恢复闭环 +
+    共享模型可观察 + 会话隔离；折叠只抽查（焦点/缩放同键机制，unit 覆盖，e2e 未逐项交互）。
+  · 进行中任务终态归 R04（已关单）。
+  · 下一步：E07（Electron 目录选择）或 E09（perf harness）或 R03。

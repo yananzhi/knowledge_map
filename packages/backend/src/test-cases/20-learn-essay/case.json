@@ -1,0 +1,48 @@
+{
+  "id": "20-learn-essay",
+  "name": "用户说教我写作文 → Agent创建节点带HTML",
+  "description": "User wants to learn essay writing",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "教我写作文",
+      "selected_node_id": "chinese"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "chinese-essay",
+                "node_label": "作文",
+                "parent_id": "chinese",
+                "html": "<h1>作文写作</h1><p>写作文要注意结构...</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "作文节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/chinese-essay/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "chinese",
+          "status": "unvisited"
+        }
+      },
+      "nodes/chinese-essay/chinese-essay.html": {
+        "exists": true
+      }
+    }
+  }
+}

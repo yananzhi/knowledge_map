@@ -1,0 +1,75 @@
+{
+  "id": "40-long-html-parse-error",
+  "name": "长HTML内容创建：验证解析出错后的恢复与日志记录",
+  "description": "LLM generates create_node with truncated/malformed JSON in tool call (html too long). AI SDK marks it as invalid. LLM self-corrects with shorter HTML. Tests recovery flow and verifies invalid tool calls are logged in traces.",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "en-four-a-unit-one",
+      "label": "Unit 1 My classroom",
+      "parent": "english",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "给Unit 1创建一个非常详细全面的学习页面，内容要尽可能详细",
+      "selected_node_id": "en-four-a-unit-one"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "malformedToolCalls": [
+            {
+              "toolName": "create_node",
+              "rawInput": "{\"node_id\":\"en-four-a-unit-one-intro\",\"node_label\":\"Unit 1 详细教程\",\"parent_id\":\"en-four-a-unit-one\",\"node_type\":\"page:intro\",\"html\":\"<h1>Unit 1 My Classroom - 详细教程</h1><p>在本单元中，你将学习关于教室的各种英语表达。我们将从基础词汇开始，逐步深入到句型结构和对话练习。</p><h2>核心词汇</h2><p>1. classroom - 教室</p><p>2. blackboard - 黑板</p><p>3. desk - 课桌</p><p>4. chair - 椅子</p><p>5. window - 窗户</p><p>6. door - 门</p><p>7. light - 灯</p><p>8. wall - 墙壁</p><p>9. floor - 地板</p><p>10. book - 书</p><h2>重点句型</h2><p>What's in the classroom? - 教室里有什么？</p><p>There is a blackboard in the classroom. - 教室里有一块黑板。</p><p>Where is the desk? - 课桌在哪里？</p><p>It's near the window. - 它在窗户旁边。</p><h2>对话练习</h2><p>A: Look at our new classroom!</p><p>B: Wow! It's so big. What's in the classroom?</p><p>A: There's a blackboard, many desks and chairs, and two doors.</p><p>B: Where is the blackboard?</p><p>A: It's on the wall.</p><h2>语法要点</h2><p>1. There is/are 句型：表示某处有某物</p><p>2. 单数用 There is，复数用 There are</p><p>3. 方位介词：in, on, under, near, behind</p><div class="
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "en-four-a-unit-one-intro",
+                "node_label": "Unit 1 详细教程",
+                "parent_id": "en-four-a-unit-one",
+                "node_type": "page:intro",
+                "html": "<h1>Unit 1 My Classroom</h1><p>学习教室相关词汇和句型。</p><h2>核心词汇</h2><p>classroom / blackboard / desk / chair / window / door / light</p><h2>重点句型</h2><p>What's in the classroom?</p><p>There is a blackboard in the classroom.</p><div class=\"example\">A: Look at our new classroom! B: Wow! It's so big.</div><div class=\"tip\">There is + 单数，There are + 复数</div><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>",
+                "html_filename": "unit-one-intro"
+              }
+            }
+          ]
+        },
+        {
+          "text": "我已为 Unit 1 创建了详细的学习页面。第一次尝试因为内容太长导致解析出错，我精简后重新生成了。"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "nodes/en-four-a-unit-one-intro/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "en-four-a-unit-one-intro",
+          "label": "Unit 1 详细教程",
+          "parent": "en-four-a-unit-one",
+          "node_type": "page:intro"
+        }
+      },
+      "nodes/en-four-a-unit-one-intro/unit-one-intro.html": {
+        "exists": true
+      },
+      "nodes/en-four-a-unit-one/node.json": {
+        "exists": true,
+        "fields": {
+          "children": { "contains": "en-four-a-unit-one-intro" }
+        }
+      }
+    }
+  }
+}

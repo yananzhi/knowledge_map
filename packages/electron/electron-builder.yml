@@ -1,0 +1,189 @@
+appId: com.knowledge-world.app
+productName: "KnowledgeWorld"
+copyright: Copyright 2026
+
+directories:
+  output: dist-electron
+  # Path must be relative to the monorepo root (where electron-builder is invoked).
+  buildResources: packages/electron/build
+
+# electron-builder is invoked from the MONOREPO ROOT (not from packages/electron).
+# All file globs are relative to the monorepo root (where the root package.json lives).
+#
+# The packaged app's entry point is the CJS bundle at
+# packages/electron/dist/main.cjs. The root package.json's `main` field points
+# there directly, and the root package.json has NO `type` field (so it defaults
+# to "commonjs" — correct for .cjs). Because of this, we do NOT need
+# extraMetadata to rewrite package.json inside the asar.
+#
+# This matters: electron-builder computes the asar integrity hash from the
+# FINAL asar contents. If we used extraMetadata, it would rewrite package.json
+# AFTER the hash is computed, producing a stale hash in Info.plist. With the
+# root package.json already correct, no post-hash mutation happens and the
+# integrity hash is naturally valid (robust even if asar-integrity validation
+# is enabled via Electron fuses or signing in the future).
+files:
+  - packages/electron/dist/**/*
+  - packages/frontend/dist/**/*
+  - packages/shared/dist/**/*
+  - packages/shared/package.json
+  - package.json
+  - "!**/node_modules/.cache"
+  - "!**/*.test.*"
+  - "!**/test-*"
+  - "!**/*.map"
+  - "!**/*.ts"
+
+# Enable asar packaging. Bare specifiers are eliminated by esbuild CJS bundle,
+# so Node's ESM resolver no longer needs to walk up the directory tree from
+# inside an asar archive. This makes Universal builds fast: dircompare only
+# compares a single app.asar hash instead of every file in a loose directory
+# tree (~3+ hours → ~5 minutes).
+asar: true
+
+# Files that must exist as REAL files outside the asar archive (not inside
+# app.asar), because they are read by the backend child process — a plain Node
+# process without Electron's asar interception, so it cannot read inside app.asar.
+#
+# - preload.js: Electron webPreferences.preload also needs a real file path.
+# - frontend/dist: the backend (server-main.ts) serves these static files to
+#   browser/LAN clients via @fastify/static. The Electron main process still
+#   loads index.html from inside app.asar (transparent interception), but the
+#   forked backend cannot, so the dist must be unpacked.
+asarUnpack:
+  - "packages/electron/dist/preload.js"
+  - "packages/frontend/dist/**/*"
+
+# Skip npm install/prune step — workspace node_modules is hoisted to the
+# monorepo root and electron-builder cannot handle it properly.
+npmRebuild: false
+buildDependenciesFromSource: false
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  # Path must be relative to the monorepo root (where electron-builder is invoked).
+  icon: packages/electron/build/icon.png
+
+mac:
+  icon: packages/electron/build/icon.png
+  # DMG = drag-to-Applications installer image (the standard macOS "install" form).
+  # Build natively on macOS. The ZIP target is no longer produced; automatic
+  # updates were removed and users download the DMG from GitHub Releases.
+  target:
+    - target: dmg
+      arch: [universal]
+  # Unsigned build: no Apple Developer certificate. Users must right-click -> Open
+  # (or System Settings -> Privacy & Security -> Open Anyway) on first launch to
+  # bypass Gatekeeper. Set CSC_LINK/CSC_KEY_PASSWORD env vars to enable signing.
+  category: public.app-category.education
+
+# NSIS installer config.
+nsis:
+  oneClick: false         # Assisted installer — required to allow custom install directory
+  perMachine: false       # Per-user install, no admin elevation required
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: "KnowledgeWorld"
+  # Use artifactName without spaces to keep release asset URLs clean.
+  artifactName: "${productName}-${version}-setup.${ext}"
+
+# Ship the production node_modules tree alongside the app.
+# With asar: true, the app.asar holds the bundles; node_modules is copied via
+# extraResources so the forked backend child process can resolve its
+# `require()` targets (it can't read inside app.asar).
+#
+# WHITELIST mode (not blacklist): only packages that the esbuild bundles leave
+# as `external` (i.e. NOT inlined into main.cjs/backend.js) are copied.
+# Everything else is already inlined into the single-file bundles, so its
+# node_modules copy is dead weight. Replacing the old blacklist (`from:
+# node_modules` + `**/*` with dev-package exclusions) saved ~44 MB — the
+# blacklist could not catch production deps that the bundle had already
+# inlined (react-dom, katex, ai, zod, d3, ...).
+#
+# To regenerate this list after changing esbuild `external` config, run:
+#   node scripts/check-node-modules-consistency.mjs --print-whitelist
+# and verify with:
+#   node scripts/check-node-modules-consistency.mjs
+#
+# IMPORTANT: workspace packages (@knowledge-world/*) have symlinks in node_modules
+# that break when copied to the packaged output (the target path changes).
+# We explicitly copy each workspace package from its real source location instead.
+extraResources:
+  # --- Playwright runtime (shipped, not dev-only) ---
+  # backend.js imports "playwright" lazily; the package must exist OUTSIDE asar
+  # so the forked backend (plain Node, no asar interception) can resolve it.
+  # The browser itself is provisioned into vendor/ms-playwright by
+  # scripts/provision-playwright-runtime.mjs and copied to resources/ms-playwright.
+  - from: node_modules/playwright
+    to: node_modules/playwright
+  - from: node_modules/playwright-core
+    to: node_modules/playwright-core
+  - from: vendor/ms-playwright
+    to: ms-playwright
+    filter:
+      - "**/*"
+      - "!**/.DS_Store"
+  # --- Third-party node_modules (WHITELIST) ---
+  # backend.js external: playwright + playwright-core (shipped above) → nothing else
+  # main.cjs external: electron (builtin), fsevents (mac optional), playwright
+  # (shipped above) → no third-party node_modules subtree is needed.
+  # --- Workspace packages: copy from real source, not broken symlinks ---
+  # Node ESM resolver needs: node_modules/@knowledge-world/shared/package.json
+  # and node_modules/@knowledge-world/shared/dist/** for bare specifier resolution.
+  - from: packages/shared
+    to: node_modules/@knowledge-world/shared
+    filter:
+      - "package.json"
+      - "dist/**/*"
+      - "!**/*.map"
+      - "!**/*.d.ts"
+      - "!**/*.tsbuildinfo"
+  # --- Backend bundle (obfuscated single-file) ---
+  # Instead of copying the full backend dist/ (loose .js files), we copy the
+  # esbuild-bundled single-file output from dist-bundle/. This provides code
+  # obfuscation — the minified bundle is not directly readable.
+  - from: packages/backend/dist-bundle
+    to: backend
+    filter:
+      - "backend.js"
+      - "check-unrendered-latex.js"
+  # --- 项目 Skill 文件源（M4，随包发布） ---
+  # backend 运行时要读的资产（既不是 bundle 的一部分，也不是 node_modules 白名单条目）：
+  # agent-flow 的 resolveProjectSkillsDir() 在打包态的候选是 `resources/backend/skills`
+  #（打包态 __dirname = resources/backend），skills 放到这里候选 2 自然命中，生产代码零改动。
+  # 注意：check-node-modules-consistency.mjs 只统计 `from: node_modules/...` 条目，本项天然被忽略。
+  - from: packages/backend/skills
+    to: backend/skills
+    filter:
+      - "**/*"
+      - "!**/.DS_Store"
+  # --- 内置知识依赖图（随包发布） ---
+  # 内置依赖树的源数据（数学/物理/化学/生物）。backend 的
+  # resolveBuiltinKnowledgeDir() 在打包态的候选之一是 `resources/knowledge`
+  #（打包态 __dirname = resources/backend，代码里取 dir/../knowledge），
+  # 故此处 `to: knowledge` 正好命中，生产代码零改动。
+  # 同 skills：check-node-modules-consistency.mjs 只统计 node_modules 条目，本项天然被忽略。
+  - from: knowledge
+    to: knowledge
+    filter:
+      - "**/*"
+      - "!**/.DS_Store"
+  # Preload script placed alongside the app directory.
+  # Electron's renderer process must load it as CommonJS.
+  - from: packages/electron/dist/preload.js
+    to: preload.js
+  # App icon for runtime use (taskbar, window icon on Linux, etc.)
+  # The exe icon is embedded separately via rcedit during build.
+  - from: packages/electron/build/icon.png
+    to: icon.png
+  # Seed data for first-run initialization (map content + chat sessions).
+  # Lives outside packages/backend/data/ (that whole tree is gitignored runtime data).
+  - from: packages/backend/seed
+    to: seed
+    filter:
+      - "**/*"
+      - "!**/.git"
+      - "!**/.DS_Store"

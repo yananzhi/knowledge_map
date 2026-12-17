@@ -1,0 +1,47 @@
+{
+  "id": "75-classification-clear-context",
+  "name": "用户选中了数学节点再说学概率 → Agent直接在数学下创建",
+  "description": "When user has math selected and asks to learn probability, classification is clear — agent should create directly under math without asking.",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我要学概率",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-probability",
+                "node_label": "概率",
+                "parent_id": "math"
+              }
+            }
+          ]
+        },
+        {
+          "text": "好的，我已经在数学下面创建了概率这个知识点！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "nodes/math-probability/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-probability",
+          "label": "概率",
+          "parent": "math",
+          "status": "unvisited"
+        }
+      }
+    }
+  }
+}

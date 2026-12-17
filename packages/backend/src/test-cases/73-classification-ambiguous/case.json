@@ -1,0 +1,21 @@
+{
+  "id": "73-classification-ambiguous",
+  "name": "用户请求学习跨学科知识 → Agent应反问分类而非随意放置",
+  "description": "When user wants to learn something that could belong to multiple subjects (e.g. '光' could be science/physics or general knowledge), agent should ask for clarification instead of arbitrarily picking a parent. Tests that the system prompt guides the LLM to ask when classification is ambiguous.",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想学光",
+      "selected_node_id": null
+    }
+  ],
+  "mock_responses": [
+    {
+      "text": "光是一个很有趣的知识点！不过我想先确认一下——你说的「光」，是想了解科学上的光学（比如光的反射、折射），还是更通用的知识？这样我可以帮你放到合适的分类下。"
+    }
+  ],
+  "expected": {
+    "sse_events": ["text", "done"],
+    "data": {}
+  }
+}

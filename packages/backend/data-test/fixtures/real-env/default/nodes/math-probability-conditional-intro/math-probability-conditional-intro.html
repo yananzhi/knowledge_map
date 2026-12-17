@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>条件概率与独立性介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🔮 条件概率与独立性 —— "已知"的魔力</h1>
+
+<p>有时候，多知道一点信息，概率就会大变！比如：全校随机找一个人是校长的概率很小，但如果"已知这个人是老师"，那概率就大多了！条件概率就是研究这种"已知后，概率怎么变"的学问。</p>
+
+<h2>🎒 预备技能包</h2>
+<ul class="prerequisites">
+  <li><strong>分数</strong> —— 条件概率本质上就是"缩小了范围后的分数"</li>
+  <li><strong>简单概率</strong> —— 摸到红球的可能性是多少</li>
+  <li><strong>古典概型</strong> —— 怎么用数数来算概率</li>
+</ul>
+
+<h2>🔍 什么是"已知"的魔力？</h2>
+<p>条件概率的核心思想：当我获得了一条新信息后，<strong>所有可能的结果变少了</strong>，分母变小了，概率自然就变了！</p>
+
+<div class="example">
+  <strong>📌 例子：</strong>书包里有10支铅笔：3支红色粗笔、2支红色细笔、4支蓝色粗笔、1支蓝色细笔。<br>
+  随便摸一支，红色概率 = $\frac{5}{10} = 50\%$<br>
+  但如果"已知摸到了粗笔"呢？粗笔一共有7支，其中红色3支，所以红色概率 = $\frac{3}{7} \approx 42.9\%$<br>
+  分母从10变成了7，世界变小了！
+</div>
+
+<p>条件概率的记号：$P(B|A)$，读作"<strong>已知A发生时，B发生的概率</strong>"。</p>
+
+$$P(B|A) = \frac{P(A \cap B)}{P(A)}$$
+
+<div class="tip">
+  <strong>💡 小贴士：</strong>竖线 $|$ 读作"已知"。$P(\text{红笔}|\text{粗笔})$就是已知摸到粗笔时，它是红笔的概率。
+</div>
+
+<div class="animation-container" id="cond-balls">
+  <style>
+    #cond-balls { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #cond-balls h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 10px; }
+    #cond-balls .ball-box { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+    #cond-balls .ball { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; cursor: pointer; transition: transform 0.3s, opacity 0.3s; border: 2px solid transparent; }
+    #cond-balls .ball:hover { transform: scale(1.15); }
+    #cond-balls .ball.red-thick { background: #e74c3c; color: #fff; }
+    #cond-balls .ball.red-thin { background: #c0392b; color: #fff; }
+    #cond-balls .ball.blue-thick { background: #3498db; color: #fff; }
+    #cond-balls .ball.blue-thin { background: #2980b9; color: #fff; }
+    #cond-balls .ball.dimmed { opacity: 0.2; transform: scale(0.7); }
+    #cond-balls .ball.highlight { border-color: #FFD700; box-shadow: 0 0 10px rgba(255,215,0,0.5); transform: scale(1.1); }
+    #cond-balls .btn-row { display: flex; gap: 8px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+    #cond-balls .btn-row button { padding: 7px 16px; border: none; border-radius: 16px; cursor: pointer; font-size: 12px; font-weight: bold; background: #555; color: #fff; transition: transform 0.15s; }
+    #cond-balls .btn-row button:hover { transform: scale(1.08); background: #777; }
+    #cond-balls .btn-row button.active { background: #4ECDC4; }
+    #cond-balls .prob-display { text-align: center; font-size: 20px; font-weight: bold; margin: 10px 0; }
+    #cond-balls .prob-display .val { color: #4ECDC4; font-size: 28px; }
+    #cond-balls .legend { display: flex; gap: 12px; justify-content: center; font-size: 11px; color: #aaa; }
+  </style>
+  <h3>🔮 铅笔盲盒 — 条件概率演示</h3>
+  <div class="legend">
+    <span>🔴粗=红色粗笔</span><span>🔴细=红色细笔</span>
+    <span>🔵粗=蓝色粗笔</span><span>🔵细=蓝色细笔</span>
+  </div>
+  <div class="ball-box" id="ball-box">
+    <div class="ball red-thick">红粗</div><div class="ball red-thick">红粗</div><div class="ball red-thick">红粗</div>
+    <div class="ball red-thin">红细</div><div class="ball red-thin">红细</div>
+    <div class="ball blue-thick">蓝粗</div><div class="ball blue-thick">蓝粗</div><div class="ball blue-thick">蓝粗</div><div class="ball blue-thick">蓝粗</div>
+    <div class="ball blue-thin">蓝细</div>
+  </div>
+  <div class="btn-row">
+    <button onclick="filterBalls('none')" id="btn-none" class="active">全部铅笔(10支)</button>
+    <button onclick="filterBalls('thick')" id="btn-thick">已知粗笔(7支)</button>
+    <button onclick="filterBalls('thin')" id="btn-thin">已知细笔(3支)</button>
+  </div>
+  <div class="prob-display">红色概率 = <span class="val" id="ball-prob">50%</span></div>
+  <script>
+  (function() {
+    window.filterBalls = function(type) {
+      var balls = document.querySelectorAll('#cond-balls .ball');
+      var activeBtn = document.querySelector('#cond-balls .btn-row button.active');
+      if(activeBtn) activeBtn.classList.remove('active');
+      document.querySelector('#cond-balls #btn-'+type).classList.add('active');
+      var redCount = 0, total = 0;
+      balls.forEach(function(b) {
+        b.classList.remove('dimmed','highlight');
+        if(type==='none') { total=10; redCount=5; }
+        else if(type==='thick') {
+          if(b.classList.contains('red-thick')||b.classList.contains('blue-thick')) {
+            total++; if(b.classList.contains('red-thick')) redCount++;
+          } else { b.classList.add('dimmed'); }
+        } else if(type==='thin') {
+          if(b.classList.contains('red-thin')||b.classList.contains('blue-thin')) {
+            total++; if(b.classList.contains('red-thin')) redCount++;
+          } else { b.classList.add('dimmed'); }
+        }
+      });
+      balls.forEach(function(b) {
+        if(!b.classList.contains('dimmed') && (b.classList.contains('red-thick') && type==='thick' || b.classList.contains('red-thin') && type==='thin')) {
+          b.classList.add('highlight');
+        }
+      });
+      document.querySelector('#cond-balls #ball-prob').textContent = total ? (redCount/total*100).toFixed(1)+'%' : '—';
+    };
+  })();
+  </script>
+</div>
+
+<h2>✖️ 乘法公式——两步走的冒险</h2>
+<p>两件事一起发生，就像走两步：先踏上第一条路(A)，再在第一条路的基础上踏上第二条路(B)。</p>
+
+$$P(A \cap B) = P(A) \times P(B|A)$$
+
+<div class="example">
+  <strong>📌 例子：</strong>袋子里有5红3蓝共8个球，不放回地摸2次。<br>
+  两次都摸红球的概率 = $P(\text{第1次红}) \times P(\text{第2次红}|\text{第1次红})$<br>
+  = $\frac{5}{8} \times \frac{4}{7} = \frac{20}{56} = \frac{5}{14} \approx 35.7\%$
+</div>
+
+<div class="tip">
+  <strong>💡 乘法公式：</strong>一步一步把可能性越乘越小！每一步的条件概率，分母都在缩小。
+</div>
+
+<div class="animation-container" id="cond-tree">
+  <style>
+    #cond-tree { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #cond-tree h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 10px; }
+    #cond-tree .tree { display: flex; justify-content: center; align-items: flex-start; gap: 0; margin: 10px 0; }
+    #cond-tree .tree-level { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    #cond-tree .tree-node { background: rgba(255,255,255,0.08); border-radius: 10px; padding: 8px 14px; text-align: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; min-width: 70px; }
+    #cond-tree .tree-node:hover { transform: scale(1.05); }
+    #cond-tree .tree-node.selected { box-shadow: 0 0 12px rgba(255,215,0,0.5); border: 1px solid #FFD700; }
+    #cond-tree .tree-node.red-node { border-left: 3px solid #e74c3c; }
+    #cond-tree .tree-node.blue-node { border-left: 3px solid #3498db; }
+    #cond-tree .tree-node .prob { font-size: 13px; color: #4ECDC4; }
+    #cond-tree .tree-node .label { font-size: 12px; color: #ccc; }
+    #cond-tree .arrow { color: #555; font-size: 20px; margin: 0 10px; align-self: center; }
+    #cond-tree .result-box { background: rgba(255,215,0,0.1); border: 1px solid #FFD700; border-radius: 10px; padding: 12px; text-align: center; margin-top: 14px; min-height: 50px; }
+    #cond-tree .result-box .path { font-size: 14px; color: #ccc; }
+    #cond-tree .result-box .calc { font-size: 18px; font-weight: bold; color: #4ECDC4; }
+  </style>
+  <h3>🌳 树状图 — 乘法公式演示</h3>
+  <p style="text-align:center;font-size:13px;color:#aaa">袋中有5红3蓝球，不放回摸2次，点击选择路径：</p>
+  <div class="tree">
+    <div class="tree-level" id="tree-l1">
+      <div class="tree-node red-node" onclick="selectPath('r1')"><div class="label">第1次红</div><div class="prob">$P=\frac{5}{8}$</div></div>
+      <div class="tree-node blue-node" onclick="selectPath('b1')"><div class="label">第1次蓝</div><div class="prob">$P=\frac{3}{8}$</div></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="tree-level" id="tree-l2">
+      <div class="tree-node red-node" onclick="selectPath('r2')"><div class="label">第2次红</div></div>
+      <div class="tree-node blue-node" onclick="selectPath('b2')"><div class="label">第2次蓝</div></div>
+    </div>
+  </div>
+  <div class="result-box" id="tree-result">
+    <div class="path">点击节点查看计算过程</div>
+  </div>
+  <script>
+  (function() {
+    var step1 = null;
+    window.selectPath = function(id) {
+      if(id==='r1'||id==='b1') {
+        step1 = id;
+        document.querySelectorAll('#cond-tree #tree-l1 .tree-node').forEach(function(n){n.classList.remove('selected');});
+        if(id==='r1') document.querySelectorAll('#cond-tree #tree-l1 .tree-node')[0].classList.add('selected');
+        else document.querySelectorAll('#cond-tree #tree-l1 .tree-node')[1].classList.add('selected');
+        var l2 = document.querySelectorAll('#cond-tree #tree-l2 .tree-node');
+        if(id==='r1') {
+          l2[0].querySelector('.prob') && l2[0].querySelector('.prob').remove();
+          l2[1].querySelector('.prob') && l2[1].querySelector('.prob').remove();
+          var p1 = document.createElement('div'); p1.className='prob'; p1.textContent='P=4/7'; l2[0].appendChild(p1);
+          var p2 = document.createElement('div'); p2.className='prob'; p2.textContent='P=3/7'; l2[1].appendChild(p2);
+        } else {
+          l2[0].querySelector('.prob') && l2[0].querySelector('.prob').remove();
+          l2[1].querySelector('.prob') && l2[1].querySelector('.prob').remove();
+          var p1 = document.createElement('div'); p1.className='prob'; p1.textContent='P=5/7'; l2[0].appendChild(p1);
+          var p2 = document.createElement('div'); p2.className='prob'; p2.textContent='P=2/7'; l2[1].appendChild(p2);
+        }
+        document.querySelector('#cond-tree #tree-result').innerHTML = '<div class="path">第1步已选，再选第2步</div>';
+      } else {
+        if(!step1) return;
+        var s1 = step1==='r1' ? '5/8' : '3/8';
+        var s1n = step1==='r1' ? '红' : '蓝';
+        var s2, s2n;
+        if(step1==='r1') {
+          s2 = id==='r2' ? '4/7' : '3/7'; s2n = id==='r2' ? '红' : '蓝';
+        } else {
+          s2 = id==='r2' ? '5/7' : '2/7'; s2n = id==='r2' ? '红' : '蓝';
+        }
+        var num = parseInt(s1)*parseInt(s2), den = parseInt(s1.split('/')[1])*parseInt(s2.split('/')[1]);
+        var g = gcd(num,den);
+        document.querySelector('#cond-tree #tree-result').innerHTML =
+          '<div class="path">'+s1n+'→'+s2n+': '+s1+' × '+s2+'</div>'+
+          '<div class="calc">= '+(num/g)+'/'+(den/g)+' ≈ '+(num/den*100).toFixed(1)+'%</div>';
+      }
+    };
+    function gcd(a,b){return b?gcd(b,a%b):a;}
+  })();
+  </script>
+</div>
+
+<h2>🧙 贝叶斯公式——魔法探测仪的乌龙</h2>
+
+<div class="real-world">
+  <strong>🌍 现实联系：</strong>医院的体检也是这样！如果某病发病率只有1%，检测准确率99%，你拿到"阳性"报告时，真正得病的概率只有约 $50\%$！所以医生看到阳性，通常会让你复查，而不是立刻下结论。
+</div>
+
+<p>贝叶斯公式告诉我们：拿到"报警"后真正有问题的概率，不仅取决于检测的准确率，还取决于<strong>这个问题本身有多罕见</strong>！</p>
+
+$$P(\text{真有病}|\text{阳性}) = \frac{P(\text{阳性}|\text{真有病}) \times P(\text{有病})}{P(\text{阳性})}$$
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉：</strong>99%准确率的检测，阳性结果中真正有病的可能只有50%！因为健康人基数太大，1%的误报数量远超真正的患者。直觉会让我们觉得"99%准确 = 99%真有病"，<strong>大错特错</strong>！
+</div>
+
+<div class="animation-container" id="cond-bayes">
+  <style>
+    #cond-bayes { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #cond-bayes h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 8px; }
+    #cond-bayes .sliders { display: flex; flex-direction: column; gap: 10px; max-width: 320px; margin: 0 auto; }
+    #cond-bayes .slider-row { display: flex; align-items: center; gap: 8px; }
+    #cond-bayes .slider-row label { font-size: 12px; color: #ccc; min-width: 100px; }
+    #cond-bayes .slider-row input { flex: 1; }
+    #cond-bayes .slider-row .val { font-size: 13px; color: #4ECDC4; font-weight: bold; min-width: 40px; text-align: right; }
+    #cond-bayes .grid { display: flex; gap: 8px; justify-content: center; margin: 14px 0; flex-wrap: wrap; }
+    #cond-bayes .cell { background: rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; text-align: center; min-width: 100px; }
+    #cond-bayes .cell .num { font-size: 22px; font-weight: bold; }
+    #cond-bayes .cell .label { font-size: 10px; color: #aaa; }
+    #cond-bayes .cell.tp { border: 1px solid #2ecc71; }
+    #cond-bayes .cell.tp .num { color: #2ecc71; }
+    #cond-bayes .cell.fp { border: 1px solid #e74c3c; }
+    #cond-bayes .cell.fp .num { color: #e74c3c; }
+    #cond-bayes .cell.fn { border: 1px solid #f39c12; }
+    #cond-bayes .cell.fn .num { color: #f39c12; }
+    #cond-bayes .cell.tn { border: 1px solid #3498db; }
+    #cond-bayes .cell.tn .num { color: #3498db; }
+    #cond-bayes .result-box { background: rgba(255,215,0,0.1); border: 1px solid #FFD700; border-radius: 10px; padding: 14px; text-align: center; margin-top: 12px; }
+    #cond-bayes .result-box .big-num { font-size: 32px; font-weight: bold; color: #FF6B6B; }
+    #cond-bayes .result-box .desc { font-size: 12px; color: #ccc; margin-top: 4px; }
+  </style>
+  <h3>🧙 贝叶斯探测仪 — 阳性到底准不准？</h3>
+  <div class="sliders">
+    <div class="slider-row">
+      <label>发病率:</label>
+      <input type="range" min="1" max="50" value="1" id="bayes-prev" oninput="calcBayes()">
+      <span class="val" id="bayes-prev-val">1%</span>
+    </div>
+    <div class="slider-row">
+      <label>检测准确率:</label>
+      <input type="range" min="80" max="100" value="99" id="bayes-acc" oninput="calcBayes()">
+      <span class="val" id="bayes-acc-val">99%</span>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="cell tp"><div class="num" id="bayes-tp">10</div><div class="label">✅ 真阳性(有病+报阳)</div></div>
+    <div class="cell fp"><div class="num" id="bayes-fp">10</div><div class="label">❌ 假阳性(没病+报阳)</div></div>
+    <div class="cell fn"><div class="num" id="bayes-fn">0</div><div class="label">⚠️ 假阴性(有病+报阴)</div></div>
+    <div class="cell tn"><div class="num" id="bayes-tn">980</div><div class="label">✅ 真阴性(没病+报阴)</div></div>
+  </div>
+  <div class="result-box">
+    <div class="desc">阳性结果中，真正有病的概率：</div>
+    <div class="big-num" id="bayes-result">50.0%</div>
+  </div>
+  <script>
+  (function() {
+    window.calcBayes = function() {
+      var prev = parseInt(document.querySelector('#cond-bayes #bayes-prev').value);
+      var acc = parseInt(document.querySelector('#cond-bayes #bayes-acc').value);
+      document.querySelector('#cond-bayes #bayes-prev-val').textContent = prev+'%';
+      document.querySelector('#cond-bayes #bayes-acc-val').textContent = acc+'%';
+      var N = 1000;
+      var sick = N*prev/100, healthy = N-sick;
+      var tp = sick*acc/100, fn = sick - tp;
+      var tn = healthy*acc/100, fp = healthy - tn;
+      document.querySelector('#cond-bayes #bayes-tp').textContent = Math.round(tp);
+      document.querySelector('#cond-bayes #bayes-fp').textContent = Math.round(fp);
+      document.querySelector('#cond-bayes #bayes-fn').textContent = Math.round(fn);
+      document.querySelector('#cond-bayes #bayes-tn').textContent = Math.round(tn);
+      var positive = tp + fp;
+      var realProb = positive > 0 ? (tp/positive*100).toFixed(1) : '—';
+      document.querySelector('#cond-bayes #bayes-result').textContent = realProb + '%';
+    };
+    calcBayes();
+  })();
+  </script>
+</div>
+
+<h2>🔗 独立性——谁也不管谁</h2>
+<p>如果A发生不发生，完全不影响B的概率，那A和B就是<strong>独立的</strong>。</p>
+
+$$P(A \cap B) = P(A) \times P(B) \quad \Longleftrightarrow \quad A\text{与}B\text{独立}$$
+
+<div class="example">
+  <strong>📌 例子：</strong>抛硬币和今天星期几——不管今天是周几，硬币正面概率都是 $\frac{1}{2}$。它们是独立的！
+</div>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉：</strong>两个独立的事件可以<strong>看起来有很强的关联</strong>！比如冰淇淋销量和蚊子咬人次数夏天都在增加，看起来有关联，但其实它们都只是因为"夏天来了"，它们本身是独立的！这就是<strong>伪关联</strong>——数据有时会骗人！
+</div>
+
+<div class="animation-container" id="cond-independent">
+  <style>
+    #cond-independent { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #cond-independent h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 8px; }
+    #cond-independent .scatter { position: relative; width: 300px; height: 220px; margin: 10px auto; background: #111; border: 1px solid #444; border-radius: 6px; }
+    #cond-independent .dot { position: absolute; width: 6px; height: 6px; border-radius: 50%; }
+    #cond-independent .dot.spring { background: #2ecc71; }
+    #cond-independent .dot.summer { background: #e74c3c; }
+    #cond-independent .dot.fall { background: #f39c12; }
+    #cond-independent .dot.winter { background: #3498db; }
+    #cond-independent .axes { position: absolute; bottom: 0; left: 0; }
+    #cond-independent .axis-label { font-size: 11px; color: #aaa; position: absolute; }
+    #cond-independent .controls { display: flex; gap: 8px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+    #cond-independent .controls button { padding: 7px 16px; border: none; border-radius: 16px; cursor: pointer; font-size: 12px; font-weight: bold; background: #555; color: #fff; transition: transform 0.15s; }
+    #cond-independent .controls button:hover { transform: scale(1.08); background: #777; }
+    #cond-independent .controls button.active { background: #4ECDC4; }
+    #cond-independent .legend { display: flex; gap: 10px; justify-content: center; font-size: 11px; color: #aaa; }
+    #cond-independent .insight { background: rgba(255,107,107,0.1); border-left: 3px solid #FF6B6B; border-radius: 6px; padding: 10px; margin-top: 10px; font-size: 13px; color: #ff8a80; }
+  </style>
+  <h3>📊 伪关联 — 冰淇淋与蚊子咬</h3>
+  <div class="scatter" id="scatter-plot">
+    <div class="axis-label" style="bottom:2px;left:50%;transform:translateX(-50%)">冰淇淋销量 →</div>
+    <div class="axis-label" style="left:2px;top:50%;transform:rotate(-90deg) translateX(-50%)">蚊子咬次数 →</div>
+  </div>
+  <div class="legend">
+    <span>🟢春</span><span>🔴夏</span><span>🟠秋</span><span>🔵冬</span>
+  </div>
+  <div class="controls">
+    <button onclick="filterSeason('all')" id="btn-all" class="active">全部季节</button>
+    <button onclick="filterSeason('spring')">只看春天</button>
+    <button onclick="filterSeason('summer')">只看夏天</button>
+    <button onclick="filterSeason('fall')">只看秋天</button>
+    <button onclick="filterSeason('winter')">只看冬天</button>
+  </div>
+  <div class="insight" id="scatter-insight">
+    全年数据：冰淇淋和蚊子咬看起来强关联！但真的是这样吗？试试只看单个季节 →
+  </div>
+  <script>
+  (function() {
+    var seasons = ['spring','summer','fall','winter'];
+    var seasonData = [];
+    for(var i=0;i<30;i++) {
+      var ice = Math.random()*80+10;
+      var mosquito = seasons[i%4]==='summer' ? ice*0.8+Math.random()*20 : ice*0.2+Math.random()*30;
+      if(seasons[i%4]==='spring') { ice=Math.random()*30+20; mosquito=Math.random()*20+10; }
+      if(seasons[i%4]==='fall') { ice=Math.random()*30+15; mosquito=Math.random()*15+5; }
+      if(seasons[i%4]==='winter') { ice=Math.random()*15+5; mosquito=Math.random()*5+1; }
+      seasonData.push({ice:ice, mosquito:mosquito, season:seasons[i%4]});
+    }
+    function render(filter) {
+      var plot = document.querySelector('#cond-independent #scatter-plot');
+      var oldDots = plot.querySelectorAll('.dot');
+      oldDots.forEach(function(d){d.remove();});
+      seasonData.forEach(function(d) {
+        var dot = document.createElement('div');
+        dot.className = 'dot '+d.season;
+        dot.style.left = (d.ice/100*280+5)+'px';
+        dot.style.bottom = (d.mosquito/80*200+5)+'px';
+        if(filter!=='all' && d.season!==filter) dot.style.opacity = '0.1';
+        plot.appendChild(dot);
+      });
+      var btns = document.querySelectorAll('#cond-independent .controls button');
+      btns.forEach(function(b){b.classList.remove('active');});
+      document.querySelector('#cond-independent #btn-'+(filter==='all'?'all':filter)).classList.add('active');
+      var insight = document.querySelector('#cond-independent #scatter-insight');
+      if(filter==='all') insight.textContent = '全年数据：冰淇淋和蚊子咬看起来强关联！但真的是这样吗？试试只看单个季节 →';
+      else insight.textContent = '只看'+(filter==='spring'?'春天':filter==='summer'?'夏天':filter==='fall'?'秋天':'冬天')+'：关联消失了！它们只是因为季节同时变化，本身互不影响！';
+    }
+    window.filterSeason = function(s) { render(s); };
+    render('all');
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</p></body>
+</html>

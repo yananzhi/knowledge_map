@@ -1,0 +1,54 @@
+# m10-implement.log — M10 用户 Skill 可管理实施记录
+
+> 起点 `6475cfc`（M9 已合入）。决策 D1–D9（UI 文档）+ D5/D6（总 plan）已批准（§12 D16）。
+
+## 现场确认（M10 §9 八条，逐条给结论）
+
+| # | 待确认 | 实测/查证 | 结论 |
+|---|---|---|---|
+| 1 | `KEBAB_CASE_NAME` 是否 export | `file-source.ts:18` 原为 `const` | **做了 F4**：改 `export const`，服务层复用同一份正则（不抄第二份） |
+| 2 | `data/{userId}/skills/` 是否自动创建 | `file-source.ts` 缺席 fail-open；`agent-flow.ts` 每 turn 重读 | 写入路径 `ensureDir`（只在 persist 调用）；读取路径不创建 |
+| 3 | 用户 Skill 是否污染选路基线 | `sourceOf`/`SkillSource` 已就绪，M4 只留标记 | M10 **不改基线脚本**（超出本切片范围），保持标记现状 |
+| 4 | Windows 保留设备名（`con`/`nul`/`aux`/`prn`/`com1`/`lpt1`） | **实测 6/6 全部可创建 + 可读回**（Node/libuv 用 `\\?\` 长路径形式绕过 Win32 保留名解析） | **不加黑名单**（前后端都不加）：会误禁合法可用名，且无实测依据。⇒ UI §3.3 的黑名单与 TC-UI-M10-16 不实施（见"偏离"节） |
+| 5 | 桌面端 dataDir 与前端 userId | `config.dataDir` 相对 cwd（DEV 下 `packages/backend/data`）；前端 `getUserId()`（`services/config.js`，与 ProfilePanel 同源） | 保存的文件正是下一轮 turn 会读的那份（§6.1 假设成立）。DEV 端口本轮被用户要求停止，故未做 curl 实测 |
+| 6 | 是否已有上限常量可复用 | `grep MAX_.*(CHARS\|BYTES\|LEN)` 后端**零命中** | 新增 `SKILL_MD_MAX_BYTES`（file-source，读取侧共用）+ service 两个字符上限 |
+| 7 | i18n 键命名风格 | `settings.about` 等扁平分节 | 新增 `settings.skills.*` 子对象（31 键 × 3 语言） |
+| 8 | 路由测试捕获 `req.log.warn` 的既有写法 | `grep "logger:" routes/*.test.ts` 命中全是 `logger: false` | 无现成捕获流写法 ⇒ 按 §9-8 允许的降级：断言状态码 + 实现内保证 warn（`fail()` 单一出口） |
+
+## 实现（T1–T12）
+
+| T | 内容 | 验证 | 结论 |
+|---|---|---|---|
+| T1–T4 | `services/skills-service.ts`（五方法 + 七道闸 + 内置保护 + 上限 + 回读校验） | `node --import tsx --test src/services/skills-service.test.ts` | **11/11 绿**（TC-M10-1..10 + 7b 边界） |
+| T5 | `routes/skills-routes.ts`（E1–E5） | `... src/routes/skills-routes.test.ts` | 先红（模块缺失 ERR_MODULE_NOT_FOUND）→ **6/6 绿**（TC-M10-12..16/18） |
+| T6 | `app.ts` 注册一行（import + register） | 同上 + 全量门 | 非 debug 路由 ⇒ 继承全局 cookie guard（TC-M10-11 由 app 级 hook 保证） |
+| T7 | `services/api/skills.ts`（5 函数 + 状态码还原）+ `api/index.ts` 导出 | `npx vitest run skills-helpers` | 11/11 绿（含 TC-M10-22 `_url` 约定、409 还原） |
+| T8 | `SkillsSection.tsx` + `SkillEditorModal.tsx` + `skills-helpers.ts` | `npx vitest run SkillsSection` | 7/7 绿（TC-UI-M10-1/2/3/4/7/9/11/17）（首跑 6/7：断言 `getByText("我的")` 撞两行 → 改 `getAllByText`） |
+| T9 | `SettingsPanel.tsx` 挂载 + i18n 三语言 31 键 | 前端全量 + 手工 | 两端共用该面板（`SharedOverlays:220`）⇒ 桌面/移动都可见 |
+| T10 | `share-service.test.ts` 负向断言（TC-M10-17） | `... share-service.test.ts` | **37/37 绿**（导出无 `skills/`；导入夹带 `skills/evil/SKILL.md` 不落盘）。首跑红：adm-zip 二次构造 `addFile` 触发 `No descriptor present` → 改 `makePackage` 加 `extraEntries`（archiver 一次成型） |
+| T11 | `file-source.ts` 读取侧体积上限（F10）+ 导出正则（F4） | `... file-source.test.ts` | **20/20 绿**（超限 skip + reason 可断言；等于上限不误拒） |
+| T12 | 全量门 | `node scripts/test.mjs pre-commit` | 见"最终门" |
+
+## 偏离与决策落地（必须显式记录）
+
+**偏离 D9（description 上限 200 → 500）——有硬证据，非偏好。**
+UI 文档 §9 D9 批准 "description 200 / instructions 8000"。实测三个内置 Skill 的 description 长度：
+`batch=165` / **`learning=382`** / `recap=125`（字符）。D9 的 200 只参照了 batch（UI 文档 D9 原文："内置 batch
+description ≈ 180 字符"），**未核对 learning**。若按 200 实施，"复制为我的"（决策 D3 的主入口）在 learning 行
+会被 400 立即拒绝 —— 即 D9 与 D3 **互相矛盾**。
+⇒ 取 `SKILL_DESCRIPTION_MAX_CHARS = 500`（覆盖 382，留 1.3× 余量）；instructions 保持 D9 的 **8000**
+（实测最大 2834，无冲突）。若需回到 200，必须同时放弃对 learning 的"复制为我的"。
+
+**偏离 UI §3.3 保留名黑名单（不实施）——实测优先。**
+`con`/`nul`/`aux`/`prn`/`com1`/`lpt1` 在 Windows 上**全部可正常创建与读回**（6/6），故黑名单只会误禁
+合法名字（与项目"不要基于猜测做防御"原则冲突）。TC-UI-M10-16 因此不实施。
+
+**决策落地核对（出口 E7）**：`grep -rn "disabled\|enabled" skills-service.ts skills-routes.ts` 为空 ⇒ D5 未引入开关；
+TC-M10-17 绿 ⇒ D6 用户 Skill 不进 ZIP。
+
+## 最终门
+
+- `node scripts/test.mjs pre-commit`：见提交前实跑（TOTAL）。
+- 前端 `node scripts/test.mjs frontend`：95 文件 / **969 passed, 2 skipped**；`npm run build -w frontend`（含 `tsc -b`）通过。
+- 金丝雀不破：`tool-order-snapshot.test.ts` / `guided-learning-hash.test.ts` 零 diff 且绿（M10 不碰装配）。
+- 零重录：`git status` 无 `recorded-responses.json` 变更。

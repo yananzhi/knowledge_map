@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Import & Export - KnowledgeWorld User Manual</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← Back to contents</a>
+
+    <h1><span class="h1-icon">📥</span>Import & Export</h1>
+    <p class="subtitle">Share knowledge, plans, and configs — learn together</p>
+
+    <h2>Export knowledge</h2>
+    <p>You can export content from the knowledge map to a file and share it with other KnowledgeWorld users.</p>
+
+    <h3>Export subtree</h3>
+    <ol class="step-list">
+      <li><strong>Right-click the node you want to export</strong></li>
+      <li><strong>Choose "Export Subtree"</strong></li>
+      <li><strong>Save the file</strong> The browser downloads a ZIP file automatically</li>
+    </ol>
+
+    <p>The exported content includes:</p>
+    <ul>
+      <li>All information about that node (name, status, type, etc.)</li>
+      <li>All child nodes</li>
+      <li>The linked learning pages (HTML)</li>
+      <li>Mastery information</li>
+    </ul>
+
+    <h3>Export all</h3>
+    <ol class="step-list">
+      <li><strong>Right-click the root node (the top-level node)</strong></li>
+      <li><strong>Choose "Export All"</strong></li>
+      <li><strong>Save the file</strong> The browser downloads a ZIP file containing the whole map</li>
+    </ol>
+
+    <img src="../img/v2-root-menu.png" alt="Root node context menu: Export All" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>Import knowledge</h2>
+    <p>You can import knowledge node files shared by others. There are two entries:</p>
+    <ul>
+      <li><strong>Import icon in the left sidebar</strong>: Generic import — pick the location during import</li>
+      <li><strong>Right-click a node → "Import Subtree"</strong>: Import directly under that node, skipping the location step</li>
+    </ul>
+
+    <ol class="step-list">
+      <li>
+        <strong>Open the import dialog</strong>
+        Click the import icon in the left sidebar, or right-click the target node and choose "Import Subtree"
+      </li>
+      <li>
+        <strong>Select a file</strong>
+        Click "Select file" and pick the ZIP file someone shared (you can also import a single HTML page — the map shows 📄 immediately after importing)
+      </li>
+      <li>
+        <strong>Preview the import</strong>
+        The system shows the list of knowledge nodes to be imported, so you can see what's included; the import runs with a progress bar
+      </li>
+      <li>
+        <strong>Choose the import location</strong>
+        Pick where to place these nodes in the map (as children of which node; right-click imports skip this step)
+      </li>
+      <li>
+        <strong>Confirm the import</strong>
+        Click the "Import" button to finish
+      </li>
+    </ol>
+
+    <img src="../img/v2-import-modal.png" alt="Import dialog" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <div class="info-box tip">
+      <div class="box-title">💡 Use cases</div>
+      <ul>
+        <li><strong>Teachers sharing knowledge</strong>: A teacher builds a knowledge map and exports it; students import it and can use it right away</li>
+        <li><strong>Sharing between classmates</strong>: Share the parts you've learned well with classmates</li>
+        <li><strong>Backup</strong>: Export as a backup to prevent data loss</li>
+      </ul>
+    </div>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ Import notes</div>
+      <ul>
+        <li>Imported nodes get new IDs and do not overwrite existing nodes</li>
+        <li>If the imported content overlaps with existing knowledge, you may need to tidy up manually</li>
+        <li>The import operation creates a Git snapshot, so you can revert via history management</li>
+      </ul>
+    </div>
+
+    <h2>Importing and exporting learning plans</h2>
+    <p>In the <a data-page="learning-plan" style="cursor:pointer;color:var(--kw-primary)">Learning Plan</a> panel, you can export a whole plan to a file for sharing; on import, conflicts with existing plans pop up a dialog for you to choose how to handle them (keep both / overwrite / skip).</p>
+
+    <h2>Importing and exporting LLM configurations</h2>
+    <p>In the LLM list of the settings panel, click "Export" to save a single config as a <code>.kw-llm.json</code> file, or "Import from Config File" to import one. Note: <strong>exported files never contain the real API Key</strong> — the Key must be re-entered after importing before saving.</p>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

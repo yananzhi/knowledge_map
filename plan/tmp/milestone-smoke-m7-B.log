@@ -1,0 +1,24 @@
+# milestone-smoke-m7-B.log — M7 Phase B（采集与口径：T4,T5）
+
+- 日期：2026-09-16（UTC+8）
+- 基线：Phase A 已合入（`19b4ee5`，smoke 全绿 184.6s）
+- 本阶段改动：`sub-agent/runner.ts`（收尾 step_finish，加法）、
+  `orchestrator/planner-turn.ts`（planner_turn_end 前 step_finish，加法）、
+  新 `services/cache-hit-aggregate.ts`（CALIBER_VERSION=1 纯函数，移植 report 脚本公式
+  + uncachedInput 加法字段）+ 2 个新测试文件 + M7 设计文档 §10-1/§2.4（T5 结论）
+- T5 实测结论（`input_total` 含 `cacheRead`，两形状皆然）：
+  1. vendored `@ai-sdk/openai`：`total: promptTokens, noCache: promptTokens-cachedTokens`
+  2. vendored `ai` 核心 `asLanguageModelUsage`：V2-flat 同一总量来源
+  3. 我方 `mock-llm.ts:66-79` 同构定义
+  4. M1 fixture 自洽（`60/100、30/50、0/50` 全满足 cacheRead ≤ input_total）
+  → hitRate 公式不动；`uncached_input = input-total - cacheRead` 加法；UI 文案改"分母含缓存"
+- Step 6（改良版）：
+  - 显式新用例：cache-hit-aggregate 10/10（TC-M7-3/3b/4a/4b/4c + 缺席桶 + 坏行 + uncached + parseTraceLine + 版本标记）、
+    usage-capture 4/4（TC-M7-7a/7b + 失败路径 + 验收3 mock 批量全链路）
+  - 直接受影响旧用例 53/53：runner + usage-cache/flow + cache-hit-report + t0-parent-link
+    + skill-batch-flow + background-batch + batch-job-tools
+  - `node scripts/test.mjs smoke` → TOTAL PASS（168.1s；shared/frontend/electron/audit 均 PASS）
+- 途中红过一次：7a/7b 期望 `v3-nested`，实测 `v2-flat`——根因是 streamText 返回 AI SDK
+  归一后的扁平形状（非 mock 原形），extract 行为正确，改测试期望（顺带覆盖 v2-flat 真路径）
+- 回滚：revert runner/planner 两写点 + 删 aggregate 模块与两测试文件；
+  口径无公式变更，无需版本回切

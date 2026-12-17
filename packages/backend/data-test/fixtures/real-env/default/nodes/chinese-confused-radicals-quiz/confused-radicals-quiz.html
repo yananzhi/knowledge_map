@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>易混偏旁字测验（20题）</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "chinese-confused-radicals-quiz", htmlFile: "confused-radicals-quiz.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "chinese-confused-radicals-quiz", htmlFile: "confused-radicals-quiz.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<h1>📝 易混偏旁字大测验</h1>
+<p>共20道题，包括选择题、多选题、填空题和问答题。做完后点击"提交答案"查看分数，再点击"评估并录入错题本"获取AI详细解析！</p>
+
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h2>一、单选题（每题5分，共40分）</h2>
+
+<div class="question" data-q-id="Q1" data-answer="A" data-explanation="防晒霜是用手涂在脸上的动作，所以用提手旁"抹"。沫是三点水旁，和水有关，如泡沫。" data-concepts="扌vs氵,沫与抹">
+<h3>Q1. "他在脸上___了一层防晒霜。" 应该选哪个字？</h3>
+<label><input type="radio" name="Q1" value="A"> A. 抹</label><br>
+<label><input type="radio" name="Q1" value="B"> B. 沫</label>
+</div>
+
+<div class="question" data-q-id="Q2" data-answer="B" data-explanation="泡沫是水里产生的泡泡，和水有关，所以用三点水旁"沫"。抹是手的动作。" data-concepts="扌vs氵,沫与抹">
+<h3>Q2. "杯子里冒着白色的泡___。" 应该选哪个字？</h3>
+<label><input type="radio" name="Q2" value="A"> A. 抹</label><br>
+<label><input type="radio" name="Q2" value="B"> B. 沫</label>
+</div>
+
+<div class="question" data-q-id="Q3" data-answer="B" data-explanation="喝水用嘴巴，所以"喝"是口字旁。渴是三点水旁，表示口渴想喝水。" data-concepts="口vs氵,喝与渴">
+<h3>Q3. "小狗渴了，想___水。" 应该选哪个字？</h3>
+<label><input type="radio" name="Q3" value="A"> A. 渴</label><br>
+<label><input type="radio" name="Q3" value="B"> B. 喝</label>
+</div>
+
+<div class="question" data-q-id="Q4" data-answer="A" data-explanation="口渴是想喝水的感觉，和缺水有关，所以"渴"用三点水旁。喝水用嘴，是口字旁。" data-concepts="口vs氵,喝与渴">
+<h3>Q4. "口___了就要多喝水。" 应该选哪个字？</h3>
+<label><input type="radio" name="Q4" value="A"> A. 渴</label><br>
+<label><input type="radio" name="Q4" value="B"> B. 喝</label>
+</div>
+
+<div class="question" data-q-id="Q5" data-answer="A" data-explanation="棵用于树木等植物，所以用木字旁。颗用于小而圆的东西，如珍珠，是页字旁。" data-concepts="木vs禾,棵与颗">
+<h3>Q5. "院子里种了一___大树。" 应该选哪个字？</h3>
+<label><input type="radio" name="Q5" value="A"> A. 棵</label><br>
+<label><input type="radio" name="Q5" value="B"> B. 颗</label>
+</div>
+
+<div class="question" data-q-id="Q6" data-answer="B" data-explanation="珍珠是小而圆的物体，所以用"颗"。棵是木字旁，用于树木。" data-concepts="木vs禾,棵与颗">
+<h3>Q6. "她脖子上戴着一___珍珠。" 应该选哪个字？</h3>
+<label><input type="radio" name="Q6" value="A"> A. 棵</label><br>
+<label><input type="radio" name="Q6" value="B"> B. 颗</label>
+</div>
+
+<div class="question" data-q-id="Q7" data-answer="A" data-explanation="烤东西要用火，所以"烤"是火字旁。考是考试的意思，下面不是火字旁。" data-concepts="火vs日,烤与考">
+<h3>Q7. "妈妈在烤箱里___红薯。" 应该选哪个字？</h3>
+<label><input type="radio" name="Q7" value="A"> A. 烤</label><br>
+<label><input type="radio" name="Q7" value="B"> B. 考</label>
+</div>
+
+<div class="question" data-q-id="Q8" data-answer="B" data-explanation="考试用"考"，它和火无关。烤才用火字旁，因为要用火加热。" data-concepts="火vs日,烤与考">
+<h3>Q8. "明天要___试了，我要好好复习。" 应该选哪个字？</h3>
+<label><input type="radio" name="Q8" value="A"> A. 烤</label><br>
+<label><input type="radio" name="Q8" value="B"> B. 考</label>
+</div>
+
+<h2>二、多选题（每题6分，共24分）</h2>
+
+<div class="question" data-q-id="Q9" data-answer="A,C" data-explanation="沫（泡沫，和水有关）用三点水旁正确，洒（洒水，和水有关）用三点水旁正确。抹（抹东西，手的动作）是提手旁，拔（拔草，手的动作）是提手旁。" data-concepts="扌vs氵,偏旁辨认">
+<h3>Q9. 下列哪些字的偏旁是"氵"（三点水）？（多选）</h3>
+<label><input type="checkbox" name="Q9" value="A"> A. 沫</label><br>
+<label><input type="checkbox" name="Q9" value="B"> B. 抹</label><br>
+<label><input type="checkbox" name="Q9" value="C"> C. 洒</label><br>
+<label><input type="checkbox" name="Q9" value="D"> D. 拔</label>
+</div>
+
+<div class="question" data-q-id="Q10" data-answer="A,B" data-explanation="撒（撒种子，手的动作）用提手旁正确，掏（掏口袋，手的动作）用提手旁正确。淌（流淌，和水有关）用三点水旁，躺（躺下，身体动作）用身字旁。" data-concepts="扌vs氵,偏旁辨认">
+<h3>Q10. 下列哪些字用"扌"（提手旁）？（多选）</h3>
+<label><input type="checkbox" name="Q10" value="A"> A. 撒</label><br>
+<label><input type="checkbox" name="Q10" value="B"> B. 掏</label><br>
+<label><input type="checkbox" name="Q10" value="C"> C. 淌</label><br>
+<label><input type="checkbox" name="Q10" value="D"> D. 躺</label>
+</div>
+
+<div class="question" data-q-id="Q11" data-answer="A,B,D" data-explanation="撒用提手旁正确，棵用木字旁正确，秆用禾字旁正确。但"偷"用的是单人旁（亻），不是竖心旁（忄）。偷是人做的动作，所以用亻；愉才是竖心旁，表示心情愉快。" data-concepts="偏旁含义,多组易混字">
+<h3>Q11. 下列说法哪些是正确的？（多选）</h3>
+<label><input type="checkbox" name="Q11" value="A"> A. "撒"用提手旁，因为撒东西是手的动作</label><br>
+<label><input type="checkbox" name="Q11" value="B"> B. "棵"用木字旁，因为棵用于树木</label><br>
+<label><input type="checkbox" name="Q11" value="C"> C. "偷"用竖心旁，因为偷东西心里紧张</label><br>
+<label><input type="checkbox" name="Q11" value="D"> D. "秆"用禾字旁，因为秆指农作物茎</label>
+</div>
+
+<div class="question" data-q-id="Q12" data-answer="A,B,C" data-explanation="先想意思再选偏旁正确、偏旁是职业标签正确、组词法验证正确，都是有效方法。D看笔画少就选是错误方法，选字要根据意思和偏旁含义。" data-concepts="区分原则,学习方法">
+<h3>Q12. 区分易混偏旁字时，以下哪些方法有效？（多选）</h3>
+<label><input type="checkbox" name="Q12" value="A"> A. 先想意思，再选偏旁</label><br>
+<label><input type="checkbox" name="Q12" value="B"> B. 偏旁代表字的"职业标签"</label><br>
+<label><input type="checkbox" name="Q12" value="C"> C. 用组词法验证</label><br>
+<label><input type="checkbox" name="Q12" value="D"> D. 看哪个字笔画少就选哪个</label>
+</div>
+
+<h2>三、填空题（每题6分，共30分）</h2>
+
+<div class="question" data-q-id="Q13" data-answer="淌" data-explanation="河水流淌和水有关，所以用三点水旁"淌"。躺是身字旁，表示身体躺下。" data-concepts="扌vs氵vs身,淌与躺">
+<h3>Q13. 请在横线处填入正确的字（填一个汉字）：</h3>
+<p>河水______ 淌着，哗哗地流向远方。</p>
+<input type="text" name="Q13" placeholder="请填入一个汉字">
+</div>
+
+<div class="question" data-q-id="Q14" data-answer="躺" data-explanation="躺在沙发上是用身体躺下，所以用身字旁"躺"。淌是三点水旁，和水有关。" data-concepts="扌vs氵vs身,淌与躺">
+<h3>Q14. 请在横线处填入正确的字（填一个汉字）：</h3>
+<p>小猫在沙发上______ 着睡觉，真可爱。</p>
+<input type="text" name="Q14" placeholder="请填入一个汉字">
+</div>
+
+<div class="question" data-q-id="Q15" data-answer="淘" data-explanation="淘米是用水洗米，和水有关，所以用三点水旁"淘"。掏是提手旁，表示用手取东西。" data-concepts="扌vs氵,淘与掏">
+<h3>Q15. 请在横线处填入正确的字（填一个汉字）：</h3>
+<p>奶奶在河边______ 米，准备做晚饭。</p>
+<input type="text" name="Q15" placeholder="请填入一个汉字">
+</div>
+
+<div class="question" data-q-id="Q16" data-answer="掏" data-explanation="从口袋里拿出东西是手的动作，所以用提手旁"掏"。淘是三点水旁，和水有关。" data-concepts="扌vs氵,淘与掏">
+<h3>Q16. 请在横线处填入正确的字（填一个汉字）：</h3>
+<p>他从口袋里______ 出一块糖递给弟弟。</p>
+<input type="text" name="Q16" placeholder="请填入一个汉字">
+</div>
+
+<div class="question" data-q-id="Q17" data-answer="渴" data-explanation="口渴和缺水有关，所以用三点水旁"渴"。喝是口字旁，因为喝水要用嘴巴。" data-concepts="口vs氵,喝与渴">
+<h3>Q17. 请在横线处填入正确的字（填一个汉字）：</h3>
+<p>运动后口______ 了，我要多喝水。</p>
+<input type="text" name="Q17" placeholder="请填入一个汉字">
+</div>
+
+<h2>四、问答题（每题6分，共18分，需AI评估）</h2>
+
+<div class="question" data-q-id="Q18" data-explanation="沫=氵+末，泡沫是水里产生的泡泡，和水有关，所以用三点水。抹=扌+末，抹东西是用手涂抹的动作，所以用提手旁。偏旁决定了字的基本含义类别。" data-concepts="扌vs氵,沫与抹,偏旁含义">
+<h3>Q18. 请解释：为什么"沫"用三点水旁，而"抹"用提手旁？（请写出你的理解）</h3>
+<textarea name="Q18" rows="3" placeholder="请输入你的回答..."></textarea>
+</div>
+
+<div class="question" data-q-id="Q19" data-explanation="喝=口+曷，用口字旁，因为喝水要用嘴巴。渴=氵+曷，用三点水旁，因为口渴是身体缺水的感觉，和水有关。这两个字声旁相同（都是"曷"），但偏旁不同，意思也不同——偏旁就是字的职业标签！" data-concepts="口vs氵,喝与渴,偏旁含义">
+<h3>Q19. "喝"和"渴"分别用什么偏旁？请解释为什么用不同的偏旁。</h3>
+<textarea name="Q19" rows="3" placeholder="请输入你的回答..."></textarea>
+</div>
+
+<div class="question" data-q-id="Q20" data-explanation="用错了。应该用"撒"（提手旁）。因为播种子是手的动作，所以用提手旁"撒"。洒是三点水旁，用于液体，如洒水、洒酒。种子是固体不是液体，所以不能用"洒"。" data-concepts="扌vs氵,洒与撒,实际应用">
+<h3>Q20. 小明写了一句"我在花园里洒了种子"。请判断这个字用得对不对？如果不对，应该改成什么字？为什么？</h3>
+<textarea name="Q20" rows="3" placeholder="请输入你的回答..."></textarea>
+</div>
+
+<div style="margin-top: 30px; text-align: center;">
+  <button class="submit-btn" onclick="checkAnswers()">📝 提交答案</button>
+  <button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()" title="将答案提交给 AI 评估，自动录入错题本并更新知识掌握度">🤖 评估并录入错题本</button>
+</div>
+
+<div class="feedback-hint" style="margin-top: 20px; text-align: center;">
+  如果提交按钮没有反应或页面显示异常，可以在聊天框告诉我，我会修复！
+</div>
+</body>
+</html>

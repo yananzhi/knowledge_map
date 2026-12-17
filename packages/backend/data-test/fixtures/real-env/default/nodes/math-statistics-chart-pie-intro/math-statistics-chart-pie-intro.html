@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>扇形图·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🥧 扇形统计图——用"圆"说话的比例大师</h1>
+
+<h2>一、出发前的准备清单 🎒</h2>
+<p>学习扇形统计图之前，你需要先掌握这些"小装备"：</p>
+<ul class="prerequisites">
+  <li><strong>分数的初步认识</strong> — 理解"几分之几"，比如 $\frac{1}{4}$ 就是四份里占一份</li>
+  <li><strong>百分数的意义</strong> — 理解25%就是$\frac{1}{4}$，整体就是100%</li>
+  <li><strong>圆的基本概念</strong> — 知道圆心角、半径，一圈=360°</li>
+  <li><strong>条形统计图</strong> — 已经学过条形图，方便对比理解</li>
+</ul>
+
+<h2>二、什么是扇形统计图？ 🍕</h2>
+<p>想象一块大披萨🍕，你要按照同学们的喜好分给不同的人——喜欢芝士的人多，分一大块；喜欢水果的人少，分一小块。每个人拿到的"披萨片"大小，就代表他们在整体中占了多少。</p>
+
+<div class="example">
+  <strong>核心定义：</strong>用整个<strong>圆</strong>表示总体（100%），用圆内大大小小的<strong>扇形</strong>表示各部分。扇形越大，占比越高；扇形越小，占比越低。
+</div>
+
+<div class="tip">
+  <strong>🔑 关键铁律：</strong>所有扇形加起来，刚好拼成一个完整的圆——也就是说各部分之和 = 1（或100%），不多也不少！
+</div>
+
+<div class="animation-container" id="anim-pizza">
+  <style>
+    #anim-pizza { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-pizza .pie-svg { width: 280px; height: 280px; margin: 10px auto; display: block; }
+    #anim-pizza .slider-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+    #anim-pizza .slider-label { width: 60px; font-size: 13px; text-align: right; }
+    #anim-pizza .slider-val { width: 45px; font-size: 13px; font-weight: bold; text-align: center; }
+    #anim-pizza input[type=range] { flex: 1; accent-color: #4fc3f7; }
+    #anim-pizza .status-msg { text-align: center; font-size: 15px; margin-top: 10px; min-height: 24px; }
+    #anim-pizza .happy { color: #76ff03; animation: pulse 0.5s ease-in-out infinite; }
+    #anim-pizza .warn { color: #ff5252; }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+  </style>
+  <h3 style="text-align:center;margin-bottom:5px;">🍕 拖动滑块，分一分这块披萨！</h3>
+  <svg class="pie-svg" viewBox="-150 -150 300 300" id="pizzaSvg"></svg>
+  <div class="slider-row">
+    <span class="slider-label" style="color:#FF6B6B;">🍕 芝士</span>
+    <input type="range" id="sA" min="0" max="100" value="40" oninput="updatePizza()">
+    <span class="slider-val" id="vA" style="color:#FF6B6B;">40%</span>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label" style="color:#4FC3F7;">🥝 水果</span>
+    <input type="range" id="sB" min="0" max="100" value="35" oninput="updatePizza()">
+    <span class="slider-val" id="vB" style="color:#4FC3F7;">35%</span>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label" style="color:#FFD54F;">🍫 巧克力</span>
+    <input type="range" id="sC" min="0" max="100" value="25" oninput="updatePizza()">
+    <span class="slider-val" id="vC" style="color:#FFD54F;">25%</span>
+  </div>
+  <div class="status-msg" id="pizzaMsg"></div>
+  <script>
+  (function() {
+    var svg = document.querySelector('#anim-pizza #pizzaSvg');
+    var total = 360;
+    function polar(cx,cy,r,deg) {
+      var rad = (deg-90)*Math.PI/180;
+      return {x:cx+r*Math.cos(rad), y:cy+r*Math.sin(rad)};
+    }
+    function drawSlice(startDeg, endDeg, color, label) {
+      var g = document.createElementNS('http://www.w3.org/2000/svg','g');
+      var p1 = polar(0,0,130,startDeg);
+      var p2 = polar(0,0,130,endDeg);
+      var large = (endDeg-startDeg>180)?1:0;
+      var d = 'M0,0 L'+p1.x+','+p1.y+' A130,130 0 '+large+',1 '+p2.x+','+p2.y+' Z';
+      var path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d',d); path.setAttribute('fill',color); path.setAttribute('opacity','0.85');
+      g.appendChild(path);
+      if(endDeg-startDeg>15) {
+        var mid = (startDeg+endDeg)/2;
+        var tp = polar(0,0,75,mid);
+        var txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+        txt.setAttribute('x',tp.x); txt.setAttribute('y',tp.y+4);
+        txt.setAttribute('text-anchor','middle'); txt.setAttribute('fill','#fff');
+        txt.setAttribute('font-size','13'); txt.setAttribute('font-weight','bold');
+        txt.textContent = label;
+        g.appendChild(txt);
+      }
+      return g;
+    }
+    function update() {
+      var a=+document.querySelector('#anim-pizza #sA').value;
+      var b=+document.querySelector('#anim-pizza #sB').value;
+      var c=+document.querySelector('#anim-pizza #sC').value;
+      var sum=a+b+c;
+      document.querySelector('#anim-pizza #vA').textContent=a+'%';
+      document.querySelector('#anim-pizza #vB').textContent=b+'%';
+      document.querySelector('#anim-pizza #vC').textContent=c+'%';
+      svg.innerHTML='';
+      var circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      circle.setAttribute('cx',0);circle.setAttribute('cy',0);circle.setAttribute('r',130);
+      circle.setAttribute('fill','none');circle.setAttribute('stroke','#555');circle.setAttribute('stroke-width','2');
+      svg.appendChild(circle);
+      var degA=a/100*360, degB=b/100*360, degC=c/100*360;
+      svg.appendChild(drawSlice(0,degA,'#FF6B6B',a+'%'));
+      svg.appendChild(drawSlice(degA,degA+degB,'#4FC3F7',b+'%'));
+      svg.appendChild(drawSlice(degA+degB,degA+degB+degC,'#FFD54F',c+'%'));
+      var gap = 360 - degA - degB - degC;
+      if(gap>0.5) {
+        var startGap = degA+degB+degC;
+        var p1=polar(0,0,130,startGap); var p2=polar(0,0,130,360);
+        var d='M0,0 L'+p1.x+','+p1.y+' A130,130 0 0,1 '+p2.x+','+p2.y+' Z';
+        var path=document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d',d);path.setAttribute('fill','#333');path.setAttribute('opacity','0.7');
+        path.setAttribute('stroke','#ff5252');path.setAttribute('stroke-width','2');path.setAttribute('stroke-dasharray','5,5');
+        svg.appendChild(path);
+        var tp=polar(0,0,60,(startGap+360)/2);
+        var txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+        txt.setAttribute('x',tp.x);txt.setAttribute('y',tp.y+4);
+        txt.setAttribute('text-anchor','middle');txt.setAttribute('fill','#ff5252');
+        txt.setAttribute('font-size','12');txt.textContent='缺!';
+        svg.appendChild(txt);
+      }
+      if(gap>0.5) {
+        document.querySelector('#anim-pizza #pizzaMsg').innerHTML='<span class="warn">⚠️ 还差 '+Math.round(100-sum)+'% 才能拼满整个圆！</span>';
+      } else if(sum>100.5) {
+        document.querySelector('#anim-pizza #pizzaMsg').innerHTML='<span class="warn">⚠️ 超出了！多了'+Math.round(sum-100)+'%，披萨溢出来了！</span>';
+      } else {
+        document.querySelector('#anim-pizza #pizzaMsg').innerHTML='<span class="happy">🎉 完美！各部分之和 = 100%，刚好拼成一个完整的圆！</span>';
+      }
+    }
+    window.updatePizza = update;
+    update();
+  })();
+  </script>
+</div>
+
+<h2>三、圆心角的魔法公式 ✨</h2>
+<p>每个扇形都有一个"圆心角"——就是从圆心出发、夹住扇形的那两条边之间的角度。圆心角越大，扇形越"胖"，占比就越高。</p>
+
+<div class="example">
+  <strong>公式：</strong>$$\text{圆心角} = 360° \times \text{占比}$$
+  <p>例如：占比25% → 圆心角 = $360° \times 25\% = 90°$</p>
+  <p>占比50% → 圆心角 = $360° \times 50\% = 180°$（刚好是半圆！）</p>
+</div>
+
+<div class="tip">
+  <strong>💡 小窍门：</strong>遇到占比，先想"360°乘它等于多少"，再用量角器验证——数学就是这么精确！
+</div>
+
+<div class="animation-container" id="anim-angle">
+  <style>
+    #anim-angle { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-angle .angle-svg { width: 260px; height: 260px; display: block; margin: 0 auto; }
+    #anim-angle .ctrl { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
+    #anim-angle .ctrl button { padding: 8px 16px; border: 2px solid #4fc3f7; background: transparent; color: #4fc3f7; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+    #anim-angle .ctrl button:hover, #anim-angle .ctrl button.active { background: #4fc3f7; color: #0d1b2a; }
+    #anim-angle .result { text-align: center; font-size: 18px; font-weight: bold; color: #76ff03; margin-top: 8px; min-height: 28px; }
+    #anim-angle .formula { text-align: center; font-size: 13px; color: #90caf9; margin-top: 4px; }
+  </style>
+  <h3 style="text-align:center;">📐 点击占比，量角器自动量角！</h3>
+  <svg class="angle-svg" viewBox="-140 -140 280 280" id="angleSvg"></svg>
+  <div class="ctrl">
+    <button onclick="setAngle(10)">10%</button>
+    <button onclick="setAngle(25)" class="active">25%</button>
+    <button onclick="setAngle(33)">33%</button>
+    <button onclick="setAngle(50)">50%</button>
+    <button onclick="setAngle(75)">75%</button>
+  </div>
+  <div class="result" id="angleResult"></div>
+  <div class="formula" id="angleFormula"></div>
+  <script>
+  (function() {
+    var svg = document.querySelector('#anim-angle #angleSvg');
+    var currentPct = 25;
+    var currentAngle = 0;
+    var targetAngle = 90;
+    var animId = null;
+    function polar(r, deg) {
+      var rad = (deg - 90) * Math.PI / 180;
+      return { x: r * Math.cos(rad), y: r * Math.sin(rad) };
+    }
+    function draw(pct, angle) {
+      svg.innerHTML = '';
+      var circ = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circ.setAttribute('cx', 0); circ.setAttribute('cy', 0); circ.setAttribute('r', 120);
+      circ.setAttribute('fill', 'none'); circ.setAttribute('stroke', '#333'); circ.setAttribute('stroke-width', '2');
+      svg.appendChild(circ);
+      var p1 = polar(120, 0);
+      var p2 = polar(120, angle);
+      var large = angle > 180 ? 1 : 0;
+      var d = 'M0,0 L' + p1.x + ',' + p1.y + ' A120,120 0 ' + large + ',1 ' + p2.x + ',' + p2.y + ' Z';
+      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d); path.setAttribute('fill', '#4fc3f7'); path.setAttribute('opacity', '0.3');
+      svg.appendChild(path);
+      var line1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line1.setAttribute('x1', 0); line1.setAttribute('y1', 0);
+      line1.setAttribute('x2', p1.x); line1.setAttribute('y2', p1.y);
+      line1.setAttribute('stroke', '#fff'); line1.setAttribute('stroke-width', '2');
+      svg.appendChild(line1);
+      var line2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line2.setAttribute('x1', 0); line2.setAttribute('y1', 0);
+      line2.setAttribute('x2', p2.x); line2.setAttribute('y2', p2.y);
+      line2.setAttribute('stroke', '#fff'); line2.setAttribute('stroke-width', '2');
+      svg.appendChild(line2);
+      if (angle > 3) {
+        var arcR = 40;
+        var ap1 = polar(arcR, 0);
+        var ap2 = polar(arcR, angle);
+        var arcLarge = angle > 180 ? 1 : 0;
+        var arcD = 'M' + ap1.x + ',' + ap1.y + ' A' + arcR + ',' + arcR + ' 0 ' + arcLarge + ',1 ' + ap2.x + ',' + ap2.y;
+        var arc = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arc.setAttribute('d', arcD); arc.setAttribute('fill', 'none');
+        arc.setAttribute('stroke', '#76ff03'); arc.setAttribute('stroke-width', '3');
+        svg.appendChild(arc);
+        var midDeg = angle / 2;
+        var tp = polar(arcR + 18, midDeg);
+        var txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', tp.x); txt.setAttribute('y', tp.y + 5);
+        txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('fill', '#76ff03');
+        txt.setAttribute('font-size', '16'); txt.setAttribute('font-weight', 'bold');
+        txt.textContent = Math.round(angle) + '°';
+        svg.appendChild(txt);
+      }
+      var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', 0); dot.setAttribute('cy', 0); dot.setAttribute('r', 5);
+      dot.setAttribute('fill', '#ff5252');
+      svg.appendChild(dot);
+    }
+    function animate() {
+      if (Math.abs(currentAngle - targetAngle) < 0.5) {
+        currentAngle = targetAngle;
+        draw(currentPct, currentAngle);
+        document.querySelector('#anim-angle #angleResult').textContent = '圆心角 = ' + Math.round(currentAngle) + '°';
+        document.querySelector('#anim-angle #angleFormula').textContent = '360° × ' + currentPct + '% = ' + Math.round(currentAngle) + '°';
+        return;
+      }
+      currentAngle += (targetAngle - currentAngle) * 0.1;
+      draw(currentPct, currentAngle);
+      animId = requestAnimationFrame(animate);
+    }
+    window.setAngle = function(pct) {
+      currentPct = pct;
+      targetAngle = 360 * pct / 100;
+      var btns = document.querySelectorAll('#anim-angle .ctrl button');
+      btns.forEach(function(b) { b.classList.remove('active'); });
+      event.target.classList.add('active');
+      if (animId) cancelAnimationFrame(animId);
+      animate();
+    };
+    draw(25, 90);
+    document.querySelector('#anim-angle #angleResult').textContent = '圆心角 = 90°';
+    document.querySelector('#anim-angle #angleFormula').textContent = '360° × 25% = 90°';
+  })();
+  </script>
+</div>
+
+<h2>四、扇形图在生活中的大显身手 🌍</h2>
+
+<div class="real-world">
+  <p><strong>🏃 班级最喜爱的运动：</strong>40人选最喜欢运动，用扇形图一眼看出篮球占比最大、排球占比最小。</p>
+  <p><strong>💰 零花钱去哪了：</strong>记录一个月零花钱花在哪，用扇形图看出"买零食"占了快一半！</p>
+  <p><strong>💧 地球水资源：</strong>全球水97%是咸水，只有3%是淡水——扇形图里淡水那一小片，让你瞬间感受淡水的珍贵！</p>
+</div>
+
+<div class="animation-container" id="anim-life">
+  <style>
+    #anim-life { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-life .cards { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+    #anim-life .card { padding: 10px 18px; border: 2px solid #555; border-radius: 10px; cursor: pointer; transition: all 0.3s; font-size: 14px; background: #222; }
+    #anim-life .card:hover, #anim-life .card.active { border-color: #4fc3f7; background: #1a3a5c; transform: scale(1.05); }
+    #anim-life .pie-area { text-align: center; margin: 10px 0; }
+    #anim-life .pie-area svg { width: 240px; height: 240px; }
+    #anim-life .desc { text-align: center; font-size: 14px; color: #90caf9; min-height: 40px; margin-top: 6px; }
+  </style>
+  <h3 style="text-align:center;">🌍 点击场景，看看扇形图怎么用！</h3>
+  <div class="cards">
+    <div class="card active" onclick="showLife(0)">🏃 最爱运动</div>
+    <div class="card" onclick="showLife(1)">💰 零花钱</div>
+    <div class="card" onclick="showLife(2)">💧 水资源</div>
+  </div>
+  <div class="pie-area" id="lifePie"></div>
+  <div class="desc" id="lifeDesc"></div>
+  <script>
+  (function() {
+    var data = [
+      { items: [{l:'篮球',p:40,c:'#FF6B6B'},{l:'足球',p:25,c:'#4FC3F7'},{l:'排球',p:15,c:'#FFD54F'},{l:'其他',p:20,c:'#81C784'}], desc:'班级40人选最爱运动——篮球40%占了大头，排球最少只有15%。' },
+      { items: [{l:'零食',p:45,c:'#FF6B6B'},{l:'文具',p:20,c:'#4FC3F7'},{l:'玩具',p:25,c:'#FFD54F'},{l:'存起来',p:10,c:'#81C784'}], desc:'每月零花钱——零食快占一半，才存了10%！' },
+      { items: [{l:'咸水',p:97.5,c:'#1565C0'},{l:'淡水',p:2.5,c:'#4FC3F7'}], desc:'地球水资源——咸水97.5%，淡水只有2.5%！淡水那一小片太珍贵了！' }
+    ];
+    var cur = 0;
+    function polar(r, deg) { var rad=(deg-90)*Math.PI/180; return {x:r*Math.cos(rad),y:r*Math.sin(rad)}; }
+    function render(idx) {
+      cur = idx;
+      var d = data[idx];
+      var area = document.querySelector('#anim-life #lifePie');
+      var svg = '<svg viewBox="-120 -120 240 240">';
+      svg += '<circle cx="0" cy="0" r="110" fill="none" stroke="#555" stroke-width="2"/>';
+      var start = 0;
+      d.items.forEach(function(item) {
+        var deg = item.p * 3.6;
+        var p1 = polar(110, start);
+        var p2 = polar(110, start + deg);
+        var large = deg > 180 ? 1 : 0;
+        svg += '<path d="M0,0 L'+p1.x+','+p1.y+' A110,110 0 '+large+',1 '+p2.x+','+p2.y+' Z" fill="'+item.c+'" opacity="0.85"/>';
+        if (deg > 10) {
+          var tp = polar(65, start + deg / 2);
+          svg += '<text x="'+tp.x+'" y="'+(tp.y+4)+'" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">'+item.l+' '+item.p+'%</text>';
+        }
+        start += deg;
+      });
+      svg += '<circle cx="0" cy="0" r="4" fill="#fff"/></svg>';
+      area.innerHTML = svg;
+      document.querySelector('#anim-life #lifeDesc').textContent = d.desc;
+      var cards = document.querySelectorAll('#anim-life .card');
+      cards.forEach(function(c, i) { c.classList.toggle('active', i === idx); });
+    }
+    window.showLife = function(idx) { render(idx); };
+    render(0);
+  })();
+  </script>
+</div>
+
+<h2>五、扇形图 VS 条形图：谁更厉害？ ⚔️</h2>
+<p>它们是好朋友，各有长处：</p>
+
+<div class="example">
+  <table style="width:100%;border-collapse:collapse;text-align:center;">
+    <tr style="background:#e8f4fd;"><th style="padding:8px;border:1px solid #ccc;">对比项</th><th style="padding:8px;border:1px solid #ccc;">🥧 扇形图</th><th style="padding:8px;border:1px solid #ccc;">📊 条形图</th></tr>
+    <tr><td style="padding:8px;border:1px solid #ccc;">擅长</td><td style="padding:8px;border:1px solid #ccc;">看<strong>占比</strong></td><td style="padding:8px;border:1px solid #ccc;">看<strong>多少</strong></td></tr>
+    <tr><td style="padding:8px;border:1px solid #ccc;">关注点</td><td style="padding:8px;border:1px solid #ccc;">部分与整体的关系</td><td style="padding:8px;border:1px solid #ccc;">各项之间的比较</td></tr>
+    <tr><td style="padding:8px;border:1px solid #ccc;">直观性</td><td style="padding:8px;border:1px solid #ccc;">一眼看出谁占大头</td><td style="padding:8px;border:1px solid #ccc;">一眼看出谁多谁少</td></tr>
+    <tr><td style="padding:8px;border:1px solid #ccc;">局限</td><td style="padding:8px;border:1px solid #ccc;">不能比具体数量</td><td style="padding:8px;border:1px solid #ccc;">不能看占比</td></tr>
+  </table>
+</div>
+
+<div class="animation-container" id="anim-vs">
+  <style>
+    #anim-vs { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-vs .mode-btns { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; }
+    #anim-vs .mode-btns button { padding: 8px 18px; border: 2px solid #4fc3f7; background: transparent; color: #4fc3f7; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+    #anim-vs .mode-btns button:hover, #anim-vs .mode-btns button.active { background: #4fc3f7; color: #0d1b2a; }
+    #anim-vs .charts { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+    #anim-vs .chart-box { text-align: center; min-width: 200px; transition: opacity 0.4s, filter 0.4s; }
+    #anim-vs .chart-box h4 { margin: 0 0 8px; font-size: 15px; }
+    #anim-vs .chart-box svg { width: 180px; height: 180px; }
+    #anim-vs .chart-box.dimmed { opacity: 0.35; filter: grayscale(0.8); }
+    #anim-vs .hint { text-align: center; font-size: 13px; color: #f48fb1; margin-top: 8px; min-height: 20px; }
+  </style>
+  <h3 style="text-align:center;">⚔️ 同一数据，两种呈现！点击切换模式：</h3>
+  <div class="mode-btns">
+    <button class="active" onclick="setVsMode(0)">📊 查看比例</button>
+    <button onclick="setVsMode(1)">📏 查看数量</button>
+  </div>
+  <div class="charts">
+    <div class="chart-box" id="vsPie">
+      <h4>🥧 扇形图</h4>
+      <svg viewBox="-100 -100 200 200" id="vsPieSvg"></svg>
+    </div>
+    <div class="chart-box" id="vsBar">
+      <h4>📊 条形图</h4>
+      <svg viewBox="0 0 200 180" id="vsBarSvg"></svg>
+    </div>
+  </div>
+  <div class="hint" id="vsHint"></div>
+  <script>
+  (function() {
+    var items = [{l:'苹果',v:30,c:'#FF6B6B'},{l:'香蕉',v:45,c:'#FFD54F'},{l:'橘子',v:25,c:'#4FC3F7'}];
+    var total = 100;
+    var mode = 0;
+    function polar(r, deg) { var rad=(deg-90)*Math.PI/180; return {x:r*Math.cos(rad),y:r*Math.sin(rad)}; }
+    function drawPie() {
+      var svg = document.querySelector('#anim-vs #vsPieSvg');
+      var s = '';
+      s += '<circle cx="0" cy="0" r="85" fill="none" stroke="#555" stroke-width="1.5"/>';
+      var start = 0;
+      items.forEach(function(it) {
+        var deg = it.v / total * 360;
+        var p1 = polar(85, start); var p2 = polar(85, start + deg);
+        var large = deg > 180 ? 1 : 0;
+        s += '<path d="M0,0 L'+p1.x+','+p1.y+' A85,85 0 '+large+',1 '+p2.x+','+p2.y+' Z" fill="'+it.c+'" opacity="0.85"/>';
+        if (deg > 12) {
+          var tp = polar(52, start + deg/2);
+          s += '<text x="'+tp.x+'" y="'+(tp.y+4)+'" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">'+Math.round(it.v/total*100)+'%</text>';
+        }
+        start += deg;
+      });
+      svg.innerHTML = s;
+    }
+    function drawBar() {
+      var svg = document.querySelector('#anim-vs #vsBarSvg');
+      var s = '';
+      var maxV = 45;
+      var barW = 40;
+      var gap = 20;
+      var startX = 20;
+      items.forEach(function(it, i) {
+        var h = it.v / maxV * 120;
+        var x = startX + i * (barW + gap);
+        s += '<rect x="'+x+'" y="'+(150-h)+'" width="'+barW+'" height="'+h+'" fill="'+it.c+'" rx="4" opacity="0.85"/>';
+        s += '<text x="'+(x+barW/2)+'" y="'+(145-h)+'" text-anchor="middle" fill="#fff" font-size="11">'+it.v+'个</text>';
+        s += '<text x="'+(x+barW/2)+'" y="170" text-anchor="middle" fill="#aaa" font-size="10">'+it.l+'</text>';
+      });
+      s += '<line x1="15" y1="150" x2="195" y2="150" stroke="#555" stroke-width="1"/>';
+      svg.innerHTML = s;
+    }
+    function update() {
+      drawPie(); drawBar();
+      var pieBox = document.querySelector('#anim-vs #vsPie');
+      var barBox = document.querySelector('#anim-vs #vsBar');
+      var hint = document.querySelector('#anim-vs #vsHint');
+      if (mode === 0) {
+        pieBox.classList.remove('dimmed'); barBox.classList.add('dimmed');
+        hint.textContent = '🥧 扇形图看比例最清晰——一眼看出香蕉占比最大！';
+      } else {
+        barBox.classList.remove('dimmed'); pieBox.classList.add('dimmed');
+        hint.textContent = '📊 条形图看具体数量最清晰——香蕉45个，比苹果多15个！';
+      }
+      var btns = document.querySelectorAll('#anim-vs .mode-btns button');
+      btns.forEach(function(b, i) { b.classList.toggle('active', i === mode); });
+    }
+    window.setVsMode = function(m) { mode = m; update(); };
+    update();
+  })();
+  </script>
+</div>
+
+<h2>六、小心！比例相同 ≠ 数量相同 ⚠️</h2>
+
+<div class="counter-intuitive">
+  <p><strong>🤯 反直觉大揭秘：</strong>同样20%的扇形，在不同总量的圆里<strong>看起来一样大</strong>，但代表的实际数量天差地别！</p>
+  <p>10人班级的20% = 2人；100人年级的20% = 20人。扇形图里两个扇形大小一模一样，但实际人数差了10倍！</p>
+  <p><strong>为什么会这样？</strong>因为扇形图只显示"比例"，不显示"总量"。就像说"我存款的20%花掉了"，存款1万和存款100万，同样是20%，金额完全不同！</p>
+</div>
+
+<div class="tip">
+  <strong>🛡️ 防坑秘籍：</strong>看到扇形图时，第一件事就是找<strong>总量</strong>是多少！没有总量，比例就没有意义。
+</div>
+
+<div class="animation-container" id="anim-trap">
+  <style>
+    #anim-trap { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: 'Microsoft YaHei', sans-serif; }
+    #anim-trap .compare { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; }
+    #anim-trap .circle-box { text-align: center; }
+    #anim-trap .circle-box h4 { margin: 0 0 5px; font-size: 15px; }
+    #anim-trap .circle-box svg { width: 200px; height: 200px; }
+    #anim-trap .people-area { min-height: 50px; font-size: 24px; margin-top: 5px; }
+    #anim-trap .reveal-btn { display: block; margin: 15px auto 0; padding: 10px 24px; border: 2px solid #f48fb1; background: transparent; color: #f48fb1; border-radius: 8px; cursor: pointer; font-size: 15px; transition: all 0.2s; }
+    #anim-trap .reveal-btn:hover { background: #f48fb1; color: #1a1a2e; }
+    #anim-trap .trap-msg { text-align: center; font-size: 14px; color: #f48fb1; margin-top: 10px; min-height: 24px; }
+  </style>
+  <h3 style="text-align:center;">⚠️ 两个20%看起来一样，但实际差了10倍！</h3>
+  <div class="compare">
+    <div class="circle-box">
+      <h4>🏫 10人班级</h4>
+      <svg viewBox="-100 -100 200 200" id="trapSvg1"></svg>
+      <div class="people-area" id="trapPeople1"></div>
+    </div>
+    <div class="circle-box">
+      <h4>🎓 100人年级</h4>
+      <svg viewBox="-100 -100 200 200" id="trapSvg2"></svg>
+      <div class="people-area" id="trapPeople2"></div>
+    </div>
+  </div>
+  <button class="reveal-btn" onclick="revealTrap()">🔍 放大镜：看看真实数量！</button>
+  <div class="trap-msg" id="trapMsg"></div>
+  <script>
+  (function() {
+    var revealed = false;
+    function polar(r, deg) { var rad=(deg-90)*Math.PI/180; return {x:r*Math.cos(rad),y:r*Math.sin(rad)}; }
+    function drawPie(svgId, pct, color) {
+      var svg = document.querySelector('#anim-trap #'+svgId);
+      var deg = pct * 3.6;
+      var p1 = polar(85, 0); var p2 = polar(85, deg);
+      var large = deg > 180 ? 1 : 0;
+      var s = '<circle cx="0" cy="0" r="85" fill="none" stroke="#555" stroke-width="1.5"/>';
+      s += '<path d="M0,0 L'+p1.x+','+p1.y+' A85,85 0 '+large+',1 '+p2.x+','+p2.y+' Z" fill="'+color+'" opacity="0.85"/>';
+      s += '<path d="M0,0 L'+p2.x+','+p2.y+' A85,85 0 '+large+',0 '+p1.x+','+p1.y+' Z" fill="#333" opacity="0.5"/>';
+      var tp = polar(52, deg/2);
+      s += '<text x="'+tp.x+'" y="'+(tp.y+4)+'" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">20%</text>';
+      svg.innerHTML = s;
+    }
+    drawPie('trapSvg1', 20, '#4FC3F7');
+    drawPie('trapSvg2', 20, '#4FC3F7');
+    window.revealTrap = function() {
+      revealed = !revealed;
+      var btn = document.querySelector('#anim-trap .reveal-btn');
+      if (revealed) {
+        var p1 = ''; for (var i = 0; i < 2; i++) p1 += '🧑';
+        document.querySelector('#anim-trap #trapPeople1').textContent = p1 + ' = 2人';
+        var p2 = ''; for (var i = 0; i < 10; i++) p2 += '🧑';
+        document.querySelector('#anim-trap #trapPeople2').textContent = p2 + ' = 20人';
+        document.querySelector('#anim-trap #trapMsg').textContent = '😱 同样20%，但10人的20%=2人，100人的20%=20人！差了10倍！';
+        btn.textContent = '🔙 收回放大镜';
+      } else {
+        document.querySelector('#anim-trap #trapPeople1').textContent = '';
+        document.querySelector('#anim-trap #trapPeople2').textContent = '';
+        document.querySelector('#anim-trap #trapMsg').textContent = '';
+        btn.textContent = '🔍 放大镜：看看真实数量！';
+      }
+    };
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p></body>
+</html>

@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>套叠问题介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-nesting-problem-intro", htmlFile: "math-nesting-problem-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-nesting-problem-intro", htmlFile: "math-nesting-problem-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🪶 套叠问题：叠在一起有多长？</h1>
+
+<h2>生活里的"套叠"魔术</h2>
+<p>你有没有试过把一次性纸杯一个一个套在一起？5个纸杯套起来，高度会是1个纸杯的5倍吗？</p>
+<p>先别急着回答——拿几个纸杯试试看！你会发现，套在一起后，高度远远没有你想象的那么高。这是为什么呢？</p>
+<p>因为纸杯套在一起时，<strong>有一部分被"藏"到了另一个纸杯里面</strong>，这部分长度就不能重复计算了！</p>
+
+<div class="real-world">
+<p>🌿 生活中到处都有套叠现象：</p>
+<ul>
+<li>🏸 <strong>羽毛球</strong>——球头可以塞进另一个羽毛球的羽毛里</li>
+<li>🥤 <strong>一次性水杯</strong>——杯口宽杯底窄，正好可以套进去</li>
+<li>🥣 <strong>碗</strong>——碗口大碗底小，叠起来只露出碗沿</li>
+<li>🪆 <strong>俄罗斯套娃</strong>——一个套一个，越套越紧凑</li>
+</ul>
+<p>理解套叠问题，能帮我们算出这些物品叠在一起的真实长度！</p>
+</div>
+
+<ul class="prerequisites">
+<li><strong>加法和乘法</strong>——套叠问题需要用到加法和简单的乘法</li>
+<li><strong>长度测量</strong>——知道怎么用厘米(cm)来量物体的长度</li>
+<li><strong>观察力</strong>——能发现物体叠在一起时，哪些部分被"藏"起来了</li>
+</ul>
+
+<h2>直觉 vs 真相</h2>
+<p>来看一道学校常出的题：</p>
+
+<div class="example">
+<p>🏸 <strong>题目</strong>：一个羽毛球长 10 厘米，球头长 2 厘米。4个羽毛球套在一起，总长度是多少？</p>
+</div>
+
+<p>很多人的<strong>第一直觉</strong>是：</p>
+<p style="text-align:center; font-size:1.3em; color:#e74c3c;">❌ $10 \times 4 = 40$ 厘米？</p>
+<p>但实际答案是：</p>
+<p style="text-align:center; font-size:1.3em; color:#27ae60;">✅ $10 + 2 \times 3 = 16$ 厘米！</p>
+<p>40 和 16 差了整整 24 厘米！差距这么大，到底是怎么回事？</p>
+
+<div class="counter-intuitive">
+<p>🤯 <strong>反直觉之处</strong>：我们的大脑习惯"有几个就乘几"，但套叠问题中，物体不是首尾相接排成一排，而是<strong>互相嵌套</strong>——后面的物体有一部分"钻进"了前面的物体里面！这部分被"藏"起来的长度，不能重复计算。所以4个羽毛球套在一起，只有第1个是完整的10厘米，后面3个每个只"露出"2厘米（球头长度），总长 = $10 + 2 + 2 + 2 = 16$厘米。</p>
+</div>
+
+<h2>揭开套叠的秘密</h2>
+<p>让我们一步步拆解套叠的原理：</p>
+
+<p><strong>第一步：认识"套入深度"</strong></p>
+<p>当一个物体套进另一个物体时，会有一部分被"吞进去"。这个被吞进去的长度，就叫<strong>套入深度</strong>。</p>
+<p>比如羽毛球：球头长2厘米，羽毛部分长8厘米。一个羽毛球套进另一个时，羽毛部分被"吞"进去8厘米，只露出球头的2厘米。</p>
+
+<p><strong>第二步：认识"裸露部分"</strong></p>
+<p>套入之后，露在外面的那部分长度，就叫<strong>裸露部分</strong>。</p>
+<div class="example">
+<p>📐 <strong>裸露部分 = 物体全长 - 套入深度</strong></p>
+<p>羽毛球：裸露部分 = $10 - 8 = 2$ 厘米（就是球头那一段）</p>
+</div>
+
+<p><strong>第三步：推导总长度公式</strong></p>
+<p>叠在一起时：</p>
+<ul>
+<li>第<strong>1</strong>个物体：完整露出，算<strong>全长</strong></li>
+<li>第<strong>2</strong>个及以后：每个只露出<strong>裸露部分</strong></li>
+</ul>
+
+<div class="example">
+<p>📐 <strong>套叠万能公式</strong>：</p>
+<p style="font-size:1.2em; text-align:center;">总长度 = 第1个全长 + (个数 $- 1$) $\times$ 裸露部分</p>
+<p style="font-size:1.2em; text-align:center;">裸露部分 = 全长 $-$ 套入深度</p>
+</div>
+
+<p>用羽毛球验证：总长 = $10 + (4 - 1) \times 2 = 10 + 6 = 16$厘米 ✅</p>
+
+<h2>动手试一试：羽毛球套叠</h2>
+<p>拖动滑块，看看不同数量的羽毛球套在一起有多长！注意观察<strong>红色</strong>是被藏起来的部分，<strong>绿色</strong>是露出来的部分。</p>
+<div class="animation-container" id="anim-shuttlecock">
+  <style>
+    #anim-shuttlecock { background: #f0f7ff; border-radius: 12px; padding: 15px; position: relative; }
+    #anim-shuttlecock .ctrl-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    #anim-shuttlecock .ctrl-row label { font-size: 14px; font-weight: bold; white-space: nowrap; }
+    #anim-shuttlecock input[type=range] { flex: 1; min-width: 100px; cursor: pointer; }
+    #anim-shuttlecock .val-badge { background: #3498db; color: #fff; border-radius: 12px; padding: 2px 10px; font-size: 14px; font-weight: bold; min-width: 30px; text-align: center; }
+    #anim-shuttlecock .scene { position: relative; width: 100%; height: 120px; margin: 10px 0; overflow: hidden; }
+    #anim-shuttlecock .formula-box { background: #fff; border: 2px solid #3498db; border-radius: 10px; padding: 10px 15px; text-align: center; font-size: 16px; margin-top: 10px; }
+    #anim-shuttlecock .formula-box .highlight { color: #27ae60; font-weight: bold; }
+    #anim-shuttlecock .formula-box .wrong { color: #e74c3c; text-decoration: line-through; }
+    #anim-shuttlecock .legend { display: flex; gap: 15px; justify-content: center; margin-top: 8px; font-size: 13px; }
+    #anim-shuttlecock .legend span { display: flex; align-items: center; gap: 4px; }
+    #anim-shuttlecock .legend .dot-green { width: 12px; height: 12px; background: #2ecc71; border-radius: 2px; }
+    #anim-shuttlecock .legend .dot-red { width: 12px; height: 12px; background: #e74c3c; border-radius: 2px; }
+    #anim-shuttlecock .btn-fs { position: absolute; top: 8px; right: 8px; background: #3498db; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+    #anim-shuttlecock .btn-fs:hover { background: #2980b9; }
+  </style>
+  <button class="btn-fs" onclick="goFullscreen('anim-shuttlecock')">⛶ 全屏</button>
+  <div class="ctrl-row">
+    <label>🏸 羽毛球数量：</label>
+    <input type="range" id="sc-count" min="1" max="8" value="4">
+    <span class="val-badge" id="sc-count-val">4</span>
+  </div>
+  <div class="ctrl-row">
+    <label>📏 球头长度(cm)：</label>
+    <input type="range" id="sc-head" min="1" max="5" value="2" step="0.5">
+    <span class="val-badge" id="sc-head-val">2</span>
+  </div>
+  <div class="scene" id="sc-scene"></div>
+  <div class="formula-box" id="sc-formula"></div>
+  <div class="legend">
+    <span><span class="dot-green"></span> 裸露部分</span>
+    <span><span class="dot-red"></span> 被藏起来的部分</span>
+  </div>
+  <script>
+  (function() {
+    var scene = document.querySelector('#anim-shuttlecock #sc-scene');
+    var formulaBox = document.querySelector('#anim-shuttlecock #sc-formula');
+    var countSlider = document.querySelector('#anim-shuttlecock #sc-count');
+    var headSlider = document.querySelector('#anim-shuttlecock #sc-head');
+    var countVal = document.querySelector('#anim-shuttlecock #sc-count-val');
+    var headVal = document.querySelector('#anim-shuttlecock #sc-head-val');
+    var TOTAL = 10;
+
+    function draw() {
+      var n = parseInt(countSlider.value);
+      var headLen = parseFloat(headSlider.value);
+      var featherLen = TOTAL - headLen;
+      countVal.textContent = n;
+      headVal.textContent = headLen;
+
+      var totalCm = TOTAL + (n - 1) * headLen;
+      var sceneW = scene.offsetWidth;
+      var scale = Math.min((sceneW - 20) / totalCm, 10);
+      var itemH = 40;
+      var yCenter = 50;
+
+      var html = '';
+      var x = 10;
+      for (var i = 0; i < n; i++) {
+        var featherW = featherLen * scale;
+        var headW = headLen * scale;
+
+        if (i > 0) {
+          html += '<div style="position:absolute;left:' + x + 'px;top:' + (yCenter - itemH/2) + 'px;width:' + featherW + 'px;height:' + itemH + 'px;background:repeating-linear-gradient(45deg,#e74c3c,#e74c3c 3px,#f5a6a6 3px,#f5a6a6 6px);border-radius:8px 0 0 8px;opacity:0.7;"></div>';
+          x += featherW;
+        } else {
+          html += '<div style="position:absolute;left:' + x + 'px;top:' + (yCenter - itemH/2) + 'px;width:' + featherW + 'px;height:' + itemH + 'px;background:#2ecc71;border-radius:8px 0 0 8px;opacity:0.85;"></div>';
+          x += featherW;
+        }
+
+        html += '<div style="position:absolute;left:' + x + 'px;top:' + (yCenter - itemH/2 + 5) + 'px;width:' + headW + 'px;height:' + (itemH - 10) + 'px;background:#27ae60;border-radius:0 10px 10px 0;"></div>';
+        x += headW;
+      }
+
+      var lineY = yCenter + itemH/2 + 15;
+      var totalPx = totalCm * scale;
+      html += '<div style="position:absolute;left:10px;top:' + lineY + 'px;width:' + totalPx + 'px;height:2px;background:#333;"></div>';
+      html += '<div style="position:absolute;left:10px;top:' + lineY + 'px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid #333;"></div>';
+      html += '<div style="position:absolute;left:' + (10 + totalPx - 5) + 'px;top:' + lineY + 'px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid #333;"></div>';
+      html += '<div style="position:absolute;left:' + (10 + totalPx/2 - 20) + 'px;top:' + (lineY + 8) + 'px;font-size:14px;font-weight:bold;color:#333;">' + totalCm + ' cm</div>';
+
+      scene.innerHTML = html;
+
+      var wrongAns = TOTAL * n;
+      var rightAns = TOTAL + (n - 1) * headLen;
+      var formulaEl = document.createElement('div');
+      formulaEl.innerHTML = '<span class="wrong">$' + TOTAL + ' \\times ' + n + ' = ' + wrongAns + '$ cm</span>&nbsp;&nbsp;← 错误！<br><span class="highlight">$' + TOTAL + ' + (' + n + ' - 1) \\times ' + headLen + ' = ' + TOTAL + ' + ' + ((n-1)*headLen) + ' = ' + rightAns + '$ cm</span>&nbsp;&nbsp;← 正确！';
+      formulaBox.innerHTML = '';
+      formulaBox.appendChild(formulaEl);
+      if (typeof renderMath === 'function') renderMath(formulaEl);
+    }
+
+    countSlider.addEventListener('input', draw);
+    headSlider.addEventListener('input', draw);
+    draw();
+    window.addEventListener('resize', draw);
+  })();
+  </script>
+</div>
+
+<h2>动手试一试：水杯套叠</h2>
+<p>一次性水杯也能套叠！杯高9厘米，套入6厘米，裸露部分是多少？先算一算，再用动画验证！</p>
+<div class="animation-container" id="anim-cup">
+  <style>
+    #anim-cup { background: #fff8f0; border-radius: 12px; padding: 15px; position: relative; }
+    #anim-cup .ctrl-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    #anim-cup .ctrl-row label { font-size: 14px; font-weight: bold; white-space: nowrap; }
+    #anim-cup input[type=range] { flex: 1; min-width: 100px; cursor: pointer; }
+    #anim-cup .val-badge { background: #e67e22; color: #fff; border-radius: 12px; padding: 2px 10px; font-size: 14px; font-weight: bold; min-width: 30px; text-align: center; }
+    #anim-cup .scene { position: relative; width: 100%; height: 260px; margin: 10px 0; overflow: hidden; }
+    #anim-cup .formula-box { background: #fff; border: 2px solid #e67e22; border-radius: 10px; padding: 10px 15px; text-align: center; font-size: 16px; margin-top: 10px; }
+    #anim-cup .formula-box .highlight { color: #27ae60; font-weight: bold; }
+    #anim-cup .formula-box .wrong { color: #e74c3c; text-decoration: line-through; }
+    #anim-cup .legend { display: flex; gap: 15px; justify-content: center; margin-top: 8px; font-size: 13px; }
+    #anim-cup .legend span { display: flex; align-items: center; gap: 4px; }
+    #anim-cup .legend .dot-gold { width: 12px; height: 12px; background: #f1c40f; border-radius: 2px; }
+    #anim-cup .legend .dot-blue { width: 12px; height: 12px; background: rgba(52,152,219,0.5); border-radius: 2px; }
+    #anim-cup .quiz-box { background: #fef9e7; border: 2px dashed #f39c12; border-radius: 10px; padding: 12px; margin-top: 10px; text-align: center; }
+    #anim-cup .quiz-box input[type=number] { width: 60px; font-size: 18px; text-align: center; border: 2px solid #e67e22; border-radius: 6px; padding: 4px; }
+    #anim-cup .quiz-box button { background: #e67e22; color: #fff; border: none; border-radius: 8px; padding: 6px 16px; font-size: 14px; cursor: pointer; margin-left: 8px; }
+    #anim-cup .quiz-box button:hover { background: #d35400; }
+    #anim-cup .quiz-box .msg { margin-top: 6px; font-size: 14px; }
+    #anim-cup .btn-fs { position: absolute; top: 8px; right: 8px; background: #e67e22; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+    #anim-cup .btn-fs:hover { background: #d35400; }
+  </style>
+  <button class="btn-fs" onclick="goFullscreen('anim-cup')">⛶ 全屏</button>
+  <div class="ctrl-row">
+    <label>🥤 水杯数量：</label>
+    <input type="range" id="cup-count" min="1" max="10" value="5">
+    <span class="val-badge" id="cup-count-val">5</span>
+  </div>
+  <div class="scene" id="cup-scene"></div>
+  <div class="formula-box" id="cup-formula"></div>
+  <div class="legend">
+    <span><span class="dot-gold"></span> 裸露部分（杯口）</span>
+    <span><span class="dot-blue"></span> 被藏起来的部分</span>
+  </div>
+  <div class="quiz-box">
+    <p>💡 <strong>小挑战</strong>：杯高 9cm，套入深度 6cm，裸露部分是多少厘米？</p>
+    <input type="number" id="cup-answer" placeholder="?" min="0" max="9" step="0.5"> cm
+    <button onclick="(function(){var v=parseFloat(document.querySelector('#anim-cup #cup-answer').value);var m=document.querySelector('#anim-cup .quiz-box .msg');if(isNaN(v)){m.innerHTML='请输入数字哦~';return;}if(Math.abs(v-3)<0.01){m.innerHTML='<span style=color:#27ae60;font-weight:bold>✅ 正确！裸露部分 = 9 - 6 = 3cm</span>';}else{m.innerHTML='<span style=color:#e74c3c>❌ 再想想：裸露部分 = 全长 - 套入深度</span>';}})()">验证</button>
+    <div class="msg"></div>
+  </div>
+  <script>
+  (function() {
+    var scene = document.querySelector('#anim-cup #cup-scene');
+    var formulaBox = document.querySelector('#anim-cup #cup-formula');
+    var countSlider = document.querySelector('#anim-cup #cup-count');
+    var countVal = document.querySelector('#anim-cup #cup-count-val');
+    var CUP_H = 9;
+    var NEST_H = 6;
+    var EXPOSED = CUP_H - NEST_H;
+
+    function draw() {
+      var n = parseInt(countSlider.value);
+      countVal.textContent = n;
+
+      var totalCm = CUP_H + (n - 1) * EXPOSED;
+      var sceneW = scene.offsetWidth;
+      var scale = Math.min((sceneW - 40) / 20, 14);
+      var cupW = 16 * scale;
+      var cupH = CUP_H * scale;
+      var nestH = NEST_H * scale;
+      var exposedH = EXPOSED * scale;
+      var bottomW = 10 * scale;
+      var wallThick = 2 * scale;
+
+      var html = '';
+      var baseY = 240;
+
+      for (var i = 0; i < n; i++) {
+        var cupTop = baseY - cupH - i * exposedH;
+        var cx = sceneW / 2;
+        var isExposed = (i === 0);
+
+        // Cup body (trapezoid via SVG)
+        var topW = cupW;
+        var btmW = bottomW;
+        var overlapH = (i > 0) ? nestH : 0;
+
+        // Full cup outline
+        var pts = [
+          (cx - topW/2) + ',' + cupTop,
+          (cx + topW/2) + ',' + cupTop,
+          (cx + btmW/2) + ',' + (cupTop + cupH),
+          (cx - btmW/2) + ',' + (cupTop + cupH)
+        ].join(' ');
+
+        if (i > 0) {
+          // Hidden part (blue)
+          var hiddenPts = [
+            (cx - topW/2) + ',' + cupTop,
+            (cx + topW/2) + ',' + cupTop,
+            (cx + topW/2 - (topW-btmW)/2 * overlapH/cupH) + ',' + (cupTop + overlapH),
+            (cx - topW/2 + (topW-btmW)/2 * overlapH/cupH) + ',' + (cupTop + overlapH)
+          ].join(' ');
+          html += '<svg style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;"><polygon points="' + hiddenPts + '" fill="rgba(52,152,219,0.4)" stroke="rgba(52,152,219,0.6)" stroke-width="1"/></svg>';
+        }
+
+        // Exposed part (gold)
+        var exposedTop = (i === 0) ? cupTop : (cupTop + overlapH);
+        var exposedLeft1 = (i === 0) ? (cx - topW/2) : (cx - topW/2 + (topW-btmW)/2 * overlapH/cupH);
+        var exposedRight1 = (i === 0) ? (cx + topW/2) : (cx + topW/2 - (topW-btmW)/2 * overlapH/cupH);
+        var exposedPts = [
+          exposedLeft1 + ',' + exposedTop,
+          exposedRight1 + ',' + exposedTop,
+          (cx + btmW/2) + ',' + (cupTop + cupH),
+          (cx - btmW/2) + ',' + (cupTop + cupH)
+        ].join(' ');
+        html += '<svg style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;"><polygon points="' + exposedPts + '" fill="rgba(241,196,15,0.6)" stroke="#e67e22" stroke-width="1.5"/></svg>';
+
+        // Cup rim
+        html += '<div style="position:absolute;left:' + (cx - topW/2 - 2) + 'px;top:' + (cupTop - 2) + 'px;width:' + (topW + 4) + 'px;height:4px;background:#d35400;border-radius:2px;"></div>';
+      }
+
+      // Total height label
+      var totalTopY = baseY - cupH - (n-1) * exposedH;
+      var totalBotY = baseY;
+      var labelX = sceneW / 2 + cupW / 2 + 20;
+      html += '<div style="position:absolute;left:' + labelX + 'px;top:' + totalTopY + 'px;width:2px;height:' + (totalBotY - totalTopY) + 'px;background:#333;"></div>';
+      html += '<div style="position:absolute;left:' + (labelX - 4) + 'px;top:' + totalTopY + 'px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:8px solid #333;"></div>';
+      html += '<div style="position:absolute;left:' + (labelX - 4) + 'px;top:' + totalBotY + 'px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:8px solid #333;"></div>';
+      html += '<div style="position:absolute;left:' + (labelX + 6) + 'px;top:' + ((totalTopY + totalBotY) / 2 - 8) + 'px;font-size:14px;font-weight:bold;color:#333;">' + totalCm + ' cm</div>';
+
+      scene.innerHTML = html;
+
+      var wrongAns = CUP_H * n;
+      var rightAns = totalCm;
+      var formulaEl = document.createElement('div');
+      formulaEl.innerHTML = '<span class="wrong">$' + CUP_H + ' \\times ' + n + ' = ' + wrongAns + '$ cm</span>&nbsp;&nbsp;← 错误！<br><span class="highlight">$' + CUP_H + ' + (' + n + ' - 1) \\times ' + EXPOSED + ' = ' + CUP_H + ' + ' + ((n-1)*EXPOSED) + ' = ' + rightAns + '$ cm</span>&nbsp;&nbsp;← 正确！';
+      formulaBox.innerHTML = '';
+      formulaBox.appendChild(formulaEl);
+      if (typeof renderMath === 'function') renderMath(formulaEl);
+    }
+
+    countSlider.addEventListener('input', draw);
+    draw();
+    window.addEventListener('resize', draw);
+  })();
+  </script>
+</div>
+
+<h2>动手试一试：碗的套叠</h2>
+<p>碗叠碗，能省多少空间？点击"透视"按钮，看看碗里面藏了什么秘密！</p>
+<div class="animation-container" id="anim-bowl">
+  <style>
+    #anim-bowl { background: #fef5f0; border-radius: 12px; padding: 15px; position: relative; }
+    #anim-bowl .ctrl-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    #anim-bowl .ctrl-row label { font-size: 14px; font-weight: bold; white-space: nowrap; }
+    #anim-bowl input[type=range] { flex: 1; min-width: 100px; cursor: pointer; }
+    #anim-bowl .val-badge { background: #e74c3c; color: #fff; border-radius: 12px; padding: 2px 10px; font-size: 14px; font-weight: bold; min-width: 30px; text-align: center; }
+    #anim-bowl .btn-toggle { background: #9b59b6; color: #fff; border: none; border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+    #anim-bowl .btn-toggle:hover { background: #8e44ad; }
+    #anim-bowl .btn-toggle.active { background: #6c3483; }
+    #anim-bowl .scene { position: relative; width: 100%; height: 280px; margin: 10px 0; overflow: hidden; }
+    #anim-bowl .formula-box { background: #fff; border: 2px solid #e74c3c; border-radius: 10px; padding: 10px 15px; text-align: center; font-size: 16px; margin-top: 10px; }
+    #anim-bowl .formula-box .highlight { color: #27ae60; font-weight: bold; }
+    #anim-bowl .formula-box .wrong { color: #e74c3c; text-decoration: line-through; }
+    #anim-bowl .legend { display: flex; gap: 15px; justify-content: center; margin-top: 8px; font-size: 13px; }
+    #anim-bowl .legend span { display: flex; align-items: center; gap: 4px; }
+    #anim-bowl .legend .dot-orange { width: 12px; height: 12px; background: #e67e22; border-radius: 2px; }
+    #anim-bowl .legend .dot-pink { width: 12px; height: 12px; background: rgba(231,76,60,0.5); border-radius: 2px; }
+    #anim-bowl .btn-fs { position: absolute; top: 8px; right: 8px; background: #e74c3c; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+    #anim-bowl .btn-fs:hover { background: #c0392b; }
+  </style>
+  <button class="btn-fs" onclick="goFullscreen('anim-bowl')">⛶ 全屏</button>
+  <div class="ctrl-row">
+    <label>🥣 碗的数量：</label>
+    <input type="range" id="bowl-count" min="1" max="6" value="4">
+    <span class="val-badge" id="bowl-count-val">4</span>
+    <button class="btn-toggle" id="bowl-xray" onclick="(function(){var b=document.querySelector('#anim-bowl #bowl-xray');b.classList.toggle('active');b.textContent=b.classList.contains('active')?'👁 外观图':'🔍 透视剖面';document.querySelector('#anim-bowl').dataset.xray=b.classList.contains('active')?'1':'0';document.querySelector('#anim-bowl #bowl-draw')._redraw();})">🔍 透视剖面</button>
+  </div>
+  <div class="scene" id="bowl-scene"></div>
+  <div class="formula-box" id="bowl-formula"></div>
+  <div class="legend">
+    <span><span class="dot-orange"></span> 裸露部分（碗沿）</span>
+    <span><span class="dot-pink"></span> 被藏起来的部分</span>
+  </div>
+  <script>
+  (function() {
+    var scene = document.querySelector('#anim-bowl #bowl-scene');
+    var formulaBox = document.querySelector('#anim-bowl #bowl-formula');
+    var countSlider = document.querySelector('#anim-bowl #bowl-count');
+    var countVal = document.querySelector('#anim-bowl #bowl-count-val');
+    var container = document.querySelector('#anim-bowl');
+    var BOWL_H = 8;
+    var NEST_H = 6;
+    var EXPOSED = BOWL_H - NEST_H;
+
+    function draw() {
+      var n = parseInt(countSlider.value);
+      countVal.textContent = n;
+      var isXray = container.dataset.xray === '1';
+
+      var totalCm = BOWL_H + (n - 1) * EXPOSED;
+      var sceneW = scene.offsetWidth;
+      var scale = Math.min((sceneW - 40) / 24, 12);
+      var bowlW = 22 * scale;
+      var bowlH = BOWL_H * scale;
+      var nestH = NEST_H * scale;
+      var exposedH = EXPOSED * scale;
+      var bottomW = 8 * scale;
+
+      var html = '';
+      var baseY = 260;
+      var cx = sceneW / 2;
+
+      for (var i = 0; i < n; i++) {
+        var bowlTop = baseY - bowlH - i * exposedH;
+        var topW = bowlW;
+        var btmW = bottomW;
+
+        if (isXray) {
+          // X-ray mode: show hidden and exposed parts
+          var overlapH = (i > 0) ? nestH : 0;
+
+          // Hidden part (pink)
+          if (i > 0) {
+            var hiddenPts = [
+              (cx - topW/2) + ',' + bowlTop,
+              (cx + topW/2) + ',' + bowlTop,
+              (cx + topW/2 - (topW-btmW)/2 * overlapH/bowlH) + ',' + (bowlTop + overlapH),
+              (cx - topW/2 + (topW-btmW)/2 * overlapH/bowlH) + ',' + (bowlTop + overlapH)
+            ].join(' ');
+            html += '<svg style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;"><polygon points="' + hiddenPts + '" fill="rgba(231,76,60,0.35)" stroke="rgba(231,76,60,0.6)" stroke-width="1" stroke-dasharray="4,2"/></svg>';
+          }
+
+          // Exposed part (orange)
+          var exposedTop = (i === 0) ? bowlTop : (bowlTop + overlapH);
+          var exposedLeft1 = (i === 0) ? (cx - topW/2) : (cx - topW/2 + (topW-btmW)/2 * overlapH/bowlH);
+          var exposedRight1 = (i === 0) ? (cx + topW/2) : (cx + topW/2 - (topW-btmW)/2 * overlapH/bowlH);
+          var exposedPts = [
+            exposedLeft1 + ',' + exposedTop,
+            exposedRight1 + ',' + exposedTop,
+            (cx + btmW/2) + ',' + (bowlTop + bowlH),
+            (cx - btmW/2) + ',' + (bowlTop + bowlH)
+          ].join(' ');
+          html += '<svg style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;"><polygon points="' + exposedPts + '" fill="rgba(230,126,34,0.5)" stroke="#e67e22" stroke-width="1.5"/></svg>';
+
+          // Bowl outline
+          var outlinePts = [
+            (cx - topW/2) + ',' + bowlTop,
+            (cx + topW/2) + ',' + bowlTop,
+            (cx + btmW/2) + ',' + (bowlTop + bowlH),
+            (cx - btmW/2) + ',' + (bowlTop + bowlH)
+          ].join(' ');
+          html += '<svg style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;"><polygon points="' + outlinePts + '" fill="none" stroke="#c0392b" stroke-width="2"/></svg>';
+        } else {
+          // Normal mode: solid bowls
+          var shade = 180 + i * 15;
+          var fill = 'rgb(' + shade + ',' + (shade-20) + ',' + (shade-40) + ')';
+          var outlinePts = [
+            (cx - topW/2) + ',' + bowlTop,
+            (cx + topW/2) + ',' + bowlTop,
+            (cx + btmW/2) + ',' + (bowlTop + bowlH),
+            (cx - btmW/2) + ',' + (bowlTop + bowlH)
+          ].join(' ');
+          html += '<svg style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;"><polygon points="' + outlinePts + '" fill="' + fill + '" stroke="#8b4513" stroke-width="2"/></svg>';
+
+          // Bowl rim
+          html += '<div style="position:absolute;left:' + (cx - topW/2 - 3) + 'px;top:' + (bowlTop - 3) + 'px;width:' + (topW + 6) + 'px;height:5px;background:#8b4513;border-radius:3px;"></div>';
+        }
+      }
+
+      // Total height label
+      var totalTopY = baseY - bowlH - (n-1) * exposedH;
+      var labelX = cx + bowlW / 2 + 25;
+      html += '<div style="position:absolute;left:' + labelX + 'px;top:' + totalTopY + 'px;width:2px;height:' + (baseY - totalTopY) + 'px;background:#333;"></div>';
+      html += '<div style="position:absolute;left:' + (labelX - 4) + 'px;top:' + totalTopY + 'px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:8px solid #333;"></div>';
+      html += '<div style="position:absolute;left:' + (labelX - 4) + 'px;top:' + baseY + 'px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:8px solid #333;"></div>';
+      html += '<div style="position:absolute;left:' + (labelX + 6) + 'px;top:' + ((totalTopY + baseY) / 2 - 8) + 'px;font-size:14px;font-weight:bold;color:#333;">' + totalCm + ' cm</div>';
+
+      scene.innerHTML = html;
+
+      var wrongAns = BOWL_H * n;
+      var rightAns = totalCm;
+      var formulaEl = document.createElement('div');
+      formulaEl.innerHTML = '<span class="wrong">$' + BOWL_H + ' \\times ' + n + ' = ' + wrongAns + '$ cm</span>&nbsp;&nbsp;← 错误！<br><span class="highlight">$' + BOWL_H + ' + (' + n + ' - 1) \\times ' + EXPOSED + ' = ' + BOWL_H + ' + ' + ((n-1)*EXPOSED) + ' = ' + rightAns + '$ cm</span>&nbsp;&nbsp;← 正确！';
+      formulaBox.innerHTML = '';
+      formulaBox.appendChild(formulaEl);
+      if (typeof renderMath === 'function') renderMath(formulaEl);
+    }
+
+    countSlider.addEventListener('input', draw);
+    // Store draw function for toggle button
+    document.querySelector('#anim-bowl #bowl-scene')._redraw = draw;
+    // Also attach to a custom element for the toggle
+    var drawEl = document.createElement('div');
+    drawEl.id = 'bowl-draw';
+    drawEl.style.display = 'none';
+    drawEl._redraw = draw;
+    document.querySelector('#anim-bowl').appendChild(drawEl);
+
+    draw();
+    window.addEventListener('resize', draw);
+  })();
+  </script>
+</div>
+
+<h2>套叠小锦囊</h2>
+<div class="tip">
+<p>📝 <strong>套叠口诀</strong>：</p>
+<p style="font-size:1.1em; line-height:2;">
+套叠算长不用慌，<br>
+第一个全长记心上，<br>
+后面只加裸露长，<br>
+重叠部分被隐藏！
+</p>
+</div>
+
+<div class="tip">
+<p>⚠️ <strong>做题避坑指南</strong>：</p>
+<ul>
+<li>看到"套在一起"、"叠在一起"、"嵌套"这些词 → 想到套叠公式！</li>
+<li>千万别直接用"单个长度 $\times$ 个数"，这是最常见的陷阱！</li>
+<li>先找"套入深度"（被藏进去的部分），再算"裸露部分"（露出来的部分）</li>
+<li>记住：第1个算全长，后面的只加裸露部分</li>
+</ul>
+</div>
+
+<h2>生活中的套叠大搜索</h2>
+<p>除了羽毛球、水杯和碗，生活中还有很多套叠现象：</p>
+
+<div class="real-world">
+<ul>
+<li>📏 <strong>伸缩教鞭</strong>——一节套一节，收起来很短，拉起来很长</li>
+<li>🧳 <strong>拉杆箱拉杆</strong>——几节管子互相套入，收缩后藏进箱子里</li>
+<li>📡 <strong>路由器天线</strong>——可以伸缩，不用时缩回去</li>
+<li>🪆 <strong>俄罗斯套娃</strong>——大套小，打开一个里面还有一个</li>
+<li>🖊️ <strong>伸缩笔</strong>——笔芯可以缩进笔杆里</li>
+</ul>
+</div>
+
+<p>🎯 <strong>课后探索任务</strong>：找找你家里还有哪些东西可以套叠？量一量它们的全长和套入深度，算算3个套在一起有多长！</p></body>
+</html>

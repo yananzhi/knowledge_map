@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>大语言模型介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "programming-llm-intro", htmlFile: "programming-llm-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "programming-llm-intro", htmlFile: "programming-llm-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🤖 大语言模型（LLM）是什么？</h1>
+
+<p>你有没有想过，为什么我能跟你聊天、回答问题、甚至写故事？这背后就离不开<strong>大语言模型</strong>（Large Language Model，简称 <strong>LLM</strong>）！让我来带你认识这个神奇的技术吧 🎉</p>
+
+<div class="animation-container" style="background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 16px; padding: 30px; min-height: 300px; position: relative; overflow: hidden;">
+  <svg viewBox="0 0 600 300" width="100%" height="300" xmlns="http://www.w3.org/2000/svg">
+    <!-- Brain outline -->
+    <ellipse cx="300" cy="140" rx="120" ry="90" fill="none" stroke="#00d4ff" stroke-width="2" opacity="0.6">
+      <animate attributeName="rx" values="120;125;120" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="ry" values="90;95;90" dur="3s" repeatCount="indefinite"/>
+    </ellipse>
+    
+    <!-- Neural nodes -->
+    <circle cx="240" cy="110" r="8" fill="#00d4ff" opacity="0.9">
+      <animate attributeName="r" values="8;12;8" dur="2s" begin="0s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="300" cy="90" r="8" fill="#ff6b9d" opacity="0.9">
+      <animate attributeName="r" values="8;12;8" dur="2s" begin="0.3s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="360" cy="110" r="8" fill="#ffd93d" opacity="0.9">
+      <animate attributeName="r" values="8;12;8" dur="2s" begin="0.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="260" cy="160" r="8" fill="#6bcb77" opacity="0.9">
+      <animate attributeName="r" values="8;12;8" dur="2s" begin="0.9s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="340" cy="160" r="8" fill="#c084fc" opacity="0.9">
+      <animate attributeName="r" values="8;12;8" dur="2s" begin="1.2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="300" cy="180" r="8" fill="#00d4ff" opacity="0.9">
+      <animate attributeName="r" values="8;12;8" dur="2s" begin="0.5s" repeatCount="indefinite"/>
+    </circle>
+    
+    <!-- Connections between nodes -->
+    <line x1="240" y1="110" x2="300" y2="90" stroke="#00d4ff" stroke-width="1.5" opacity="0.4">
+      <animate attributeName="opacity" values="0.2;0.8;0.2" dur="2s" begin="0s" repeatCount="indefinite"/>
+    </line>
+    <line x1="300" y1="90" x2="360" y2="110" stroke="#ff6b9d" stroke-width="1.5" opacity="0.4">
+      <animate attributeName="opacity" values="0.2;0.8;0.2" dur="2s" begin="0.5s" repeatCount="indefinite"/>
+    </line>
+    <line x1="240" y1="110" x2="260" y2="160" stroke="#ffd93d" stroke-width="1.5" opacity="0.4">
+      <animate attributeName="opacity" values="0.2;0.8;0.2" dur="2s" begin="1s" repeatCount="indefinite"/>
+    </line>
+    <line x1="360" y1="110" x2="340" y2="160" stroke="#6bcb77" stroke-width="1.5" opacity="0.4">
+      <animate attributeName="opacity" values="0.2;0.8;0.2" dur="2s" begin="0.3s" repeatCount="indefinite"/>
+    </line>
+    <line x1="260" y1="160" x2="300" y2="180" stroke="#c084fc" stroke-width="1.5" opacity="0.4">
+      <animate attributeName="opacity" values="0.2;0.8;0.2" dur="2s" begin="0.8s" repeatCount="indefinite"/>
+    </line>
+    <line x1="340" y1="160" x2="300" y2="180" stroke="#00d4ff" stroke-width="1.5" opacity="0.4">
+      <animate attributeName="opacity" values="0.2;0.8;0.2" dur="2s" begin="1.2s" repeatCount="indefinite"/>
+    </line>
+    <line x1="260" y1="160" x2="340" y2="160" stroke="#ffd93d" stroke-width="1.5" opacity="0.4">
+      <animate attributeName="opacity" values="0.2;0.8;0.2" dur="2s" begin="0.6s" repeatCount="indefinite"/>
+    </line>
+    <line x1="240" y1="110" x2="340" y2="160" stroke="#ff6b9d" stroke-width="1" opacity="0.3">
+      <animate attributeName="opacity" values="0.1;0.5;0.1" dur="3s" begin="0s" repeatCount="indefinite"/>
+    </line>
+    <line x1="300" y1="90" x2="260" y2="160" stroke="#00d4ff" stroke-width="1" opacity="0.3">
+      <animate attributeName="opacity" values="0.1;0.5;0.1" dur="3s" begin="1s" repeatCount="indefinite"/>
+    </line>
+    
+    <!-- Title -->
+    <text x="300" y="250" text-anchor="middle" fill="#00d4ff" font-size="18" font-weight="bold" font-family="sans-serif">
+      神经网络 — LLM 的大脑
+    </text>
+    <text x="300" y="275" text-anchor="middle" fill="#aaa" font-size="12" font-family="sans-serif">
+      数十亿个"神经元"连接在一起
+    </text>
+  </svg>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>📖 先搞懂三个关键词</h2>
+
+<p>大语言模型的名字里藏着三个重要信息：</p>
+
+<div class="example">
+  <p><strong>🔵 大（Large）</strong> — 参数特别多！一个 LLM 可能有<strong>几十亿甚至上万亿</strong>个参数（你可以把参数理解成"旋钮"，每个旋钮控制一小部分能力）。就像一个超级大的工厂，有无数的机器在协同工作。</p>
+  <p><strong>🟡 语言（Language）</strong> — 它专门处理人类的语言：中文、英文、日文……它"读"了海量的文字，学会了语言的规律和知识。就像一个读了全世界图书馆的超级学霸！</p>
+  <p><strong>🟣 模型（Model）</strong> — 它本质上是一个数学模型，用<strong>神经网络</strong>来模拟大脑的工作方式。输入文字 → 经过复杂的计算 → 输出回答。</p>
+</div>
+
+<h2>🧠 LLM 是怎么学会说话的？</h2>
+
+<p>LLM 的学习过程分两大步，就像你学习写作文一样：</p>
+
+<h3>第一步：大量阅读（预训练 Pre-training）</h3>
+
+<p>想象一下，如果你把全世界的书本、文章、网页都读一遍，你是不是也能学到很多东西？LLM 就是这么做的！它"阅读"了互联网上<strong>数万亿字</strong>的内容，从中学会了：</p>
+
+<div class="example">
+  <ul>
+    <li>📝 <strong>语法规则</strong> — "我吃饭"是对的，"我饭吃"不对</li>
+    <li>📚 <strong>百科知识</strong> — 水在100°C沸腾、地球绕太阳转</li>
+    <li>🤔 <strong>推理能力</strong> — 如果A比B高，B比C高，那A也比C高</li>
+    <li>💬 <strong>对话方式</strong> — 别人问问题，要回答而不是反问</li>
+  </ul>
+</div>
+
+<p>但是！预训练之后，LLM 就像一个只会"续写"的作家——你给它一段话，它会接着往下写，但不会好好回答问题。所以还需要第二步！</p>
+
+<h3>第二步：学习对话（微调 Fine-tuning）</h3>
+
+<p>为了让 LLM 能像聊天伙伴一样回答问题，人类给它准备了<strong>很多"问题-答案"对</strong>，让它学习"别人问这个，我应该这样回答"。就像老师教你写作文，先给你看范文，你再模仿着写。</p>
+
+<div class="tip">
+  <p><strong>💡 小贴士</strong>：有时候 LLM 还会用到 RLHF（人类反馈强化学习）——简单说就是人类告诉它"这个回答好，那个回答不好"，它就会越来越懂你想要什么样的回答！</p>
+</div>
+
+<!-- Interactive: Token demo -->
+<h2>🔤 LLM 眼中的文字 — Token（词元）</h2>
+
+<p>LLM 并不像我们一样一个字一个字地看，它把文字切成一小块一小块的，叫做 <strong>Token（词元）</strong>。试试点击下面的按钮，看看句子是怎么被切分的！</p>
+
+<div class="interactive" style="background: #f0f4ff; border-radius: 12px; padding: 20px; margin: 15px 0;">
+  <p id="token-display" style="font-size: 20px; line-height: 2; min-height: 40px;">你好，我是一个大语言模型！</p>
+  <div style="margin-top: 12px;">
+    <button onclick="tokenize()" style="padding: 8px 20px; background: #4a90d9; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px;">✂️ 切分 Token</button>
+    <button onclick="resetTokens()" style="padding: 8px 20px; background: #999; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; margin-left: 8px;">🔄 重置</button>
+  </div>
+  <p id="token-count" style="color: #666; margin-top: 8px; font-size: 14px;"></p>
+</div>
+
+<script>
+function tokenize() {
+  const text = "你好，我是一个大语言模型！";
+  const tokens = ["你好", "，", "我", "是", "一个", "大", "语言", "模型", "！"];
+  const colors = ["#ff6b9d", "#00d4ff", "#ffd93d", "#6bcb77", "#c084fc", "#ff9f43", "#0abde3", "#ee5a24", "#a29bfe"];
+  
+  let html = '';
+  tokens.forEach((token, i) => {
+    html += `<span style="background: ${colors[i % colors.length]}22; border-bottom: 3px solid ${colors[i % colors.length]}; padding: 2px 6px; border-radius: 4px; margin: 2px; display: inline-block; animation: popIn 0.3s ease ${i * 0.1}s both;">${token}</span>`;
+  });
+  
+  document.getElementById('token-display').innerHTML = html;
+  document.getElementById('token-count').textContent = `共切分为 ${tokens.length} 个 Token！每个 Token 都是一个基本单位。`;
+}
+
+function resetTokens() {
+  document.getElementById('token-display').textContent = "你好，我是一个大语言模型！";
+  document.getElementById('token-count').textContent = "";
+}
+</script>
+
+<style>
+@keyframes popIn {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.1); }
+  100% { transform: scale(1); opacity: 1; }
+}
+</style>
+
+<h2>🎲 LLM 其实是在"猜下一个字"</h2>
+
+<p>这可能是最让人惊讶的事实：<strong>LLM 生成回答的核心原理，就是猜下一个字！</strong></p>
+
+<p>就像你玩"接龙"游戏一样——我说"今天天气"，你猜下一个字可能是"很"或"真"。LLM 就是这么做的，只不过它一次猜一个 Token，然后把自己猜的加到原文里，再猜下一个……</p>
+
+<div class="interactive" style="background: #f9f9f9; border-radius: 12px; padding: 20px; margin: 15px 0;">
+  <p style="margin-bottom: 10px; font-weight: bold;">👇 点击"生成下一个字"，体验 LLM 的工作方式！</p>
+  <div id="next-token-demo" style="font-size: 18px; padding: 10px; background: white; border-radius: 8px; border: 1px solid #ddd; min-height: 30px; line-height: 1.8;">
+    <span style="color: #333;">从前有座</span><span id="cursor" style="animation: blink 1s infinite; color: #4a90d9;">|</span>
+  </div>
+  <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+    <button onclick="addNextToken()" style="padding: 8px 20px; background: #ff6b9d; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px;">✨ 生成下一个字</button>
+    <button onclick="resetNextToken()" style="padding: 8px 20px; background: #999; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px;">🔄 重置</button>
+  </div>
+  <p id="probability-hint" style="color: #888; font-size: 13px; margin-top: 8px;"></p>
+</div>
+
+<script>
+const storyTokens = ["山", "，", "山", "里", "有", "座", "庙", "，", "庙", "里", "有", "个", "老", "和尚", "……"];
+const probabilities = [
+  "概率最高: 山(89%)",
+  "概率最高: ，(95%)",
+  "概率最高: 山(82%)",
+  "概率最高: 里(76%)",
+  "概率最高: 有(91%)",
+  "概率最高: 座(85%)",
+  "概率最高: 庙(78%)",
+  "概率最高: ，(97%)",
+  "概率最高: 庙(72%)",
+  "概率最高: 里(88%)",
+  "概率最高: 有(83%)",
+  "概率最高: 个(90%)",
+  "概率最高: 老(65%)",
+  "概率最高: 和尚(71%)",
+  "概率最高: ……(68%)",
+];
+let currentIdx = 0;
+let currentText = "从前有座";
+
+function addNextToken() {
+  if (currentIdx >= storyTokens.length) {
+    document.getElementById('probability-hint').textContent = "🎉 故事讲完啦！LLM 就是这样一个字一个字猜出来的！";
+    return;
+  }
+  currentText += storyTokens[currentIdx];
+  const demo = document.getElementById('next-token-demo');
+  demo.innerHTML = `<span style="color: #333;">${currentText}</span><span id="cursor" style="animation: blink 1s infinite; color: #4a90d9;">|</span>`;
+  document.getElementById('probability-hint').textContent = probabilities[currentIdx];
+  currentIdx++;
+}
+
+function resetNextToken() {
+  currentIdx = 0;
+  currentText = "从前有座";
+  document.getElementById('next-token-demo').innerHTML = '<span style="color: #333;">从前有座</span><span id="cursor" style="animation: blink 1s infinite; color: #4a90d9;">|</span>';
+  document.getElementById('probability-hint').textContent = "";
+}
+</script>
+
+<style>
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+</style>
+
+<div class="counter-intuitive">
+  <p><strong>🤯 反直觉！</strong>很多人以为 LLM 是"想好了再写"，其实它真的是<strong>一个字一个字"猜"出来的</strong>！每次它只看前面的所有文字，预测下一个字最可能是什么。虽然听起来很"笨"，但因为猜的准确率极高（得益于超多参数和海量训练数据），所以最终结果看起来就像真的在思考一样！</p>
+  <p>这也解释了为什么 LLM 有时候会"胡说八道"——因为它只是在猜最可能的下一个字，而不是真的"知道"事实。这叫做<strong>"幻觉"（Hallucination）</strong>，是 LLM 最大的弱点之一。</p>
+</div>
+
+<h2>🌐 大语言模型在现实中的应用</h2>
+
+<div class="real-world">
+  <p>LLM 已经深入我们的日常生活，你可能已经在用它们了：</p>
+  <ul>
+    <li>💬 <strong>智能助手</strong> — 像 ChatGPT、文心一言、通义千问这样的聊天机器人</li>
+    <li>✍️ <strong>写作帮手</strong> — 帮你写作文、改文章、写邮件</li>
+    <li>🌐 <strong>翻译工具</strong> — 比传统翻译更自然、更准确</li>
+    <li>🎨 <strong>AI画画</strong> — 像 Midjourney、DALL·E 也用到了语言模型来理解你的描述</li>
+    <li>🎮 <strong>游戏NPC</strong> — 让游戏里的角色能自然地和你对话</li>
+    <li>📖 <strong>学习伙伴</strong> — 就像我一样，陪你学知识、回答问题！</li>
+  </ul>
+</div>
+
+<h2>⚖️ LLM 的优缺点</h2>
+
+<div class="example">
+  <p><strong>✅ 优点：</strong></p>
+  <ul>
+    <li>知识丰富 — 读过海量文字，什么领域都懂一点</li>
+    <li>理解力强 — 能理解上下文，进行多轮对话</li>
+    <li>创造能力 — 能写故事、写诗、写代码</li>
+    <li>语言通 — 可以用多种语言和你交流</li>
+  </ul>
+</div>
+
+<div class="counter-intuitive">
+  <p><strong>❌ 缺点（一定要记住！）：</strong></p>
+  <ul>
+    <li><strong>会"幻觉"</strong> — 有时候会编造不存在的事实，听起来还很自信！所以重要信息要自己查证</li>
+    <li><strong>数学不一定准</strong> — 它是靠"猜字"工作的，不是计算器</li>
+    <li><strong>知识有截止日</strong> — 它只知道训练数据中有的内容，不知道训练后发生的事</li>
+    <li><strong>没有真正理解</strong> — 它不"知道"自己在说什么，只是预测最可能的文字</li>
+  </ul>
+</div>
+
+<h2>📝 知识小结</h2>
+
+<div style="background: linear-gradient(135deg, #e8f4f8, #f0e6ff); border-radius: 12px; padding: 20px; margin: 15px 0;">
+  <table style="width: 100%; border-collapse: collapse; font-size: 15px;">
+    <tr style="border-bottom: 2px solid #ddd;">
+      <th style="padding: 10px; text-align: left; color: #4a90d9;">概念</th>
+      <th style="padding: 10px; text-align: left; color: #4a90d9;">解释</th>
+    </tr>
+    <tr style="border-bottom: 1px solid #eee;">
+      <td style="padding: 10px;"><strong>LLM</strong></td>
+      <td style="padding: 10px;">大语言模型，参数多、读得多的AI语言系统</td>
+    </tr>
+    <tr style="border-bottom: 1px solid #eee;">
+      <td style="padding: 10px;"><strong>Token</strong></td>
+      <td style="padding: 10px;">LLM处理文字的基本单位，一个词或一个字</td>
+    </tr>
+    <tr style="border-bottom: 1px solid #eee;">
+      <td style="padding: 10px;"><strong>预训练</strong></td>
+      <td style="padding: 10px;">读海量文字，学会语言规律和知识</td>
+    </tr>
+    <tr style="border-bottom: 1px solid #eee;">
+      <td style="padding: 10px;"><strong>微调</strong></td>
+      <td style="padding: 10px;">学习问答对话，学会怎么回答问题</td>
+    </tr>
+    <tr>
+      <td style="padding: 10px;"><strong>幻觉</strong></td>
+      <td style="padding: 10px;">LLM可能编造不真实的内容，因为它在猜字而不是真正"知道"</td>
+    </tr>
+  </table>
+</div>
+
+<div class="tip">
+  <p><strong>💡 记住最重要的一点</strong>：LLM 本质上是一个超级强大的"文字接龙"机器。它很厉害，但不完美。用它来学习、探索、创造，但<strong>重要的事情一定要自己验证</strong>！</p>
+</div>
+
+<ul class="prerequisites">
+  <li><strong>人工智能基础</strong> — 了解AI是什么，才能更好理解LLM在AI中的位置</li>
+  <li><strong>神经网络</strong> — LLM的底层技术就是神经网络，了解它能更深入理解LLM</li>
+  <li><strong>编程入门</strong> — 如果想深入了解LLM的实现，需要一些编程基础</li>
+</ul>
+</body>
+</html>

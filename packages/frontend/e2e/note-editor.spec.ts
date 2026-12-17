@@ -1,0 +1,440 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const localPort = process.env.NOTE_EDITOR_PRODUCTION === "1" ? 5195 : 5194;
+const localOrigin = `http://127.0.0.1:${localPort}`;
+
+async function blockExternalRequests(page: Page): Promise<string[]> {
+  const outsideRequests: string[] = [];
+  await page.route("**/*", async (route) => {
+    const requestUrl = new URL(route.request().url());
+    if (requestUrl.origin !== localOrigin) {
+      outsideRequests.push(requestUrl.href);
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+  return outsideRequests;
+}
+
+async function openNote(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await expect(page.getByTestId("fixture-state")).toHaveText("Markdown loaded");
+  await page.getByRole("button", { name: "Open note" }).click();
+  await expect(page.locator('[contenteditable="true"]').first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Apply fixed AI change" })).toBeVisible();
+}
+
+async function selectText(page: Page, needle: string): Promise<void> {
+  const selected = await page.evaluate((text) => {
+    const editorRoot = document.querySelector('[data-testid="note-editor"]');
+    if (!editorRoot) return false;
+    const walker = document.createTreeWalker(editorRoot, NodeFilter.SHOW_TEXT);
+    let current = walker.nextNode();
+    while (current) {
+      const value = current.textContent ?? "";
+      const offset = value.indexOf(text);
+      if (offset >= 0) {
+        const range = document.createRange();
+        range.setStart(current, offset);
+        range.setEnd(current, offset + text.length);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        return true;
+      }
+      current = walker.nextNode();
+    }
+    return false;
+  }, needle);
+  expect(selected).toBe(true);
+}
+
+test.describe("D0 Markdown editor proof", () => {
+  test("loads F1, applies and undoes one fixed change, preserves Markdown on reopen, then formats one phrase", async ({ page }) => {
+    const outsideRequests = await blockExternalRequests(page);
+    const requests: string[] = [];
+    page.on("request", (request) => requests.push(request.url()));
+
+    await page.goto("/e2e/fixtures/notes/math/");
+    await expect(page.getByTestId("fixture-state")).toHaveText("Markdown loaded");
+    expect(requests.some((url) => url.includes("NoteEditorView"))).toBe(false);
+
+    const firstScreenMetrics = await page.evaluate(() => {
+      const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+      return {
+        resourceCount: resources.length,
+        encodedResourceBytes: resources.reduce((total, entry) => total + entry.encodedBodySize, 0),
+      };
+    });
+    console.log(`[D0] First screen metrics ${JSON.stringify(firstScreenMetrics)}`);
+    const editorLoadStartedAt = await page.evaluate(() => performance.now());
+    await page.getByRole("button", { name: "Open note" }).click();
+    await expect(page.locator('[contenteditable="true"]').first()).toBeVisible();
+    await expect(page.locator("h2")).toContainText("公式");
+    await expect(page.locator("table")).toBeVisible();
+    await expect(page.locator('input[type="checkbox"]').first()).toBeVisible();
+    await expect(page.locator("[data-note-inline-math] .katex")).toBeVisible();
+    await expect(page.locator("[data-note-math-block] .katex-display")).toBeVisible();
+    await expect(page.locator("[data-note-protected-markdown] pre")).toContainText(":::note-callout");
+    await expect(page.locator("img").first()).toBeVisible();
+    await expect.poll(() => page.locator("img").first().evaluate((element) => element instanceof HTMLImageElement && element.complete && element.naturalWidth === 16)).toBe(true);
+    await expect(page.getByTestId("markdown-export")).toHaveText(/:::note-callout/);
+
+    const openMetrics = await page.evaluate((startedAt) => {
+      const resources = (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).filter((entry) =>
+        /NoteEditorView|note-editor-|markdown-codec|blocknote|katex/i.test(entry.name),
+      );
+      return {
+        editorChunkLoadMs: Math.round(performance.now() - startedAt),
+        editorResourceCount: resources.length,
+        editorEncodedBytes: resources.reduce((total, entry) => total + entry.encodedBodySize, 0),
+        editorTransferBytes: resources.reduce((total, entry) => total + entry.transferSize, 0),
+      };
+    }, editorLoadStartedAt);
+    console.log(`[D0] Browser editor load metrics ${JSON.stringify(openMetrics)}`);
+    expect(requests.some((url) => url.includes("NoteEditorView"))).toBe(true);
+
+    await page.getByRole("button", { name: "Apply fixed AI change" }).click();
+    await expect(page.getByTestId("markdown-export")).toContainText("原文甲：底 × 高 ÷ 2");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByTestId("markdown-export")).toContainText("原文甲：底乘高");
+    await expect(page.getByTestId("markdown-status")).toHaveText("Markdown ready · 0 changed blocks");
+
+    await selectText(page, "底乘高");
+    await page.getByRole("button", { name: "Bold selection" }).click();
+    await expect(page.locator("strong").filter({ hasText: "底乘高" }).first()).toBeVisible();
+    const savedMarkdown = await page.getByTestId("markdown-export").textContent();
+    expect(savedMarkdown).toContain("**底乘高**");
+    expect(savedMarkdown).toContain("行内公式 $S=bh/2$。");
+    expect(savedMarkdown).toContain("  两个前导空格");
+    expect(savedMarkdown).toContain(":::note-callout");
+
+    await page.getByRole("button", { name: "Save and reopen" }).click();
+    await expect(page.getByTestId("reopen-source")).toHaveText("Reopened from Markdown only");
+    await expect(page.locator("strong").filter({ hasText: "底乘高" }).first()).toBeVisible();
+    await expect(page.getByTestId("markdown-export")).toHaveText(savedMarkdown ?? "");
+    expect(outsideRequests).toEqual([]);
+  });
+
+  test("roundtrips edits to inline and block formulas through Markdown", async ({ page }) => {
+    await blockExternalRequests(page);
+    await openNote(page, "/e2e/fixtures/notes/math/");
+
+    const inlineMath = page.locator("[data-note-inline-math]");
+    await inlineMath.getByRole("button", { name: "编辑行内公式" }).click();
+    const inlineEditor = inlineMath.getByRole("group", { name: "编辑行内公式" });
+    await inlineEditor.getByLabel("行内公式源码").fill("S=bh/3");
+    await inlineEditor.getByRole("button", { name: "应用", exact: true }).click();
+
+    const blockMath = page.locator("[data-note-math-block]");
+    await blockMath.getByRole("button", { name: "编辑独立公式" }).click();
+    const blockEditor = blockMath.getByRole("group", { name: "编辑独立公式" });
+    await blockEditor.getByLabel("独立公式源码").fill("S=bh/4");
+    await blockEditor.getByRole("button", { name: "应用公式" }).click();
+
+    const markdown = page.getByTestId("markdown-export");
+    await expect(markdown).toContainText("行内公式 $S=bh/3$。");
+    await expect(markdown).toContainText("$");
+    await expect(markdown).toContainText("S=bh/4");
+
+    await page.getByRole("button", { name: "Save and reopen" }).click();
+    await expect(page.getByTestId("reopen-source")).toHaveText("Reopened from Markdown only");
+    await expect(page.getByTestId("markdown-export")).toContainText("行内公式 $S=bh/3$。");
+    await expect(page.getByTestId("markdown-export")).toContainText("S=bh/4");
+  });
+
+  test("keeps keyboard editing responsive with a long Markdown document", async ({ page }) => {
+    test.setTimeout(60_000);
+    const longMarkdown = Array.from({ length: 1_000 }, (_, index) => `段落 ${index + 1}：长文本样本`).join("\n\n");
+    await page.route("**/note-roundtrip.md", (route) => route.fulfill({ status: 200, contentType: "text/markdown; charset=utf-8", body: longMarkdown }));
+    const openedAt = Date.now();
+    await page.goto("/e2e/fixtures/notes/math/");
+    await expect(page.getByTestId("fixture-state")).toHaveText("Markdown loaded");
+    await page.getByRole("button", { name: "Open note" }).click();
+    const editor = page.locator('[contenteditable="true"]').first();
+    await expect(editor).toBeVisible();
+    const openMs = Date.now() - openedAt;
+    await editor.click();
+    await selectText(page, "段落 500：长文本样本");
+    const editStartedAt = Date.now();
+    await page.keyboard.press("Control+B");
+    const markdown = page.getByTestId("markdown-export");
+    await expect(markdown).toContainText("**段落 500：长文本样本**");
+    const editMs = Date.now() - editStartedAt;
+    await page.keyboard.press("Control+Z");
+    await expect(markdown).not.toContainText("**段落 500：长文本样本**");
+    await page.keyboard.press("Control+Shift+Z");
+    await expect(markdown).toContainText("**段落 500：长文本样本**");
+    console.log(`[D0] Long Markdown metrics ${JSON.stringify({ bytes: new TextEncoder().encode(longMarkdown).length, blocks: 1_000, openMs, editMs })}`);
+  });
+
+  test("renders two same-named image files from their own map directories and enforces read-only", async ({ page }) => {
+    const outsideRequests = await blockExternalRequests(page);
+
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    const redImage = page.locator("img").first();
+    await expect.poll(() => redImage.evaluate((element) => element instanceof HTMLImageElement && element.complete && element.naturalWidth === 16)).toBe(true);
+    const redSource = await redImage.evaluate((element) => element instanceof HTMLImageElement ? element.currentSrc : "");
+    const redPixel = await redImage.evaluate((element) => {
+      if (!(element instanceof HTMLImageElement)) return [];
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext("2d");
+      if (!context) return [];
+      context.drawImage(element, 0, 0, 1, 1);
+      return Array.from(context.getImageData(0, 0, 1, 1).data);
+    });
+    expect(redSource).toContain("/notes/math/assets/triangle.png");
+    expect(redPixel).toEqual([255, 0, 0, 255]);
+
+    await openNote(page, "/e2e/fixtures/notes/review/");
+    const blueImage = page.locator("img").first();
+    await expect.poll(() => blueImage.evaluate((element) => element instanceof HTMLImageElement && element.complete && element.naturalWidth === 16)).toBe(true);
+    const blueSource = await blueImage.evaluate((element) => element instanceof HTMLImageElement ? element.currentSrc : "");
+    const bluePixel = await blueImage.evaluate((element) => {
+      if (!(element instanceof HTMLImageElement)) return [];
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext("2d");
+      if (!context) return [];
+      context.drawImage(element, 0, 0, 1, 1);
+      return Array.from(context.getImageData(0, 0, 1, 1).data);
+    });
+    expect(blueSource).toContain("/notes/review/assets/triangle.png");
+    expect(blueSource).not.toBe(redSource);
+    expect(bluePixel).toEqual([0, 0, 255, 255]);
+
+    await page.getByRole("button", { name: "Read only" }).click();
+    await expect(page.locator('[contenteditable="false"]').first()).toBeVisible();
+    const before = await page.getByTestId("markdown-export").textContent();
+    await page.keyboard.press("x");
+    expect(await page.getByTestId("markdown-export").textContent()).toBe(before);
+    expect(outsideRequests).toEqual([]);
+  });
+
+  test("pasting mixed HTML remains inert and never fetches external content", async ({ page }) => {
+    const outsideRequests = await blockExternalRequests(page);
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: localOrigin });
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.evaluate(() => { document.documentElement.dataset.noteXss = "unchanged"; });
+    await page.evaluate(async () => {
+      const html = `<script>document.documentElement.dataset.noteXss="executed"</script><strong>粘贴粗体</strong><img src="https://outside.invalid/pixel.png" onerror="document.documentElement.dataset.noteXss='executed'">`;
+      const item = new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob(["粘贴粗体"], { type: "text/plain" }),
+      });
+      await navigator.clipboard.write([item]);
+    });
+    await page.locator('[contenteditable="true"]').first().click();
+    await selectText(page, "原文甲：底乘高");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Control+V");
+    await expect(page.locator('[data-testid="note-editor"] script')).toHaveCount(0);
+    await expect(page.locator('[data-testid="note-editor"] img[src^="https://"]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.dataset.noteXss)).toBe("unchanged");
+    expect(outsideRequests).toEqual([]);
+  });
+
+  test("adds and removes a whole block while untouched Markdown stays byte-identical", async ({ page }) => {
+    await blockExternalRequests(page);
+    await openNote(page, "/e2e/fixtures/notes/math/");
+
+    const heading = page.locator("h2").first();
+    await heading.click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("新增段落甲");
+
+    const markdown = page.getByTestId("markdown-export");
+    const status = page.getByTestId("markdown-status");
+    await expect(markdown).toContainText("新增段落甲");
+    await expect(status).toContainText("Markdown ready");
+    const withNewBlock = await markdown.textContent();
+    expect(withNewBlock).toContain("## 公式");
+    expect(withNewBlock).toContain(":::note-callout");
+    expect(withNewBlock).toContain("  两个前导空格");
+
+    const added = page.getByTestId("note-editor").getByText("新增段落甲");
+    await added.click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Shift+End");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+
+    await expect(markdown).not.toContainText("新增段落甲");
+    await expect(status).toContainText("Markdown ready");
+    expect(await markdown.textContent()).toContain("## 公式");
+    expect(await markdown.textContent()).toContain(":::note-callout");
+    expect(await markdown.textContent()).toContain("  两个前导空格");
+  });
+
+  test("maps real editor selections to Markdown source ranges", async ({ page }) => {
+    interface SelectionOutput {
+      status: string;
+      selection?: { from: number; to: number };
+      selectedText?: string;
+      markdownText?: string;
+      reason?: string;
+    }
+
+    await blockExternalRequests(page);
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    const source = (await page.getByTestId("markdown-export").textContent()) ?? "";
+
+    const readSelection = async (text: string): Promise<SelectionOutput> => {
+      await selectText(page, text);
+      await page.waitForTimeout(50);
+      await page.getByTestId("read-selection").click();
+      await expect.poll(async () => {
+        const raw = await page.getByTestId("selection-output").textContent();
+        try {
+          return (JSON.parse(raw ?? "{}") as SelectionOutput).selectedText;
+        } catch {
+          return null;
+        }
+      }).toBe(text);
+      const raw = await page.getByTestId("selection-output").textContent();
+      return JSON.parse(raw ?? "{}") as SelectionOutput;
+    };
+
+    const paragraph = await readSelection("底乘高");
+    expect(paragraph.status).toBe("ready");
+    if (paragraph.status !== "ready" || !paragraph.selection) throw new Error(paragraph.reason ?? "selection did not map");
+    expect(paragraph.selectedText).toBe("底乘高");
+    expect(paragraph.markdownText).toBe("底乘高");
+    expect(paragraph.selection).toEqual({
+      from: source.indexOf("底乘高"),
+      to: source.indexOf("底乘高") + 3,
+    });
+    expect(source.slice(paragraph.selection.from, paragraph.selection.to)).toBe("底乘高");
+
+    const code = await readSelection("两个前导空格");
+    expect(code.status).toBe("ready");
+    if (code.status !== "ready" || !code.selection) throw new Error(code.reason ?? "code selection did not map");
+    expect(code.selectedText).toBe("两个前导空格");
+    expect(code.markdownText).toBe("两个前导空格");
+    expect(code.selection.from).toBe(source.indexOf("两个前导空格"));
+    expect(source.slice(code.selection.from, code.selection.to)).toBe("两个前导空格");
+
+    const selectedTable = await page.evaluate(() => {
+      const table = document.querySelector('[data-testid="note-editor"] table');
+      if (!table) return false;
+      const walker = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
+      let current = walker.nextNode();
+      while (current) {
+        const value = current.textContent ?? "";
+        const offset = value.indexOf("8");
+        if (offset >= 0) {
+          const range = document.createRange();
+          range.setStart(current, offset);
+          range.setEnd(current, offset + 1);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          return true;
+        }
+        current = walker.nextNode();
+      }
+      return false;
+    });
+    expect(selectedTable).toBe(true);
+    await page.waitForTimeout(50);
+    await page.getByTestId("read-selection").click();
+    await expect.poll(async () => {
+      const raw = await page.getByTestId("selection-output").textContent();
+      try {
+        return (JSON.parse(raw ?? "{}") as SelectionOutput).status;
+      } catch {
+        return null;
+      }
+    }).toBe("blocked");
+    const tableOutput = JSON.parse(
+      (await page.getByTestId("selection-output").textContent()) ?? "{}",
+    ) as SelectionOutput;
+    expect(tableOutput.reason).toContain("cannot be mapped to Markdown");
+  });
+
+  test("opens slash command suggestions and the command/shortcut help", async ({ page }) => {
+    const outsideRequests = await blockExternalRequests(page);
+    await openNote(page, "/e2e/fixtures/notes/math/");
+
+    const editor = page.locator("h2").first();
+    await editor.click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("/");
+    await expect(page.locator("#bn-suggestion-menu")).toBeVisible();
+    await expect(page.locator("#bn-suggestion-menu [role='option']").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("\\");
+    await expect(page.locator("#bn-suggestion-menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.getByTestId("note-editor-help-button").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Ctrl/⌘+B");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    expect(outsideRequests).toEqual([]);
+  });
+
+  test("pastes a clipboard image as a note image block", async ({ page }) => {
+    await blockExternalRequests(page);
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: localOrigin });
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    const before = await page.locator('[data-testid="note-editor"] img').count();
+    await page.evaluate(async () => {
+      const bytes = await (await fetch("./assets/triangle.png")).arrayBuffer();
+      const blob = new Blob([bytes], { type: "image/png" });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    });
+
+    const editor = page.locator("h2").first();
+    await editor.click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Control+V");
+    await expect.poll(async () => page.locator('[data-testid="note-editor"] img').count()).toBeGreaterThan(before);
+  });
+
+  test("shows every slash command without scrolling when the viewport has room", async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 1400 });
+    await blockExternalRequests(page);
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.locator("h2").first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("/");
+    const menu = page.locator("#bn-suggestion-menu");
+    await expect(menu).toBeVisible();
+    await expect(menu.locator("[role='option']")).toHaveCount(18);
+    await expect.poll(() => menu.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
+  });
+
+  test("auto-scrolls the selected slash command into view on a short viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 420 });
+    await blockExternalRequests(page);
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.locator("h2").first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("/");
+    const menu = page.locator("#bn-suggestion-menu");
+    await expect(menu).toBeVisible();
+    await expect.poll(() => menu.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    for (let index = 0; index < 12; index += 1) {
+      await page.keyboard.press("ArrowDown");
+    }
+    await expect.poll(() => menu.evaluate((element) => {
+      const selected = element.querySelector("[aria-selected='true']");
+      if (!selected) return false;
+      const menuRect = element.getBoundingClientRect();
+      const selectedRect = selected.getBoundingClientRect();
+      return element.scrollTop > 0
+        && selectedRect.top >= menuRect.top - 1
+        && selectedRect.bottom <= menuRect.bottom + 1;
+    })).toBe(true);
+  });
+});

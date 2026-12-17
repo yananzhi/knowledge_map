@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>依赖图编辑器 - KnowledgeWorld 使用说明书</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目录</a>
+
+    <h1><span class="h1-icon">🕸️</span>依赖图编辑器</h1>
+    <p class="subtitle">内置知识依赖树的查看与维护</p>
+
+    <h2>什么是依赖图？</h2>
+    <p>依赖图是系统内置的“知识前置关系库”（数理化生四个学科，随软件一起发布）：学“浮力”之前要先懂“体积”，学“配平”之前要先会“最小公倍数”——这些前置关系都存在图里。</p>
+    <p>AI 制定学习计划、补前置、做摸底时都会查这张图，图里有的按图来，保证不漏关键前置。</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ 谁需要看这里？</div>
+      <p>一般用户不需要动它；如果你是老师或想自己维护一套依赖关系，可以用编辑器查看和修改。</p>
+    </div>
+
+    <h2>打开编辑器</h2>
+    <p>点击左侧栏的“内置依赖树”图标（手机端在“更多”菜单里），编辑器会在新标签页中打开，默认载入内置的官方知识图：</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>区域</th><th>功能</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>顶部工具栏</td><td>文件切换（一个学科一个 YAML 文件）、搜索节点、操作提示和保存按钮</td></tr>
+        <tr><td>画布</td><td>展示依赖关系；支持滚轮/按钮缩放、1:1 和适应窗口</td></tr>
+        <tr><td>右侧面板</td><td>新增节点、编辑选中节点、新增依赖边（见下文）</td></tr>
+      </tbody>
+    </table>
+
+    <img src="../img/v2-dep-graph.png" alt="依赖图编辑器总览" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>看懂画布</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>元素</th><th>含义</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>节点</td><td>蓝色是本学科知识点，绿色是实验/经验类节点；橙色虚线框是跨学科聚合（比如生物图里的“数学·6 个前置”），表示这些前置属于别的学科</td></tr>
+        <tr><td>边</td><td>实线 = 必须先学（不含它学不会目标）；虚线 = 建议一起学（不讲究顺序，同时推进更好）</td></tr>
+        <tr><td>搜索节点</td><td>在顶部搜索框输入名字，命中的节点会居中并闪烁定位</td></tr>
+      </tbody>
+    </table>
+
+    <h2>编辑：节点与依赖边</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>操作</th><th>方法</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>新建节点</td><td>在右侧面板填节点 ID（如 <code>math.arithmetic.division</code>）、名称、类型（概念/技能/经验），点“新建”</td></tr>
+        <tr><td>快捷建节点</td><td>画布中按 <kbd>Insert</kbd> 快速建节点；<kbd>Ctrl</kbd>+<kbd>C</kbd> 复制、<kbd>Del</kbd> 删除选中</td></tr>
+        <tr><td>新增依赖边</td><td>在“前续/后续”下拉框里选两端，选依赖类型（必须/建议），点“新建依赖”</td></tr>
+        <tr><td>改边</td><td>拖拽边的锚点调整走向；右键节点可以切换类型；支持撤销重做（<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd>）</td></tr>
+        <tr><td>聚焦闭包</td><td>选中节点后可聚焦它的前置闭包，只看与它相关的子图</td></tr>
+      </tbody>
+    </table>
+
+    <img src="../img/v2-dep-panel.png" alt="右侧编辑面板：新增节点与依赖边" style="width:50%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>保存与文件管理</h2>
+    <ul>
+      <li><strong>保存</strong>：点右上角“保存”，改动写入 YAML 文件，并自动创建 Git 快照（可在历史管理里回退）</li>
+      <li><strong>上传依赖文件</strong>：点工具栏“上传依赖文件”，导入别人分享的 YAML；重名文件会自动加学科前缀，不会覆盖你的文件</li>
+      <li><strong>多文件目录树</strong>：左侧文件树管理多个依赖文件，可切换、打开、聚焦</li>
+    </ul>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ 改动影响学习计划</div>
+      <p>依赖图是学习计划查前置的依据，改错会导致 AI 补错前置。改之前建议先导出备份，改完抽查几个相关主题的计划是否正常。</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

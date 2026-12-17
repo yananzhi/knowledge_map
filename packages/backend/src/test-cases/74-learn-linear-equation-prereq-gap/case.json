@@ -1,0 +1,148 @@
+{
+  "id": "74-learn-linear-equation-prereq-gap",
+  "name": "一元一次方程 gap 全错后应先学前置",
+  "description": "用户想学一元一次方程，前置推断需含间接技能（分数/去括号/合并同类项等），摸底全选我不会后，next 应指向首个前置而非直接学一元一次方程；若 gap≥3且跨学科则建议新建前置计划",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想学一元一次方程"
+    },
+    {
+      "user_message": "这些摸底题我都不会，全部选我不会（还没学过）"
+    }
+  ],
+  "options": {
+    "guidedLearning": true
+  },
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "decompose_learning_goal",
+              "args": {
+                "goal": "学习一元一次方程"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_learning_plan",
+              "args": {
+                "goal": "学习一元一次方程",
+                "goal_concept": "一元一次方程",
+                "overview": {
+                  "purpose": "用于解决等量关系"
+                },
+                "prerequisites": [
+                  {
+                    "id": "分数",
+                    "concept": "分数"
+                  },
+                  {
+                    "id": "去括号",
+                    "concept": "去括号"
+                  },
+                  {
+                    "id": "合并同类项",
+                    "concept": "合并同类项"
+                  }
+                ],
+                "concepts": [
+                  {
+                    "id": "分数",
+                    "concept": "分数",
+                    "parent_id": null,
+                    "depends_on": []
+                  },
+                  {
+                    "id": "去括号",
+                    "concept": "去括号",
+                    "parent_id": null,
+                    "depends_on": []
+                  },
+                  {
+                    "id": "合并同类项",
+                    "concept": "合并同类项",
+                    "parent_id": null,
+                    "depends_on": []
+                  },
+                  {
+                    "id": "一元一次方程",
+                    "concept": "一元一次方程",
+                    "parent_id": null,
+                    "depends_on": [
+                      "分数",
+                      "去括号",
+                      "合并同类项"
+                    ]
+                  }
+                ],
+                "applications": [
+                  {
+                    "id": "app-1",
+                    "title": "应用",
+                    "involves": [
+                      "一元一次方程"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "probe_concept_mastery",
+              "args": {
+                "concepts": [
+                  "分数",
+                  "去括号",
+                  "合并同类项"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "text": "已为你生成摸底卷，请完成 3 题，含“我不会”选项。链接：/api/pages/test/math-probe-xxx/math-probe-xxx.html"
+        }
+      ]
+    },
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "assess_probe_answers",
+              "args": {
+                "subject": "数学",
+                "submissions": [
+                  {
+                    "concept": "分数",
+                    "user_answer": "我不会（还没学过）"
+                  },
+                  {
+                    "concept": "去括号",
+                    "user_answer": "我不会（还没学过）"
+                  },
+                  {
+                    "concept": "合并同类项",
+                    "user_answer": "我不会（还没学过）"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "text": "评估完成，你的前置 gap 为分数、去括号、合并同类项，建议先补前置：先学分数，再学去括号和合并同类项，最后再学一元一次方程。是否先为分数新建学习计划？"
+        }
+      ]
+    }
+  ]
+}

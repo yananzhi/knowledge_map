@@ -1,0 +1,51 @@
+{
+  "id": "08-create-physics-node",
+  "name": "用户在科学下新建物理节点 → Agent 调 create_node 建节点（S2）",
+  "description": "S2 建节点。⚠️ 2026-09-19 M13：原消息「我想了解物理」在 M13 后稳定被路由到 learning（learning manifest 的 F-R1-8A「学科整体恒激活」赢下了 run1），不再建节点。为保住本用例的 S2 原意（不测学习规划），消息改为无歧义的建节点请求；路由翻转作为待拍板决策记入 plan/tmp/2026-09-18-m13-implement.log.md（含前后录制证据与回退方案）。",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "在科学下面帮我新建一个物理的知识节点",
+      "selected_node_id": "science"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "science-physics",
+                "node_label": "物理",
+                "parent_id": "science"
+              }
+            }
+          ]
+        },
+        {
+          "text": "物理节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": [
+      "tool_call_start",
+      "tool_call_end",
+      "text",
+      "done"
+    ],
+    "data": {
+      "nodes/science-physics/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "science",
+          "status": "unvisited",
+          "children": "*empty"
+        }
+      }
+    }
+  }
+}

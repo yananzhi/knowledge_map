@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>简易方程·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>⚖️ 简易方程</h1>
+
+<h2>一、出发前的准备</h2>
+<p>从今天起，我们要开启一段全新的数学旅程——从<strong>算术思维</strong>跨越到<strong>代数思维</strong>！出发前先检查装备：</p>
+<ul class="prerequisites">
+<li><strong>等式的认识</strong>：知道用"="连接的式子就是等式，如 $3 + 2 = 5$</li>
+<li><strong>逆运算</strong>：加法的逆运算是减法，乘法的逆运算是除法</li>
+<li><strong>用符号表示数</strong>：做过类似 $\square + 3 = 7$，求 $\square$ 的题目</li>
+</ul>
+
+<h2>二、魔法字母——用字母表示数</h2>
+<p>字母可以代替具体的数字，这是代数的第一步！</p>
+
+<div class="real-world">
+👕 <strong>生活中的字母</strong>：衣服尺码S/M/L/XL/XXL，扑克牌J/Q/K，汽车牌照上的字母...字母在生活中就是"代号"，数学里也一样！
+</div>
+
+<div class="example">
+<h3>📝 核心用法</h3>
+<p><strong>字母代表变化的数</strong>：小明今年 $a$ 岁，爸爸比小明大28岁，爸爸 $a+28$ 岁。$a$ 可以是5、6、7...不管 $a$ 是几，"大28岁"这个关系始终不变！</p>
+<p><strong>字母代表未知的数</strong>：一个苹果 $x$ 元，买3个苹果 $3x$ 元。不知道 $x$ 是多少，但可以用式子表示出来。</p>
+</div>
+
+<div class="tip">
+💡 <strong>书写规则</strong>：<br>
+① 数字写在字母前面：$a \times 3$ 写成 $3a$<br>
+② 乘号可以省略：$x \times y$ 写成 $xy$<br>
+③ $1 \times a$ 写成 $a$，不写 $1a$<br>
+④ 相同字母相乘用平方：$a \times a = a^2$
+</div>
+
+<div class="animation-container" id="anim-equation-letter">
+  <style>
+    #anim-equation-letter { background: #1a1a2e; border-radius: 12px; padding: 18px; color: #fff; }
+    #anim-equation-letter .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 12px; }
+    #anim-equation-letter .people { display: flex; justify-content: center; align-items: flex-end; gap: 60px; margin: 20px 0; }
+    #anim-equation-letter .person { text-align: center; }
+    #anim-equation-letter .person .avatar { font-size: 2.5em; margin-bottom: 4px; }
+    #anim-equation-letter .person .age { font-family: monospace; font-size: 1.6em; background: #2d2d5e; border: 2px solid #4a4a8a; border-radius: 8px; padding: 4px 14px; display: inline-block; min-width: 50px; transition: all 0.3s; }
+    #anim-equation-letter .person .label { font-size: 0.9em; color: #aaa; margin-top: 4px; }
+    #anim-equation-letter .arrow-row { text-align: center; font-size: 1em; color: #ffd700; margin: 4px 0; }
+    #anim-equation-letter .slider-wrap { text-align: center; margin: 14px 0; }
+    #anim-equation-letter .slider-wrap label { color: #aaa; font-size: 0.9em; }
+    #anim-equation-letter .slider-wrap input[type=range] { width: 200px; accent-color: #ffd700; }
+    #anim-equation-letter .slider-wrap .val { color: #ffd700; font-family: monospace; font-size: 1.1em; }
+    #anim-equation-letter .formula { text-align: center; font-family: monospace; font-size: 1.2em; color: #51cf66; margin: 8px 0; }
+  </style>
+  <div class="title">🧙 魔法年龄计算器</div>
+  <div class="people">
+    <div class="person">
+      <div class="avatar">👦</div>
+      <div class="age" id="el-child">5</div>
+      <div class="label">小明 = $a$ 岁</div>
+    </div>
+    <div class="arrow-row">+28</div>
+    <div class="person">
+      <div class="avatar">👨</div>
+      <div class="age" id="el-dad">33</div>
+      <div class="label">爸爸 = $a+28$ 岁</div>
+    </div>
+  </div>
+  <div class="slider-wrap">
+    <label>拖动改变小明的年龄：</label><br>
+    <input type="range" id="el-slider" min="5" max="12" value="5">
+    <span class="val" id="el-val">a = 5</span>
+  </div>
+  <div class="formula" id="el-formula">5 + 28 = 33</div>
+  <script>
+  (function(){
+    var sl=document.querySelector('#anim-equation-letter #el-slider');
+    var val=document.querySelector('#anim-equation-letter #el-val');
+    var child=document.querySelector('#anim-equation-letter #el-child');
+    var dad=document.querySelector('#anim-equation-letter #el-dad');
+    var fm=document.querySelector('#anim-equation-letter #el-formula');
+    sl.oninput=function(){
+      var a=parseInt(sl.value);
+      val.textContent='a = '+a;child.textContent=a;dad.textContent=a+28;
+      fm.textContent=a+' + 28 = '+(a+28);
+    };
+  })();
+  </script>
+</div>
+
+<h2>三、天平的秘密——等式的性质</h2>
+<p>方程就像一架天平，等号就是天平中间的支点。要保持平衡，必须遵守两条"游戏规则"：</p>
+
+<div class="example">
+<h3>⚖️ 性质一：等式两边同时加上或减去同一个数，等式仍然成立</h3>
+<p>如果 $a = b$，那么 $a + c = b + c$，$a - c = b - c$</p>
+
+<h3>⚖️ 性质二：等式两边同时乘以或除以同一个数（0除外），等式仍然成立</h3>
+<p>如果 $a = b$，那么 $a \times c = b \times c$，$a \div c = b \div c$（$c \neq 0$）</p>
+</div>
+
+<div class="counter-intuitive">
+⚠️ <strong>等式两边不能同时除以0！</strong><br>
+为什么？因为除以0没有意义——"把8个苹果平均分给0个人"这件事根本做不了，天平会坏掉！<br>
+但乘以0是可以的（虽然两边都变成0了）。
+</div>
+
+<div class="animation-container" id="anim-equation-balance">
+  <style>
+    #anim-equation-balance { background: #1a1a2e; border-radius: 12px; padding: 18px; color: #fff; }
+    #anim-equation-balance .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 10px; }
+    #anim-equation-balance .scale { position: relative; width: 300px; height: 160px; margin: 14px auto; }
+    #anim-equation-balance .beam { position: absolute; top: 60px; left: 50%; width: 240px; margin-left: -120px; height: 4px; background: #4a4a8a; border-radius: 2px; transform-origin: center; transition: transform 0.6s; }
+    #anim-equation-balance .pivot { position: absolute; top: 40px; left: 50%; width: 0; height: 0; margin-left: -10px; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 20px solid #ffd700; }
+    #anim-equation-balance .pan { position: absolute; top: 76px; width: 80px; height: 50px; border: 2px solid #4a4a8a; border-radius: 0 0 40px 40px; background: #2d2d5e; display: flex; align-items: center; justify-content: center; font-family: monospace; font-size: 1.4em; color: #ddd; transition: all 0.6s; }
+    #anim-equation-balance .pan-l { left: 40px; }
+    #anim-equation-balance .pan-r { right: 40px; }
+    #anim-equation-balance .ctrl { text-align: center; margin: 10px 0; }
+    #anim-equation-balance .ctrl label { color: #aaa; font-size: 0.85em; }
+    #anim-equation-balance .ctrl select { padding: 4px 8px; border-radius: 6px; background: #2d2d5e; color: #ffd700; border: 1px solid #4a4a8a; }
+    #anim-equation-balance .ctrl input { width: 60px; padding: 4px 8px; border-radius: 6px; background: #2d2d5e; color: #fff; border: 1px solid #4a4a8a; text-align: center; font-size: 1em; }
+    #anim-equation-balance .btn-row { text-align: center; margin: 10px 0; }
+    #anim-equation-balance .btn { padding: 7px 18px; border-radius: 16px; border: none; cursor: pointer; font-size: 0.9em; margin: 0 4px; }
+    #anim-equation-balance .btn-apply { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+    #anim-equation-balance .btn-reset { background: #444; color: #ccc; }
+    #anim-equation-balance .btn:hover { transform: scale(1.06); }
+    #anim-equation-balance .result { text-align: center; font-size: 1em; margin: 8px 0; min-height: 1.5em; }
+    #anim-equation-balance .result.ok { color: #51cf66; }
+    #anim-equation-balance .result.err { color: #ff6b6b; }
+  </style>
+  <div class="title">⚖️ 互动天平</div>
+  <div class="scale" id="eb-scale">
+    <div class="pivot"></div>
+    <div class="beam" id="eb-beam"></div>
+    <div class="pan pan-l" id="eb-pan-l">5</div>
+    <div class="pan pan-r" id="eb-pan-r">5</div>
+  </div>
+  <div class="ctrl">
+    <label>操作：</label>
+    <select id="eb-op"><option value="add">加</option><option value="sub">减</option><option value="mul">乘</option><option value="div">除以</option></select>
+    <input id="eb-num" type="number" value="3" min="1" max="20">
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-apply" id="eb-btn">⚡ 施法！</button>
+    <button class="btn btn-reset" id="eb-btn-r">🔄 重置</button>
+  </div>
+  <div class="result" id="eb-result">天平平衡！5 = 5</div>
+  <script>
+  (function(){
+    var lv=5,rv=5;
+    var beam=document.querySelector('#anim-equation-balance #eb-beam');
+    var panL=document.querySelector('#anim-equation-balance #eb-pan-l');
+    var panR=document.querySelector('#anim-equation-balance #eb-pan-r');
+    var result=document.querySelector('#anim-equation-balance #eb-result');
+    var opSel=document.querySelector('#anim-equation-balance #eb-op');
+    var numIn=document.querySelector('#anim-equation-balance #eb-num');
+    var btn=document.querySelector('#anim-equation-balance #eb-btn');
+    var btnR=document.querySelector('#anim-equation-balance #eb-btn-r');
+    function update(){
+      panL.textContent=lv;panR.textContent=rv;
+      var diff=lv-rv;var tilt=Math.max(-15,Math.min(15,diff*3));
+      beam.style.transform='rotate('+tilt+'deg)';
+      if(lv===rv){result.className='result ok';result.textContent='⚖️ 天平平衡！'+lv+' = '+rv;}
+      else{result.className='result err';result.textContent='⚠️ 天平倾斜！'+lv+(lv>rv?' > ':' < ')+rv;}
+    }
+    btn.onclick=function(){
+      var op=opSel.value;var n=parseInt(numIn.value);
+      if(op==='div'&&n===0){result.className='result err';result.textContent='🚫 不能除以0！天平坏了！';beam.style.transform='rotate(30deg)';return;}
+      if(op==='add'){lv+=n;rv+=n;}
+      else if(op==='sub'){lv-=n;rv-=n;}
+      else if(op==='mul'){lv*=n;rv*=n;}
+      else if(op==='div'){lv=lv/n;rv=rv/n;}
+      lv=Math.round(lv*10)/10;rv=Math.round(rv*10)/10;
+      update();
+    };
+    btnR.onclick=function(){lv=5;rv=5;update();};
+    update();
+  })();
+  </script>
+</div>
+
+<h2>四、寻找神秘数——解方程</h2>
+<p>什么是方程？<strong>含有未知数的等式</strong>叫方程。比如 $x + 3 = 8$ 就是方程。</p>
+
+<div class="counter-intuitive">
+⚠️ <strong>"方程的解"和"解方程"是两回事！</strong><br>
+<strong>方程的解</strong>：是一个<strong>数</strong>——让方程左右两边相等的未知数的值。如 $x = 5$ 就是方程 $x + 3 = 8$ 的解。<br><br>
+<strong>解方程</strong>：是一个<strong>过程</strong>——求出方程的解的整个步骤。<br><br>
+一句话：方程的解是"结果"，解方程是"过程"。
+</div>
+
+<div class="example">
+<h3>📝 解方程：$x + 3 = 8$</h3>
+<p><strong>思路</strong>：用等式的性质，把 $x$ 单独留在左边</p>
+<p>等式两边同时减去3：$x + 3 - 3 = 8 - 3$</p>
+<p>$x = 5$</p>
+<p><strong>验证</strong>：把 $x = 5$ 代入左边，$5 + 3 = 8$，左边=右边 ✅</p>
+</div>
+
+<div class="example">
+<h3>📝 解方程：$2x = 10$</h3>
+<p>等式两边同时除以2：$2x \div 2 = 10 \div 2$</p>
+<p>$x = 5$</p>
+<p><strong>验证</strong>：$2 \times 5 = 10$ ✅</p>
+</div>
+
+<div class="example">
+<h3>📝 解方程：$3x - 4 = 11$</h3>
+<p>先两边加4：$3x = 15$</p>
+<p>再两边除以3：$x = 5$</p>
+<p><strong>验证</strong>：$3 \times 5 - 4 = 15 - 4 = 11$ ✅</p>
+</div>
+
+<div class="animation-container" id="anim-equation-solve">
+  <style>
+    #anim-equation-solve { background: #1a1a2e; border-radius: 12px; padding: 18px; color: #fff; }
+    #anim-equation-solve .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 12px; }
+    #anim-equation-solve .eq-box { font-family: monospace; font-size: 1.6em; text-align: center; margin: 16px 0; }
+    #anim-equation-solve .eq-box .x { color: #51cf66; font-weight: bold; }
+    #anim-equation-solve .eq-box .num { color: #ddd; }
+    #anim-equation-solve .eq-box .op { color: #ffd700; }
+    #anim-equation-solve .step-list { text-align: center; font-size: 0.95em; color: #aaa; margin: 8px 0; line-height: 1.8; }
+    #anim-equation-solve .step-list .active { color: #51cf66; font-weight: bold; }
+    #anim-equation-solve .btn-row { text-align: center; margin: 12px 0; }
+    #anim-equation-solve .btn { padding: 7px 18px; border-radius: 16px; border: none; cursor: pointer; font-size: 0.9em; margin: 0 4px; }
+    #anim-equation-solve .btn-step { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+    #anim-equation-solve .btn-verify { background: linear-gradient(135deg, #51cf66, #20c997); color: #fff; }
+    #anim-equation-solve .btn-reset { background: #444; color: #ccc; }
+    #anim-equation-solve .btn:hover { transform: scale(1.06); }
+    #anim-equation-solve .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    #anim-equation-solve .result { text-align: center; color: #51cf66; font-size: 1.1em; margin: 8px 0; }
+  </style>
+  <div class="title">🎁 方程拆包裹游戏</div>
+  <div class="eq-box" id="es-eq"><span class="x">x</span> <span class="op">+</span> <span class="num">3</span> <span class="op">=</span> <span class="num">8</span></div>
+  <div class="step-list" id="es-steps">
+    <div>准备：方程 x + 3 = 8</div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-step" id="es-btn-step">➡️ 下一步</button>
+    <button class="btn btn-verify" id="es-btn-verify" disabled>✅ 验证</button>
+    <button class="btn btn-reset" id="es-btn-reset">🔄 换题</button>
+  </div>
+  <div class="result" id="es-result"></div>
+  <script>
+  (function(){
+    var problems=[{eq:'x + 3 = 8',steps:['等式两边同时减去3','x + 3 - 3 = 8 - 3','x = 5'],answer:5,verify:'5 + 3 = 8'},{eq:'2x = 10',steps:['等式两边同时除以2','2x ÷ 2 = 10 ÷ 2','x = 5'],answer:5,verify:'2 × 5 = 10'},{eq:'3x - 4 = 11',steps:['等式两边同时加4','3x = 15','等式两边同时除以3','x = 5'],answer:5,verify:'3 × 5 - 4 = 11'}];
+    var ci=0,step=0;
+    var eqBox=document.querySelector('#anim-equation-solve #es-eq');
+    var stepList=document.querySelector('#anim-equation-solve #es-steps');
+    var result=document.querySelector('#anim-equation-solve #es-result');
+    var btnS=document.querySelector('#anim-equation-solve #es-btn-step');
+    var btnV=document.querySelector('#anim-equation-solve #es-btn-verify');
+    var btnR=document.querySelector('#anim-equation-solve #es-btn-reset');
+    function render(){
+      var p=problems[ci];step=0;
+      eqBox.innerHTML='<span class="x">方程</span> <span class="op">:</span> <span class="num">'+p.eq+'</span>';
+      stepList.innerHTML='<div>准备：方程 '+p.eq+'</div>';
+      result.textContent='';btnV.disabled=true;
+    }
+    btnS.onclick=function(){
+      var p=problems[ci];
+      if(step<p.steps.length){var d=document.createElement('div');d.textContent='👉 '+p.steps[step];stepList.appendChild(d);step++;}
+      if(step>=p.steps.length){btnV.disabled=false;btnS.disabled=true;result.textContent='🤔 x = '+p.answer+'，对不对？点「验证」看看！';}
+    };
+    btnV.onclick=function(){
+      var p=problems[ci];
+      result.textContent='✅ 验证：'+p.verify+' → 左边=右边，正确！';
+      for(var i=0;i<8;i++){var s=document.createElement('div');s.style.cssText='position:absolute;width:6px;height:6px;background:#ffd700;border-radius:50%;pointer-events:none;';var cont=document.getElementById('anim-equation-solve');s.style.left=Math.random()*280+'px';s.style.top=Math.random()*20+'px';cont.appendChild(s);setTimeout(function(el){el.remove();}.bind(null,s),1000);}
+    };
+    btnR.onclick=function(){ci=(ci+1)%problems.length;btnS.disabled=false;render();};
+    render();
+  })();
+  </script>
+</div>
+
+<h2>五、生活中的魔法——列方程解应用题</h2>
+<p>以前做应用题，要"逆向思考"（从结果倒推），很烧脑。现在有了方程，只需<strong>顺着题意</strong>想，把中文翻译成数学式子就行！</p>
+
+<div class="example">
+<h3>📝 例题：小明买4个笔记本，付了50元，找回14元，每个笔记本多少钱？</h3>
+<p><strong>第一步·设未知数</strong>：设每个笔记本 $x$ 元</p>
+<p><strong>第二步·找等量关系</strong>：4个笔记本的钱 + 找回的钱 = 付出的钱</p>
+<p><strong>第三步·列方程</strong>：$4x + 14 = 50$</p>
+<p><strong>第四步·解方程</strong>：$4x = 36$，$x = 9$</p>
+<p>答：每个笔记本9元。</p>
+</div>
+
+<div class="tip">
+💡 <strong>列方程的万能三步</strong>：<br>
+1️⃣ 设：用 $x$ 表示未知数<br>
+2️⃣ 找：找到题目中的等量关系<br>
+3️⃣ 列：把等量关系翻译成方程
+</div>
+
+<div class="real-world">
+🏠 <strong>更多生活场景</strong>：<br>
+① 算年龄：爸爸比小明大28岁，两人共52岁 → $x + (x+28) = 52$<br>
+② 算周长：长方形周长36厘米，长比宽多4厘米 → $2(x + x+4) = 36$
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</div></body>
+</html>

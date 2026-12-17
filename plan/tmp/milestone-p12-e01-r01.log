@@ -1,0 +1,42 @@
+P1-2 首件：E01 兼容图读写 + R01 兼容图指纹（真模型版）· 证据归档
+日期：2026-12-09 02:3x–（GMT+8）
+主树：dev@8b5f3300 + 未提交改动（P0-1/P0-2/P1-1 + 本轮 migrated-v0/E01/R01）
+环境：node v20.19.1，CODEBUDDY_SAFE_DELETE_ENABLED=0，真机 LLM 同前（deepseek-v4.1-flash）
+
+[1] 落盘
+  M  packages/backend/src/test-cases/_fixtures/multi-map/fixtures.ts
+     · 常量 FIXTURE_PAGE_E01_LEGACY/B + createMigratedV0()：V14 旧目录(+Git)→migrateUserLayout 真升
+       （断言 migrated）→ registerMap B + 同名异义 function 页；兼容图 map-legacy，旧目录保留。
+  M  packages/backend/src/test-cases/_runner/run-case.ts
+     · V1 seed 名 += "migrated-v0"（注释 + 校验 + 分支；V0 零影响）。
+  A  packages/backend/src/test-cases/mm-e01-compat-write/（case.json + 录制 + 双 sidecar）
+  A  packages/backend/src/test-real/mm-e01-compat-write-real.test.ts
+     · turn1 map-legacy：读旧指纹 + 改标题「函数（升级版）」；turn2 map-b：读异指纹不串图；
+       双通道（aiText + llm-raw-logs）。
+  A  packages/backend/src/test-cases/mm-r01-compat-fingerprint/（case.json + 录制 + 双 sidecar）
+  A  packages/backend/src/test-real/mm-r01-compat-fingerprint-real.test.ts
+     · map-legacy 建《迁移指纹》子节点 + R01_MIGRATED_OK 页；断 create_node 被調 + 指纹落盘
+       （子 id 模糊找）+ 清单恰 [map-legacy, map-b] + 旧 map.json 可读 + 兼容图 git 有提交。
+  未登记 test-multi-map.mjs（test-real 由 scope 自动发现；f01 组保持 mock）。
+
+[2] 种子独立验证（一次性脚本，先于录制）
+  V14→V15 迁移完成（1.7s）；兼容图页 KW_E01_LEGACY + .git；B 页 KW_E01_B；
+  旧 map.json 保留；清单 [map-legacy, map-b]。SEED_OK。
+
+[3] 真机录制（force-real-and-record，各 1–2 turns）
+  · mm-e01：1/1 PASS（首跑即过）+ 录制/sidecar 落盘。
+  · mm-r01：1/1 PASS（首跑即过；证实 create_node 非 silent，toolCalls 可断）。
+  · 回放：only-cached 2/2 + mixed 2/2（0 token，含 sidecar 校验）。
+
+[4] 回归
+  · tsc --noEmit（backend）：EXIT=0。
+  · smoke（V1 测试基建增量口径）：全绿——preflight/shared/backend:manifest(264s)/
+    frontend:manifest/electron/audit/scripts 全部 PASS，not-ok 计数 0。
+
+[5] 文档回填
+  doc 树（本地提交不 push）：04 §4 新增 E01/R01 行 + §5 进度节。
+
+[6] 口径
+  · E01 本轮 = 兼容图真读写 + B 同名区分；升级旅程 UI（默认选中/旧书签）待 f01 e2e spec。
+  · R01 本轮 = 兼容图写指纹 + 单登记 + 可恢复 + git 随迁；版本链/中断矩阵已有 mock。
+  · 下一步：E06（zip 种子 + f06 e2e）或 E02（双 spec + real）。

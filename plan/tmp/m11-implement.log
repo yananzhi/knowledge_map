@@ -1,0 +1,65 @@
+# m11-implement.log — M11 拆分形态支持实施记录（D1 + D3；D2 按 D19 暂缓）
+
+> 起点 `0f76c3e`（M10 已合入）。**D2（子代理 spec 归宿）按决策 D19 暂缓** ⇒ 本阶段只做
+> T0–T8（零重录区），**不做 T9/T10**（review Skill + 59 份重录），因此全程零 `record`。
+
+## T 项
+
+| T | 内容 | 验证 | 结论 |
+|---|---|---|---|
+| T0 | 事实基线（§1 三条复跑命令） | `m11-baseline.md` | `base=25 / run1=26 / run2learning=37 / run2batch=29 / manifestChars=736`，与设计逐项一致 |
+| T1 | `types.ts` 加 `SkillToolSlot`/`SkillToolLoadCtx`/`SkillToolFactory` + `SkillDefinition.toolGroups`；**同批** `loader.ts copyDef` 补拷 | tsc + `tool-slots.test.ts` TC-M11-9 | copyDef 保真（含"缺席不写键"与数组解耦）；漏拷即静默零工具的陷阱已封 |
+| T2 | 新建 `skills/tool-slots.ts`（`SKILL_TOOL_SLOTS` 三引擎 + `loadSkillToolGroups`，未知槽位 throw） | TC-M11-1（单文件 9/9） | 未知槽位在**装配期与表构建期**双点大声拒绝；`batch-job` 缺 deps 也抛 |
+| T3 | `assembly-table.ts`：loader **由 `definition.toolGroups` 派生**（表项不再手写）；`resolveLoaders` 加 `toolGroups` 槽位入口；`tools/index.ts` 加 `toolGroups` 字段 + `ensureRegisteredSkill` 第 4 项比对 | 字节门 33/33 | 表项从"手写 loader 列表"变为"只写 definition+rank" |
+| T4 | `agent-flow.ts`：`activeToolGroups = activeEntry.definition.toolGroups`（不再 `loadSkillsFor` 按名展开）；`needWiring` 按槽位数判定 | 字节门 + 行为回归 | 主循环不再出现工具组名 |
+| T5 | harness 同源：`run-case.ts` 已在 M9 表化；`m6-infra-harness.ts` 注册序改读 `SKILL_ASSEMBLY.definitions()`，并把"文件 vs 内置"的等价断言显式化到 manifest+instructions | m6 8/8；`guided-learning-hash` 两常量原值 | 三处手写副本收敛为"读表 + 显式断言面" |
+| T6 | D3：`batch/definition.ts` 加 `toolGroups:["batch-job"]`、`learning/definition.ts` 加 `["learning","bridge"]`、`recap` **保持缺席**（零工具活样本） | TC-M11-2/3/4 绿 | 三形态统一到同一字段（长度 0/1/2 表达零/单/多组） |
+| T7 | "第 4 个假 Skill"用例（M9 TC-M9-9 升级为 **M11 形态**：假 definition 声明 `toolGroups:["fake-probe"]` + 表项 + 槽位注入） | 3/3 绿（含"主循环无 per-Skill 符号"源码断言） | 证明"加新引擎 = 槽位 1 行 + definition 声明 1 行，主循环零 diff" |
+| T8 | `node scripts/test.mjs pre-commit` | **TOTAL PASS（521.3s）** | A 类零字节达成，中间态零重录 |
+| T9/T10 | D2 落地 + 重录收口 | — | **按 D19 暂缓**（不新增 review Skill、不重录） |
+
+## 字节证据（M11 的命门，全部原值）
+
+- `tool-order-snapshot.test.ts`：**零 diff 全绿**（S0–S4）。
+- `skill-assembly-order.test.ts`：S0–S5/S7 全绿（27 位/29 位/25 位 key 序逐位相等 + 三元组金标）。
+- `skill-assembly-canary.test.ts`：三触发全 turn 金标全绿（systemHash/toolsHash 序列逐项相等）。
+- `guided-learning-hash.test.ts`：两 `sha256:` 常量**原值不变**（diff 0 行）。
+- `m6-infra-harness.test.ts`：OFF/ON 装配层等价 + 三条触发全 turn 字节一致，8/8 绿。
+- 行为回归：skill-batch-flow / c2 / recap / write-guard / fake-skill / skill-learning-wiring /
+  batch-skill-wiring / b3a / guided-de-stiff / _review-g3 / tools.test / learning-tools /
+  test-cases-74 / skills-service ⇒ **41 + 177 全绿**。
+
+## 偏差与发现（执行中实测，按 README §5 回写）
+
+**偏差 1（重要）：四字段守卫会拒绝"纯文件源 registry"这个非生产形状。**
+设计 §2.1.4 结论要求把 `toolGroups` 加入 `ensureRegisteredSkill` 比对，并论证"文件源与内置同名
+恒被判异义 ⇒ 由内置保护先跳过（行为不变）"。执行中发现一个**变体**：当 registry 里**只有文件源**
+（没有 ts-builtin 在席，如 M6 harness 的 `fileRegistry`）时，内置保护不触发，四字段守卫会把
+"文件定义（无 toolGroups）vs 表内定义（有 toolGroups）"判为异义并**抛错**。
+- 生产不可达：`agent-flow` 恒先注册三个 ts-builtin，文件同名走保护跳过。
+- 修法（T5）：把 M6 harness 的 registry 构造改为**生产形状**（先内置、文件同名幂等跳过），
+  并把该用例原本隐含的"文件 == 内置"断言**显式化**为 `parseSkillMarkdown(fixture)` 的
+  manifest+instructions 逐字段相等（`toolGroups` 是 .md 表达不了的维度，不该纳入该断言）。
+- 结论：四字段守卫**保留**（生产语义正确），M6 用例的断言面更诚实。
+
+**发现 2：`SkillAssemblyEntry.toolLoaders` 语义升级。**
+M9 时它是"手写 loader 列表"；M11-D1 起是"由 `definition.toolGroups` 派生的只读视图"。
+⇒ M9 的 `assembly-table.test.ts` 断言 `recap.toolLoaders === undefined` 已改为 `[]`
+（零槽位 ⇒ 空数组，正是 D3"三形态统一"的体现）。这是**有意的形态变更**，非回归。
+
+**发现 3：假 Skill 需要一个"新引擎槽位"注入缝。**
+M9 的假 Skill 用手写 `toolLoaders` 塞自定义探针工具；M11-D1 后 loader 只能来自槽位表。
+⇒ `createSkillAssemblyTable(entries, { extraSlots })` 提供测试注入缝（生产恒不用），
+假 Skill 改为声明 `toolGroups:["fake-probe"]` + 注入该槽位工厂 —— 这比 M9 版本**更贴近真实
+扩展路径**（新引擎 = 表 1 行 + 声明 1 行）。
+
+## 出口标准对照（M11 §11）
+
+1. **形态支持**：三情形各有用例（TC-M11-2/3/4）✅
+2. **零改动加 Skill**：TC-M11-7/M9-9（升级版）✅；"装配零 diff，但四处语义点仍需人判断"的精确措辞已入档
+3. **零字节漂移**：四把锁全绿 ✅
+4. **同源**：TC-M11-9（copyDef）+ TC-M11-10（四字段）✅
+5. **D2 有结论**：**D19（2026-09-17）暂缓**，理由与前置条件已入档（M11 §2.2.3 推荐乙 + §10-3 物理阻塞复核）✅
+6. **测试门**：`pre-commit` TOTAL PASS ✅
+7. **重录纪律**：全程零 `record`；`recorded-responses.json` 无 diff ✅
+8. **红线未破**：无 `any`、全 ESM、无 `routes/`/`electron/`/前端 diff、`CURRENT_DATA_VERSION` 未动 ✅

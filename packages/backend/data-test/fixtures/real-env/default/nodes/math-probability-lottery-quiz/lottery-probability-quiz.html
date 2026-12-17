@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>买彩票概率陷阱测验</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🎰 买彩票概率陷阱 — 50题测验</h1>
+<p>考考你对"彩票中的概率论"掌握得怎么样！共50道选择题，每题2分，总分100分。认真做完，你就不会再被彩票忽悠了！</p>
+
+<div class="tip">提示：遇到计算题可以动笔算一算，不要靠直觉猜哦——概率论最反直觉了！</div>
+
+<div id="quiz-container">
+
+<div class="q-block" data-idx="0">
+<h3>第1题</h3>
+<p>一张彩票卖2元，头奖500万元，中奖概率为千万分之一。这张彩票的期望收益大约是多少？</p>
+<label><input type="radio" name="q0" value="A"> A. 2元</label>
+<label><input type="radio" name="q0" value="B"> B. 1元</label>
+<label><input type="radio" name="q0" value="C"> C. 0.5元</label>
+<label><input type="radio" name="q0" value="D"> D. 5元</label>
+</div>
+
+<div class="q-block" data-idx="1">
+<h3>第2题</h3>
+<p>期望值的含义是什么？</p>
+<label><input type="radio" name="q1" value="A"> A. 最有可能出现的结果</label>
+<label><input type="radio" name="q1" value="B"> B. 重复很多次后的平均值</label>
+<label><input type="radio" name="q1" value="C"> C. 最大可能获得的金额</label>
+<label><input type="radio" name="q1" value="D"> D. 最小可能获得的金额</label>
+</div>
+
+<div class="q-block" data-idx="2">
+<h3>第3题</h3>
+<p>如果彩票的期望收益低于票价，长期购买的结果一定是？</p>
+<label><input type="radio" name="q2" value="A"> A. 可能赚也可能亏</label>
+<label><input type="radio" name="q2" value="B"> B. 一定赚钱</label>
+<label><input type="radio" name="q2" value="C"> C. 一定亏钱</label>
+<label><input type="radio" name="q2" value="D"> D. 不赚不亏</label>
+</div>
+
+<div class="q-block" data-idx="3">
+<h3>第4题</h3>
+<p>某彩票中奖概率为 $\frac{1}{1000000}$，小王买了2张，他中奖的概率大约是？</p>
+<label><input type="radio" name="q3" value="A"> A. $\frac{2}{1000000}$</label>
+<label><input type="radio" name="q3" value="B"> B. $\frac{1}{500000}$</label>
+<label><input type="radio" name="q3" value="C"> C. $\frac{1}{1000000}$</label>
+<label><input type="radio" name="q3" value="D"> D. A和B都近似正确</label>
+</div>
+
+<div class="q-block" data-idx="4">
+<h3>第5题</h3>
+<p>"彩票返奖率是50%"是什么意思？</p>
+<label><input type="radio" name="q4" value="A"> A. 每100人中50人中奖</label>
+<label><input type="radio" name="q4" value="B"> A. 买彩票的钱中，平均50%作为奖金返还</label>
+<label><input type="radio" name="q4" value="C"> C. 每张彩票有50%概率中奖</label>
+<label><input type="radio" name="q4" value="D"> D. 中奖的人拿回50%的票钱</label>
+</div>
+
+<div class="q-block" data-idx="5">
+<h3>第6题</h3>
+<p>大数定律告诉我们，买彩票的次数越多，实际平均收益会怎样？</p>
+<label><input type="radio" name="q5" value="A"> A. 越来越偏离期望值</label>
+<label><input type="radio" name="q5" value="B"> B. 越来越接近期望值</label>
+<label><input type="radio" name="q5" value="C"> C. 固定不变</label>
+<label><input type="radio" name="q5" value="D"> D. 随机波动无规律</label>
+</div>
+
+<div class="q-block" data-idx="6">
+<h3>第7题</h3>
+<p>双色球头奖概率约为1772万分之一，如果每期买1注（2元），连续买50年（约5200期），至少中一次头奖的概率大约是？</p>
+<label><input type="radio" name="q6" value="A"> A. 约30%</label>
+<label><input type="radio" name="q6" value="B"> B. 约3%</label>
+<label><input type="radio" name="q6" value="C"> C. 约0.3%</label>
+<label><input type="radio" name="q6" value="D"> D. 约0.03%</label>
+</div>
+
+<div class="q-block" data-idx="7">
+<h3>第8题</h3>
+<p>什么是"幸存者偏差"？</p>
+<label><input type="radio" name="q7" value="A"> A. 只看到成功案例，忽略了大量失败案例</label>
+<label><input type="radio" name="q7" value="B"> B. 活下来的人运气更好</label>
+<label><input type="radio" name="q7" value="C"> C. 中奖者比未中奖者更聪明</label>
+<label><input type="radio" name="q7" value="D"> D. 买得多的人更容易中奖</label>
+</div>
+
+<div class="q-block" data-idx="8">
+<h3>第9题</h3>
+<p>新闻总是报道"某某中了500万大奖"，这会让人产生什么错觉？</p>
+<label><input type="radio" name="q8" value="A"> A. 中奖很容易</label>
+<label><input type="radio" name="q8" value="B"> B. 中奖很难</label>
+<label><input type="radio" name="q8" value="C"> C. 彩票是骗局</label>
+<label><input type="radio" name="q8" value="D"> D. 买彩票一定亏</label>
+</div>
+
+<div class="q-block" data-idx="9">
+<h3>第10题</h3>
+<p>以下哪个现象属于幸存者偏差？</p>
+<label><input type="radio" name="q9" value="A"> A. 觉得抛硬币连出5次正面很神奇</label>
+<label><input type="radio" name="q9" value="B"> B. 看到几个老人抽烟长寿，就认为吸烟无害</label>
+<label><input type="radio" name="q9" value="C"> C. 觉得连输10次后该赢了</label>
+<label><input type="radio" name="q9" value="D"> D. 觉得抛硬币正反面各50%</label>
+</div>
+
+<div class="q-block" data-idx="10">
+<h3>第11题</h3>
+<p>什么是"赌徒谬误"？</p>
+<label><input type="radio" name="q10" value="A"> A. 赌博一定会输钱的信念</label>
+<label><input type="radio" name="q10" value="B"> B. 认为之前连续发生某结果后，对立结果更可能发生</label>
+<label><input type="radio" name="q10" value="C"> C. 认为运气可以累加</label>
+<label><input type="radio" name="q10" value="D"> D. 认为庄家一定会赢</label>
+</div>
+
+<div class="q-block" data-idx="11">
+<h3>第12题</h3>
+<p>抛一枚均匀硬币，连续出现10次正面后，第11次出现反面的概率是？</p>
+<label><input type="radio" name="q11" value="A"> A. 大于 $\frac{1}{2}$</label>
+<label><input type="radio" name="q11" value="B"> B. 小于 $\frac{1}{2}$</label>
+<label><input type="radio" name="q11" value="C"> C. 等于 $\frac{1}{2}$</label>
+<label><input type="radio" name="q11" value="D"> D. 接近1</label>
+</div>
+
+<div class="q-block" data-idx="12">
+<h3>第13题</h3>
+<p>小张买了100期双色球都没中奖，他说"下期该轮到我了"，这个想法？</p>
+<label><input type="radio" name="q12" value="A"> A. 正确，概率会补偿</label>
+<label><input type="radio" name="q12" value="B"> B. 错误，每期中奖概率独立，不会因为之前没中而增大</label>
+<label><input type="radio" name="q12" value="C"> C. 部分正确，长期看确实该中了</label>
+<label><input type="radio" name="q12" value="D"> D. 正确，因为大数定律</label>
+</div>
+
+<div class="q-block" data-idx="13">
+<h3>第14题</h3>
+<p>下列哪个说法体现了赌徒谬误？</p>
+<label><input type="radio" name="q13" value="A"> A. "掷骰子每次出现1的概率都是 $\frac{1}{6}$"</label>
+<label><input type="radio" name="q13" value="B"> B. "已经连出3次6了，下次肯定不是6"</label>
+<label><input type="radio" name="q13" value="C"> C. "买彩票期望值是负的"</label>
+<label><input type="radio" name="q13" value="D"> D. "抛硬币正反面概率相等"</label>
+</div>
+
+<div class="q-block" data-idx="14">
+<h3>第15题</h3>
+<p>彩票每次开奖之间是什么关系？</p>
+<label><input type="radio" name="q14" value="A"> A. 相互影响</label>
+<label><input type="radio" name="q14" value="B"> B. 相互独立</label>
+<label><input type="radio" name="q14" value="C"> C. 前面影响后面</label>
+<label><input type="radio" name="q14" value="D"> D. 后面影响前面</label>
+</div>
+
+<div class="q-block" data-idx="15">
+<h3>第16题</h3>
+<p>"小概率偏差"指的是什么？</p>
+<label><input type="radio" name="q15" value="A"> A. 小概率事件不会发生</label>
+<label><input type="radio" name="q15" value="B"> B. 人脑很难直觉感受极小的概率，容易高估</label>
+<label><input type="radio" name="q15" value="C"> C. 小概率事件总是偏大</label>
+<label><input type="radio" name="q15" value="D"> D. 概率越小越容易发生</label>
+</div>
+
+<div class="q-block" data-idx="16">
+<h3>第17题</h3>
+<p>千万分之一和百分之一，人脑往往觉得"差不多"，但实际差距是？</p>
+<label><input type="radio" name="q16" value="A"> A. 1万倍</label>
+<label><input type="radio" name="q16" value="B"> B. 10万倍</label>
+<label><input type="radio" name="q16" value="C"> C. 100万倍</label>
+<label><input type="radio" name="q16" value="D"> D. 1000万倍</label>
+</div>
+
+<div class="q-block" data-idx="17">
+<h3>第18题</h3>
+<p>为什么人们会觉得千万分之一"也不是不可能"？</p>
+<label><input type="radio" name="q17" value="A"> A. 因为确实有可能发生</label>
+<label><input type="radio" name="q17" value="B"> B. 因为大脑不擅长区分极小的概率差异</label>
+<label><input type="radio" name="q17" value="C"> C. 因为运气好就能中</label>
+<label><input type="radio" name="q17" value="D"> D. 因为彩票公司会让人中奖</label>
+</div>
+
+<div class="q-block" data-idx="18">
+<h3>第19题</h3>
+<p>某彩票返奖率65%，花2元买一注，期望返还多少？</p>
+<label><input type="radio" name="q18" value="A"> A. 2元</label>
+<label><input type="radio" name="q18" value="B"> C. 0.65元</label>
+<label><input type="radio" name="q18" value="C"> C. 1.3元</label>
+<label><input type="radio" name="q18" value="D"> D. 1元</label>
+</div>
+
+<div class="q-block" data-idx="19">
+<h3>第20题</h3>
+<p>某彩票返奖率65%，花2元买一注，平均每注亏损多少？</p>
+<label><input type="radio" name="q19" value="A"> A. 0.65元</label>
+<label><input type="radio" name="q19" value="B"> B. 0.7元</label>
+<label><input type="radio" name="q19" value="C"> C. 1元</label>
+<label><input type="radio" name="q19" value="D"> D. 1.3元</label>
+</div>
+
+<div class="q-block" data-idx="20">
+<h3>第21题</h3>
+<p>期望值为负意味着什么？</p>
+<label><input type="radio" name="q20" value="A"> A. 每次都会亏</label>
+<label><input type="radio" name="q20" value="B"> B. 重复足够多次后，平均每次亏</label>
+<label><input type="radio" name="q20" value="C"> C. 不可能赢</label>
+<label><input type="radio" name="q20" value="D"> D. 只亏不赚</label>
+</div>
+
+<div class="q-block" data-idx="21">
+<h3>第22题</h3>
+<p>某人花20元买了10注彩票，其中一注中了200元。他说"我赚了！"从概率论角度看？</p>
+<label><input type="radio" name="q21" value="A"> A. 确实赚了，运气好</label>
+<label><input type="radio" name="q21" value="B"> B. 这次运气好，但长期重复同样行为会亏</label>
+<label><input type="radio" name="q21" value="C"> C. 他数学好</label>
+<label><input type="radio" name="q21" value="D"> D. 概率论不能解释个别结果</label>
+</div>
+
+<div class="q-block" data-idx="22">
+<h3>第23题</h3>
+<p>彩票公司靠什么赚钱？</p>
+<label><input type="radio" name="q22" value="A"> A. 彩民的运气不好</label>
+<label><input type="radio" name="q22" value="B"> B. 票价高于期望奖金的差额</label>
+<label><input type="radio" name="q22" value="C"> C. 中奖概率设置得当</label>
+<label><input type="radio" name="q22" value="D"> D. B和C都正确</label>
+</div>
+
+<div class="q-block" data-idx="23">
+<h3>第24题</h3>
+<p>独立事件的意思是？</p>
+<label><input type="radio" name="q23" value="A"> A. 两件事互不影响</label>
+<label><input type="radio" name="q23" value="B"> B. 两件事同时发生</label>
+<label><input type="radio" name="q23" value="C"> C. 先发生的事决定后发生的事</label>
+<label><input type="radio" name="q23" value="D"> D. 两件事概率相同</label>
+</div>
+
+<div class="q-block" data-idx="24">
+<h3>第25题</h3>
+<p>下列哪组事件是独立的？</p>
+<label><input type="radio" name="q24" value="A"> A. 今天下雨和今天带伞</label>
+<label><input type="radio" name="q24" value="B"> B. 两次抛硬币的结果</label>
+<label><input type="radio" name="q24" value="C"> C. 今天晴天和明天晴天</label>
+<label><input type="radio" name="q24" value="D"> D. 学历和收入</label>
+</div>
+
+<div class="q-block" data-idx="25">
+<h3>第26题</h3>
+<p>双色球从33个红球选6个、16个蓝球选1个，红球组合数约为？</p>
+<label><input type="radio" name="q25" value="A"> A. 约110万</label>
+<label><input type="radio" name="q25" value="B"> B. 约1100万</label>
+<label><input type="radio" name="q25" value="C"> C. 约1.1亿</label>
+<label><input type="radio" name="q25" value="D"> D. 约11万</label>
+</div>
+
+<div class="q-block" data-idx="26">
+<h3>第27题</h3>
+<p>从33个红球选6个，组合数 $C_{33}^{6}$ 的计算方法是？</p>
+<label><input type="radio" name="q26" value="A"> A. $\frac{33!}{6! \times 27!}$</label>
+<label><input type="radio" name="q26" value="B"> B. $33 \times 32 \times 31 \times 30 \times 29 \times 28$</label>
+<label><input type="radio" name="q26" value="C"> C. $33^6$</label>
+<label><input type="radio" name="q26" value="D"> D. $6^{33}$</label>
+</div>
+
+<div class="q-block" data-idx="27">
+<h3>第28题</h3>
+<p>假设某彩票头奖概率为 $\frac{1}{1000}$，连续买100注，至少中一次的概率大约是？</p>
+<label><input type="radio" name="q27" value="A"> A. 约10%</label>
+<label><input type="radio" name="q27" value="B"> B. 约5%</label>
+<label><input type="radio" name="q27" value="C"> C. 约1%</label>
+<label><input type="radio" name="q27" value="D"> D. 约20%</label>
+</div>
+
+<div class="q-block" data-idx="28">
+<h3>第29题</h3>
+<p>"我认为自己运气比别人好，所以中奖概率更高"，这属于？</p>
+<label><input type="radio" name="q28" value="A"> A. 正确的主观判断</label>
+<label><input type="radio" name="q28" value="B"> B. 小概率偏差</label>
+<label><input type="radio" name="q28" value="C"> C. 赌徒谬误</label>
+<label><input type="radio" name="q28" value="D"> D. 幸存者偏差</label>
+</div>
+
+<div class="q-block" data-idx="29">
+<h3>第30题</h3>
+<p>从概率论角度，买彩票最适合的定位是？</p>
+<label><input type="radio" name="q29" value="A"> A. 投资</label>
+<label><input type="radio" name="q29" value="B"> B. 储蓄</label>
+<label><input type="radio" name="q29" value="C"> C. 娱乐消费</label>
+<label><input type="radio" name="q29" value="D"> D. 创业</label>
+</div>
+
+<div class="q-block" data-idx="30">
+<h3>第31题</h3>
+<p>某游戏转盘8格中2格是奖品，转3次至少中奖一次的概率是？</p>
+<label><input type="radio" name="q30" value="A"> A. $\frac{6}{8} \times \frac{6}{8} \times \frac{6}{8}$ 取补 = $1 - (\frac{6}{8})^3$</label>
+<label><input type="radio" name="q30" value="B"> B. $\frac{2}{8} \times 3$</label>
+<label><input type="radio" name="q30" value="C"> C. $\frac{2}{8}$</label>
+<label><input type="radio" name="q30" value="D"> D. $\frac{3}{8}$</label>
+</div>
+
+<div class="q-block" data-idx="31">
+<h3>第32题</h3>
+<p>上题中，转3次至少中奖一次的概率约等于？</p>
+<label><input type="radio" name="q31" value="A"> A. 约42%</label>
+<label><input type="radio" name="q31" value="B"> B. 约58%</label>
+<label><input type="radio" name="q31" value="C"> C. 约75%</label>
+<label><input type="radio" name="q31" value="D"> D. 约25%</label>
+</div>
+
+<div class="q-block" data-idx="32">
+<h3>第33题</h3>
+<p>如果每次买彩票的期望亏损是1.5元，一年买365次，期望总亏损约？</p>
+<label><input type="radio" name="q32" value="A"> A. 约365元</label>
+<label><input type="radio" name="q32" value="B"> B. 约547.5元</label>
+<label><input type="radio" name="q32" value="C"> C. 约730元</label>
+<label><input type="radio" name="q32" value="D"> D. 约150元</label>
+</div>
+
+<div class="q-block" data-idx="33">
+<h3>第34题</h3>
+<p>为什么说"买彩票亏钱"不是指每次都亏？</p>
+<label><input type="radio" name="q33" value="A"> A. 因为人有时会中奖</label>
+<label><input type="radio" name="q33" value="B"> B. 因为期望值是统计平均，单次结果可能赚钱，但长期必亏</label>
+<label><input type="radio" name="q33" value="C"> C. 因为彩票公司发善心</label>
+<label><input type="radio" name="q33" value="D"> D. 因为运气好就能赚</label>
+</div>
+
+<div class="q-block" data-idx="34">
+<h3>第35题</h3>
+<p>下列哪种说法正确？</p>
+<label><input type="radio" name="q34" value="A"> A. 只要买足够多，总能回本</label>
+<label><input type="radio" name="q34" value="B"> B. 买的越多，亏的越接近期望亏损</label>
+<label><input type="radio" name="q34" value="C"> C. 买10注比买1注中奖概率增加10倍</label>
+<label><input type="radio" name="q34" value="D"> D. 不买才是亏</label>
+</div>
+
+<div class="q-block" data-idx="35">
+<h3>第36题</h3>
+<p>某彩票有10个奖级，只宣传头奖500万，不提九等奖5元，这利用了什么心理？</p>
+<label><input type="radio" name="q35" value="A"> A. 赌徒谬误</label>
+<label><input type="radio" name="q35" value="B"> B. 幸存者偏差——只展示大奖"幸存者"</label>
+<label><input type="radio" name="q35" value="C"> C. 小概率偏差</label>
+<label><input type="radio" name="q35" value="D"> D. 大数定律</label>
+</div>
+
+<div class="q-block" data-idx="36">
+<h3>第37题</h3>
+<p>"守号"（每期买同一组号码）能否提高中奖概率？</p>
+<label><input type="radio" name="q36" value="A"> A. 能，因为长期坚持概率会补偿</label>
+<label><input type="radio" name="q36" value="B"> B. 不能，每期开奖独立，守号和随机选号概率一样</label>
+<label><input type="radio" name="q36" value="C"> C. 能，因为这组号码总会开出</label>
+<label><input type="radio" name="q36" value="D"> D. 不确定</label>
+</div>
+
+<div class="q-block" data-idx="37">
+<h3>第38题</h3>
+<p>抛硬币100次全正面，第101次正面的概率？</p>
+<label><input type="radio" name="q37" value="A"> A. 大于 $\frac{1}{2}$，该出反面了</label>
+<label><input type="radio" name="q37" value="B"> B. 小于 $\frac{1}{2}$，正面已经太多了</label>
+<label><input type="radio" name="q37" value="C"> C. 如果硬币均匀，仍为 $\frac{1}{2}$</label>
+<label><input type="radio" name="q37" value="D"> D. 接近0</label>
+</div>
+
+<div class="q-block" data-idx="38">
+<h3>第39题</h3>
+<p>为什么说"彩票是穷人税"？</p>
+<label><input type="radio" name="q38" value="A"> A. 因为只有穷人买彩票</label>
+<label><input type="radio" name="q38" value="B"> B. 因为期望值为负，长期买一定亏，而低收入群体购买比例更高</label>
+<label><input type="radio" name="q38" value="C"> C. 因为富人不能买</label>
+<label><input type="radio" name="q38" value="D"> D. 因为彩票税很高</label>
+</div>
+
+<div class="q-block" data-idx="39">
+<h3>第40题</h3>
+<p>某人中了头奖后说"我就知道这组号码能中"，这最可能是？</p>
+<label><input type="radio" name="q39" value="A"> A. 事后诸葛亮偏差——结果出来后才觉得"早该知道"</label>
+<label><input type="radio" name="q39" value="B"> B. 正确的预测</label>
+<label><input type="radio" name="q39" value="C"> C. 大数定律</label>
+<label><input type="radio" name="q39" value="D"> D. 赌徒谬误</label>
+</div>
+
+<div class="q-block" data-idx="40">
+<h3>第41题</h3>
+<p>两注彩票选了不同号码，中奖概率关系是？</p>
+<label><input type="radio" name="q40" value="A"> A. 相互独立</label>
+<label><input type="radio" name="q40" value="B"> B. 相互排斥（一注中另一注必不中）</label>
+<label><input type="radio" name="q40" value="C"> C. 有可能同时中头奖（如果号码相同才能）</label>
+<label><input type="radio" name="q40" value="D"> A和C视情况而定</label>
+</div>
+
+<div class="q-block" data-idx="41">
+<h3>第42题</h3>
+<p>如果全国1亿人每人买1注彩票，头奖只有1个500万，这1亿元票房中，作为奖金返还的总和大约是？</p>
+<label><input type="radio" name="q41" value="A"> A. 1亿</label>
+<label><input type="radio" name="q41" value="B"> B. 约5000万~6500万</label>
+<label><input type="radio" name="q41" value="C"> C. 约1000万</label>
+<label><input type="radio" name="q41" value="D"> D. 500万</label>
+</div>
+
+<div class="q-block" data-idx="42">
+<h3>第43题</h3>
+<p>将买彩票的钱每月存银行（假设年利率2%），30年后和买彩票30年的期望结果相比？</p>
+<label><input type="radio" name="q42" value="A"> A. 存银行几乎一定更多</label>
+<label><input type="radio" name="q42" value="B"> B. 买彩票可能更多</label>
+<label><input type="radio" name="q42" value="C"> C. 差不多</label>
+<label><input type="radio" name="q42" value="D"> D. 无法比较</label>
+</div>
+
+<div class="q-block" data-idx="43">
+<h3>第44题</h3>
+<p>一种彩票中奖率 $\frac{1}{100}$，奖金99元，票价2元，期望值是多少？</p>
+<label><input type="radio" name="q43" value="A"> A. 0.99元</label>
+<label><input type="radio" name="q43" value="B"> B. 1.01元</label>
+<label><input type="radio" name="q43" value="C"> C. 0.5元</label>
+<label><input type="radio" name="q43" value="D"> D. 2元</label>
+</div>
+
+<div class="q-block" data-idx="44">
+<h3>第45题</h3>
+<p>上题中，长期买这种彩票，平均每注亏多少？</p>
+<label><input type="radio" name="q44" value="A"> A. 0.01元</label>
+<label><input type="radio" name="q44" value="B"> B. 1.01元</label>
+<label><input type="radio" name="q44" value="C"> C. 1元</label>
+<label><input type="radio" name="q44" value="D"> D. 0.99元</label>
+</div>
+
+<div class="q-block" data-idx="45">
+<h3>第46题</h3>
+<p>"买10000注肯定能中"这种想法错在哪里？</p>
+<label><input type="radio" name="q45" value="A"> A. 买10000注确实能中</label>
+<label><input type="radio" name="q45" value="B"> B. 中奖概率极低时，买10000注中奖概率仍然很小，而且期望亏损更大</label>
+<label><input type="radio" name="q45" value="C"> C. 应该买更多</label>
+<label><input type="radio" name="q45" value="D"> D. 买10000注一定会亏</label>
+</div>
+
+<div class="q-block" data-idx="46">
+<h3>第47题</h3>
+<p>概率论中"独立"和"互斥"的区别是？</p>
+<label><input type="radio" name="q46" value="A"> A. 独立=互不影响；互斥=不能同时发生</label>
+<label><input type="radio" name="q46" value="B"> B. 独立=不能同时发生；互斥=互不影响</label>
+<label><input type="radio" name="q46" value="C"> C. 两个概念一样</label>
+<label><input type="radio" name="q46" value="D"> D. 没有关系</label>
+</div>
+
+<div class="q-block" data-idx="47">
+<h3>第48题</h3>
+<p>两注不同号码的彩票同时中头奖的事件是？</p>
+<label><input type="radio" name="q47" value="A"> A. 独立事件</label>
+<label><input type="radio" name="q47" value="B"> B. 互斥事件</label>
+<label><input type="radio" name="q47" value="C"> C. 既独立又互斥</label>
+<label><input type="radio" name="q47" value="D"> D. 既不独立也不互斥</label>
+</div>
+
+<div class="q-block" data-idx="48">
+<h3>第49题</h3>
+<p>学习概率论后，对买彩票最理性的态度是？</p>
+<label><input type="radio" name="q48" value="A"> A. 坚决不买</label>
+<label><input type="radio" name="q48" value="B"> B. 当成娱乐偶尔买，但绝不当作投资</label>
+<label><input type="radio" name="q48" value="C"> C. 每期都买，积少成多</label>
+<label><input type="radio" name="q48" value="D"> D. 只买中奖率高的彩票</label>
+</div>
+
+<div class="q-block" data-idx="49">
+<h3>第50题</h3>
+<p>本测验的核心结论是什么？</p>
+<label><input type="radio" name="q49" value="A"> A. 彩票绝对不能碰</label>
+<label><input type="radio" name="q49" value="B"> B. 彩票期望值为负，长期必亏；人脑天生不擅长判断小概率；幸存者偏差让人高估中奖率；赌徒谬误让人越陷越深</label>
+<label><input type="radio" name="q49" value="C"> C. 运气好就能赢</label>
+<label><input type="radio" name="q49" value="D"> D. 概率论没有用</label>
+</div>
+
+</div>
+
+<button class="submit-btn" onclick="submitAnswers(getAnswers())">提交</button>
+
+<style>
+.q-block {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 14px;
+  background: #fafafa;
+}
+.q-block h3 {
+  color: #1565c0;
+  margin-bottom: 8px;
+}
+.q-block label {
+  display: block;
+  padding: 5px 10px;
+  margin: 3px 0;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.6;
+}
+.q-block label:hover {
+  background: #e3f2fd;
+}
+.q-block label input[type="radio"] {
+  margin-right: 8px;
+}
+.q-block.correct {
+  border-color: #4caf50;
+  background: #e8f5e9;
+}
+.q-block.wrong {
+  border-color: #f44336;
+  background: #ffebee;
+}
+#result-box {
+  margin: 20px 0;
+  padding: 20px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 1.2em;
+}
+#result-box .score-big {
+  font-size: 2.5em;
+  font-weight: bold;
+  color: #1565c0;
+}
+#result-box .score-label {
+  color: #666;
+  margin-top: 4px;
+}
+</style>
+
+<script>
+(function() {
+  var answers = ['C','B','C','D','B','B','D','A','A','B','B','C','B','B','B','B','A','B','C','B','B','B','D','A','B','B','A','A','B','C','A','A','B','B','B','B','B','C','B','A','A','B','A','B','A','B','A','B','B','B'];
+
+  window.getAnswers = function() {
+    var userAns = [];
+    for (var i = 0; i < 50; i++) {
+      var radios = document.getElementsByName('q' + i);
+      var picked = '';
+      for (var j = 0; j < radios.length; j++) {
+        if (radios[j].checked) { picked = radios[j].value; break; }
+      }
+      userAns.push(picked || '');
+    }
+    return userAns;
+  };
+
+  window.submitAnswers = function(userAns) {
+    var score = 0;
+    var blocks = document.querySelectorAll('.q-block');
+    for (var i = 0; i < 50; i++) {
+      if (userAns[i] === answers[i]) {
+        score += 2;
+        blocks[i].classList.add('correct');
+      } else {
+        blocks[i].classList.add('wrong');
+      }
+    }
+    var box = document.getElementById('result-box');
+    if (box) box.remove();
+    box = document.createElement('div');
+    box.id = 'result-box';
+    var color = score >= 90 ? '#4caf50' : score >= 70 ? '#ff9800' : '#f44336';
+    var msg = score >= 90 ? '太厉害了！你是概率论小达人！🎯' : score >= 70 ? '不错！大部分都掌握了！👍' : score >= 50 ? '还需要再巩固一下哦💪' : '别灰心，回去复习再来一次！📚';
+    box.innerHTML = '<div class="score-big" style="color:' + color + '">' + score + '</div><div class="score-label">/ 100 分</div><p style="margin-top:12px">' + msg + '</p>';
+    box.style.background = score >= 90 ? '#e8f5e9' : score >= 70 ? '#fff3e0' : score >= 50 ? '#fff8e1' : '#ffebee';
+    box.style.border = '2px solid ' + color;
+    var container = document.getElementById('quiz-container');
+    container.parentNode.insertBefore(box, container.nextSibling);
+    box.scrollIntoView({ behavior: 'smooth' });
+    if (window.postToHost) {
+      window.postToHost({ type: 'quiz_result', node_id: 'math-probability-lottery-quiz', score: score, total: 100 });
+    }
+  };
+})();
+</script></body>
+</html>

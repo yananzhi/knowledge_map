@@ -1,0 +1,52 @@
+{
+  "id": "guided-learning-off-fast-path",
+  "name": "Phase6恒Skill路：学习工具不在run1（直接 create_node，无 decompose/probe）",
+  "description": "Phase6: the agent must NOT call decompose_learning_goal/probe_concept_mastery/assess_probe_answers/create_learning_plan/advance_learning_plan/get_learning_plan/list_learning_plans in run1 (lazy-load in run2 only). Direct create_node. Asserts the 7 learning tools are unavailable (not just unused) via assertNoToolCalls.",
+  "mode": "mock",
+  "options": {},
+  "steps": [
+    {
+      "user_message": "我要学分数",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-fraction",
+                "node_label": "分数",
+                "parent_id": "math",
+                "html": "<h1>什么是分数</h1><p>分数表示部分与整体的关系。</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "好的，我来帮你创建一个分数节点！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "nodes/math-fraction/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-fraction",
+          "label": "分数",
+          "parent": "math",
+          "status": "unvisited"
+        }
+      },
+      "nodes/math-fraction/math-fraction.html": {
+        "exists": true
+      }
+    }
+  }
+}

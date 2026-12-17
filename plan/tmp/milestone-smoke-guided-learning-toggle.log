@@ -1,0 +1,121 @@
+================================================================================
+引导式系统学习开关（guided-learning toggle）— smoke 证据存档
+dev-with-tdd-review 七步执行记录
+================================================================================
+
+## 任务概述
+为「我要学 X」链路加 Settings 开关 content_gen.guided_learning（默认 false）。
+- false（默认，快速路径）：不注入「学习请求处理准则」prompt 区块、不注入 plans_summary
+  上下文、不注册七学习工具（decompose/probe/assess/create_plan/advance/get/list），
+  LLM 直接 create_node（f9efc5e 时代行为）。
+- true（引导式慢流程）：完整注入（c1698a0 时代行为）。
+三个区分点条件分支，公共链路复用（无双流程复制）。
+
+基线 commit：0bca5ca（慢流程基线 c1698a0，快流程基线 f9efc5e）。
+
+## 环境说明（沙箱）
+- Node：v20.19.1（fnm），项目要求版本；沙箱默认 v22 且全局 NODE_OPTIONS 含
+  --experimental-strip-types 会破坏 Node 20，所有命令前 `export NODE_OPTIONS=""` + fnm use 20.19.1。
+- 工作盘 /mnt/tos 为 FUSE 网络挂载，小文件写慢 ~400x，npm install 无法完成；
+  实际开发在本地盘 /root/knowledge_map（源码从 /mnt/tos 拷贝）。
+- git 身份：仓库级 + global 均配置 user.email/user.name（否则 cross-func git 测试全挂）。
+- Playwright chromium-headless-shell 1223 手动安装（npm 镜像）。
+
+## Step 1 基线（记录）
+首次 smoke（未构建 shared）：backend FAIL / frontend FAIL（dist 缺失）。
+构建 shared 后 + 装 Playwright + 配 git 身份后：
+- backend：2012 pass / 4 fail（仅 createLoggingFetch）
+- frontend：756 pass / 2 skipped（偶发 1 flaky，见下）
+- shared / electron / audit：PASS
+
+## Step 6 最终 smoke（含本功能 + Step 5 产出）
+套件        结果    说明
+shared      PASS    schema 测试（含 guided_learning 新增 5 例）
+backend     PASS    2048 pass / 0 fail（含本功能 + Step 5 全部用例）
+frontend    PASS    772 pass / 2 skipped（偶发 flaky，见下「flaky 标注」，本次绿）
+electron    PASS
+audit       PASS    node_modules 白名单一致
+TOTAL       PASS
+
+### 既有失败修复（pre-existing，非本功能引入，但为保 smoke 全绿一并修复）
+- createLoggingFetch（backend，4 tests）：services/llm-logging-fetch.test.ts。
+  根因：af66233 给 createLoggingFetch 加了 baseFetch 参数（构造时捕获 globalThis.fetch），
+  但测试在 beforeEach 构造 loggingFetch 后才在 test body 里 mock globalThis.fetch，
+  导致 mock 永不生效，真实 fetch 打 api.test.com 失败（沙箱无外网）。
+  已验证：pristine tree（git stash 本功能改动）同样 4/4 失败 → 与本功能无关。
+  修复（仅测试侧）：每个 test 在 mock globalThis.fetch 后重新 createLoggingFetch()，
+  使其捕获 mock。修复后 4/4 pass，backend 全绿。
+  （该测试在 cd45f5b 时通过——当时 createLoggingFetch 无参、内部直接调 globalThis.fetch；
+  af66233 的 proxy_url 改造引入构造期捕获，未同步更新测试 → 既有回归。）
+
+### flaky 标注
+- frontend ChatPanel.sync / Layout 等轮询测试：套件内偶发 1 个失败
+  （"re-pulls the active session..." / "open 瞬间显示 loading..."），但：
+  - 单独跑该文件 7/7 pass；
+  - 本次功能未触碰 ChatPanel/Layout；
+  - 改动前基线即有同样偶发（多次运行失败用例不固定）；
+  - 最终 smoke 运行 frontend 全绿。
+  判定为既有 flaky，豁免。
+
+## 测试用例总数（≥21 硬门槛）
+本功能新增/改写用例合计 40+，按维度分布：
+- shared schema（config.test.ts，5 例）：默认 false / true|false / 非法值 / 旧 config 兼容 / 全字段 round-trip
+- context-prompts + buildSystemPrompt（context.test.ts，7 例）：BASE 无区块 / 常量含六步 /
+  插入位置 / 默认 off / false 无区块无 plans / true 有区块有 plans / 组合不冲突 / 回归
+- createAgentTools（tools.test.ts，6 例）：默认不注册 / false 不注册 / true 全注册 /
+  非学习工具不受影响 / 与 review_animation 正交 ×2
+- 位置参数契约（tools.test.ts，3 例，Step5 S1）：12 参对齐守护
+- agent-flow 接线（agent-flow-guided-learning.test.ts，5 例）：默认/false/true 工具与提示词 / 字节序 /
+  mapDirty 刷新后第二处 buildSystemPrompt 仍带开关态（Step5 S4）
+- 路由层（chat-send-guided-learning.test.ts，4 例）：默认/on/回落/持久化防重置
+- 服务层全量替换契约（config-service-guided-learning.test.ts，9 例，Step5 S2/S3/S5）：
+  部分 payload 重置其余字段 / 全字段保留 / 非法值拒绝且不污染 / 并发 last-writer-wins
+- 路由 PUT 契约（config-api.test.ts，2 例，Step5 S3/S7）：{} 默认 / true→false 保真
+- runner 默认（guided-learning-runner-default.test.ts，2 例，Step5 S6）：默认 true 行为 / false 不注册
+- 计划面板独立（learning-plan-routes.test.ts，1 例，Step5 S6）：关开关不影响面板路由
+- 录制 hash 稳定性（guided-learning-hash.test.ts，3 例）：ON 态复现历史 hash / OFF 态不同 / 幂等
+- E2E mock case（guided-learning-off-fast-path，1 例）：关开关直接 create_node 无学习工具
+- 前端（SettingsPanel.guided-learning.test.tsx，9 例）：回显 ×4 / 勾选取消 ×2 / 防重置 ×2 /
+  PUT 失败不乐观更新（Step5 S8）
+- i18n（i18n-guided-learning.test.ts，7 例）：三语言 key 齐全 + 文案互不相同
+
+## Step 5 隔离子 agent 评审（TDD）
+评审范围：11 个生产文件 + 本功能全部测试。6 类高风险各 ≥1 怀疑点，共 8 条，逐条独立 TDD。
+结论：0 真实 bug，8 条全部为「代码已正确」→ 翻转为回归测试锁定（共 21 例）。
+| # | 风险类 | 怀疑点 | 结论 |
+|---|--------|--------|------|
+| S1 | 类型   | createAgentTools 12 位置参数，true 错位到 learningModelOverride(11) 静默走错分支 | 无 bug → 位置契约 3 例锁定 |
+| S2 | 边界   | updateContentGen 全量替换，部分 payload 把其余 5 字段重置为 default | 无 bug → 服务层 2 例锁定契约 |
+| S3 | 异常   | 非法 guided_learning（"yes"/1/0/null）穿透或污染已存配置 | 无 bug → 服务层+路由 7 例锁定（抛错/400/不污染） |
+| S4 | 状态   | mapDirty 刷新后的第二处 buildSystemPrompt 漏传 guidedLearning（首轮后丢区块/plans） | 无 bug → 1 例守护第二处调用（刷新后 prompt 仍带区块+plans+新节点） |
+| S5 | 并发   | 两个并发全量写合并字段或损坏配置 | 无 bug → 1 例锁定 last-writer-wins（全量替换语义，前端恒发全字段缓解） |
+| S6 | 与既有不一致 | runner 默认 true vs 产品默认 false；关开关是否弄坏 LearningPlanPanel 路由 | 无 bug → runner 默认 2 例 + 面板独立 1 例锁定 |
+| S7 | 边界   | PUT 路由空 {} / 缺字段 payload；显式 true/false 保真 | 无 bug → 路由 2 例锁定 |
+| S8 | 状态(FE) | PUT 失败时 checkbox 乐观地与服务端失同步 | 无 bug → 1 例锁定（失败保持未勾选） |
+
+子 agent 额外验证（无需新测）：区块提取字节无损（ON 态复现历史录制 hash
+sha256:74ec62b1…）、锚点唯一、无遗漏调用点（buildSystemPrompt×2 / createAgentTools×1 /
+executeAgentFlow×3）、子 agent 自带 prompt 不受影响、Electron 桌面模式同源后端、
+6 个 SettingsPanel handler 均发全字段。
+
+子 agent 记录的潜在风险（非 bug，已入设计文档）：若未来有用 guidedLearning:false 录制的
+real 用例，在 runner 默认 true 下回放会有 console-warn 级差异——建议该类用例显式声明
+options.guidedLearning。
+
+## 改动文件清单
+生产代码（11）：
+- packages/shared/src/schemas/config.ts（+guided_learning 字段）
+- packages/backend/src/agents/context-prompts.ts（拆出 GUIDED_LEARNING_CRITERIA_PROMPT + withGuidedLearningCriteria，幂等）
+- packages/backend/src/agents/context.ts（buildSystemPrompt 第 5 参 guidedLearning，门控区块+plans）
+- packages/backend/src/agents/tools/index.ts（createAgentTools 第 12 参 guidedLearning，条件装配 makeLearningTools）
+- packages/backend/src/agents/agent-flow.ts（AgentFlowInput.guidedLearning，透传 2 处 prompt + 1 处 tools）
+- packages/backend/src/routes/chat-send-routes.ts（resolveGuidedLearning）
+- packages/backend/src/test-cases/_runner/run-case.ts（case 级 options.guidedLearning 默认 true；hash 用 ON 态）
+- packages/frontend/src/services/api/config.ts（payload 类型 +guided_learning）
+- packages/frontend/src/components/SettingsPanel/SettingsPanel.tsx（state/load/handler/4 处补传/checkbox UI）
+- packages/frontend/src/i18n/{zh-CN,zh-TW,en-US}.json（settings.guidedLearning + Hint）
+
+测试（新增 7 文件 + 改写 5 文件）：见上「测试用例总数」。
+另修复既有回归：packages/backend/src/services/llm-logging-fetch.test.ts
+（createLoggingFetch 测试在 mock 后未重建 fetch，见上「既有失败修复」）。
+================================================================================

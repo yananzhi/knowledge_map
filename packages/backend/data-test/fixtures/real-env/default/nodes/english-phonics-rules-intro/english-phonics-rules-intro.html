@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>自然拼读规则介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "english-phonics-rules-intro", htmlFile: "english-phonics-rules-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "english-phonics-rules-intro", htmlFile: "english-phonics-rules-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<h1>自然拼读规则 🗣️✨</h1>
+
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h2>什么是自然拼读？</h2>
+<p><b>自然拼读</b>（Phonics）就是看到英文字母，就能<b>猜出它的发音</b>！就像中文里看到"日"旁的字，你大概能猜出跟太阳或时间有关。自然拼读让你<b>看见单词就能读</b>，不用每次都查音标！</p>
+
+<div class="real-world">
+<p>🎁 想象一下：你拿到一个英文玩具的说明书，上面写着 <b>"Press the button"</b>。如果你学过自然拼读，看到 press 就能试着读出来："普-热-斯"——"按按钮"！这就是自然拼读的魔力！</p>
+</div>
+
+<h2>互动：听听字母怎么读</h2>
+<div class="interactive" style="padding:20px; background:linear-gradient(135deg,#e8eaf6,#f3e5f5); border-radius:16px; margin:10px 0;">
+<p style="text-align:center; color:#555; margin-bottom:12px;">点击字母，看看它在单词里怎么发音！</p>
+<div id="phonics-demo" style="text-align:center;">
+<div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
+<button onclick="showPhonic('a','apple','/ae/')"" class="interactive" style="padding:10px 18px; border-radius:12px; border:2px solid #9C27B0; background:white; color:#9C27B0; font-size:20px; font-weight:bold; cursor:pointer;">A</button>
+<button onclick="showPhonic('b','ball','/b/')" class="interactive" style="padding:10px 18px; border-radius:12px; border:2px solid #9C27B0; background:white; color:#9C27B0; font-size:20px; font-weight:bold; cursor:pointer;">B</button>
+<button onclick="showPhonic('c','cat','/k/')" class="interactive" style="padding:10px 18px; border-radius:12px; border:2px solid #9C27B0; background:white; color:#9C27B0; font-size:20px; font-weight:bold; cursor:pointer;">C</button>
+<button onclick="showPhonic('e','egg','/e/')" class="interactive" style="padding:10px 18px; border-radius:12px; border:2px solid #9C27B0; background:white; color:#9C27B0; font-size:20px; font-weight:bold; cursor:pointer;">E</button>
+<button onclick="showPhonic('h','hat','/h/')" class="interactive" style="padding:10px 18px; border-radius:12px; border:2px solid #9C27B0; background:white; color:#9C27B0; font-size:20px; font-weight:bold; cursor:pointer;">H</button>
+<button onclick="showPhonic('s','sun','/s/')" class="interactive" style="padding:10px 18px; border-radius:12px; border:2px solid #9C27B0; background:white; color:#9C27B0; font-size:20px; font-weight:bold; cursor:pointer;">S</button>
+</div>
+<div id="phonic-result" style="margin-top:15px; font-size:18px; color:#333;">👆 点击一个字母试试</div>
+</div>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p>
+
+<script>
+function showPhonic(letter, word, sound) {
+  document.getElementById('phonic-result').innerHTML =
+    '<div style="animation:letterPop 0.4s ease;">' +
+    '<span style="font-size:48px; font-weight:bold; color:#9C27B0;">' + letter.toUpperCase() + '</span>' +
+    '<span style="font-size:24px; color:#666;"> 在 </span>' +
+    '<span style="font-size:36px; font-weight:bold; color:#FF5722;">' + word + '</span>' +
+    '<span style="font-size:24px; color:#666;"> 里发 </span>' +
+    '<span style="font-size:36px; font-weight:bold; color:#4CAF50;">' + sound + '</span>' +
+    '</div>';
+}
+if (!document.getElementById('phonics-keyframes')) {
+  const style = document.createElement('style');
+  style.id = 'phonics-keyframes';
+  style.textContent = '@keyframes letterPop{0%{transform:scale(0.3);opacity:0}60%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}';
+  document.head.appendChild(style);
+}
+</script>
+
+<h2>五大元音字母的发音</h2>
+<p>A E I O U 是<b>元音字母</b>，它们有<b>两种常见发音</b>——长音和短音：</p>
+
+<div class="example">
+<h3>🔤 短音（最常见）</h3>
+<p><b>A a</b> → /ae/ 像"啊"但嘴巴更大 → <b>apple</b>（苹果）、<b>cat</b>（猫）、<b>hat</b>（帽子）</p>
+<p><b>E e</b> → /e/ 像短促的"诶" → <b>egg</b>（鸡蛋）、<b>bed</b>（床）、<b>red</b>（红色）</p>
+<p><b>I i</b> → /i/ 像短促的"衣" → <b>it</b>（它）、<b>big</b>（大）、<b>sit</b>（坐）</p>
+<p><b>O o</b> → /o/ 像张嘴的"奥" → <b>hot</b>（热）、<b>dog</b>（狗）、<b>box</b>（盒子）</p>
+<p><b>U u</b> → /u/ 像"啊"短促版 → <b>up</b>（上）、<b>cup</b>（杯子）、<b>bus</b>（公交车）</p>
+</div>
+
+<div class="example">
+<h3>🔤 长音</h3>
+<p><b>A a</b> → /ei/ 像自己的名字"诶" → <b>cake</b>（蛋糕）、<b>make</b>（制作）</p>
+<p><b>E e</b> → /i:/ 像"衣"拉长 → <b>he</b>（他）、<b>we</b>（我们）</p>
+<p><b>I i</b> → /ai/ 像"爱" → <b>ice</b>（冰）、<b>kite</b>（风筝）</p>
+<p><b>O o</b> → /ou/ 像"欧" → <b>go</b>（去）、<b>home</b>（家）</p>
+<p><b>U u</b> → /ju:/ 像"尤" → <b>use</b>（用）、<b>cute</b>（可爱）</p>
+</div>
+
+<h2>神奇的"魔法 E"规则 ✨</h2>
+<p>这是自然拼读中<b>最重要</b>的规则之一！当一个单词<b>结尾</b>有一个不发音的字母 E 时，它会让<b>前面的元音发长音</b>！</p>
+
+<div class="example">
+<p>🪄 <b>魔法 E 的效果</b>：</p>
+<p>c<b>a</b>t（猫，短音 /ae/）→ c<b>a</b>t<b>e</b>（猫食，长音 /ei/）</p>
+<p>b<b>i</b>t（一点，短音 /i/）→ b<b>i</b>t<b>e</b>（咬，长音 /ai/）</p>
+<p>h<b>o</b>p（跳跃，短音 /o/）→ h<b>o</b>p<b>e</b>（希望，长音 /ou/）</p>
+<p>c<b>u</b>b（小兽，短音 /u/）→ c<b>u</b>b<b>e</b>（方块，长音 /ju:/）</p>
+</div>
+
+<div class="counter-intuitive">
+<p>🤔 <b>结尾的 E 居然不发音！</b></p>
+<p>看到 cake，你可能想读成 "ca-ke"，但其实最后的 e 是<b>安静</b>的！它不发出声音，却像施了魔法一样，让前面的元音发长音。这就是它叫"魔法 E"（Magic E）的原因！</p>
+</div>
+
+<h2>辅音字母的发音</h2>
+<p>大部分辅音字母的发音很"老实"，就是它名字开头的那个音：</p>
+<div class="example">
+<p><b>B</b> → /b/ → <b>ball</b>（球）、<b>big</b>（大）</p>
+<p><b>D</b> → /d/ → <b>dog</b>（狗）、<b>day</b>（天）</p>
+<p><b>F</b> → /f/ → <b>fish</b>（鱼）、<b>five</b>（五）</p>
+<p><b>H</b> → /h/ → <b>hat</b>（帽子）、<b>hot</b>（热）</p>
+<p><b>M</b> → /m/ → <b>mom</b>（妈妈）、<b>map</b>（地图）</p>
+<p><b>N</b> → /n/ → <b>no</b>（不）、<b>net</b>（网）</p>
+<p><b>P</b> → /p/ → <b>pen</b>（笔）、<b>pig</b>（猪）</p>
+<p><b>T</b> → /t/ → <b>ten</b>（十）、<b>top</b>（顶部）</p>
+</div>
+
+<div class="tip">
+<p>💡 <b>几个"不老实"的辅音</b>：</p>
+<p><b>C</b> 有时发 /k/（<b>cat</b>），有时发 /s/（<b>city</b>）</p>
+<p><b>G</b> 有时发 /g/（<b>go</b>），有时发 /j/（<b>gym</b>）</p>
+<p><b>S</b> 有时发 /s/（<b>sun</b>），有时发 /z/（<b>dogs</b>）</p>
+</div>
+
+<h2>常见的字母组合</h2>
+<p>有些字母<b>喜欢交朋友</b>，它们总是一起出现，发出特别的声音：</p>
+<div class="example">
+<p>👯 <b>辅音组合</b>：</p>
+<p><b>ch</b> → /ch/ → <b>chair</b>（椅子）、<b>chin</b>（下巴）</p>
+<p><b>sh</b> → /sh/ → <b>ship</b>（船）、<b>fish</b>（鱼）</p>
+<p><b>th</b> → 咬舌音 → <b>think</b>（想）、<b>this</b>（这个）</p>
+<p><b>wh</b> → /w/ → <b>what</b>（什么）、<b>when</b>（什么时候）</p>
+<p><b>ph</b> → /f/ → <b>phone</b>（电话）、<b>photo</b>（照片）</p>
+</div>
+<div class="example">
+<p>👯 <b>元音组合</b>：</p>
+<p><b>ai</b> → /ei/ → <b>rain</b>（雨）、<b>train</b>（火车）</p>
+<p><b>ea</b> → /i:/ → <b>eat</b>（吃）、<b>sea</b>（海）</p>
+<p><b>oo</b> → /u:/ 或短音 → <b>moon</b>（月亮）、<b>book</b>（书）</p>
+<p><b>ou</b> → /au/ → <b>house</b>（房子）、<b>out</b>（出去）</p>
+</div>
+
+<h2>学习本节前，你需要先了解</h2>
+<ul class="prerequisites">
+<li><b>26个英文字母</b>：认识所有字母，这是拼读的基础</li>
+<li><b>元音和辅音</b>：A E I O U 是元音，其余是辅音，拼读规则跟它们密切相关</li>
+</ul>
+
+<h2>拼读小口诀</h2>
+<div class="tip">
+<p>🎶 <b>自然拼读小口诀</b>：</p>
+<p>元音有长也有短，</p>
+<p>魔法 E 来变变变；</p>
+<p>辅音老实一声响，</p>
+<p>字母组合发奇音；</p>
+<p>ch sh th 好朋友，</p>
+<p>看见它们要记准！</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>神经动力学来解释思维</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "psychology-thinking-neurodynamics", htmlFile: "thinking-neurodynamics.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "psychology-thinking-neurodynamics", htmlFile: "thinking-neurodynamics.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🧠 神经动力学：思维是什么形状的？</h1>
+
+<p>你有没有想过：为什么有时候你会<strong>不由自主</strong>地刷短视频停不下来？为什么解一道数学题时，你会<strong>慢慢构建</strong>一个解题思路？为什么每天早上起床后，你会<strong>自动地</strong>去刷牙洗脸？</p>
+
+<p>这些看似不同的思维模式，其实可以用一个神奇的理论来解释——<strong>神经动力学</strong>。它告诉我们：思维就像一个小球，在看不见的"地形"上滚动，最终会停在某个"山谷"里。</p>
+
+<div class="tip">
+  <strong>💡 核心比喻</strong>：把思维想象成一个<strong>在山坡上滚动的小球</strong>。地面有高有低，形成了各种各样的"山谷"（科学家叫它们<strong>吸引子</strong>）。小球总会滚到某个山谷的底部——这就是你的思维"安定下来"的状态。
+</div>
+
+<!-- ========== 互动可视化 ========== -->
+<h2>🎮 互动演示：思维的三个"山谷"</h2>
+<p>下面这张图中，<strong>蓝色小球</strong>代表你的思维状态。地形上有<strong>三个山谷</strong>，分别对应三种思维模式。拖拽小球或点击下方按钮来观察思维如何在不同山谷之间跳跃！</p>
+
+<div style="background:#1a1a2e;border-radius:16px;padding:20px;margin:16px 0;position:relative;overflow:hidden;">
+  <canvas id="attractorCanvas" width="700" height="420" style="display:block;margin:0 auto;cursor:pointer;max-width:100%;"></canvas>
+  <div style="text-align:center;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+    <button onclick="applyStimulus('weak')" style="padding:8px 16px;border-radius:20px;border:2px solid #ffd700;background:#ffd70020;color:#ffd700;cursor:pointer;font-size:14px;">💨 轻微刺激</button>
+    <button onclick="applyStimulus('medium')" style="padding:8px 16px;border-radius:20px;border:2px solid #ff9f43;background:#ff9f4320;color:#ff9f43;cursor:pointer;font-size:14px;">⚡ 中等刺激</button>
+    <button onclick="applyStimulus('strong')" style="padding:8px 16px;border-radius:20px;border:2px solid #ff6b6b;background:#ff6b6b20;color:#ff6b6b;cursor:pointer;font-size:14px;">💥 强烈刺激</button>
+    <button onclick="resetBall()" style="padding:8px 16px;border-radius:20px;border:2px solid #a29bfe;background:#a29bfe20;color:#a29bfe;cursor:pointer;font-size:14px;">🔄 重置小球</button>
+  </div>
+  <p id="basinLabel" style="text-align:center;color:#dfe6e9;font-size:14px;margin-top:8px;min-height:20px;">🏔️ 小球正在地形上滚动...</p>
+</div>
+
+<div class="feedback-hint" style="margin-top:8px;">如果动画显示异常，可以在聊天框告诉我，我会修复！</div>
+
+<!-- ========== 三种思维模式详解 ========== -->
+<h2>🔬 三种思维简化模式</h2>
+<p>科学家发现，我们复杂的思维在面对环境时，往往会<strong>简化</strong>成三种基本模式。就像水总是往低处流，思维也总是趋向于这三种"山谷"之一：</p>
+
+<div class="example">
+<h3>⚡ 第一种：即时反馈型（刺激驱动）</h3>
+<p><strong>特征</strong>：思维像一只警觉的兔子，对外界刺激<strong>快速反应</strong>，但很快就会跳到下一个刺激上。</p>
+<ul>
+  <li>🧭 <strong>山谷特点</strong>：又浅又宽——小球很容易滚进来，但也很容易滚出去</li>
+  <li>📱 <strong>生活例子</strong>：刷短视频时，每个视频只给你几秒钟的快乐，你的注意力不断被新的刺激拉走</li>
+  <li>🎮 <strong>更多例子</strong>：打游戏时对每个敌人即时反应、听到突然的声音立刻转头、看到美食图片马上想吃</li>
+</ul>
+</div>
+
+<div class="example">
+<h3>🏗️ 第二种：结构构建型（模型驱动）</h3>
+<p><strong>特征</strong>：思维像一位建筑师，在脑海中<strong>搭建模型</strong>来理解世界，不急于反应，而是先构建框架。</p>
+<ul>
+  <li>🧭 <strong>山谷特点</strong>：中等深度——需要一定的"推力"才能进入，但进去后比较稳定</li>
+  <li>🧩 <strong>生活例子</strong>：解一道数学难题时，你需要先理解题意，回忆学过的公式，一步步搭建解题思路</li>
+  <li>📝 <strong>更多例子</strong>：写作文时构建大纲、学骑自行车时建立平衡感、认识新朋友时构建对他人的印象</li>
+</ul>
+</div>
+
+<div class="example">
+<h3>🧱 第三种：稳定服从型</h3>
+<p><strong>特征</strong>：思维像一列在固定轨道上行驶的火车，<strong>自动执行</strong>已经形成的习惯和规则，不需要思考。</p>
+<ul>
+  <li>🧭 <strong>山谷特点</strong>：又深又窄——小球一旦滚进去就很难出来，非常稳定</li>
+  <li>🪥 <strong>生活例子</strong>：早上起床后自动去刷牙——你不需要"决定"刷牙，身体自己就去了</li>
+  <li>🚗 <strong>更多例子</strong>：熟练开车时不需要想每一步操作、背诵乘法口诀、每天走同样的路去学校</li>
+</ul>
+</div>
+
+<!-- ========== 为什么环境会把思维拉入这些简化点 ========== -->
+<h2>🌍 为什么环境会把思维拉入这些"山谷"？</h2>
+
+<p>想象你是一颗小球，而你周围的环境就是<strong>地形</strong>。不同的环境会<strong>改变地形的形状</strong>，让你更容易滚到某个山谷里：</p>
+
+<div class="real-world">
+<h3>📱 环境类型一：高频率奖励 → 推向"即时反馈型"</h3>
+<p>当环境给你<strong>快速、频繁、不可预测的奖励</strong>时（比如短视频每条都可能好笑、游戏每杀一个敌人都加分），你的大脑就会进入即时反馈模式。为什么？因为大脑中的<strong>多巴胺</strong>（一种让你感到快乐的化学物质）会在随机奖励时大量释放——这就像地形突然变成了一个又宽又浅的山谷，你的思维小球"嗖"地就滑进去了。</p>
+<p><strong>对小学生来说</strong>：这就是为什么刷短视频比写作业更容易上瘾——短视频的地形是"即时反馈型"的浅山谷，一滑就进去；而写作业需要你费力地爬坡。</p>
+</div>
+
+<div class="real-world">
+<h3>🧩 环境类型二：需要深度理解 → 推向"结构构建型"</h3>
+<p>当环境要求你<strong>理解复杂规律</strong>时（比如解数学题、学习新技能、理解别人的想法），你的大脑必须慢下来，在海马体和前额叶皮层中<strong>构建认知地图</strong>。这就像地形中出现了一个中等深度的山谷——你需要一些努力才能到达谷底，但一旦到达，你就能稳定地思考。</p>
+<p><strong>对小学生来说</strong>：当你认真思考"为什么三角形内角和是180度"时，你的思维就在构建一个几何模型。这个过程比直接记住答案慢，但它让你真正<strong>理解</strong>了。</p>
+</div>
+
+<div class="real-world">
+<h3>🧱 环境类型三：重复和规则 → 推向"稳定服从型"</h3>
+<p>当环境<strong>长期重复、规则明确</strong>时（比如每天走同样的路、反复练习同一道题），大脑的基底节（负责习惯的脑区）会把这些行为"打包"成自动化程序。这就像地形被踩出了一个越来越深的坑——你的思维小球每次滚过这里都会掉进去，最后变成了一个又深又窄的山谷。</p>
+<p><strong>对小学生来说</strong>：乘法口诀背了100遍后，问你 $7 \\times 8$ 你不需要思考就能脱口而出"56"。这就是稳定服从型的威力——它让你<strong>节能高效</strong>。</p>
+</div>
+
+<!-- ========== 适应性与稳定性 ========== -->
+<h2>⚖️ 三种模式的适应性 vs 稳定性</h2>
+<p>每种思维模式都有它的<strong>优点</strong>和<strong>缺点</strong>。就像不同工具适合不同的工作——你不能用锤子来拧螺丝，也不能用螺丝刀来钉钉子。</p>
+
+<div style="overflow-x:auto;">
+<table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
+  <thead>
+    <tr style="background:#6c5ce7;color:white;">
+      <th style="padding:12px;text-align:left;">思维模式</th>
+      <th style="padding:12px;text-align:center;">对环境适应性</th>
+      <th style="padding:12px;text-align:center;">自身稳定程度</th>
+      <th style="padding:12px;text-align:center;">最适合的场景</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="background:#ffd70015;border-bottom:1px solid #ddd;">
+      <td style="padding:12px;"><strong>⚡ 即时反馈型</strong></td>
+      <td style="padding:12px;text-align:center;">⭐⭐⭐⭐⭐<br><small>快速变化环境</small></td>
+      <td style="padding:12px;text-align:center;">⭐<br><small>很容易被新刺激拉走</small></td>
+      <td style="padding:12px;">紧急反应、快速决策<br>（如躲避危险）</td>
+    </tr>
+    <tr style="background:#00b89415;border-bottom:1px solid #ddd;">
+      <td style="padding:12px;"><strong>🏗️ 结构构建型</strong></td>
+      <td style="padding:12px;text-align:center;">⭐⭐⭐<br><small>复杂环境</small></td>
+      <td style="padding:12px;text-align:center;">⭐⭐⭐<br><small>需要持续专注维持</small></td>
+      <td style="padding:12px;">学习、解决问题、创造<br>（如写作文）</td>
+    </tr>
+    <tr style="background:#e1705515;border-bottom:1px solid #ddd;">
+      <td style="padding:12px;"><strong>🧱 稳定服从型</strong></td>
+      <td style="padding:12px;text-align:center;">⭐<br><small>稳定不变环境</small></td>
+      <td style="padding:12px;text-align:center;">⭐⭐⭐⭐⭐<br><small>极难改变</small></td>
+      <td style="padding:12px;">习惯执行、熟练技能<br>（如刷牙、骑车）</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="counter-intuitive">
+<h3>🤯 反直觉之处：最"稳定"的思维恰恰最难改变</h3>
+<p>你可能会觉得：<strong>稳定是好事呀！</strong>但事实并不总是这样。</p>
+<p>想象一个坏习惯（比如咬指甲）——它属于<strong>稳定服从型</strong>思维。因为太"稳定"了，你想改也改不掉。这就是<strong>稳定性的代价</strong>：越稳定的思维模式，越难适应新环境。</p>
+<p>反过来，<strong>即时反馈型</strong>思维虽然不稳定、容易被干扰，但它能让你在快速变化的环境中灵活应对。比如在操场上躲避飞来的球——你需要即时反应，而不是"先构建一个球的轨迹模型"。</p>
+<p><strong>核心洞察</strong>：没有一种思维模式是"最好的"——关键在于你的思维能否<strong>灵活切换</strong>，根据环境选择合适的模式。</p>
+</div>
+
+<!-- ========== 思维灵活切换 ========== -->
+<h2>🔄 思维体操：如何灵活切换？</h2>
+<p>最聪明的人不是固定在某个山谷里的人，而是能在三个山谷之间<strong>自由跳跃</strong>的人。以下是几个方法：</p>
+
+<div class="tip">
+<h3>🏋️ 训练思维灵活性</h3>
+<ul>
+  <li><strong>从即时反馈型跳出来</strong>：当你发现自己刷短视频停不下来时，<strong>暂停5秒</strong>，问自己"我现在真的需要看这个吗？"——这个小停顿就像给小球一个推力，让它滚出浅山谷。</li>
+  <li><strong>从结构构建型切换到稳定服从型</strong>：当你学会了一个技能（比如两位数加法），通过<strong>反复练习</strong>让它变成自动化——就像把小球推进一个更深的谷。</li>
+  <li><strong>从稳定服从型跳出来</strong>：当你发现自己"总是这样做但不知道为什么"时，<strong>故意换一种方式</strong>——比如换一条路去学校，用左手刷牙。</li>
+</ul>
+</div>
+
+<!-- ========== 前置概念 ========== -->
+<div class="prerequisites">
+<h3>📚 学习本节前，你需要先了解：</h3>
+<ul>
+  <li><strong>神经元基础</strong>：大脑由许多叫做"神经元"的小细胞组成，它们像电路一样传递信号。思维就是神经元网络的活动模式。</li>
+  <li><strong>反馈的概念</strong>：当你做一件事得到结果后，这个结果会影响你下一次怎么做。正反馈让你做得更多，负反馈让你做得更少。</li>
+  <li><strong>习惯是如何形成的</strong>：重复做一件事会让大脑中的"路径"越来越顺畅，最后变成自动化的习惯。</li>
+  <li><strong>吸引子（简单了解）</strong>：在动力学中，吸引子就是系统趋向的稳定状态。就像小球总会滚到碗底——碗底就是吸引子。</li>
+</ul>
+</div>
+
+<!-- ========== 总结 ========== -->
+<h2>🌟 小结</h2>
+<p>神经动力学告诉我们一个重要的道理：</p>
+<blockquote style="border-left:4px solid #6c5ce7;padding:12px 20px;margin:16px 0;background:#6c5ce710;border-radius:0 8px 8px 0;">
+  <strong>你的思维不是完全自由的——它会被环境塑造的"地形"所引导。但你可以通过觉察和练习，学会在不同的思维山谷之间灵活跳跃。</strong>
+</blockquote>
+<p>下次当你发现自己不由自主地在做某件事时，不妨想一想：我现在掉进了哪个"山谷"？我想留在这里，还是跳出去？</p>
+
+<!-- ========== 内联脚本 ========== -->
+<script>
+(function() {
+  const canvas = document.getElementById('attractorCanvas');
+  const ctx = canvas.getContext('2d');
+  const label = document.getElementById('basinLabel');
+  
+  function resizeCanvas() {
+    const container = canvas.parentElement;
+    const maxW = Math.min(container.clientWidth - 40, 700);
+    canvas.style.width = maxW + 'px';
+    canvas.style.height = (maxW * 0.6) + 'px';
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  
+  const W = 700, H = 420;
+  canvas.width = W;
+  canvas.height = H;
+  
+  let ballX = 350, ballY = 200;
+  let ballVX = 0, ballVY = 0;
+  const ballRadius = 12;
+  const gravity = 0.3;
+  const friction = 0.92;
+  const bounceEnergy = 0.5;
+  
+  const basins = [
+    { cx: 130, depth: 90, width: 100, name: '即时反馈型', color: '#ffd700', emoji: '⚡' },
+    { cx: 350, depth: 150, width: 80, name: '结构构建型', color: '#00b894', emoji: '🏗️' },
+    { cx: 570, depth: 210, width: 55, name: '稳定服从型', color: '#e17055', emoji: '🧱' }
+  ];
+  
+  function terrainHeight(x) {
+    let h = H * 0.55;
+    for (const b of basins) {
+      const dx = x - b.cx;
+      const sigma = b.width;
+      h -= b.depth * Math.exp(-dx * dx / (2 * sigma * sigma));
+    }
+    h += 8 * Math.sin(x * 0.015) * Math.cos(x * 0.023);
+    return h;
+  }
+  
+  function terrainGradient(x) {
+    let grad = 0;
+    for (const b of basins) {
+      const dx = x - b.cx;
+      const sigma = b.width;
+      grad += b.depth * dx / (sigma * sigma) * Math.exp(-dx * dx / (2 * sigma * sigma));
+    }
+    grad += 8 * 0.015 * Math.cos(x * 0.015) * Math.cos(x * 0.023);
+    grad -= 8 * 0.023 * Math.sin(x * 0.015) * Math.sin(x * 0.023);
+    return grad;
+  }
+  
+  function detectBasin(x) {
+    let closest = null;
+    let minDist = Infinity;
+    for (const b of basins) {
+      const dist = Math.abs(x - b.cx);
+      if (dist < b.width * 1.5 && dist < minDist) {
+        minDist = dist;
+        closest = b;
+      }
+    }
+    return closest;
+  }
+  
+  let dragging = false;
+  let dragStartX = 0, dragStartY = 0;
+  
+  canvas.addEventListener('mousedown', function(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const scaleY = H / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+    const dx = mx - ballX;
+    const dy = my - ballY;
+    if (Math.sqrt(dx*dx + dy*dy) < ballRadius + 15) {
+      dragging = true;
+      dragStartX = mx;
+      dragStartY = my;
+      ballVX = 0;
+      ballVY = 0;
+    }
+  });
+  
+  canvas.addEventListener('mousemove', function(e) {
+    if (!dragging) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const scaleY = H / rect.height;
+    ballX = (e.clientX - rect.left) * scaleX;
+    ballY = (e.clientY - rect.top) * scaleY;
+    ballX = Math.max(ballRadius, Math.min(W - ballRadius, ballX));
+    ballY = Math.max(ballRadius, Math.min(H - ballRadius, ballY));
+  });
+  
+  canvas.addEventListener('mouseup', function(e) {
+    if (dragging) {
+      dragging = false;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = W / rect.width;
+      const scaleY = H / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+      ballVX = (mx - dragStartX) * 0.3;
+      ballVY = (my - dragStartY) * 0.3;
+    }
+  });
+  
+  canvas.addEventListener('mouseleave', function() {
+    if (dragging) {
+      dragging = false;
+      ballVX = 0;
+      ballVY = 0;
+    }
+  });
+  
+  canvas.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const scaleY = H / rect.height;
+    const mx = (e.touches[0].clientX - rect.left) * scaleX;
+    const my = (e.touches[0].clientY - rect.top) * scaleY;
+    const dx = mx - ballX;
+    const dy = my - ballY;
+    if (Math.sqrt(dx*dx + dy*dy) < ballRadius + 20) {
+      dragging = true;
+      dragStartX = mx;
+      dragStartY = my;
+      ballVX = 0;
+      ballVY = 0;
+    }
+  });
+  
+  canvas.addEventListener('touchmove', function(e) {
+    if (!dragging) return;
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const scaleY = H / rect.height;
+    ballX = (e.touches[0].clientX - rect.left) * scaleX;
+    ballY = (e.touches[0].clientY - rect.top) * scaleY;
+    ballX = Math.max(ballRadius, Math.min(W - ballRadius, ballX));
+    ballY = Math.max(ballRadius, Math.min(H - ballRadius, ballY));
+  });
+  
+  canvas.addEventListener('touchend', function(e) {
+    if (dragging) {
+      dragging = false;
+      ballVX = (Math.random() - 0.5) * 3;
+      ballVY = -2;
+    }
+  });
+  
+  let particles = [];
+  
+  function spawnParticles(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: x, y: y,
+        vx: (Math.random() - 0.5) * 6,
+        vy: (Math.random() - 0.5) * 6 - 2,
+        life: 1,
+        decay: 0.02 + Math.random() * 0.04,
+        color: color,
+        size: 3 + Math.random() * 5
+      });
+    }
+  }
+  
+  window.applyStimulus = function(strength) {
+    if (dragging) return;
+    const strengths = { weak: [15, 8], medium: [35, 18], strong: [60, 28] };
+    const horizontalForce = strengths[strength][0];
+    const verticalForce = strengths[strength][1];
+    const dir = (Math.random() - 0.5) * 2;
+    ballVX += dir * horizontalForce;
+    ballVY -= verticalForce;
+    spawnParticles(ballX, ballY, strength === 'strong' ? 30 : strength === 'medium' ? 18 : 8,
+      strength === 'strong' ? '#ff6b6b' : strength === 'medium' ? '#ff9f43' : '#ffd700');
+  };
+  
+  window.resetBall = function() {
+    ballX = 130;
+    ballY = terrainHeight(130) - 30;
+    ballVX = 0;
+    ballVY = 0;
+    particles = [];
+  };
+  
+  function drawTerrain() {
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    skyGrad.addColorStop(0, '#0f0f23');
+    skyGrad.addColorStop(1, '#1a1a3e');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    const starSeed = 42;
+    for (let i = 0; i < 60; i++) {
+      const sx = ((i * 137 + starSeed) % W);
+      const sy = ((i * 251 + starSeed) % (H * 0.5));
+      const sr = 0.5 + (i % 3) * 0.5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 2) {
+      ctx.lineTo(x, terrainHeight(x));
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    
+    const groundGrad = ctx.createLinearGradient(0, H*0.2, 0, H);
+    groundGrad.addColorStop(0, '#2d3436');
+    groundGrad.addColorStop(0.5, '#636e72');
+    groundGrad.addColorStop(1, '#2d3436');
+    ctx.fillStyle = groundGrad;
+    ctx.fill();
+    
+    ctx.beginPath();
+    ctx.moveTo(0, terrainHeight(0));
+    for (let x = 1; x <= W; x += 2) {
+      ctx.lineTo(x, terrainHeight(x));
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    
+    for (const b of basins) {
+      const th = terrainHeight(b.cx);
+      ctx.fillStyle = b.color;
+      ctx.globalAlpha = 0.8;
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.emoji + ' ' + b.name, b.cx, th + 50);
+      
+      const indicatorY = th + 15;
+      ctx.beginPath();
+      ctx.moveTo(b.cx - 8, indicatorY);
+      ctx.lineTo(b.cx, indicatorY - 10);
+      ctx.lineTo(b.cx + 8, indicatorY);
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.6;
+      ctx.stroke();
+      
+      ctx.globalAlpha = 1;
+    }
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('浅 ←—————— 盆地深度 ——————→ 深', W/2, H - 15);
+  }
+  
+  function drawBall() {
+    const glowGrad = ctx.createRadialGradient(ballX, ballY, ballRadius*0.5, ballX, ballY, ballRadius*2.5);
+    glowGrad.addColorStop(0, 'rgba(100,180,255,0.6)');
+    glowGrad.addColorStop(0.5, 'rgba(50,120,255,0.2)');
+    glowGrad.addColorStop(1, 'rgba(0,0,255,0)');
+    ctx.fillStyle = glowGrad;
+    ctx.beginPath();
+    ctx.arc(ballX, ballY, ballRadius*2.5, 0, Math.PI*2);
+    ctx.fill();
+    
+    const ballGrad = ctx.createRadialGradient(ballX-3, ballY-3, ballRadius*0.1, ballX, ballY, ballRadius);
+    ballGrad.addColorStop(0, '#c8e6ff');
+    ballGrad.addColorStop(0.4, '#5c9ce6');
+    ballGrad.addColorStop(1, '#1a5276');
+    ctx.fillStyle = ballGrad;
+    ctx.beginPath();
+    ctx.arc(ballX, ballY, ballRadius, 0, Math.PI*2);
+    ctx.fill();
+    
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  
+  function drawParticles() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= p.decay;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      const alpha = Math.floor(p.life * 255).toString(16).padStart(2, '0');
+      ctx.fillStyle = p.color + alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  
+  function updatePhysics() {
+    if (dragging) return;
+    
+    const th = terrainHeight(ballX);
+    const grad = terrainGradient(ballX);
+    
+    ballVX -= grad * gravity * 0.08;
+    
+    if (ballY + ballRadius > th) {
+      ballY = th - ballRadius;
+      ballVY = Math.abs(ballVY) * bounceEnergy;
+      ballVX *= 0.95;
+    }
+    
+    ballVY += gravity * 0.15;
+    
+    ballVX *= friction;
+    ballVY *= friction;
+    
+    ballX += ballVX;
+    ballY += ballVY;
+    
+    if (ballX - ballRadius < 0) { ballX = ballRadius; ballVX *= -0.5; }
+    if (ballX + ballRadius > W) { ballX = W - ballRadius; ballVX *= -0.5; }
+    if (ballY - ballRadius < 0) { ballY = ballRadius; ballVY *= -0.5; }
+    if (ballY + ballRadius > H) { ballY = H - ballRadius; ballVY *= -0.5; }
+    
+    const basin = detectBasin(ballX);
+    if (basin && Math.abs(ballVX) < 0.8 && Math.abs(ballVY) < 0.8 
+        && Math.abs(ballX - basin.cx) < basin.width * 0.7
+        && ballY + ballRadius > terrainHeight(ballX) - 3) {
+      if (basin.name === '结构构建型') {
+        label.textContent = basin.emoji + ' 思维处于：' + basin.name + '（模型驱动）';
+      } else {
+        label.textContent = basin.emoji + ' 思维处于：' + basin.name + '（刺激驱动）';
+      }
+    } else if (Math.abs(ballVX) > 2 || Math.abs(ballVY) > 2) {
+      label.textContent = '💨 思维正在移动中...';
+    }
+  }
+  
+  function animate() {
+    ctx.clearRect(0, 0, W, H);
+    drawTerrain();
+    drawParticles();
+    drawBall();
+    updatePhysics();
+    requestAnimationFrame(animate);
+  }
+  
+  ballX = 130;
+  ballY = terrainHeight(130) - 30;
+  
+  animate();
+})();
+</script></body>
+</html>

@@ -1,0 +1,90 @@
+{
+  "id": "70-quiz-two-step",
+  "name": "用户提交测验答案（两步流程：本地核对 + AI评估）",
+  "description": "Quiz HTML contains data-answer attributes. User clicks checkAnswers (local) then evaluateAnswers (AI). Verifies evaluate_quiz_answers tool call and quiz-evaluation.json write.",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "need_review"
+    },
+    {
+      "id": "math-fraction-quiz",
+      "label": "分数测验",
+      "parent": "math-fraction",
+      "status": "unvisited",
+      "node_type": "page:quiz",
+      "html": "<h1>分数测验</h1><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button><div class=\"question\" data-q-id=\"Q1\" data-answer=\"B\" data-explanation=\"分数线上方是分子，下方是分母。\" data-concepts=\"分子定义\"><h3>Q1. 下面哪个是分数的分子？</h3><label><input type=\"radio\" name=\"Q1\" value=\"A\"> A. 分母</label><br><label><input type=\"radio\" name=\"Q1\" value=\"B\"> B. 分子</label><br><label><input type=\"radio\" name=\"Q1\" value=\"C\"> C. 整数</label></div><div class=\"question\" data-q-id=\"Q2\" data-answer=\"5/6\" data-explanation=\"先通分：1/2=3/6，1/3=2/6，再加：3/6+2/6=5/6\" data-concepts=\"通分\"><h3>Q2. 1/2 + 1/3 = ?</h3><input type=\"text\" name=\"Q2\" placeholder=\"请输入答案\"></div><button class=\"submit-btn\" onclick=\"checkAnswers()\">提交答案</button><button id=\"evaluate-btn\" class=\"evaluate-btn\" style=\"display:none\" onclick=\"evaluateAnswers()\">评估答案</button>",
+      "html_filename": "math-fraction-quiz"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "请评估我的考试答案：\n来源节点：math-fraction-quiz\n页面文件：math-fraction-quiz.html\n我的答案：{\n  \"Q1\": \"B\",\n  \"Q2\": \"5/6\"\n}",
+      "selected_node_id": "math-fraction-quiz"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "quiz",
+                "reason": "用户交卷需判分评估"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单，转交测验评估。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "evaluate_quiz_answers",
+              "args": {
+                "node_id": "math-fraction-quiz",
+                "html_file": "math-fraction-quiz.html",
+                "user_answers": {
+                  "Q1": "B",
+                  "Q2": "5/6"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "text": "你的测验评估已完成！得分100/100，正确率2/2。\n\n✅ Q1：你正确选择了分子作为分数的分子。\n✅ Q2：1/2 + 1/3 = 3/6 + 2/6 = 5/6，完全正确！\n\n你掌握了分子定义和通分，继续保持！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      {
+        "tool_name": "activate_skill",
+        "result": "success"
+      },
+      {
+        "tool_name": "evaluate_quiz_answers",
+        "result": "success"
+      }
+    ],
+    "data": {
+      "nodes/math-fraction-quiz/quiz-evaluation.json": {
+        "exists": true,
+        "fields": {
+          "_version": 1,
+          "attempt_count": 1,
+          "parent_node_id": "math-fraction",
+          "html_file": "math-fraction-quiz.html"
+        }
+      }
+    }
+  }
+}

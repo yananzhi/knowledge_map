@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>太极八卦介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>☯ 太极八卦</h1>
+<p>你见过那个黑白双鱼互相追逐的圆形图案吗？它就是<strong>太极图</strong>，中国最古老也最神秘的符号之一。今天，我们就来揭开它的秘密！</p>
+
+<h2>🌌 宇宙的"最初种子"——什么是太极？</h2>
+
+<p>在很久很久以前，中国古人思考一个问题：<strong>这个世界是怎么来的？</strong>他们想象，在天地万物还没诞生的时候，宇宙就像一颗巨大的"种子"，里面藏着一切东西的可能性。这颗种子，就叫<strong>太极</strong>。</p>
+
+<p>"太"是"最大"的意思，"极"是"顶点、尽头"的意思。合起来，<strong>太极就是"最大的终极"</strong>——一切事物的起点和源头。</p>
+
+<div class="real-world">
+<strong>🌱 生活中的太极：</strong>想象一颗小小的种子。它看起来什么都不像，但它里面有长成参天大树的全部可能性！太极就像这颗种子，虽然看起来什么都没有，却包含着整个宇宙的无限可能。从一粒种子，可以长出根、茎、叶、花、果——就像太极能生出世间万物一样。
+</div>
+
+<div class="example">
+<strong>📖 古人怎么说？</strong><br>
+《易经》中写道："易有太极，是生两仪。"意思就是：变化的源头是太极，从太极中产生出了"两仪"——也就是阴和阳。
+</div>
+
+<ul class="prerequisites">
+<li><strong>认识白天和黑夜</strong>——白天和黑夜是最典型的阴阳现象，理解了它们就能理解太极</li>
+<li><strong>知道"相反"的意思</strong>——大和小、冷和热、快和慢，这些对立的概念是理解阴阳的基础</li>
+</ul>
+
+<h2>🐟 黑白双鱼游——阴阳的秘密</h2>
+
+<p>太极是怎么生出万物的呢？第一步就是<strong>一分为二</strong>——从太极中生出了两种相反又相依的力量：<strong>阴和阳</strong>。</p>
+
+<p>你可以把阴阳想象成一对搭档：</p>
+<ul>
+<li><strong>阳</strong>：亮的、热的、动的、刚的——像白天的太阳☀️</li>
+<li><strong>阴</strong>：暗的、冷的、静的、柔的——像夜晚的月亮🌙</li>
+</ul>
+
+<p>但阴和阳不是死对头，它们更像是一对舞伴，你进我退、你消我长，<strong>谁也离不开谁</strong>。这就是太极图上黑白双鱼环抱的含义——它们不是在打架，而是在<strong>跳舞</strong>！</p>
+
+<div class="counter-intuitive">
+<strong>🤔 阴中有阳，阳中有阴？</strong><br>
+仔细看太极图：白色的大鱼身上有一只<strong>黑色的眼睛</strong>，黑色的大鱼身上有一只<strong>白色的眼睛</strong>！这说明什么呢？<br><br>
+<strong>阴里面藏着阳，阳里面也藏着阴。</strong>就像最热的夏天里，已经开始孕育秋天的凉意；最冷的冬天里，春天的种子已经在土里悄悄发芽。白天最长的夏至，也是白天开始变短的起点；黑夜最长的冬至，也是光明开始回归的开始。<br><br>
+这和我们平常的想法很不一样！我们总觉得"黑就是黑，白就是白"，但太极告诉我们：每一件事物的内部，都藏着它相反的种子。<strong>世上没有纯粹的阳，也没有纯粹的阴。</strong>
+</div>
+
+<div class="real-world">
+<strong>🌍 生活中的阴阳转化：</strong>你有没有发现，夏天最热的时候，人们反而爱吃冰棒🍉；冬天最冷的时候，火锅店反而最红火🍲？当阳（热）到了极致，人们就会自然地寻求阴（凉），这就是"阳极生阴"；反过来也一样。阴阳不是固定不变的，它们时刻在互相转化！
+</div>
+
+<p>👇 试试下面的互动太极图，拖动它旋转，看看黑白双鱼如何环抱起舞！</p>
+
+<div class="animation-container" id="anim-yin-yang-fish">
+  <style>
+    #anim-yin-yang-fish { text-align: center; position: relative; padding: 20px; background: #1a1a2e; border-radius: 12px; }
+    #anim-yin-yang-fish .scene { position: relative; width: 300px; height: 300px; margin: 0 auto; cursor: grab; }
+    #anim-yin-yang-fish .scene:active { cursor: grabbing; }
+    #anim-yin-yang-fish svg.taichi { width: 300px; height: 300px; transition: none; }
+    #anim-yin-yang-fish .fish-eye:hover { filter: drop-shadow(0 0 12px gold); transform-origin: center; }
+    #anim-yin-yang-fish .tooltip { display: none; position: absolute; background: rgba(255,255,255,0.95); color: #333; padding: 8px 14px; border-radius: 8px; font-size: 13px; pointer-events: none; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.3); white-space: nowrap; }
+    #anim-yin-yang-fish .tooltip.show { display: block; }
+    #anim-yin-yang-fish .hint-text { color: #aab; font-size: 13px; margin-top: 12px; }
+    #anim-yin-yang-fish .mode-btn { margin-top: 10px; padding: 8px 20px; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none; border-radius: 20px; cursor: pointer; font-size: 14px; }
+    #anim-yin-yang-fish .mode-btn:hover { transform: scale(1.05); }
+    #anim-yin-yang-fish .day-label, #anim-yin-yang-fish .night-label { position: absolute; font-size: 15px; font-weight: bold; transition: opacity 0.5s; }
+    #anim-yin-yang-fish .day-label { color: #FFD700; top: 20px; right: 40px; }
+    #anim-yin-yang-fish .night-label { color: #aab; bottom: 20px; left: 40px; }
+  </style>
+  <div class="scene" id="yy-scene">
+    <svg class="taichi" viewBox="0 0 200 200" id="yy-svg">
+      <defs>
+        <clipPath id="yy-clip"><circle cx="100" cy="100" r="98"/></clipPath>
+      </defs>
+      <g clip-path="url(#yy-clip)">
+        <!-- White half (right) -->
+        <rect x="0" y="0" width="200" height="200" fill="#fff"/>
+        <!-- Black half (left) -->
+        <path d="M100,0 A98,98 0 0,0 100,200 A49,49 0 0,1 100,102 A49,49 0 0,0 100,4 Z" fill="#222"/>
+      </g>
+      <!-- White fish eye (in black area) -->
+      <circle class="fish-eye white-eye" cx="100" cy="51" r="10" fill="#fff" style="cursor:pointer;">
+        <title>阳中有阴</title>
+      </circle>
+      <!-- Black fish eye (in white area) -->
+      <circle class="fish-eye black-eye" cx="100" cy="149" r="10" fill="#222" style="cursor:pointer;">
+        <title>阴中有阳</title>
+      </circle>
+      <circle cx="100" cy="100" r="98" fill="none" stroke="#555" stroke-width="2"/>
+    </svg>
+    <div class="tooltip" id="yy-tooltip-white">☀️ 即使在最亮的白天，也藏着阴影</div>
+    <div class="tooltip" id="yy-tooltip-black">🌙 即使在最黑的夜里，也有星星的光芒</div>
+    <div class="day-label" id="yy-day">阳 · 白天</div>
+    <div class="night-label" id="yy-night">阴 · 黑夜</div>
+  </div>
+  <p class="hint-text">拖动太极图旋转，或点击鱼眼看看阴阳的奥秘</p>
+  <button class="mode-btn" id="yy-toggle">🌙 昼夜切换</button>
+</div>
+<script>
+(function() {
+  var svg = document.querySelector('#anim-yin-yang-fish #yy-svg');
+  var scene = document.querySelector('#anim-yin-yang-fish #yy-scene');
+  var tooltipWhite = document.querySelector('#anim-yin-yang-fish #yy-tooltip-white');
+  var tooltipBlack = document.querySelector('#anim-yin-yang-fish #yy-tooltip-black');
+  var whiteEye = document.querySelector('#anim-yin-yang-fish .white-eye');
+  var blackEye = document.querySelector('#anim-yin-yang-fish .black-eye');
+  var toggleBtn = document.querySelector('#anim-yin-yang-fish #yy-toggle');
+  var dayLabel = document.querySelector('#anim-yin-yang-fish #yy-day');
+  var nightLabel = document.querySelector('#anim-yin-yang-fish #yy-night');
+  var rotation = 0;
+  var isDragging = false;
+  var lastAngle = 0;
+  var nightMode = false;
+
+  function getAngle(e) {
+    var rect = scene.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + rect.height / 2;
+    return Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI;
+  }
+
+  scene.addEventListener('mousedown', function(e) {
+    isDragging = true;
+    lastAngle = getAngle(e);
+  });
+  document.addEventListener('mousemove', function(e) {
+    if (!isDragging) return;
+    var angle = getAngle(e);
+    var delta = angle - lastAngle;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    rotation += delta;
+    lastAngle = angle;
+    svg.style.transform = 'rotate(' + rotation + 'deg)';
+  });
+  document.addEventListener('mouseup', function() { isDragging = false; });
+
+  whiteEye.addEventListener('mouseenter', function(e) {
+    var rect = scene.getBoundingClientRect();
+    tooltipWhite.style.left = (e.clientX - rect.left + 15) + 'px';
+    tooltipWhite.style.top = (e.clientY - rect.top - 30) + 'px';
+    tooltipWhite.classList.add('show');
+  });
+  whiteEye.addEventListener('mouseleave', function() { tooltipWhite.classList.remove('show'); });
+  blackEye.addEventListener('mouseenter', function(e) {
+    var rect = scene.getBoundingClientRect();
+    tooltipBlack.style.left = (e.clientX - rect.left + 15) + 'px';
+    tooltipBlack.style.top = (e.clientY - rect.top - 30) + 'px';
+    tooltipBlack.classList.add('show');
+  });
+  blackEye.addEventListener('mouseleave', function() { tooltipBlack.classList.remove('show'); });
+
+  toggleBtn.addEventListener('click', function() {
+    nightMode = !nightMode;
+    var container = document.querySelector('#anim-yin-yang-fish');
+    if (nightMode) {
+      container.style.background = '#0a0a1a';
+      svg.style.filter = 'drop-shadow(0 0 15px rgba(100,130,255,0.4))';
+      toggleBtn.textContent = '☀️ 白天模式';
+      dayLabel.style.opacity = '0.3';
+      nightLabel.style.opacity = '1';
+    } else {
+      container.style.background = '#1a1a2e';
+      svg.style.filter = 'none';
+      toggleBtn.textContent = '🌙 昼夜切换';
+      dayLabel.style.opacity = '1';
+      nightLabel.style.opacity = '0.3';
+    }
+  });
+})();
+</script>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>🌳 一生二，二生四，四生八——八卦是怎么诞生的？</h2>
+
+<p>现在我们知道了太极生出阴阳，但八卦是怎么来的呢？中国古人用了一种特别聪明的方法——像<strong>搭积木</strong>一样，一步一步"长"出来的！</p>
+
+<p>关键的工具叫<strong>"爻"（yáo）</strong>，它只有两种画法：</p>
+<ul>
+<li><strong>阳爻 ⚊</strong>：一根长长的横线 ——（代表阳，像一条完整的路）</li>
+<li><strong>阴爻 ⚋</strong>：两根短短的横线 — —（代表阴，像中间断开了一样）</li>
+</ul>
+
+<p>然后就像叠罗汉一样，一层一层往上加：</p>
+
+<div class="example">
+<strong>🧱 八卦的"搭积木"过程：</strong><br>
+<strong>第1层（太极→两仪）：</strong>用一爻来表示 → 阳爻和阴爻，共 <strong>2</strong> 种<br>
+<strong>第2层（两仪→四象）：</strong>在两仪下面各再加一爻 → 共 $2 \times 2 = 4$ 种<br>
+<strong>第3层（四象→八卦）：</strong>在四象下面各再加一爻 → 共 $4 \times 2 = 8$ 种<br><br>
+就这样，三个爻叠在一起，就组成了<strong>八卦</strong>！每一卦都是三根"线"（爻）组成的图案，就像三层的积木塔。
+</div>
+
+<p>👇 点击下面的按钮，亲手把八卦"长"出来！</p>
+
+<div class="animation-container" id="anim-bagua-birth">
+  <style>
+    #anim-bagua-birth { text-align: center; padding: 20px; background: #f8f4ff; border-radius: 12px; }
+    #anim-bagua-birth .tree { display: flex; flex-direction: column; align-items: center; min-height: 320px; }
+    #anim-bagua-birth .level { display: flex; flex-direction: column; align-items: center; margin: 8px 0; opacity: 0; transform: translateY(20px); transition: all 0.6s ease; }
+    #anim-bagua-birth .level.show { opacity: 1; transform: translateY(0); }
+    #anim-bagua-birth .level-label { font-size: 14px; font-weight: bold; margin-bottom: 6px; color: #555; }
+    #anim-bagua-birth .items { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    #anim-bagua-birth .yao-box { display: flex; flex-direction: column; align-items: center; padding: 8px 10px; border-radius: 8px; background: #fff; border: 1px solid #ddd; min-width: 52px; transition: all 0.4s ease; }
+    #anim-bagua-birth .yao-box:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    #anim-bagua-birth .yao-box .yao-name { font-size: 11px; margin-top: 4px; color: #888; }
+    #anim-bagua-birth .yang-line { width: 36px; height: 5px; background: #222; margin: 2px 0; border-radius: 2px; }
+    #anim-bagua-birth .yin-line { display: flex; gap: 4px; margin: 2px 0; }
+    #anim-bagua-birth .yin-line span { width: 15px; height: 5px; background: #222; border-radius: 2px; }
+    #anim-bagua-birth .taiji-dot { width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #fff 50%, #222 50%); position: relative; margin: 10px auto; box-shadow: 0 0 20px rgba(102,126,234,0.4); animation: pulse-birth 2s infinite; }
+    #anim-bagua-birth .taiji-dot::after { content: ''; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #fff; top: 15px; left: 50%; transform: translateX(-50%); }
+    @keyframes pulse-birth { 0%,100% { box-shadow: 0 0 15px rgba(102,126,234,0.3); } 50% { box-shadow: 0 0 30px rgba(102,126,234,0.6); } }
+    #anim-bagua-birth .btn-group { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+    #anim-bagua-birth .step-btn { padding: 10px 22px; border: none; border-radius: 20px; font-size: 14px; cursor: pointer; color: #fff; transition: all 0.3s; opacity: 0.5; pointer-events: none; }
+    #anim-bagua-birth .step-btn.active { opacity: 1; pointer-events: auto; }
+    #anim-bagua-birth .step-btn:hover { transform: scale(1.05); }
+    #anim-bagua-birth .btn-1 { background: linear-gradient(135deg, #f093fb, #f5576c); }
+    #anim-bagua-birth .btn-2 { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+    #anim-bagua-birth .btn-3 { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+    #anim-bagua-birth .reset-btn { background: #999; padding: 8px 16px; border: none; border-radius: 16px; color: #fff; cursor: pointer; font-size: 13px; margin-top: 8px; }
+  </style>
+  <div class="tree">
+    <div class="taiji-dot" id="birth-taiji"></div>
+    <div class="level" id="birth-l1">
+      <div class="level-label">两仪（阴·阳）</div>
+      <div class="items" id="birth-items-1"></div>
+    </div>
+    <div class="level" id="birth-l2">
+      <div class="level-label">四象（太阴·少阳·少阴·太阳）</div>
+      <div class="items" id="birth-items-2"></div>
+    </div>
+    <div class="level" id="birth-l3">
+      <div class="level-label">八卦</div>
+      <div class="items" id="birth-items-3"></div>
+    </div>
+  </div>
+  <div class="btn-group">
+    <button class="step-btn btn-1 active" id="bbtn1">🌱 生两仪</button>
+    <button class="step-btn btn-2" id="bbtn2">🌿 生四象</button>
+    <button class="step-btn btn-3" id="bbtn3">🌳 生八卦</button>
+  </div>
+  <button class="reset-btn" id="breset">🔄 重新开始</button>
+</div>
+<script>
+(function() {
+  var yang = '<div class="yang-line"></div>';
+  var yin = '<div class="yin-line"><span></span><span></span></div>';
+  var gua = [
+    {name:'乾',yaos:['yang','yang','yang']},
+    {name:'兑',yaos:['yang','yang','yin']},
+    {name:'离',yaos:['yang','yin','yang']},
+    {name:'震',yaos:['yang','yin','yin']},
+    {name:'巽',yaos:['yin','yang','yang']},
+    {name:'坎',yaos:['yin','yang','yin']},
+    {name:'艮',yaos:['yin','yin','yang']},
+    {name:'坤',yaos:['yin','yin','yin']}
+  ];
+  var yiArr = ['yang','yin'];
+  var xiangArr = [
+    {name:'太阳',yaos:['yang','yang']},
+    {name:'少阴',yaos:['yang','yin']},
+    {name:'少阳',yaos:['yin','yang']},
+    {name:'太阴',yaos:['yin','yin']}
+  ];
+  var step = 0;
+
+  function makeYaoLines(yaoList) {
+    var html = '';
+    for (var i = 0; i < yaoList.length; i++) {
+      html += yaoList[i] === 'yang' ? yang : yin;
+    }
+    return html;
+  }
+
+  function showStep1() {
+    var container = document.querySelector('#anim-bagua-birth #birth-items-1');
+    container.innerHTML = '';
+    for (var i = 0; i < yiArr.length; i++) {
+      var label = yiArr[i] === 'yang' ? '阳' : '阴';
+      container.innerHTML += '<div class="yao-box">' + makeYaoLines([yiArr[i]]) + '<div class="yao-name">' + label + '</div></div>';
+    }
+    document.querySelector('#anim-bagua-birth #birth-l1').classList.add('show');
+    document.querySelector('#anim-bagua-birth #bbtn1').classList.remove('active');
+    document.querySelector('#anim-bagua-birth #bbtn2').classList.add('active');
+    step = 1;
+  }
+
+  function showStep2() {
+    var container = document.querySelector('#anim-bagua-birth #birth-items-2');
+    container.innerHTML = '';
+    for (var i = 0; i < xiangArr.length; i++) {
+      container.innerHTML += '<div class="yao-box">' + makeYaoLines(xiangArr[i].yaos) + '<div class="yao-name">' + xiangArr[i].name + '</div></div>';
+    }
+    document.querySelector('#anim-bagua-birth #birth-l2').classList.add('show');
+    document.querySelector('#anim-bagua-birth #bbtn2').classList.remove('active');
+    document.querySelector('#anim-bagua-birth #bbtn3').classList.add('active');
+    step = 2;
+  }
+
+  function showStep3() {
+    var container = document.querySelector('#anim-bagua-birth #birth-items-3');
+    container.innerHTML = '';
+    for (var i = 0; i < gua.length; i++) {
+      container.innerHTML += '<div class="yao-box">' + makeYaoLines(gua[i].yaos) + '<div class="yao-name">' + gua[i].name + '</div></div>';
+    }
+    document.querySelector('#anim-bagua-birth #birth-l3').classList.add('show');
+    document.querySelector('#anim-bagua-birth #bbtn3').classList.remove('active');
+    step = 3;
+  }
+
+  function reset() {
+    document.querySelector('#anim-bagua-birth #birth-l1').classList.remove('show');
+    document.querySelector('#anim-bagua-birth #birth-l2').classList.remove('show');
+    document.querySelector('#anim-bagua-birth #birth-l3').classList.remove('show');
+    document.querySelector('#anim-bagua-birth #bbtn1').classList.add('active');
+    document.querySelector('#anim-bagua-birth #bbtn2').classList.remove('active');
+    document.querySelector('#anim-bagua-birth #bbtn3').classList.remove('active');
+    step = 0;
+  }
+
+  document.querySelector('#anim-bagua-birth #bbtn1').addEventListener('click', function() { if (step === 0) showStep1(); });
+  document.querySelector('#anim-bagua-birth #bbtn2').addEventListener('click', function() { if (step === 1) showStep2(); });
+  document.querySelector('#anim-bagua-birth #bbtn3').addEventListener('click', function() { if (step === 2) showStep3(); });
+  document.querySelector('#anim-bagua-birth #breset').addEventListener('click', reset);
+})();
+</script>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>🔮 八种神奇的"自然密码"——八卦代表什么？</h2>
+
+<p>八个卦象不是随便画出来的，每一卦都代表一种<strong>大自然的力量</strong>！中国古人观察天地万物，发现世界上最重要的自然现象可以归纳为八种，就用八卦来一一对应：</p>
+
+<div class="tip">
+<strong>📌 先记住读音：</strong><br>
+乾qián · 坤kūn · 震zhèn · 巽xùn · 坎kǎn · 离lí · 艮gèn · 兑duì
+</div>
+
+| 卦名 | 符号 | 自然现象 | 意味着 |
+|------|------|---------|--------|
+| 乾 ☰ | 三阳爻 | ☁️ 天 | 刚健、创造 |
+| 坤 ☷ | 三阴爻 | 🌍 地 | 柔顺、承载 |
+| 震 ☳ | 阳在初 | ⚡ 雷 | 震动、奋发 |
+| 巽 ☴ | 阴在初 | 🌬️ 风 | 吹入、柔顺 |
+| 坎 ☵ | 阳在中 | 💧 水 | 险难、智慧 |
+| 离 ☲ | 阴在中 | 🔥 火 | 光明、美丽 |
+| 艮 ☶ | 阳在上 | ⛰️ 山 | 静止、稳定 |
+| 兑 ☱ | 阴在上 | 💎 泽 | 喜悦、润泽 |
+
+<div class="real-world">
+<strong>🏔️ 古人怎么用八卦？</strong>中国古人用八卦来理解和解释大自然的变化。比如：天（乾）在上、地（坤）在下，这是最基本的秩序；水（坎）往低处流，火（离）往高处窜，这是自然的运动规律；山（艮）是静止的，雷（震）是突如其来的——每一卦都是一种大自然力量的"密码"。
+</div>
+
+<p>👇 点击下面的八卦卡片，看看每个卦象对应什么自然现象！</p>
+
+<div class="animation-container" id="anim-bagua-nature">
+  <style>
+    #anim-bagua-nature { padding: 20px; background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); border-radius: 12px; color: #fff; }
+    #anim-bagua-nature .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    #anim-bagua-nature .gua-card { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 12px 8px; cursor: pointer; transition: all 0.4s ease; text-align: center; position: relative; overflow: hidden; }
+    #anim-bagua-nature .gua-card:hover { transform: translateY(-4px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+    #anim-bagua-nature .gua-card.flipped { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.3); }
+    #anim-bagua-nature .gua-card .gua-symbol { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-bottom: 6px; }
+    #anim-bagua-nature .gua-card .yang-l { width: 32px; height: 4px; background: #fff; border-radius: 2px; }
+    #anim-bagua-nature .gua-card .yin-l { display: flex; gap: 4px; }
+    #anim-bagua-nature .gua-card .yin-l span { width: 13px; height: 4px; background: #fff; border-radius: 2px; }
+    #anim-bagua-nature .gua-card .gua-name { font-size: 16px; font-weight: bold; }
+    #anim-bagua-nature .gua-card .nature-info { display: none; margin-top: 8px; font-size: 22px; animation: fadeIn 0.4s ease; }
+    #anim-bagua-nature .gua-card.flipped .nature-info { display: block; }
+    #anim-bagua-nature .gua-card .nature-label { font-size: 12px; color: #ccc; margin-top: 4px; }
+    #anim-bagua-nature .gua-card .gua-name { transition: color 0.3s; }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+    #anim-bagua-nature .hint { color: #999; font-size: 13px; text-align: center; margin-top: 12px; }
+    #anim-bagua-nature .water-anim, #anim-bagua-nature .fire-anim, #anim-bagua-nature .thunder-anim, #anim-bagua-nature .wind-anim { display: inline-block; }
+    #anim-bagua-nature .water-anim { animation: wave 1.5s ease-in-out infinite; }
+    #anim-bagua-nature .fire-anim { animation: flicker 0.6s ease-in-out infinite alternate; }
+    #anim-bagua-nature .thunder-anim { animation: shake 0.3s ease-in-out infinite; }
+    #anim-bagua-nature .wind-anim { animation: sway 2s ease-in-out infinite; }
+    @keyframes wave { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes flicker { 0% { transform: scale(1); opacity:1; } 100% { transform: scale(1.15); opacity:0.85; } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+    @keyframes sway { 0%,100% { transform: rotate(0); } 50% { transform: rotate(5deg); } }
+  </style>
+  <div class="cards" id="nature-cards"></div>
+  <p class="hint">👆 点击卡片翻转，看看每个卦对应什么自然现象</p>
+</div>
+<script>
+(function() {
+  var bagua = [
+    { name:'乾', yaos:['yang','yang','yang'], emoji:'☁️', nature:'天', anim:'', meaning:'刚健·创造' },
+    { name:'坤', yaos:['yin','yin','yin'], emoji:'🌍', nature:'地', anim:'', meaning:'柔顺·承载' },
+    { name:'震', yaos:['yang','yin','yin'], emoji:'⚡', nature:'雷', anim:'thunder-anim', meaning:'震动·奋发' },
+    { name:'巽', yaos:['yin','yang','yang'], emoji:'🌬️', nature:'风', anim:'wind-anim', meaning:'吹入·柔顺' },
+    { name:'坎', yaos:['yin','yang','yin'], emoji:'💧', nature:'水', anim:'water-anim', meaning:'险难·智慧' },
+    { name:'离', yaos:['yang','yin','yang'], emoji:'🔥', nature:'火', anim:'fire-anim', meaning:'光明·美丽' },
+    { name:'艮', yaos:['yin','yin','yang'], emoji:'⛰️', nature:'山', anim:'', meaning:'静止·稳定' },
+    { name:'兑', yaos:['yang','yang','yin'], emoji:'💎', nature:'泽', anim:'', meaning:'喜悦·润泽' }
+  ];
+
+  var container = document.querySelector('#anim-bagua-nature #nature-cards');
+  var html = '';
+  for (var i = 0; i < bagua.length; i++) {
+    var b = bagua[i];
+    var yaoHtml = '';
+    for (var j = 0; j < b.yaos.length; j++) {
+      if (b.yaos[j] === 'yang') {
+        yaoHtml += '<div class="yang-l"></div>';
+      } else {
+        yaoHtml += '<div class="yin-l"><span></span><span></span></div>';
+      }
+    }
+    var animClass = b.anim ? ' ' + b.anim : '';
+    html += '<div class="gua-card interactive" data-idx="' + i + '">';
+    html += '<div class="gua-symbol">' + yaoHtml + '</div>';
+    html += '<div class="gua-name">' + b.name + '</div>';
+    html += '<div class="nature-info"><span class="' + animClass + '" style="font-size:28px;">' + b.emoji + '</span>';
+    html += '<div class="nature-label">' + b.nature + ' · ' + b.meaning + '</div></div>';
+    html += '</div>';
+  }
+  container.innerHTML = html;
+
+  container.addEventListener('click', function(e) {
+    var card = e.target.closest('.gua-card');
+    if (!card) return;
+    card.classList.toggle('flipped');
+  });
+})();
+</script>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>🧭 排兵布阵——转一转的八卦图</h2>
+
+<p>八卦不只是八个孤立的符号，它们还要按照一定的<strong>方位</strong>排成一个圆圈，这就是<strong>八卦图</strong>。有趣的是，八卦图有两种排法：</p>
+
+<ul>
+<li><strong>先天八卦</strong>（伏羲八卦）：讲究"对立与平衡"——天和地面对面，水和火面对面，就像照镜子一样对称。</li>
+<li><strong>后天八卦</strong>（文王八卦）：讲究"四季与变化"——按照春夏秋冬的循环来排列，东边是春天和雷，南边是夏天和火，西边是秋天和泽，北边是冬天和水。</li>
+</ul>
+
+<div class="tip">
+<strong>💡 小贴士：</strong>不需要死记硬背方位！感受古人的智慧就好——他们把复杂的大自然变化，用这么简洁的图案就表达清楚了，是不是很厉害？
+</div>
+
+<div class="counter-intuitive">
+<strong>🤔 两种排法为什么不一样？</strong><br>
+你可能会想：八卦就八个，排法应该只有一种吧？其实不是！先天八卦像是一张"世界的设计图"，说的是万物的<strong>结构关系</strong>（什么和什么相对）；后天八卦像是一张"世界的运转图"，说的是万物的<strong>运动规律</strong>（时间怎么流转）。一个是静态的，一个是动态的，所以排列方式自然不同。
+</div>
+
+<p>👇 在下面切换先天八卦和后天八卦，看看它们的区别！你还可以拖动圆盘旋转查看每个方位。</p>
+
+<div class="animation-container" id="anim-bagua-arrangement">
+  <style>
+    #anim-bagua-arrangement { text-align: center; padding: 20px; background: #0d1117; border-radius: 12px; color: #fff; position: relative; }
+    #anim-bagua-arrangement .circle-container { position: relative; width: 340px; height: 340px; margin: 10px auto; }
+    #anim-bagua-arrangement .center-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 28px; z-index: 2; }
+    #anim-bagua-arrangement .center-taiji { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #fff 50%, #222 50%); margin: 0 auto 4px; }
+    #anim-bagua-arrangement .gua-node { position: absolute; width: 70px; text-align: center; transition: all 0.8s ease; cursor: pointer; }
+    #anim-bagua-arrangement .gua-node .node-symbol { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 3px; }
+    #anim-bagua-arrangement .gua-node .yang-l2 { width: 24px; height: 3px; background: #fff; border-radius: 1px; }
+    #anim-bagua-arrangement .gua-node .yin-l2 { display: flex; gap: 3px; }
+    #anim-bagua-arrangement .gua-node .yin-l2 span { width: 10px; height: 3px; background: #fff; border-radius: 1px; }
+    #anim-bagua-arrangement .gua-node .node-name { font-size: 14px; font-weight: bold; }
+    #anim-bagua-arrangement .gua-node .node-nature { font-size: 11px; color: #aaa; }
+    #anim-bagua-arrangement .gua-node.highlight { filter: drop-shadow(0 0 8px currentColor); }
+    #anim-bagua-arrangement .gua-node.highlight .node-name { color: #FFD700; }
+    #anim-bagua-arrangement .switch-bar { display: flex; justify-content: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+    #anim-bagua-arrangement .switch-btn { padding: 10px 24px; border: 2px solid rgba(255,255,255,0.3); background: transparent; color: #fff; border-radius: 20px; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+    #anim-bagua-arrangement .switch-btn.active { background: linear-gradient(135deg, #667eea, #764ba2); border-color: transparent; }
+    #anim-bagua-arrangement .switch-btn:hover { border-color: #667eea; }
+    #anim-bagua-arrangement .dir-label { position: absolute; font-size: 11px; color: #556; font-weight: bold; }
+    #anim-bagua-arrangement .season-ring { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.6s; }
+    #anim-bagua-arrangement .season-ring.show { opacity: 0.3; }
+    #anim-bagua-arrangement .info-text { font-size: 12px; color: #888; margin-top: 10px; }
+  </style>
+  <div class="switch-bar">
+    <button class="switch-btn active" id="arr-xiantian">☰ 先天八卦</button>
+    <button class="switch-btn" id="arr-houtian">☵ 后天八卦</button>
+  </div>
+  <div class="circle-container" id="arr-circle">
+    <div class="center-label"><div class="center-taiji"></div></div>
+    <div class="season-ring" id="arr-seasons"></div>
+  </div>
+  <div class="info-text" id="arr-info">先天八卦：天与地相对，水与火相对，讲究对立平衡</div>
+</div>
+<script>
+(function() {
+  var bagua = [
+    { name:'乾', nature:'天', yaos:['yang','yang','yang'] },
+    { name:'兑', nature:'泽', yaos:['yang','yang','yin'] },
+    { name:'离', nature:'火', yaos:['yang','yin','yang'] },
+    { name:'震', nature:'雷', yaos:['yang','yin','yin'] },
+    { name:'巽', nature:'风', yaos:['yin','yang','yang'] },
+    { name:'坎', nature:'水', yaos:['yin','yang','yin'] },
+    { name:'艮', nature:'山', yaos:['yin','yin','yang'] },
+    { name:'坤', nature:'地', yaos:['yin','yin','yin'] }
+  ];
+
+  // 先天八卦排列（乾上坤下，离东坎西）
+  var xiantian = [
+    {g:0,angle:0}, {g:2,angle:45}, {g:4,angle:90}, {g:6,angle:135},
+    {g:7,angle:180}, {g:5,angle:225}, {g:3,angle:270}, {g:1,angle:315}
+  ];
+  // 后天八卦排列（离南坎北，震东兑西）
+  var houtian = [
+    {g:2,angle:0}, {g:1,angle:45}, {g:7,angle:90}, {g:0,angle:135},
+    {g:3,angle:180}, {g:4,angle:225}, {g:5,angle:270}, {g:6,angle:315}
+  ];
+
+  var circle = document.querySelector('#anim-bagua-arrangement #arr-circle');
+  var mode = 'xiantian';
+
+  function makeYaoHtml(yaos) {
+    var h = '<div class="node-symbol">';
+    for (var i = 0; i < yaos.length; i++) {
+      h += yaos[i] === 'yang' ? '<div class="yang-l2"></div>' : '<div class="yin-l2"><span></span><span></span></div>';
+    }
+    return h + '</div>';
+  }
+
+  function createNodes() {
+    for (var i = 0; i < 8; i++) {
+      var node = document.createElement('div');
+      node.className = 'gua-node';
+      node.setAttribute('data-idx', i);
+      var bIdx = xiantian[i].g;
+      node.innerHTML = makeYaoHtml(bagua[bIdx].yaos) +
+        '<div class="node-name">' + bagua[bIdx].name + '</div>' +
+        '<div class="node-nature">' + bagua[bIdx].nature + '</div>';
+      circle.appendChild(node);
+    }
+  }
+
+  function positionNodes(arrangement) {
+    var nodes = circle.querySelectorAll('.gua-node');
+    var cx = 170, cy = 170, r = 140;
+    for (var i = 0; i < 8; i++) {
+      var a = arrangement[i].angle * Math.PI / 180;
+      var x = cx + r * Math.sin(a) - 35;
+      var y = cy - r * Math.cos(a) - 28;
+      nodes[i].style.left = x + 'px';
+      nodes[i].style.top = y + 'px';
+      var bIdx = arrangement[i].g;
+      nodes[i].querySelector('.node-symbol').innerHTML = makeYaoHtml(bagua[bIdx].yaos);
+      nodes[i].querySelector('.node-name').textContent = bagua[bIdx].name;
+      nodes[i].querySelector('.node-nature').textContent = bagua[bIdx].nature;
+    }
+    // Highlight opposite pairs for xiantian
+    nodes.forEach(function(n) { n.classList.remove('highlight'); });
+    if (mode === 'xiantian') {
+      nodes[0].classList.add('highlight');
+      nodes[4].classList.add('highlight');
+    }
+  }
+
+  var btnXian = document.querySelector('#anim-bagua-arrangement #arr-xiantian');
+  var btnHou = document.querySelector('#anim-bagua-arrangement #arr-houtian');
+  var info = document.querySelector('#anim-bagua-arrangement #arr-info');
+  var seasonRing = document.querySelector('#anim-bagua-arrangement #arr-seasons');
+
+  btnXian.addEventListener('click', function() {
+    mode = 'xiantian';
+    btnXian.classList.add('active');
+    btnHou.classList.remove('active');
+    positionNodes(xiantian);
+    info.textContent = '先天八卦：天与地相对，水与火相对，讲究对立平衡';
+    seasonRing.classList.remove('show');
+  });
+
+  btnHou.addEventListener('click', function() {
+    mode = 'houtian';
+    btnHou.classList.add('active');
+    btnXian.classList.remove('active');
+    positionNodes(houtian);
+    info.textContent = '后天八卦：离南坎北，震东兑西，讲究四季流转';
+    seasonRing.classList.add('show');
+    var allNodes = circle.querySelectorAll('.gua-node');
+    allNodes.forEach(function(n) { n.classList.remove('highlight'); });
+  });
+
+  // Season ring for houtian
+  seasonRing.innerHTML = '<svg viewBox="0 0 340 340" style="width:100%;height:100%;"><defs><linearGradient id="sg1" x1="0.5" y1="0" x2="0.5" y2="1"><stop offset="0%" stop-color="#43e97b"/><stop offset="100%" stop-color="#38f9d7"/></linearGradient><linearGradient id="sg2" x1="1" y1="0.5" x2="0" y2="0.5"><stop offset="0%" stop-color="#f5576c"/><stop offset="100%" stop-color="#f093fb"/></linearGradient><linearGradient id="sg3" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0%" stop-color="#f5af19"/><stop offset="100%" stop-color="#f12711"/></linearGradient><linearGradient id="sg4" x1="0" y1="0.5" x2="1" y2="0.5"><stop offset="0%" stop-color="#667eea"/><stop offset="100%" stop-color="#764ba2"/></linearGradient></defs><circle cx="170" cy="170" r="148" fill="none" stroke="url(#sg1)" stroke-width="10" stroke-dasharray="232 232" stroke-dashoffset="0" transform="rotate(0 170 170)"/><circle cx="170" cy="170" r="148" fill="none" stroke="url(#sg2)" stroke-width="10" stroke-dasharray="232 232" stroke-dashoffset="-232" transform="rotate(0 170 170)"/><circle cx="170" cy="170" r="148" fill="none" stroke="url(#sg3)" stroke-width="10" stroke-dasharray="232 232" stroke-dashoffset="-464" transform="rotate(0 170 170)"/><circle cx="170" cy="170" r="148" fill="none" stroke="url(#sg4)" stroke-width="10" stroke-dasharray="232 232" stroke-dashoffset="-696" transform="rotate(0 170 170)"/></svg>';
+
+  // Direction labels
+  var dirs = [{text:'南',x:165,y:4},{text:'东',x:325,y:162},{text:'北',x:165,y:322},{text:'西',x:4,y:162}];
+  for (var i = 0; i < dirs.length; i++) {
+    var d = document.createElement('div');
+    d.className = 'dir-label';
+    d.textContent = dirs[i].text;
+    d.style.left = dirs[i].x + 'px';
+    d.style.top = dirs[i].y + 'px';
+    circle.appendChild(d);
+  }
+
+  createNodes();
+  positionNodes(xiantian);
+
+  // Click nodes to highlight opposite pair
+  circle.addEventListener('click', function(e) {
+    var node = e.target.closest('.gua-node');
+    if (!node || mode !== 'xiantian') return;
+    var idx = parseInt(node.getAttribute('data-idx'));
+    var opp = (idx + 4) % 8;
+    var nodes = circle.querySelectorAll('.gua-node');
+    nodes.forEach(function(n) { n.classList.remove('highlight'); });
+    nodes[idx].classList.add('highlight');
+    nodes[opp].classList.add('highlight');
+  });
+})();
+</script>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>✨ 小结</h2>
+<p>让我们回顾一下今天学到的东西：</p>
+<ul>
+<li><strong>太极</strong>——宇宙万物的起源，像一颗包含一切可能性的种子</li>
+<li><strong>阴阳</strong>——从太极中生出的两种相反又相依的力量，它们互相转化、永不分离</li>
+<li><strong>八卦</strong>——由三个爻叠成的八种图案，分别代表天、地、雷、风、水、火、山、泽</li>
+<li><strong>先天八卦</strong>讲对立平衡，<strong>后天八卦</strong>讲四季流转</li>
+</ul>
+
+<p>太极八卦告诉我们一个深刻的道理：<strong>世界不是非黑即白的，而是阴中有阳、阳中有阴，万物都在不停地变化之中。</strong>这个智慧，两千多年来一直启发着中国人看待世界的方式！</p></body>
+</html>

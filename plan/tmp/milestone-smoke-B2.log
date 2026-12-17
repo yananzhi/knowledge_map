@@ -1,0 +1,45 @@
+# milestone-smoke-B2.log — B2 cancel + 终态加固验证证据
+
+> 任务：长程Skill纵切计划 B2（cancel_batch + finalize守卫 + 非法转移禁令 + root终态）
+> 流程：dev-with-tdd-review 七步 ｜ 时间：2026-09-08
+
+## Step 1 基线
+
+复用 B1 终验（commit a9b5bcc，smoke 130.8s TOTAL PASS），工作树干净。
+
+## Step 2 正交设计
+
+`plan/tmp/2026-09-08-b2-cancel-finalize.md`：5 维（D1 finalize守卫 / D2 cancel引擎 / D3 scan加固 / D4 cancel工具 / D5 abort确定性）。
+
+## Step 3/4 TDD（13 用例先行，先红后绿）
+
+- 改：`orchestration-tools.ts`（finalize：abort拒绝 + 仅 running/reviewing + root同步completed）、
+  `background-batch.ts`（+cancelBatchJob）、`batch-job-tools.ts`（+cancel_batch）、
+  `task-batch-service.ts`（scanForResume 跳过 failed，终态不复活）
+- 红灯：`CANCEL_BATCH_TOOL_NAME` 未导出（实现顺序）→ 实现后 12/13；
+  第 13 个红是真竞态：cancel 后后台 Phase 3 把 failed 翻回 reviewing 再 finalize 复活。
+  修：Phase 3 进 reviewing 改 withBatchWrite CAS（仅 running/reviewing 可进）+ retry 循环 failed break → 13/13；tsc 干净。
+
+## 既有语义变更（1 处，有意）
+
+`resume.test.ts` T2：root interrupted→completed。finalize 收尾 root 同步终态（B2 既定项，修 P1 附带发现的 root 恒 running）；
+“不重派”仍成立（只标记不执行）。
+
+## Step 5 隔离评审（4 真 bug 已修 + 8 回归）
+
+12 怀疑 → 4 真实 bug 已修：
+S2 onFinalize 抛错翻转已落盘 completed（回调移出临界区单独吞错）、
+S4e retry 重审条件漏 running 致卡 running（放宽 reviewing/running）、
+S5b resume 入口无终态检查致 failed 复活（入口拒绝，rerun 通道经查不走 resumeFrom，不受影响）、
+S5c finalize 读写非原子（收进 withBatchWrite）；
+8 非 bug 翻转回归（S1 允许集、S3 result 结构、S4a/b/c/d、S5a、S6）。
+新增 `b2-isolation-review.test.ts`（12）。亲验 132/132（含 batch-control）+ tsc 干净。
+
+## Step 6 最终 smoke（全绿）
+
+`node scripts/test.mjs smoke` exit 0，100.2s：shared PASS / backend PASS（1856 = 1831+25，0 fail）/ frontend PASS / electron PASS / audit PASS。TOTAL PASS。
+manifest 补 2 条（cancel-finalize/b2-isolation-review）。
+
+## 回滚方式
+
+orchestrator.ts Phase 3 CAS / resume 拒绝 / retry 条件为加法守卫；scan 跳 failed 单行；新文件 cancel 相关未被 import；manifest 2 行可 revert。

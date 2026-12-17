@@ -1,0 +1,76 @@
+{
+  "id": "41-max-tokens-truncation",
+  "name": "max_tokens 不足导致截断：验证截断检测与恢复",
+  "description": "LLM output truncated due to insufficient max_tokens → finish_reason='length' → tool call JSON malformed → LLM self-corrects with shorter content. Tests truncation detection via finish_reason and recovery flow.",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "en-four-a-unit-one",
+      "label": "Unit 1 My classroom",
+      "parent": "english",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "给Unit 1创建一个非常详细全面的学习页面，内容要尽可能详细",
+      "selected_node_id": "en-four-a-unit-one"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "malformedToolCalls": [
+            {
+              "toolName": "create_node",
+              "rawInput": "{\"node_id\":\"en-four-a-unit-one-intro\",\"node_label\":\"Unit 1 详细教程\",\"parent_id\":\"en-four-a-unit-one\",\"node_type\":\"page:intro\",\"html\":\"<h1>Unit 1 My Classroom - 详细教程</h1><p>在本单元中，你将学习关于教室的各种英语表达。我们将从基础词汇开始，逐步深入到句型结构和对话练习。</p><h2>核心词汇</h2><p>1. classroom - 教室</p><p>2. blackboard - 黑板</p><p>3. desk - 课桌</p><p>4. chair - 椅子</p><p>5. window - 窗户</p><p>6. door - 门</p><p>7. light - 灯</p><p>8. wall - 墙壁</p><p>9. floor - 地板</p><p>10. book - 书</p><h2>重点句型</h2><p>What's in the classroom? - 教室里有什么？</p><p>There is a blackboard in the classroom. - 教室里有一块黑板。</p><h2>语法要点</h2><p>1. There is/are 句型</p><p>2. 方位介词：in, on, under, near</p><div cla",
+              "truncated": true
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "en-four-a-unit-one-intro",
+                "node_label": "Unit 1 详细教程",
+                "parent_id": "en-four-a-unit-one",
+                "node_type": "page:intro",
+                "html": "<h1>Unit 1 My Classroom</h1><p>学习教室相关词汇和句型。</p><h2>核心词汇</h2><p>classroom / blackboard / desk / chair / window / door / light</p><h2>重点句型</h2><p>What's in the classroom? There is a blackboard in the classroom.</p><div class=\"tip\">There is + 单数，There are + 复数</div><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>",
+                "html_filename": "unit-one-intro"
+              }
+            }
+          ]
+        },
+        {
+          "text": "输出被截断了（max_tokens 不足），我精简内容后重新创建了页面。如果还遇到截断，请在LLM配置中增大max_tokens。"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "nodes/en-four-a-unit-one-intro/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "en-four-a-unit-one-intro",
+          "label": "Unit 1 详细教程",
+          "parent": "en-four-a-unit-one",
+          "node_type": "page:intro"
+        }
+      },
+      "nodes/en-four-a-unit-one-intro/unit-one-intro.html": {
+        "exists": true
+      },
+      "nodes/en-four-a-unit-one/node.json": {
+        "exists": true,
+        "fields": {
+          "children": { "contains": "en-four-a-unit-one-intro" }
+        }
+      }
+    }
+  }
+}

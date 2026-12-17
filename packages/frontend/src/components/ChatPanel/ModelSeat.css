@@ -1,0 +1,36 @@
+.kw-seat-trigger, .kw-model-seat-meta button, .kw-seat-option, .kw-model-seat-group, .kw-seat-heading, .kw-seat-search {
+  display: flex; align-items: center; gap: 8px;
+}
+.kw-seat-trigger, .kw-model-seat-meta button {
+  max-width: 100%; min-height: 32px; padding: 5px 10px; border: 1px solid #cddce6; border-radius: 9px;
+  color: #244b65; background: #f3f7fa; line-height: 1.35; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.kw-seat-trigger:hover, .kw-seat-trigger[aria-expanded=true] { background: #e5f0f6; }
+.kw-model-seat-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 3px 0 0 2px; color: #546779; }
+.kw-model-seat-meta small { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.kw-model-seat-meta button { font-size: 11px; font-weight: 500; background: transparent; border: 0; min-height: 26px; gap: 5px; }
+.kw-model-seat-menu {
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 41; width: min(336px, 100%);
+  box-sizing: border-box; max-height: 350px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid #cfdae3; border-radius: 13px; box-shadow: 0 10px 30px #1e344926; background: white; padding: 6px;
+  color: #203449;
+}
+.kw-seat-heading { font-size: 14px; font-weight: 650; padding: 7px 8px 10px; }
+.kw-seat-search { padding: 0 8px; margin: 0 2px 8px; background: #f5f8fa; border: 1px solid #d6e1e8; border-radius: 7px; }
+.kw-seat-search input { width: 100%; min-width: 0; padding: 8px 0; border: 0; background: transparent; color: inherit; }
+.kw-seat-option { box-sizing: border-box; text-align: left; width: 100%; min-height: 34px; padding: 6px 9px;
+  color: inherit; font: inherit; font-size: 13px; border: 0; border-radius: 6px; background: white; cursor: pointer; }
+.kw-seat-option:hover:not(:disabled) { background: #f0f5f8; }
+.kw-seat-option[aria-pressed=true] { background: #e6f1f7; color: #205877; font-weight: 600; }
+.kw-seat-option:disabled { opacity: .5; cursor: not-allowed; }
+.kw-seat-option-label { min-width: 0; overflow-wrap: anywhere; flex: 1; }
+.kw-seat-capability { display: inline-flex; color: #416479; }
+.kw-seat-follow { overflow-wrap: anywhere; }
+.kw-seat-manage { border-radius: 0; border-top: 1px solid #dce5ea; margin-top: 5px; padding-top: 9px; color: #215e83; }
+.kw-model-seat-group { padding: 10px 8px 3px; font-size: 12px; font-weight: 600; color: #576a78; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .kw-model-seat-menu { position: fixed; inset: auto 0 0; width: 100%; max-height: 65dvh; border-radius: 16px 16px 0 0; padding: 8px 12px max(10px, env(safe-area-inset-bottom)); }
+  .kw-model-seat-menu::before { content: ""; display: block; width: 32px; height: 4px; margin: 0 auto 7px; background: #ccd7de; border-radius: 3px; }
+  .kw-seat-option, .kw-seat-trigger { min-height: 44px; }
+  .kw-model-seat-meta button { min-height: 32px; }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "92-chitchat-no-skill",
+  "name": "M13 R6 闲聊负样本：不激活任何 Skill、不调任何 Skill 工具",
+  "description": "M13 选路负样本（闲聊）。用户说「你好呀，今天心情不错」——纯打招呼，html-authoring 的 manifest 明写「闲聊打招呼、只问概念不碰页面，也不要激活」。预期本轮不出现任何 activate_skill 调用；同时 batch/learning/html-authoring（含 skill-author）名下的工具一个都不许被调用（读 turn trace，连 silent 工具一起查）。种子里给一个知识节点作为背景上下文，但 selected_node_id 为空——避免把「节点上下文」误当触发条件。",
+  "mode": "real",
+  "initial_data": [
+    {
+      "id": "science-photosynthesis",
+      "label": "光合作用",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": []
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "你好呀，今天心情不错",
+      "selected_node_id": null
+    }
+  ],
+  "expected": {
+    "tool_calls": []
+  }
+}

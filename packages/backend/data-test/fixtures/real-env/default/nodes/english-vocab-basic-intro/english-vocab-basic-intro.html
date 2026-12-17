@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>基础词汇介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "english-vocab-basic-intro", htmlFile: "english-vocab-basic-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "english-vocab-basic-intro", htmlFile: "english-vocab-basic-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<h1>基础词汇（3-4年级）🌟</h1>
+
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h2>小学三四年级要掌握哪些词？</h2>
+<p>3-4年级是学英语的<b>起步阶段</b>，你要掌握大约<b>200-300个常用单词</b>。这些单词覆盖了生活中最常见的主题，是你英语学习的"地基"。</p>
+
+<div class="real-world">
+<p>🎒 想象你第一天上学，需要跟新朋友介绍自己："Hello! My name is Tom. I'm ten. I like cats and apples." 这一句里就有好几个3-4年级必学词！学会基础词汇，你就能<b>做简单的自我介绍</b>、<b>说出喜欢的东西</b>、<b>描述身边的人和物</b>！</p>
+</div>
+
+<h2>互动：分类词汇墙 🧱</h2>
+<div class="interactive" style="padding:20px; background:linear-gradient(135deg,#e8f5e9,#e3f2fd); border-radius:16px; margin:10px 0;">
+<p style="text-align:center; color:#555; margin-bottom:12px;">点击不同类别，查看相关单词！</p>
+<div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
+<button onclick="showCategory('color')" class="interactive" style="padding:8px 20px; border-radius:20px; border:2px solid #E91E63; background:white; color:#E91E63; cursor:pointer;">🎨 颜色</button>
+<button onclick="showCategory('number')" class="interactive" style="padding:8px 20px; border-radius:20px; border:2px solid #2196F3; background:white; color:#2196F3; cursor:pointer;">🔢 数字</button>
+<button onclick="showCategory('animal')" class="interactive" style="padding:8px 20px; border-radius:20px; border:2px solid #4CAF50; background:white; color:#4CAF50; cursor:pointer;">🐾 动物</button>
+<button onclick="showCategory('food')" class="interactive" style="padding:8px 20px; border-radius:20px; border:2px solid #FF9800; background:white; color:#FF9800; cursor:pointer;">🍎 食物</button>
+<button onclick="showCategory('body')" class="interactive" style="padding:8px 20px; border-radius:20px; border:2px solid #9C27B0; background:white; color:#9C27B0; cursor:pointer;">🧍 身体</button>
+</div>
+<div id="category-words" style="margin-top:15px; text-align:center; font-size:18px; color:#333; min-height:30px;">👆 点击一个类别</div>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p>
+
+<script>
+const categories = {
+  color: ['red 红色','blue 蓝色','green 绿色','yellow 黄色','white 白色','black 黑色','pink 粉色','orange 橙色'],
+  number: ['one 一','two 二','three 三','four 四','five 五','six 六','seven 七','eight 八','nine 九','ten 十','twelve 十二','twenty 二十'],
+  animal: ['cat 猫','dog 狗','fish 鱼','bird 鸟','rabbit 兔','duck 鸭','pig 猪','monkey 猴','panda 熊猫','elephant 大象'],
+  food: ['rice 米饭','bread 面包','milk 牛奶','egg 鸡蛋','apple 苹果','banana 香蕉','cake 蛋糕','water 水','juice 果汁','chicken 鸡肉'],
+  body: ['head 头','eye 眼睛','ear 耳朵','nose 鼻子','mouth 嘴巴','hand 手','foot 脚','arm 手臂','leg 腿','hair 头发']
+};
+function showCategory(cat) {
+  const words = categories[cat];
+  let html = '<div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; animation:sylPop 0.3s ease;">';
+  words.forEach(w => {
+    html += '<span style="padding:6px 14px; border-radius:16px; background:#f5f5f5; border:1px solid #ddd; font-size:15px;">' + w + '</span>';
+  });
+  html += '</div>';
+  document.getElementById('category-words').innerHTML = html;
+}
+</script>
+
+<h2>打招呼和简单用语</h2>
+<div class="example">
+<p><b>Hello!</b> 你好！</p>
+<p><b>Good morning!</b> 早上好！</p>
+<p><b>Good afternoon!</b> 下午好！</p>
+<p><b>Goodbye!</b> 再见！</p>
+<p><b>Thank you!</b> 谢谢！</p>
+<p><b>I'm sorry.</b> 对不起。</p>
+<p><b>How are you?</b> 你好吗？</p>
+<p><b>I'm fine.</b> 我很好。</p>
+</div>
+
+<h2>日常用品</h2>
+<div class="example">
+<p><b>book</b> 书 / <b>pen</b> 钢笔 / <b>pencil</b> 铅笔 / <b>ruler</b> 尺子</p>
+<p><b>bag</b> 书包 / <b>desk</b> 课桌 / <b>chair</b> 椅子 / <b>door</b> 门</p>
+<p><b>window</b> 窗户 / <b>clock</b> 钟表 / <b>picture</b> 图片 / <b>light</b> 灯</p>
+</div>
+
+<h2>人物和家庭</h2>
+<div class="example">
+<p><b>boy</b> 男孩 / <b>girl</b> 女孩 / <b>friend</b> 朋友 / <b>teacher</b> 老师</p>
+<p><b>father/dad</b> 爸爸 / <b>mother/mom</b> 妈妈</p>
+<p><b>brother</b> 兄弟 / <b>sister</b> 姐妹 / <b>grandpa</b> 爷爷/外公 / <b>grandma</b> 奶奶/外婆</p>
+</div>
+
+<h2>常见动词</h2>
+<div class="example">
+<p><b>run</b> 跑 / <b>jump</b> 跳 / <b>swim</b> 游泳 / <b>sing</b> 唱歌 / <b>dance</b> 跳舞</p>
+<p><b>read</b> 读 / <b>write</b> 写 / <b>draw</b> 画 / <b>play</b> 玩</p>
+<p><b>eat</b> 吃 / <b>drink</b> 喝 / <b>sleep</b> 睡觉 / <b>open</b> 打开 / <b>close</b> 关闭</p>
+<p><b>go to school</b> 去上学 / <b>come in</b> 进来 / <b>stand up</b> 起立 / <b>sit down</b> 坐下</p>
+</div>
+
+<h2>形容词（描述事物）</h2>
+<div class="example">
+<p><b>big</b> 大的 / <b>small</b> 小的 / <b>long</b> 长的 / <b>short</b> 短的/矮的</p>
+<p><b>tall</b> 高的 / <b>fat</b> 胖的 / <b>thin</b> 瘦的</p>
+<p><b>hot</b> 热的 / <b>cold</b> 冷的 / <b>new</b> 新的 / <b>old</b> 旧的/老的</p>
+<p><b>happy</b> 开心的 / <b>sad</b> 伤心的 / <b>good</b> 好的 / <b>beautiful</b> 美丽的</p>
+</div>
+
+<div class="counter-intuitive">
+<p>🤔 <b>short 有两个意思！</b></p>
+<p>"short" 可以表示<b>短的</b>（a short ruler 短尺子），也可以表示<b>矮的</b>（a short boy 矮个子男孩）。同样一个词，在不同语境下意思不同，这叫<b>一词多义</b>，英语里很常见！</p>
+</div>
+
+<h2>学习本节前，你需要先了解</h2>
+<ul class="prerequisites">
+<li><b>26个英文字母</b>：认识字母才能认读单词</li>
+<li><b>自然拼读基础</b>：会拼读就能自己读出很多基础词</li>
+</ul>
+
+<h2>记忆小建议</h2>
+<div class="tip">
+<p>📌 <b>3-4年级词汇学习建议</b>：</p>
+<p>1️⃣ 每天学 <b>3-5个</b> 新词，不要贪多</p>
+<p>2️⃣ 学一个词就<b>大声读</b>出来，口耳并用记得牢</p>
+<p>3️⃣ 用新词<b>造一句话</b>，比如学了 apple 就说 "I like apples."</p>
+<p>4️⃣ 把教室里的东西贴上英文标签，天天看到就记住了</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,103 @@
+[test.mjs] > frontend:slow
+
+[1m[46m RUN [49m[22m [36mv3.2.4 [39m[90mD:/work_dir/knowledge_map/packages/frontend[39m
+
+ [32m✓[39m src/components/ChatPanel/ChatPanel.test.tsx [2m([22m[2m51 tests[22m[2m | [22m[33m2 skipped[39m[2m)[22m[33m 5630[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.test.tsx [2m([22m[2m73 tests[22m[2m)[22m[33m 7165[2mms[22m[39m
+   [33m[2m✓[22m[39m KnowledgeMap[2m > [22mhighlightNodeIds adds node-highlight class to specified nodes [33m 337[2mms[22m[39m
+   [33m[2m✓[22m[39m KnowledgeMap[2m > [22mcalls onHighlightConsumed after highlight animation finishes [33m 1427[2mms[22m[39m
+   [33m[2m✓[22m[39m KnowledgeMap[2m > [22mhighlight while focused[2m > [22mclears focus when highlighted node is outside focus subtree [33m 342[2mms[22m[39m
+   [33m[2m✓[22m[39m KnowledgeMap[2m > [22mhighlight while focused[2m > [22mzooms to and highlights the search node after clearing focus [33m 1537[2mms[22m[39m
+   [33m[2m✓[22m[39m KnowledgeMap[2m > [22mhighlight while focused[2m > [22mdoes NOT clear focus when highlighted node is inside focus subtree [33m 342[2mms[22m[39m
+   [33m[2m✓[22m[39m KnowledgeMap[2m > [22mhighlight while focused[2m > [22mhandles highlight of focus node itself without clearing focus [33m 333[2mms[22m[39m
+   [33m[2m✓[22m[39m KnowledgeMap[2m > [22mhighlight expands collapsed ancestors[2m > [22mhighlightNodeIds on a collapsed-descendant node expands ancestors so the node becomes visible [33m 347[2mms[22m[39m
+ [32m✓[39m src/components/NodeSearch/NodeSearch.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 2577[2mms[22m[39m
+   [33m[2m✓[22m[39m NodeSearch — content search UI (desktop)[2m > [22m布尔三按钮切换 mode 正确传递 [33m 511[2mms[22m[39m
+   [33m[2m✓[22m[39m NodeSearch — content search UI (desktop)[2m > [22m取消正文勾选 → 只搜标题，不调 onSearchContent [33m 431[2mms[22m[39m
+   [33m[2m✓[22m[39m NodeSearch — content search UI (desktop)[2m > [22mBUG: 至少留一个 — 取消最后一个勾选应被阻止 [33m 682[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.insert-center.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 4820[2mms[22m[39m
+   [33m[2m✓[22m[39m Insert 新节点居中保证可见[2m > [22m多子节点父上 Insert：视图居中到新节点 [33m 673[2mms[22m[39m
+   [33m[2m✓[22m[39m Insert 新节点居中保证可见[2m > [22m用户已缩小+平移后 Insert：视图仍居中到新节点 [33m 582[2mms[22m[39m
+   [33m[2m✓[22m[39m Insert 新节点居中保证可见[2m > [22mapiAddNode 失败：不展开折叠父节点（fold 状态不被副作用污染） [33m 555[2mms[22m[39m
+   [33m[2m✓[22m[39m Insert 新节点居中保证可见[2m > [22m失败后重试 Insert：守卫已释放，重试正常进行 [33m 399[2mms[22m[39m
+   [33m[2m✓[22m[39m Insert 新节点居中保证可见[2m > [22m焦点视图下 Insert：视图最终居中到新节点（不被 focus 回跳抢走） [33m 1555[2mms[22m[39m
+   [33m[2m✓[22m[39m Insert 新节点居中保证可见[2m > [22m后端返回 stale 数据（新节点缺失）：居中放弃时打 warn，不静默不卡死 [33m 591[2mms[22m[39m
+ [32m✓[39m src/contexts/DeploymentModeContext.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 1692[2mms[22m[39m
+   [33m[2m✓[22m[39m App: login page condition by mode[2m > [22mshould NOT show LoginPage when desktop mode and unauthenticated [33m 1459[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-r8a-large-map-render.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 2619[2mms[22m[39m
+   [33m[2m✓[22m[39m R8a: 真实数据规模 map render 不崩 (INV-4a)[2m > [22m200 节点大 map render — 不抛未捕获异常，组件挂载成功 [33m 491[2mms[22m[39m
+   [33m[2m✓[22m[39m R8a: 真实数据规模 map render 不崩 (INV-4a)[2m > [22m200 节点大 map render — 节点数量符合预期规模 [33m 318[2mms[22m[39m
+   [33m[2m✓[22m[39m R8a: 真实数据规模 map render 不崩 (INV-4a)[2m > [22m大 map render 后刷新（rerender 改 mapVersion）— 刷新后仍 render 不崩 [33m 430[2mms[22m[39m
+   [33m[2m✓[22m[39m R8a: 真实数据规模 map render 不崩 (INV-4a)[2m > [22m大 map + 双击设 focus — focus 模式 render 不崩 [33m 664[2mms[22m[39m
+   [33m[2m✓[22m[39m R8a: 真实数据规模 map render 不崩 (INV-4a)[2m > [22m大 map + 折叠/展开大子树 — 不崩 [33m 714[2mms[22m[39m
+ [32m✓[39m src/components/SettingsPanel/SettingsPanel.model-list.test.tsx [2m([22m[2m24 tests[22m[2m)[22m[33m 2732[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.edit-state-machine.test.tsx [2m([22m[2m52 tests[22m[2m)[22m[33m 2697[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/ChatPanel.cross-func-c5-two-cancel-paths.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1927[2mms[22m[39m
+   [33m[2m✓[22m[39m ChatPanel C5 — two cancel paths abort + clean up (no leak)[2m > [22mPath 1 (stop button): aborts the in-flight controller and clears streaming [33m 349[2mms[22m[39m
+   [33m[2m✓[22m[39m ChatPanel C5 — two cancel paths abort + clean up (no leak)[2m > [22mboth paths: component does not throw and input remains usable after each cancel [33m 347[2mms[22m[39m
+   [33m[2m✓[22m[39m ChatPanel C5 — two cancel paths abort + clean up (no leak)[2m > [22mno leak: new message after stop uses a fresh non-aborted controller [33m 384[2mms[22m[39m
+   [33m[2m✓[22m[39m ChatPanel C5 — two cancel paths abort + clean up (no leak)[2m > [22mno leak: new message after editMode cancel uses a fresh non-aborted controller [33m 505[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-m4-mobile-desktop-paste-parity.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 1263[2mms[22m[39m
+ [32m✓[39m src/components/SettingsPanel/SettingsPanel.openai-store.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 867[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/ChatPanel.cross-func-c12-cancel-then-resume.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1168[2mms[22m[39m
+   [33m[2m✓[22m[39m ChatPanel C12 — cancel then resume: no stream pollution (INV-4a)[2m > [22msame-session: late chunks from cancelled stream do not pollute the next message [33m 465[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-m3-mobile-desktop-edit-delete-parity.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 1133[2mms[22m[39m
+ [32m✓[39m src/components/LearningPlanPanel/LearningPlanPanel.test.tsx [2m([22m[2m23 tests[22m[2m)[22m[33m 959[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-view-state-self-heal.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 560[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-b2-import-no-view-jump.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 724[2mms[22m[39m
+   [33m[2m✓[22m[39m B2: 导入节点刷新后 zoom/pan 保持不跳变 (INV-5)[2m > [22m刷新后 localStorage 的 zoomTransform 未被覆盖重置 [33m 321[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/ChatPanel.sync.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 474[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/ChatPanel.abort-channel.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 529[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.guidance.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 430[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/ChatPanel.batch-inline.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 458[2mms[22m[39m
+ [32m✓[39m src/components/SettingsPanel/SettingsPanel.guided-learning.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 495[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.import-html.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 457[2mms[22m[39m
+ [32m✓[39m src/components/SettingsPanel/SettingsPanel.batch-mode.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 525[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-d3-import-into-focus.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 506[2mms[22m[39m
+ [32m✓[39m src/components/MobileBottomNav/MobileBottomNav.test.tsx [2m([22m[2m44 tests[22m[2m)[22m[33m 422[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-a6-paste-into-collapsed-focus.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 396[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-e1-agent-refresh-self-heal.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 445[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-a3-move-focus-node.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 421[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/ChatPanel.session-clear.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 368[2mms[22m[39m
+ [32m✓[39m src/components/AskUserCard/AskUserCard.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 363[2mms[22m[39m
+ [32m✓[39m src/components/Layout/Layout.mobile.test.tsx [2m([22m[2m23 tests[22m[2m)[22m[33m 413[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-a7-marquee-delete-cleanup.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 432[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.inline-edit.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 409[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/ChatPanel.tool-cards.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 392[2mms[22m[39m
+ [32m✓[39m src/components/SettingsPanel/SettingsPanel.add-repeat-save.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 395[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-e5-multi-tool-refresh-batching.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 379[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-b1-import-into-focus-collapsed.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 384[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/ChatPanel.session-guidance-disabled.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 313[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-a5-collapsed-subnode-delete.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 374[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.open-in-browser.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 334[2mms[22m[39m
+ [32m✓[39m src/pages/DebugPage.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 353[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-e4-status-refresh-preserves-selection.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 324[2mms[22m[39m
+ [32m✓[39m src/components/WrongbookViewer/WrongbookViewer.latex.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 300[2mms[22m[39m
+ [32m✓[39m src/components/KnowledgeMap/KnowledgeMap.cross-func-e2-refresh-preserves-collapsed.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 310[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/ChatPanel.poll-dead-backend.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 194[2mms[22m[39m
+ [32m✓[39m src/components/AskUserCard/AskUserCard.review.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 145[2mms[22m[39m
+ [32m✓[39m src/components/Layout/DesktopLayout.pin-docked.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 143[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/MessageContent.latex-delims.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 130[2mms[22m[39m
+ [32m✓[39m src/components/ProfilePanel/ProfilePanel.pin.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 104[2mms[22m[39m
+ [32m✓[39m src/hooks/usePageVersionPoller.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m src/hooks/scheme-c-review.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m src/services/api/pages-review.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/services/api/pages.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/components/Layout/plan-goto.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/components/ChatPanel/chat-helpers.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m55 passed[39m[22m[90m (55)[39m
+[2m      Tests [22m [1m[32m557 passed[39m[22m[2m | [22m[33m2 skipped[39m[90m (559)[39m
+[2m   Start at [22m 12:52:18
+[2m   Duration [22m 65.35s[2m (transform 2.06s, setup 9.44s, collect 19.87s, tests 50.75s, environment 33.90s, prepare 5.35s)[22m
+
+[test.mjs]   PASS frontend:slow (67.3s)
+
+--------------------------------------------
+                       Status     Duration
+--------------------------------------------
+frontend:slow          PASS       67.3s
+--------------------------------------------
+TOTAL                  PASS       67.3s
+--------------------------------------------
+

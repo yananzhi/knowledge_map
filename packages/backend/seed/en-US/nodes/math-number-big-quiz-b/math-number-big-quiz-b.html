@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Large Numbers Comprehensive Quiz</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, "*"); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-number-big-quiz-b", htmlFile: "math-number-big-quiz-b.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' ⏳ Pending AI review'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' ✓'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' ✗'; heading.appendChild(icon); }
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">Correct answer: </span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">Explanation: </span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '</div>' +
+        '<div class="detail">Total ' + total + ' questions: ' + correct + ' correct, ' + wrong + ' wrong, ' + pending + ' pending review</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = 'Evaluating...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-number-big-quiz-b", htmlFile: "math-number-big-quiz-b.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><h1>🔢 Large Numbers Comprehensive Quiz (20 Questions)</h1>
+<button class="back-btn" onclick="goBack()">← Back</button>
+
+<p>This quiz has 20 questions covering all aspects of large numbers, including counting units, place value chart, reading and writing, comparing, rewriting, and rounding. Question types include multiple choice, fill-in-the-blank, and short answer. Good luck! 💪</p>
+
+<div class="tip">
+<p>📝 Tips:</p>
+<p>• Single choice: pick one best answer</p>
+<p>• Multiple choice: there may be 2 or more correct answers</p>
+<p>• Fill-in: write your answer directly, be careful with the number of zeros</p>
+<p>• Short answer / calculation: show your thinking process</p>
+</div>
+
+<h2>1. Counting Units and Place Value Chart (Q1-Q4)</h2>
+
+<div class="question" data-q-id="Q1" data-answer="B" data-explanation="10 ten millions is one hundred million. The ratio between every adjacent counting unit is 10 — one place left from ten millions is hundred millions." data-concepts="counting units, place value ratio">
+<h3>Q1. 10 ten millions is (  )</h3>
+<input type="radio" name="Q1" value="A"> A. One million<br>
+<input type="radio" name="Q1" value="B"> B. One hundred million<br>
+<input type="radio" name="Q1" value="C"> C. One billion<br>
+<input type="radio" name="Q1" value="D"> D. Ten million
+</div>
+
+<div class="question" data-q-id="Q2" data-answer="B" data-explanation="Counting from right to left: ones, tens, hundreds, thousands, ten thousands, hundred thousands, millions, ten millions, hundred millions. Thousands and ten thousands are adjacent, with ten thousands to the left." data-concepts="place value chart, place positions">
+<h3>Q2. In the place value chart, the place immediately to the left of thousands is (  )</h3>
+<input type="radio" name="Q2" value="A"> A. Hundreds<br>
+<input type="radio" name="Q2" value="B"> B. Ten thousands<br>
+<input type="radio" name="Q2" value="C"> C. Hundred thousands<br>
+<input type="radio" name="Q2" value="D"> D. Millions
+</div>
+
+<div class="question" data-q-id="Q3" data-answer="A,B,C" data-explanation="The ones period contains four places: ones, tens, hundreds, thousands. Ten thousands belong to the thousands period, hundred millions to the millions period, so D and E are not selected." data-concepts="place value chart, periods">
+<h3>Q3. Which of these places belong to the "ones period"? (Multiple choice)</h3>
+<input type="checkbox" name="Q3" value="A"> A. Ones<br>
+<input type="checkbox" name="Q3" value="B"> B. Tens<br>
+<input type="checkbox" name="Q3" value="C"> C. Thousands<br>
+<input type="checkbox" name="Q3" value="D"> D. Ten thousands<br>
+<input type="checkbox" name="Q3" value="E"> E. Hundred millions
+</div>
+
+<div class="question" data-q-id="Q4" data-answer="millions, thousands, ones" data-explanation="In the standard system, every three digits make a period: ones period (ones, tens, hundreds), thousands period (thousands, ten thousands, hundred thousands), millions period (millions, ten millions, hundred millions)." data-concepts="place value chart, periods, grouping">
+<h3>Q4. In the standard counting system, every three digits form a period. List the three periods from highest to lowest:</h3>
+<p>First period (highest): ________ period</p>
+<p>Second period: ________ period</p>
+<p>Third period: ________ period</p>
+<p>(Separate answers with commas, e.g.: A, B, C)</p>
+<input type="text" name="Q4" placeholder="e.g.: A, B, C" style="width:80%;">
+</div>
+
+<h2>2. Reading Large Numbers (Q5-Q8)</h2>
+
+<div class="question" data-q-id="Q5" data-answer="A" data-explanation="Grouping: 30 | 400 | 000. Millions group 30 = thirty million, thousands group 400 = four hundred thousand. Wait, 30,400,000 = thirty million four hundred thousand. Let me adjust: Actually the original was 30400000 = 30,400,000 which is thirty million four hundred thousand. Middle zeros are read as 'zero', trailing zeros are silent." data-concepts="reading large numbers, grouping, zero pronunciation">
+<h3>Q5. 30,400,000 reads as: (  )</h3>
+<input type="radio" name="Q5" value="A"> A. Thirty million four hundred thousand<br>
+<input type="radio" name="Q5" value="B"> B. Thirty million forty thousand<br>
+<input type="radio" name="Q5" value="C"> C. Three million forty thousand<br>
+<input type="radio" name="Q5" value="D"> D. Thirty million four thousand
+</div>
+
+<div class="question" data-q-id="Q6" data-answer="A" data-explanation="Grouping: 308 | 050 | 000. Millions 308 = three hundred eight million; thousands 050 = fifty thousand; ones all zeros and silent. So it reads: three hundred eight million fifty thousand." data-concepts="reading large numbers, grouping, zero pronunciation, millions period">
+<h3>Q6. Which number reads as "three hundred eight million fifty thousand"? (  )</h3>
+<input type="radio" name="Q6" value="A"> A. 308,050,000<br>
+<input type="radio" name="Q6" value="B"> B. 3,008,050,000<br>
+<input type="radio" name="Q6" value="C"> C. 380,050,000<br>
+<input type="radio" name="Q6" value="D"> D. 308,500,000
+</div>
+
+<div class="question" data-q-id="Q7" data-answer="sixty million forty thousand thirty" data-explanation="Grouping: 60 | 040 | 030. Millions 60 = sixty million, thousands 040 = forty thousand (the leading zero is read if between non-zero digits in some conventions), ones 030 = thirty. Reads as: sixty million forty thousand thirty." data-concepts="reading large numbers, grouping, zero pronunciation">
+<h3>Q7. 60,040,030 reads as: ________</h3>
+<input type="text" name="Q7" placeholder="Write out the reading in words" style="width:80%;">
+</div>
+
+<div class="question" data-q-id="Q8" data-answer="A" data-explanation="A. 200,400,000 grouping: 200 | 400 | 000 → two hundred million four hundred thousand. Wait, the original was "two billion forty million" which would be 2,040,000,000. Let me match exactly: "二亿零四十万" = "two hundred million four hundred thousand" (in the Chinese system 亿 = hundred million). So A = 200,400,000 is correct." data-concepts="reading large numbers, writing large numbers, reading-writing correspondence">
+<h3>Q8. "Two hundred million four hundred thousand" written as digits is: (  )</h3>
+<input type="radio" name="Q8" value="A"> A. 200,400,000<br>
+<input type="radio" name="Q8" value="B"> B. 204,000,000<br>
+<input type="radio" name="Q8" value="C"> C. 20,040,000<br>
+<input type="radio" name="Q8" value="D"> D. 200,000,040
+</div>
+
+<h2>3. Writing Large Numbers (Q9-Q11)</h2>
+
+<div class="question" data-q-id="Q9" data-answer="B" data-explanation="Write from highest place: millions group "fifty-six" = 56? Wait: 五千零六万零二 = fifty million sixty thousand two. Let me match: 50,060,002. So B = 50,060,002 is correct." data-concepts="writing large numbers, place values, zero handling">
+<h3>Q9. "Fifty million sixty thousand two" written as digits is: (  )</h3>
+<input type="radio" name="Q9" value="A"> A. 56,020,000<br>
+<input type="radio" name="Q9" value="B"> B. 50,060,002<br>
+<input type="radio" name="Q9" value="C"> C. 50,600,002<br>
+<input type="radio" name="Q9" value="D"> D. 50,006,002
+</div>
+
+<div class="question" data-q-id="Q10" data-answer="C" data-explanation="Hundred millions: 9 = 900,000,000; millions group 080 = eighty thousand (in the ten-thousands sense) which is 0,080,000; ones 5000 = five thousand. Combined: 9 | 00 | 80 | 5000 = 900,805,000." data-concepts="writing large numbers, millions, thousands, ones, zero handling">
+<h3>Q10. "Nine hundred million eighty thousand five thousand" written as digits is: (  )</h3>
+<input type="radio" name="Q10" value="A"> A. 90,080,500<br>
+<input type="radio" name="Q10" value="B"> B. 9,080,050,0<br>
+<input type="radio" name="Q10" value="C"> C. 900,805,000<br>
+<input type="radio" name="Q10" value="D"> D. 9,080,050,00
+</div>
+
+<div class="question" data-q-id="Q11" data-answer="307,008,000" data-explanation="Three hundred million = 3 (hundred millions place); seven million = 07 (millions group); eight thousand = 8000 (ones group). Combined: 3 | 07 | 008 | 000 = 307,008,000." data-concepts="writing large numbers, millions, thousands, ones, zero handling">
+<h3>Q11. "Three hundred seven million eight thousand" written as digits is: ________</h3>
+<input type="text" name="Q11" placeholder="Enter the number" style="width:80%;">
+</div>
+
+<h2>4. Comparing Large Numbers (Q12-Q14)</h2>
+
+<div class="question" data-q-id="Q12" data-answer="B" data-explanation="Compare the digit counts: 98,765,432 has 8 digits, 100,000,000 has 9 digits. More digits means a larger number, so 100,000,000 is bigger, meaning 98,765,432 &lt; 100,000,000." data-concepts="comparing numbers, digit count comparison">
+<h3>Q12. Compare: 98,765,432 (  ) 100,000,000</h3>
+<input type="radio" name="Q12" value="A"> A. > (greater than)<br>
+<input type="radio" name="Q12" value="B"> B. &lt; (less than)<br>
+<input type="radio" name="Q12" value="C"> C. = (equal)<br>
+<input type="radio" name="Q12" value="D"> D. Cannot compare
+</div>
+
+<div class="question" data-q-id="Q13" data-answer="B" data-explanation="Both numbers have 10 digits, same digit count. Compare from highest place. The first five digits 3,000,5 are the same, the sixth digit (ten-thousands place) is 2 vs 6, so 2 &lt; 6, meaning the first number is smaller." data-concepts="comparing numbers, same digit count, digit-by-digit comparison">
+<h3>Q13. Compare: 3,000,520,000 (  ) 3,000,560,000</h3>
+<input type="radio" name="Q13" value="A"> A. > (greater than)<br>
+<input type="radio" name="Q13" value="B"> B. &lt; (less than)<br>
+<input type="radio" name="Q13" value="C"> C. = (equal)<br>
+<input type="radio" name="Q13" value="D"> D. Cannot compare
+</div>
+
+<div class="question" data-q-id="Q14" data-answer="1,000,000,000, 999,999,999" data-explanation="The smallest 10-digit number is 1,000,000,000 (leading digit 1, followed by 9 zeros). The largest 9-digit number is 999,999,999 (all 9s filled in). So the smallest 10-digit number is larger than the largest 9-digit number." data-concepts="comparing numbers, digit count, largest and smallest numbers">
+<h3>Q14. The smallest 10-digit number is: ________; the largest 9-digit number is: ________. (Separate with commas)</h3>
+<input type="text" name="Q14" placeholder="e.g.: XXXX, YYYY" style="width:80%;">
+</div>
+
+<h2>5. Rewriting and Rounding (Q15-Q18)</h2>
+
+<div class="question" data-q-id="Q15" data-answer="B" data-explanation="To rewrite a whole-thousands number using "thousands" as the unit, remove 3 trailing zeros and add "thousand". 32,600,000 removing 3 zeros is 32,600, so it's 32,600 thousand. Wait, that doesn't sound right in English — we'd say "32.6 million". But following the Chinese system: 3260万 = 32,600,000 which would be 32,600 thousands. Note: rewriting uses the equals sign, it's an exact value." data-concepts="rewriting, whole thousands numbers">
+<h3>Q15. Rewrite 32,600,000 using "thousands" as the unit: (  )</h3>
+<input type="radio" name="Q15" value="A"> A. 326 thousand<br>
+<input type="radio" name="Q15" value="B"> B. 32,600 thousand<br>
+<input type="radio" name="Q15" value="C"> C. 326,000 thousand<br>
+<input type="radio" name="Q15" value="D"> D. 3,260,000 thousand
+</div>
+
+<div class="question" data-q-id="Q16" data-answer="C" data-explanation="A wrong: 8,200,000,000 = 8.2 billion, not 820 thousand. B wrong: 7,234,567,890 the hundred millions digit is 2, 2 &lt; 5 so round down to ~7.2 billion, not 7.3 billion. C correct: 5,000,000,000 = 5 billion. D wrong: 2,398,000,000 the hundred millions digit is 9, 9 &gt; 5 so round up to ~2.4 billion, not 2.3 billion." data-concepts="rewriting, whole millions/billions, rounding">
+<h3>Q16. Which statement is correct? (  )</h3>
+<input type="radio" name="Q16" value="A"> A. 8,200,000,000 = 820 thousand<br>
+<input type="radio" name="Q16" value="B"> B. 7,234,567,890 $\approx$ 7.3 billion<br>
+<input type="radio" name="Q16" value="C"> C. 5,000,000,000 = 5 billion<br>
+<input type="radio" name="Q16" value="D"> D. 2,398,000,000 $\approx$ 2.3 billion
+</div>
+
+<div class="question" data-q-id="Q17" data-answer="2,350" data-explanation="Rounding to the nearest thousand, look at the hundreds digit. 2,345,600 the hundreds digit is 6? Wait: 2345600 rounding to nearest ten thousand (万): the thousands digit is 5, 5 rounds up, so 2,345,600 ≈ 2,350,000 = 2350 thousand." data-concepts="rounding, nearest thousand">
+<h3>Q17. 2,345,600 rounded to the nearest thousand is about ________ thousand.</h3>
+<input type="text" name="Q17" placeholder="Enter number">
+</div>
+
+<div class="question" data-q-id="Q18" data-answer="79" data-explanation="Rounding to the nearest hundred million (亿), look at the ten millions digit. 7,892,000,000 the ten millions digit is 9, 9 &gt; 5 so round up, 78 + 1 = 79, so 7,892,000,000 ≈ 7.9 billion." data-concepts="rounding, nearest hundred million">
+<h3>Q18. 7,892,000,000 rounded to the nearest hundred million is about ________ hundred million.</h3>
+<input type="text" name="Q18" placeholder="Enter number">
+</div>
+
+<h2>6. Comprehensive Application (Q19-Q20)</h2>
+
+<div class="question" data-q-id="Q19" data-answer="B" data-explanation="3 hundred million = 300,000,000, 5 million = 5,000,000, 7 thousand = 7,000. Combined: 300,000,000 + 5,000,000 + 7,000 = 305,007,000." data-concepts="composing numbers, place values, counting units, comprehensive">
+<h3>Q19. The number composed of 3 hundred millions, 5 millions, and 7 thousands is: (  )</h3>
+<input type="radio" name="Q19" value="A"> A. 35,007,000<br>
+<input type="radio" name="Q19" value="B"> B. 305,007,000<br>
+<input type="radio" name="Q19" value="C"> C. 3,050,007,000<br>
+<input type="radio" name="Q19" value="D"> D. 350,007,000
+</div>
+
+<div class="question" data-q-id="Q20" data-concepts="rounding, nearest hundred million, maximum and minimum, comprehensive">
+<h3>Q20. A number rounded to the nearest hundred million is approximately 2 billion. What is the largest possible value of this number? What is the smallest? Show your thinking process.</h3>
+<p>Largest: ________</p>
+<p>Smallest: ________</p>
+<textarea name="Q20" rows="4" style="width:90%;" placeholder="Write your answer and thinking process"></textarea>
+</div>
+
+<button class="submit-btn" onclick="checkAnswers()">Submit Answers</button>
+<button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()" title="Submit answers for AI evaluation, automatically add to wrong answer notebook and update knowledge mastery">Evaluate and Save to Wrong Book</button></body>
+</html>

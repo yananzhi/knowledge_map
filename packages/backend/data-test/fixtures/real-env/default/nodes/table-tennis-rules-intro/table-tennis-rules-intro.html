@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>乒乓球规则·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "table-tennis-rules-intro", htmlFile: "table-tennis-rules-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "table-tennis-rules-intro", htmlFile: "table-tennis-rules-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🏓 乒乓球规则大揭秘</h1>
+
+<p>乒乓球是我们国家最厉害的运动之一，被称为"国球"！但你知道打乒乓球到底有哪些规则吗？今天我们就一起来了解一下，让你下次打球时更有底气！</p>
+
+<h2>一、走进乒乓世界——场地与器材</h2>
+
+<p>打乒乓球需要的装备不多，但每一样都有严格的规定。先来认识一下乒乓球的"舞台"和"道具"吧！</p>
+
+<div class="animation-container" id="anim-table-dimensions">
+  <style>
+    #anim-table-dimensions { background: #e8f4f8; border-radius: 12px; padding: 16px; position: relative; overflow: hidden; }
+    #anim-table-dimensions .scene { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #anim-table-dimensions .table-svg { width: 100%; max-width: 520px; }
+    #anim-table-dimensions .items-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+    #anim-table-dimensions .drag-item { padding: 8px 14px; background: #fff; border: 2px dashed #4a90d9; border-radius: 20px; cursor: grab; font-size: 14px; user-select: none; transition: all 0.2s; }
+    #anim-table-dimensions .drag-item:hover { transform: scale(1.08); box-shadow: 0 2px 8px rgba(74,144,217,0.3); }
+    #anim-table-dimensions .drag-item.placed { opacity: 0.5; cursor: default; border-style: solid; background: #d4edda; }
+    #anim-table-dimensions .bubble { position: absolute; background: #fff3cd; border: 2px solid #ffc107; border-radius: 16px; padding: 10px 14px; font-size: 13px; max-width: 200px; opacity: 0; transition: opacity 0.4s; pointer-events: none; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    #anim-table-dimensions .bubble.show { opacity: 1; }
+    #anim-table-dimensions .net-info { background: #fff; border: 2px solid #e74c3c; border-radius: 12px; padding: 12px 16px; margin-top: 8px; cursor: pointer; transition: all 0.3s; text-align: center; }
+    #anim-table-dimensions .net-info:hover { transform: scale(1.03); box-shadow: 0 4px 12px rgba(231,76,60,0.2); }
+    #anim-table-dimensions .ruler { display: none; margin-top: 8px; text-align: center; color: #e74c3c; font-weight: bold; }
+    #anim-table-dimensions .ruler.show { display: block; }
+    #anim-table-dimensions .label { font-size: 12px; fill: #555; }
+    #anim-table-dimensions .drop-zone { stroke: #4a90d9; stroke-dasharray: 5,3; fill: rgba(74,144,217,0.05); cursor: pointer; }
+    #anim-table-dimensions .drop-zone:hover { fill: rgba(74,144,217,0.15); }
+  </style>
+  <div class="scene">
+    <svg class="table-svg" viewBox="0 0 540 200">
+      <!-- 球台 -->
+      <rect x="30" y="30" width="480" height="140" rx="4" fill="#1a7ab5" stroke="#0d5a8a" stroke-width="3"/>
+      <!-- 白线 -->
+      <line x1="270" y1="30" x2="270" y2="170" stroke="#fff" stroke-width="2"/>
+      <line x1="30" y1="100" x2="510" y2="100" stroke="#fff" stroke-width="1.5"/>
+      <!-- 球网 -->
+      <rect x="264" y="10" width="12" height="22" fill="#666" rx="2"/>
+      <rect x="265" y="10" width="10" height="3" fill="#888"/>
+      <!-- 尺寸标注 -->
+      <line x1="30" y1="185" x2="510" y2="185" stroke="#e74c3c" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+      <text x="270" y="197" text-anchor="middle" fill="#e74c3c" font-size="13" font-weight="bold">2.74米</text>
+      <line x1="15" y1="30" x2="15" y2="170" stroke="#4a90d9" stroke-width="1.5"/>
+      <text x="12" y="105" text-anchor="middle" fill="#4a90d9" font-size="11" transform="rotate(-90,12,105)">1.525米</text>
+      <!-- 可点击的球网区域 -->
+      <rect x="258" y="5" width="24" height="28" fill="transparent" cursor="pointer" id="net-click-area" class="interactive"/>
+      <!-- 拖放区域 -->
+      <rect x="80" y="55" width="140" height="50" class="drop-zone" id="drop-left" rx="4"/>
+      <rect x="320" y="55" width="140" height="50" class="drop-zone" id="drop-right" rx="4"/>
+    </svg>
+
+    <div style="text-align:center; font-size:13px; color:#666;">👆 拖动下方物品到球台上，看看能放几个！点击<strong style="color:#e74c3c">球网</strong>查看高度</div>
+
+    <div class="items-row">
+      <div class="drag-item interactive" data-item="pencil" data-width="0.18" data-icon="✏️">✏️ 铅笔(18cm)</div>
+      <div class="drag-item interactive" data-item="ruler" data-width="0.30" data-icon="📏">📏 尺子(30cm)</div>
+      <div class="drag-item interactive" data-item="bag" data-width="0.60" data-icon="🎒">🎒 书包(60cm)</div>
+      <div class="drag-item interactive" data-item="arm" data-width="1.30" data-icon="🤸">🤸 双臂(130cm)</div>
+    </div>
+
+    <div class="net-info interactive" id="net-info-btn">🏓 点击查看球网高度 →</div>
+    <div class="ruler" id="net-ruler">📏 球网高度 = <strong>15.25厘米</strong><br>差不多一支铅笔的长度！<br>🏓 比3个乒乓球叠起来还低一点</div>
+
+    <div class="bubble" id="bubble"></div>
+  </div>
+  <script>
+  (function() {
+    var tableLength = 2.74;
+    var bubble = document.querySelector('#anim-table-dimensions .bubble');
+    var bubbleTimer = null;
+
+    function showBubble(text, x, y) {
+      bubble.textContent = text;
+      bubble.style.left = Math.min(x, 340) + 'px';
+      bubble.style.top = y + 'px';
+      bubble.classList.add('show');
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(function() { bubble.classList.remove('show'); }, 2500);
+    }
+
+    var items = document.querySelectorAll('#anim-table-dimensions .drag-item');
+    items.forEach(function(item) {
+      item.addEventListener('click', function() {
+        if (item.classList.contains('placed')) return;
+        var w = parseFloat(item.dataset.width);
+        var icon = item.dataset.icon;
+        var name = item.textContent.trim();
+        var count = Math.floor(tableLength / w);
+        var remainder = (tableLength - count * w).toFixed(2);
+        item.classList.add('placed');
+        var msg = icon + ' 球台长2.74米，能放约' + count + '个' + name.split('(')[0] + '！';
+        if (parseFloat(remainder) > 0) msg += '还剩' + remainder + '米';
+        showBubble(msg, 80, 20);
+      });
+    });
+
+    document.getElementById('net-info-btn').addEventListener('click', function() {
+      document.getElementById('net-ruler').classList.toggle('show');
+    });
+  })();
+  </script>
+</div>
+
+<div class="real-world">
+<strong>和生活联系：</strong>乒乓球台长2.74米，大约等于两个小学生伸开双臂的长度！球台宽1.525米，比教室的门还要宽一点。球网的高度是15.25厘米，大概和一支铅笔的长度差不多。下次走过学校的乒乓球台，可以量一量哦！
+</div>
+
+<div class="example">
+<strong>器材标准速查：</strong>
+<ul>
+<li><strong>球台</strong>：长2.74米 $\\times$ 宽1.525米 $\\times$ 高0.76米，中间有一条白线分成两半</li>
+<li><strong>球网</strong>：高15.25厘米，悬挂在球台正中间</li>
+<li><strong>乒乓球</strong>：直径40毫米（现在都用40+的大球），橙色或白色</li>
+<li><strong>球拍</strong>：大小形状不限，但必须一面红色、一面黑色，不能用来"遮挡"发球</li>
+</ul>
+</div>
+
+<h2>二、比赛怎么开始？——基本规则</h2>
+
+<p>每次比赛都从<strong>发球</strong>开始，发球可是有很多讲究的！发不好球，直接就算犯规丢分啦！</p>
+
+<div class="animation-container" id="anim-serve-rules">
+  <style>
+    #anim-serve-rules { background: #f0f4ff; border-radius: 12px; padding: 16px; position: relative; }
+    #anim-serve-rules .scene { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    #anim-serve-rules .player { display: flex; align-items: center; gap: 12px; }
+    #anim-serve-rules .player-svg { width: 120px; height: 140px; }
+    #anim-serve-rules .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+    #anim-serve-rules .ctrl-btn { padding: 8px 16px; border: 2px solid #4a90d9; border-radius: 20px; background: #fff; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+    #anim-serve-rules .ctrl-btn:hover { background: #4a90d9; color: #fff; }
+    #anim-serve-rules .ctrl-btn.active { background: #4a90d9; color: #fff; }
+    #anim-serve-rules .ctrl-btn.danger { border-color: #e74c3c; }
+    #anim-serve-rules .ctrl-btn.danger:hover { background: #e74c3c; color: #fff; }
+    #anim-serve-rules .ctrl-btn.danger.active { background: #e74c3c; color: #fff; }
+    #anim-serve-rules .serve-btn { padding: 12px 32px; background: #27ae60; color: #fff; border: none; border-radius: 24px; cursor: pointer; font-size: 16px; font-weight: bold; transition: all 0.2s; margin-top: 4px; }
+    #anim-serve-rules .serve-btn:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(39,174,96,0.3); }
+    #anim-serve-rules .result { text-align: center; font-size: 16px; font-weight: bold; min-height: 30px; padding: 8px; border-radius: 10px; transition: all 0.3s; }
+    #anim-serve-rules .result.good { background: #d4edda; color: #155724; }
+    #anim-serve-rules .result.bad { background: #f8d7da; color: #721c24; }
+    #anim-serve-rules .view-toggle { display: flex; gap: 4px; margin-top: 6px; }
+    #anim-serve-rules .view-btn { padding: 6px 14px; border: 2px solid #999; border-radius: 14px; background: #fff; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+    #anim-serve-rules .view-btn.active { background: #999; color: #fff; }
+  </style>
+  <div class="scene">
+    <svg class="player-svg" viewBox="0 0 120 140" id="serve-player">
+      <!-- 身体 -->
+      <circle cx="60" cy="28" r="18" fill="#ffd5b5"/>
+      <circle cx="60" cy="28" r="18" stroke="#333" stroke-width="1.5" fill="none"/>
+      <!-- 眼睛 -->
+      <circle cx="54" cy="25" r="2" fill="#333"/>
+      <circle cx="66" cy="25" r="2" fill="#333"/>
+      <!-- 嘴巴 -->
+      <path d="M55 34 Q60 38 65 34" stroke="#333" stroke-width="1.5" fill="none"/>
+      <!-- 身体 -->
+      <rect x="38" y="48" width="44" height="50" rx="6" fill="#4a90d9"/>
+      <!-- 左手 -->
+      <g id="left-arm" transform="translate(32,52)">
+        <rect x="0" y="0" width="10" height="35" rx="4" fill="#ffd5b5" stroke="#333" stroke-width="1"/>
+      </g>
+      <!-- 右手(发球手) -->
+      <g id="right-arm" transform="translate(78,52)">
+        <rect x="0" y="0" width="14" height="32" rx="5" fill="#ffd5b5" stroke="#333" stroke-width="1"/>
+      </g>
+      <!-- 球拍 -->
+      <g id="paddle" transform="translate(80,40)">
+        <rect x="0" y="0" width="16" height="18" rx="4" fill="#c0392b" stroke="#333" stroke-width="1"/>
+        <rect x="6" y="16" width="4" height="8" rx="1" fill="#8B4513"/>
+      </g>
+      <!-- 球 -->
+      <circle id="ball" cx="90" cy="30" r="6" fill="#ff6b00" stroke="#e55a00" stroke-width="1" style="display:none"/>
+      <!-- 腿 -->
+      <rect x="42" y="100" width="12" height="30" rx="4" fill="#333"/>
+      <rect x="66" y="100" width="12" height="30" rx="4" fill="#333"/>
+    </svg>
+
+    <div style="font-size:13px; color:#666; text-align:center;">选择发球方式，然后点击<strong style="color:#27ae60">发球！</strong></div>
+
+    <div class="controls">
+      <span style="font-size:12px; color:#999; width:100%; text-align:center;">手掌姿势：</span>
+      <div class="ctrl-btn interactive" id="btn-open" data-hand="open">🖐️ 手掌摊平</div>
+      <div class="ctrl-btn interactive danger" id="btn-fist" data-hand="fist">✊ 握拳</div>
+      <span style="font-size:12px; color:#999; width:100%; text-align:center;">抛球高度：</span>
+      <div class="ctrl-btn interactive" id="btn-high" data-toss="high">⬆️ 高抛(20cm)</div>
+      <div class="ctrl-btn interactive danger" id="btn-low" data-toss="low">⬇️ 低抛(5cm)</div>
+    </div>
+
+    <div class="view-toggle">
+      <span style="font-size:11px; color:#999;">视角：</span>
+      <div class="view-btn interactive" id="view-front" data-view="front">👤 裁判视角</div>
+      <div class="view-btn interactive" id="view-back" data-view="back">👤🤚 对手视角</div>
+    </div>
+
+    <button class="serve-btn interactive" id="serve-go">🏓 发球！</button>
+    <div class="result" id="serve-result"></div>
+  </div>
+
+  <script>
+  (function() {
+    var state = { hand: 'open', toss: 'high', view: 'front' };
+    var btns = document.querySelectorAll('#anim-serve-rules .ctrl-btn');
+    btns.forEach(function(b) {
+      b.addEventListener('click', function() {
+        if (b.dataset.hand) {
+          document.getElementById('btn-open').classList.remove('active');
+          document.getElementById('btn-fist').classList.remove('active');
+          b.classList.add('active');
+          state.hand = b.dataset.hand;
+          updatePlayer();
+        }
+        if (b.dataset.toss) {
+          document.getElementById('btn-high').classList.remove('active');
+          document.getElementById('btn-low').classList.remove('active');
+          b.classList.add('active');
+          state.toss = b.dataset.toss;
+        }
+      });
+    });
+
+    document.querySelectorAll('#anim-serve-rules .view-btn').forEach(function(v) {
+      v.addEventListener('click', function() {
+        document.getElementById('view-front').classList.remove('active');
+        document.getElementById('view-back').classList.remove('active');
+        v.classList.add('active');
+        state.view = v.dataset.view;
+      });
+    });
+
+    function updatePlayer() {
+      var leftArm = document.querySelector('#anim-serve-rules #left-arm rect');
+      if (state.hand === 'open') {
+        leftArm.setAttribute('width', '14');
+        leftArm.setAttribute('height', '8');
+        leftArm.setAttribute('rx', '3');
+      } else {
+        leftArm.setAttribute('width', '10');
+        leftArm.setAttribute('height', '14');
+        leftArm.setAttribute('rx', '5');
+      }
+    }
+
+    // 初始化
+    document.getElementById('btn-open').classList.add('active');
+    document.getElementById('btn-high').classList.add('active');
+    document.getElementById('view-front').classList.add('active');
+
+    var serving = false;
+    document.getElementById('serve-go').addEventListener('click', function() {
+      if (serving) return;
+      serving = true;
+      var result = document.getElementById('serve-result');
+      result.className = 'result';
+      result.textContent = '';
+
+      var ball = document.querySelector('#anim-serve-rules #ball');
+      ball.style.display = 'block';
+      ball.setAttribute('cx', '88');
+      ball.setAttribute('cy', '32');
+
+      var startY = 32;
+      var peakY = state.toss === 'high' ? 8 : 22;
+      var hitY = 50;
+      var t = 0;
+      var phase = 'up';
+
+      function animate() {
+        t += 1;
+        if (phase === 'up') {
+          var cy = startY + (peakY - startY) * (t / 12);
+          ball.setAttribute('cy', cy);
+          if (t >= 12) { phase = 'down'; t = 0; }
+          requestAnimationFrame(animate);
+        } else if (phase === 'down') {
+          var cy2 = peakY + (hitY - peakY) * (t / 8);
+          ball.setAttribute('cy', cy2);
+          if (t >= 8) {
+            ball.style.display = 'none';
+            showResult();
+          } else {
+            requestAnimationFrame(animate);
+          }
+        }
+      }
+      animate();
+    });
+
+    function showResult() {
+      var result = document.getElementById('serve-result');
+      var fouls = [];
+      if (state.hand === 'fist') fouls.push('手掌没有摊平！');
+      if (state.toss === 'low') fouls.push('抛球没到16厘米！');
+      if (state.view === 'back') fouls.push('对手看不到球（被遮挡）！');
+
+      if (fouls.length > 0) {
+        result.className = 'result bad';
+        result.innerHTML = '❌ 犯规！' + fouls.join(' ') + '<br><span style="font-size:12px;font-weight:normal">对方得分！</span>';
+      } else {
+        result.className = 'result good';
+        result.innerHTML = '✅ 合法发球！好球！<br><span style="font-size:12px;font-weight:normal">手掌摊平✓ 抛球够高✓ 视线无遮挡✓</span>';
+      }
+      setTimeout(function() { serving = false; }, 1200);
+    }
+  })();
+  </script>
+</div>
+
+<h3>发球的四大规矩</h3>
+<ol>
+<li><strong>手掌必须摊平</strong>：球要放在张开的掌心上，不能握在手里偷偷抛</li>
+<li><strong>球要垂直抛起</strong>：至少抛高16厘米（差不多一拳多高），不能斜着扔</li>
+<li><strong>不能遮挡</strong>：从球离开手到球拍击球，对手和裁判必须全程能看到球</li>
+<li><strong>先弹自己这边</strong>：球必须先在自己台面上弹一下，再飞过球网落到对方台面上</li>
+</ol>
+
+<div class="tip">
+<strong>💡 小贴士：</strong>换发球也有规律——每2分换一次发球权。比如我发2分，你发2分，轮着来。10:10平手之后，每1分就换一次发球，节奏更快更紧张！
+</div>
+
+<div class="counter-intuitive">
+<strong>🤔 反直觉！球打在球台边缘算好球还是出界？</strong><br>
+如果球打在球台<strong>顶面</strong>的边缘，弹起来了——这是<strong>好球</strong>！但如果球打在球台的<strong>侧面</strong>，就是<strong>出界</strong>。所以同样是"擦边球"，擦的位置不同，结果完全相反！
+</div>
+
+<h2>三、怎么才算赢？——计分制度</h2>
+
+<p>现在乒乓球比赛用的是<strong>11分制</strong>，但和篮球足球不一样，不是说先到11分就一定赢了！这里面有个特别的规定……</p>
+
+<div class="animation-container" id="anim-scoring">
+  <style>
+    #anim-scoring { background: #fff8e1; border-radius: 12px; padding: 16px; }
+    #anim-scoring .scene { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #anim-scoring .scoreboard { display: flex; gap: 20px; align-items: center; }
+    #anim-scoring .team-score { text-align: center; min-width: 100px; }
+    #anim-scoring .team-name { font-size: 14px; color: #555; margin-bottom: 4px; }
+    #anim-scoring .score-num { font-size: 52px; font-weight: 900; line-height: 1; transition: all 0.3s; }
+    #anim-scoring .score-num.bump { transform: scale(1.2); }
+    #anim-scoring .score-num.me { color: #e74c3c; }
+    #anim-scoring .score-num.opp { color: #4a90d9; }
+    #anim-scoring .vs { font-size: 20px; font-weight: bold; color: #999; }
+    #anim-scoring .status { text-align: center; font-size: 14px; min-height: 24px; padding: 6px 12px; border-radius: 10px; transition: all 0.3s; }
+    #anim-scoring .status.normal { background: #eee; color: #666; }
+    #anim-scoring .status.deuce { background: #ff6b6b; color: #fff; animation: pulse 1s infinite; }
+    #anim-scoring .status.win { background: #27ae60; color: #fff; }
+    #anim-scoring .btns { display: flex; gap: 12px; }
+    #anim-scoring .score-btn { padding: 12px 28px; border: none; border-radius: 20px; cursor: pointer; font-size: 15px; font-weight: bold; color: #fff; transition: all 0.2s; }
+    #anim-scoring .score-btn:hover { transform: scale(1.05); }
+    #anim-scoring .score-btn.me-btn { background: #e74c3c; }
+    #anim-scoring .score-btn.opp-btn { background: #4a90d9; }
+    #anim-scoring .reset-btn { padding: 6px 16px; border: 2px solid #999; border-radius: 14px; background: #fff; cursor: pointer; font-size: 12px; color: #666; }
+    #anim-scoring .confetti { position: absolute; pointer-events: none; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+    @keyframes confetti-fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(200px) rotate(720deg);opacity:0} }
+  </style>
+  <div class="scene">
+    <div class="scoreboard">
+      <div class="team-score">
+        <div class="team-name">🔴 我方</div>
+        <div class="score-num me" id="my-score">0</div>
+      </div>
+      <div class="vs">:</div>
+      <div class="team-score">
+        <div class="team-name">🔵 对手</div>
+        <div class="score-num opp" id="opp-score">0</div>
+      </div>
+    </div>
+
+    <div class="status normal" id="game-status">点击下方按钮为双方得分</div>
+
+    <div class="btns">
+      <button class="score-btn me-btn interactive" id="my-point">🔴 我方得分</button>
+      <button class="score-btn opp-btn interactive" id="opp-point">🔵 对手得分</button>
+    </div>
+    <button class="reset-btn" id="reset-game">🔄 重新开始</button>
+  </div>
+
+  <script>
+  (function() {
+    var myScore = 0, oppScore = 0;
+    var myEl = document.getElementById('my-score');
+    var oppEl = document.getElementById('opp-score');
+    var statusEl = document.getElementById('game-status');
+    var gameOver = false;
+
+    function update() {
+      myEl.textContent = myScore;
+      oppEl.textContent = oppScore;
+      var diff = myScore - oppScore;
+
+      if (gameOver) return;
+
+      if (myScore >= 10 && oppScore >= 10) {
+        statusEl.className = 'status deuce';
+        if (Math.abs(diff) >= 2) {
+          var winner = diff > 0 ? '我方' : '对手';
+          statusEl.className = 'status win';
+          statusEl.textContent = '🎉 ' + winner + '获胜！' + myScore + ':' + oppScore;
+          gameOver = true;
+          spawnConfetti();
+        } else {
+          statusEl.textContent = '🔥 10平加时！需领先2分才能赢！当前差' + Math.abs(diff) + '分';
+        }
+      } else if (myScore >= 11 || oppScore >= 11) {
+        if (diff >= 2 || -diff >= 2) {
+          var winner2 = diff > 0 ? '我方' : '对手';
+          statusEl.className = 'status win';
+          statusEl.textContent = '🎉 ' + winner2 + '获胜！' + myScore + ':' + oppScore;
+          gameOver = true;
+          spawnConfetti();
+        } else {
+          statusEl.className = 'status deuce';
+          statusEl.textContent = '🔥 只领先1分，还需要再得1分！';
+        }
+      } else {
+        statusEl.className = 'status normal';
+        statusEl.textContent = '比赛进行中... 先到11分(需领先2分)';
+      }
+    }
+
+    function bump(el) {
+      el.classList.add('bump');
+      setTimeout(function() { el.classList.remove('bump'); }, 200);
+    }
+
+    document.getElementById('my-point').addEventListener('click', function() {
+      if (gameOver) return;
+      myScore++;
+      bump(myEl);
+      update();
+    });
+
+    document.getElementById('opp-point').addEventListener('click', function() {
+      if (gameOver) return;
+      oppScore++;
+      bump(oppEl);
+      update();
+    });
+
+    document.getElementById('reset-game').addEventListener('click', function() {
+      myScore = 0; oppScore = 0; gameOver = false;
+      update();
+    });
+
+    function spawnConfetti() {
+      var container = document.getElementById('anim-scoring');
+      var colors = ['#e74c3c','#4a90d9','#f1c40f','#27ae60','#9b59b6','#e67e22'];
+      for (var i = 0; i < 30; i++) {
+        var c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.cssText = 'left:' + (Math.random()*100) + '%;top:0;width:8px;height:8px;background:' + colors[Math.floor(Math.random()*6)] + ';border-radius:' + (Math.random()>0.5?'50%':'2px') + ';animation:confetti-fall ' + (1+Math.random()*1.5) + 's ease-out forwards;animation-delay:' + (Math.random()*0.5) + 's;';
+        container.appendChild(c);
+        setTimeout(function() { c.remove(); }, 3000);
+      }
+    }
+  })();
+  </script>
+</div>
+
+<div class="example">
+<strong>一局比赛怎么算？</strong>
+<ul>
+<li>先得到<strong>11分</strong>的一方赢下这一局</li>
+<li><strong>但是！</strong>如果双方都打到10分（10:10），就必须领先<strong>2分</strong>才能赢</li>
+<li>所以可能出现 12:10、13:11 甚至 20:18 这样超出11分的比分</li>
+<li>正式比赛一般打<strong>5局3胜</strong>或<strong>7局4胜</strong></li>
+</ul>
+</div>
+
+<div class="counter-intuitive">
+<strong>🤔 反直觉！10:10之后，11:10不算赢！</strong><br>
+很多人以为到了11分就自动赢了，但10平之后不是！必须领先2分才行。10:10之后，11:10只领先1分，比赛继续！要到12:10才真正拿下这局。哪怕打到30:28，只要没拉开2分差距，就还没结束！这个规则是为了防止运气球决定比赛结果。
+</div>
+
+<h3>决胜局的小规矩</h3>
+<p>如果比赛打到了最后一局（决胜局），任何一方先得到<strong>5分</strong>，双方就要<strong>交换场地</strong>。这是为了公平，防止某一边的灯光或风向占便宜。</p>
+
+<h2>四、大家一起玩——比赛形式</h2>
+
+<p>乒乓球不只是一个人打哦！有单打、双打和团体赛三种主要形式，每种玩法都不一样！</p>
+
+<div class="animation-container" id="anim-doubles">
+  <style>
+    #anim-doubles { background: #f3e5f5; border-radius: 12px; padding: 16px; position: relative; overflow: hidden; }
+    #anim-doubles .scene { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    #anim-doubles .court-svg { width: 100%; max-width: 500px; }
+    #anim-doubles .player-circle { cursor: pointer; transition: all 0.2s; }
+    #anim-doubles .player-circle:hover { filter: brightness(1.2); }
+    #anim-doubles .exclaim { font-size: 18px; font-weight: bold; opacity: 0; transition: opacity 0.3s; }
+    #anim-doubles .exclaim.show { opacity: 1; }
+    #anim-doubles .ball-dot { transition: all 0.4s ease-in-out; }
+    #anim-doubles .msg { text-align: center; font-size: 14px; min-height: 22px; padding: 6px 14px; border-radius: 10px; transition: all 0.3s; }
+    #anim-doubles .msg.info { background: #e8f5e9; color: #2e7d32; }
+    #anim-doubles .msg.error { background: #fce4ec; color: #c62828; }
+    #anim-doubles .msg.win { background: #fff3e0; color: #e65100; }
+    #anim-doubles .btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    #anim-doubles .ctrl { padding: 8px 18px; border: 2px solid #9b59b6; border-radius: 18px; background: #fff; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+    #anim-doubles .ctrl:hover { background: #9b59b6; color: #fff; }
+    #anim-doubles .ctrl.active { background: #9b59b6; color: #fff; }
+    #anim-doubles .path-line { stroke-dasharray: 6 4; animation: dash 0.5s linear infinite; }
+    @keyframes dash { to { stroke-dashoffset: -10; } }
+  </style>
+  <div class="scene">
+    <svg class="court-svg" viewBox="0 0 500 240">
+      <!-- 球台 -->
+      <rect x="40" y="60" width="420" height="120" rx="4" fill="#1a7ab5" stroke="#0d5a8a" stroke-width="2"/>
+      <line x1="250" y1="60" x2="250" y2="180" stroke="#fff" stroke-width="2"/>
+      <!-- 球网 -->
+      <rect x="246" y="50" width="8" height="14" fill="#888" rx="1"/>
+
+      <!-- 我方队员 A -->
+      <g class="player-circle" id="dbl-pA">
+        <circle cx="100" cy="100" r="18" fill="#e74c3c"/>
+        <text x="100" y="105" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">A</text>
+        <text class="exclaim" id="ex-A" x="100" y="78" text-anchor="middle" fill="#e74c3c" font-size="16">⚡</text>
+      </g>
+      <!-- 我方队员 B -->
+      <g class="player-circle" id="dbl-pB">
+        <circle cx="100" cy="150" r="18" fill="#e67e22"/>
+        <text x="100" y="155" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">B</text>
+        <text class="exclaim" id="ex-B" x="100" y="178" text-anchor="middle" fill="#e67e22" font-size="16">⚡</text>
+      </g>
+      <!-- 对手1 -->
+      <circle cx="400" cy="110" r="16" fill="#4a90d9" opacity="0.6"/>
+      <text x="400" y="115" text-anchor="middle" fill="#fff" font-size="12">X</text>
+      <!-- 对手2 -->
+      <circle cx="400" cy="155" r="16" fill="#2ecc71" opacity="0.6"/>
+      <text x="400" y="160" text-anchor="middle" fill="#fff" font-size="12">Y</text>
+
+      <!-- 球 -->
+      <circle class="ball-dot" id="dbl-ball" cx="100" cy="120" r="7" fill="#ff6b00"/>
+    </svg>
+
+    <div class="msg info" id="dbl-msg">双打规则：队友必须轮流击球！球飞来时，点击正确的队员去接球</div>
+
+    <div class="btns">
+      <button class="ctrl interactive" id="dbl-start">🏓 开始回合</button>
+      <button class="ctrl interactive" id="dbl-reset">🔄 重置</button>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    var currentPlayer = 'A';
+    var rallyCount = 0;
+    var playing = false;
+    var msgEl = document.getElementById('dbl-msg');
+    var ball = document.getElementById('dbl-ball');
+    var exA = document.getElementById('ex-A');
+    var exB = document.getElementById('ex-B');
+
+    function setMsg(text, type) {
+      msgEl.textContent = text;
+      msgEl.className = 'msg ' + type;
+    }
+
+    function updateExclaim() {
+      if (currentPlayer === 'A') {
+        exA.classList.add('show');
+        exB.classList.remove('show');
+      } else {
+        exA.classList.remove('show');
+        exB.classList.add('show');
+      }
+    }
+
+    document.getElementById('dbl-pA').addEventListener('click', function() {
+      if (!playing) return;
+      if (currentPlayer === 'A') {
+        hitBall('A');
+      } else {
+        setMsg('❌ 错了！A连续打两次 = 连击犯规！双打要轮流打哦', 'error');
+        playing = false;
+      }
+    });
+
+    document.getElementById('dbl-pB').addEventListener('click', function() {
+      if (!playing) return;
+      if (currentPlayer === 'B') {
+        hitBall('B');
+      } else {
+        setMsg('❌ 错了！B连续打两次 = 连击犯规！双打要轮流打哦', 'error');
+        playing = false;
+      }
+    });
+
+    function hitBall(who) {
+      rallyCount++;
+      currentPlayer = who === 'A' ? 'B' : 'A';
+      var bx = 100 + (rallyCount % 2 === 1 ? 280 : 0);
+      ball.setAttribute('cx', bx);
+      ball.setAttribute('cy', 100 + Math.random() * 50);
+      updateExclaim();
+      setMsg('✅ ' + who + '击球！下一个是' + currentPlayer + '，点击' + currentPlayer + '！', 'info');
+
+      if (rallyCount >= 6) {
+        setMsg('🎉 成功完成' + rallyCount + '板回合！配合默契！', 'win');
+        playing = false;
+      }
+    }
+
+    document.getElementById('dbl-start').addEventListener('click', function() {
+      playing = true;
+      rallyCount = 0;
+      currentPlayer = 'A';
+      ball.setAttribute('cx', '400');
+      ball.setAttribute('cy', '120');
+      updateExclaim();
+      setMsg('球来了！轮到A击球，点击红色A！', 'info');
+
+      setTimeout(function() {
+        ball.setAttribute('cx', '100');
+        ball.setAttribute('cy', '120');
+      }, 500);
+    });
+
+    document.getElementById('dbl-reset').addEventListener('click', function() {
+      playing = false;
+      rallyCount = 0;
+      currentPlayer = 'A';
+      ball.setAttribute('cx', '100');
+      ball.setAttribute('cy', '120');
+      exA.classList.remove('show');
+      exB.classList.remove('show');
+      setMsg('双打规则：队友必须轮流击球！球飞来时，点击正确的队员去接球', 'info');
+    });
+  })();
+  </script>
+</div>
+
+<div class="real-world">
+<strong>和生活联系：</strong>双打就像接力赛跑——两个队友必须<strong>轮流</strong>击球，就像接力赛中每人跑一棒一样。你打一板，我打一板，不能同一个人连续打两次！配合默契的双打组合跑位就像跳舞一样优美呢～
+</div>
+
+<div class="example">
+<strong>三种比赛形式对比：</strong>
+<ul>
+<li><strong>单打</strong>：1对1，每个人自己决定一切，全靠个人实力</li>
+<li><strong>双打</strong>：2对2，队友必须轮流击球，考验配合和跑位</li>
+<li><strong>团体赛</strong>：每队出3-5人，轮流打单打（有时也有双打），赢场数多的队获胜。奥运会团体赛就是这个形式！</li>
+</ul>
+</div>
+
+<h2>五、小心别犯规！——常见犯规</h2>
+
+<p>犯规了就要丢分！了解这些常见的犯规，可以避免在比赛中吃亏～</p>
+
+<div class="animation-container" id="anim-fouls">
+  <style>
+    #anim-fouls { background: #fce4ec; border-radius: 12px; padding: 16px; position: relative; }
+    #anim-fouls .scene { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #anim-fouls .case-card { background: #fff; border: 2px solid #e0e0e0; border-radius: 14px; padding: 14px 20px; width: 100%; max-width: 420px; cursor: pointer; transition: all 0.3s; position: relative; }
+    #anim-fouls .case-card:hover { border-color: #9b59b6; box-shadow: 0 4px 16px rgba(155,89,182,0.15); transform: translateY(-2px); }
+    #anim-fouls .case-card .question { font-size: 15px; font-weight: bold; color: #333; }
+    #anim-fouls .case-card .answer { font-size: 14px; margin-top: 8px; display: none; padding: 8px 12px; border-radius: 8px; }
+    #anim-fouls .case-card .answer.good { background: #e8f5e9; color: #2e7d32; }
+    #anim-fouls .case-card .answer.foul { background: #fce4ec; color: #c62828; }
+    #anim-fouls .case-card .answer.trick { background: #fff3e0; color: #e65100; }
+    #anim-fouls .case-card.revealed .answer { display: block; }
+    #anim-fouls .case-card .icon { font-size: 20px; float: right; }
+    #anim-fouls .score-box { text-align: center; font-size: 15px; padding: 8px 16px; background: #fff; border-radius: 12px; border: 2px solid #e0e0e0; }
+    #anim-fouls .score-box .stars { color: #f1c40f; font-size: 18px; }
+    #anim-fouls .progress { font-size: 12px; color: #999; }
+  </style>
+  <div class="scene">
+    <div style="font-size:15px; font-weight:bold; color:#9b59b6;">🔍 找茬小裁判 — 点击每个场景揭晓答案！</div>
+
+    <div class="score-box">
+      <span class="stars" id="foul-stars"></span>
+      <span id="foul-score">0</span> / 5 判对
+    </div>
+    <div class="progress" id="foul-progress">还有5题待判</div>
+
+    <div class="case-card interactive" data-case="1" data-correct="foul">
+      <div class="question"><span class="icon">🏸</span>场景1：发球时，选手把手臂伸在球前面，对手看不到抛球</div>
+      <div class="answer foul">❌ <strong>犯规！发球遮挡！</strong><br>对手和裁判必须全程能看到球，不能用身体或手臂挡住。</div>
+    </div>
+    <div class="case-card interactive" data-case="2" data-correct="good">
+      <div class="question"><span class="icon">🏓</span>场景2：选手击球后，球碰了球拍正面再飞到对方台面</div>
+      <div class="answer good">✅ <strong>好球！</strong><br>球只碰了球拍一次，正常击球，完美！</div>
+    </div>
+    <div class="case-card interactive" data-case="3" data-correct="foul">
+      <div class="question"><span class="icon">🤚</span>场景3：球没落地，选手用手掌（非球拍）把球挡回去</div>
+      <div class="answer foul">❌ <strong>犯规！阻挡！</strong><br>球还没落到台面上，不能用手掌以外的身体部位去挡。这属于"阻挡"犯规，对方得分。</div>
+    </div>
+    <div class="case-card interactive" data-case="4" data-correct="trick">
+      <div class="question"><span class="icon">🌀</span>场景4：发球擦网后，球落在了对方台面上</div>
+      <div class="answer trick">⚠️ <strong>重发球！不是犯规也不是丢分！</strong><br>发球擦网但落到了对方台面，判"let"重发，比赛暂停，重新发球。</div>
+    </div>
+    <div class="case-card interactive" data-case="5" data-correct="foul">
+      <div class="question"><span class="icon">✌️</span>场景5：双打中，A连续打了两次球（B没有碰球）</div>
+      <div class="answer foul">❌ <strong>犯规！连击！</strong><br>双打中队友必须轮流击球，同一个人连续打两次属于连击犯规。</div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    var revealed = 0;
+    var correct = 0;
+    var cards = document.querySelectorAll('#anim-fouls .case-card');
+    var scoreEl = document.getElementById('foul-score');
+    var starsEl = document.getElementById('foul-stars');
+    var progressEl = document.getElementById('foul-progress');
+
+    cards.forEach(function(card) {
+      card.addEventListener('click', function() {
+        if (card.classList.contains('revealed')) return;
+        card.classList.add('revealed');
+        revealed++;
+        var type = card.dataset.correct;
+        if (type === 'foul') correct++;
+        updateScore();
+      });
+    });
+
+    function updateScore() {
+      scoreEl.textContent = correct;
+      var s = '';
+      for (var i = 0; i < correct; i++) s += '⭐';
+      starsEl.textContent = s;
+      progressEl.textContent = revealed >= 5 ? (correct >= 4 ? '🎉 金牌裁判！' : '👍 继续加油！') : '还有' + (5 - revealed) + '题待判';
+    }
+  })();
+  </script>
+</div>
+
+<h3>犯规清单</h3>
+<ol>
+<li><strong>发球遮挡</strong>：用身体或手臂挡住对手视线，让他看不到你怎么发球</li>
+<li><strong>连击</strong>：球碰了你的球拍两次（比如球拍两面都碰到了），双打中也包括同一人连续打两次</li>
+<li><strong>阻挡</strong>：球还没落到你的台面上，你就用身体（手以外）挡住了它</li>
+<li><strong>触网移动球台</strong>：比赛中间用手碰到球台，或者移动了球台位置</li>
+</ol>
+
+<div class="counter-intuitive">
+<strong>🤔 反直觉！擦网球不一定是坏球！</strong><br>
+如果发球擦网后落在了对方台面上，这不算丢分，而是<strong>重发</strong>！比赛会暂停，重新发球。但如果擦网后没落到对方台面（飞出去了或弹回来了），那就是发球失误，对方得分！
+</div>
+
+<div class="tip">
+<strong>💡 小贴士：</strong>球打到手指算不算犯规？<strong>不算犯规！</strong>因为在乒乓球规则中，手指到手腕都算"球拍手"的一部分。球碰到手腕以下的任何部位都按碰到球拍来算——是好球还是坏球，看球最终落在哪里。
+</div>
+
+<h2>六、课间怎么打？——日常非正式规则</h2>
+
+<p>平时在学校课间或者社区活动室打球，我们不一定要完全按正式规则来。这里介绍一些常见的"民间玩法"，让打乒乓更有趣！</p>
+
+<h3>常见的课间玩法</h3>
+<ul>
+<li><strong>擂台赛</strong>：输的人下台，赢的人继续留在台上做"擂主"，排队挑战！这是课间最常见的玩法</li>
+<li><strong>让分制</strong>：如果两人水平差很多，高手可以主动让几分（比如从0:3开始），这样比赛更有意思</li>
+<li><strong>21分制</strong>：有些同学喜欢打老规则21分制，一局打得更久更过瘾</li>
+<li><strong>"擦边算好球"</strong>：课间打球擦边球争议很多，很多同学约定擦边都算好球，不再争论</li>
+</ul>
+
+<div class="real-world">
+<strong>和生活联系：</strong>课间打球最重要的是开心和锻炼身体！如果对规则有不同看法，可以提前商量好怎么玩，或者干脆用"猜拳"来决定。友谊第一，比赛第二，不要为了一个球吵架哦～
+</div>
+
+<div class="tip">
+<strong>💡 小贴士：</strong>不管用什么规则玩，有一点始终不变——打球时要尊重对手，认真对待每一分。这样不管是正式比赛还是课间娱乐，你都会越来越棒！
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</p></body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="前置依赖地图分析：浏览学习依赖图（DAG），查询前置知识、后继知识与学习路径。" />
+  <title>前置依赖地图分析</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26">
+          <circle cx="6" cy="6" r="3.4" fill="#2f5bd7"/>
+          <circle cx="26" cy="6" r="3.4" fill="#7c9cf5"/>
+          <circle cx="16" cy="26" r="3.4" fill="#c2410c"/>
+          <path d="M8.7 7.6 13.4 22.8M23.3 7.6 18.6 22.8M9.4 6h13.2" stroke="#94a3b8" stroke-width="1.6" fill="none"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>前置依赖地图分析</h1>
+        <p id="subtitle">学习依赖图（DAG）· 浏览 / 查询 / 路径分析</p>
+      </div>
+    </div>
+    <div class="top-meta">
+      <span id="datasetMeta" class="dataset-meta">加载中…</span>
+      <button id="btnEditMode" class="btn ghost" type="button" title="解锁编辑：增删节点、连边、改名、导出 YAML">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m13 5 4 4" stroke="currentColor" stroke-width="1.8"/></svg>
+        编辑
+      </button>
+      <button id="btnExport" class="btn ghost" type="button" title="把当前分析导出为 Markdown">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        导出报告
+      </button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs" id="subjectTabs" role="tablist" aria-label="学科"></div>
+    <div class="toolbar-right">
+      <label class="select-wrap">
+        <span class="sr-only">学段</span>
+        <select id="levelFilter" aria-label="按学段筛选"></select>
+      </label>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="搜索知识点、ID 或描述" autocomplete="off" spellcheck="false" />
+        <kbd>/</kbd>
+      </div>
+      <div class="segmented" id="viewSwitch" role="tablist" aria-label="视图">
+        <button type="button" data-view="map" class="active" role="tab" aria-selected="true">地图</button>
+        <button type="button" data-view="analysis" role="tab" aria-selected="false">分析</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="editbar" id="editBar" hidden>
+    <span class="edit-state"><i class="dirty-dot" id="dirtyDot"></i><b>编辑模式</b><span id="editStatus">未修改</span></span>
+    <span class="edit-sep"></span>
+    <button type="button" class="btn" id="btnNewNode" title="新建知识点（Insert）">＋ 新建知识点</button>
+    <button type="button" class="btn" id="btnUndo" title="撤销（Ctrl+Z）">↶ 撤销</button>
+    <button type="button" class="btn" id="btnRedo" title="重做（Ctrl+Y）">↷ 重做</button>
+    <span class="edit-sep"></span>
+    <button type="button" class="btn" id="btnImport" title="导入 YAML / JSON 地图">导入</button>
+    <button type="button" class="btn" id="btnExportYaml" title="导出当前学科为 YAML（可直接替换 knowledge 源文件）">导出 YAML</button>
+    <button type="button" class="btn" id="btnExportJson" title="导出完整 dep-map/v1 JSON">导出 JSON</button>
+    <span class="edit-sep"></span>
+    <button type="button" class="btn" id="btnDiscard" title="放弃所有未导出的修改，恢复初始数据">放弃修改</button>
+    <button type="button" class="btn primary" id="btnExitEdit">退出编辑</button>
+    <span class="edit-hint">双击改名 · 拖节点调位置 · 从节点右侧圆点拖到目标建边 · Delete 删除</span>
+    <input id="importInput" type="file" accept=".yaml,.yml,.json" hidden />
+  </div>
+
+  <main id="main" class="layout" data-view="map">
+    <!-- 左：节点列表 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <div>
+          <strong id="listTitle">知识点</strong>
+          <span id="listCount" class="muted"></span>
+        </div>
+        <button id="btnResetFilters" class="link-btn" type="button">重置</button>
+      </div>
+      <div id="nodeList" class="node-list" role="listbox" aria-label="知识点列表"></div>
+    </aside>
+
+    <!-- 中：依赖图画布 -->
+    <section class="stage" id="stage">
+      <div class="stage-toolbar">
+        <div class="stage-title">
+          <span id="stageSubject">全部学科</span>
+          <span class="dot-sep">·</span>
+          <span id="stageCount" class="muted"></span>
+        </div>
+        <div class="stage-actions">
+          <button id="btnFocus" class="chip" type="button" hidden title="只显示该节点的上下游">聚焦中 ×</button>
+          <button id="btnToggleDetail" class="chip" type="button" title="显示 / 收起右侧详情面板">详情</button>
+          <div class="zoom-group" role="group" aria-label="画布缩放">
+            <button id="btnZoomOut" type="button" title="缩小">−</button>
+            <button id="btnZoomReset" type="button" title="适应窗口">适应</button>
+            <button id="btnZoomIn" type="button" title="放大">＋</button>
+          </div>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <svg id="map" role="img" aria-label="知识依赖图"></svg>
+        <div class="canvas-actions" id="canvasActions">
+          <button type="button" data-action="focus" id="btnCanvasFocus" hidden>聚焦</button>
+          <button type="button" data-action="unfocus" id="btnCanvasUnfocus" hidden>退出聚焦</button>
+          <button type="button" data-action="delete" id="btnCanvasDelete" hidden>删除</button>
+        </div>
+        <div class="map-hint" id="mapHint">滚轮缩放 · 拖拽平移 · 点击查看详情 · 双击聚焦上下游</div>
+        <div class="empty" id="emptyState" hidden></div>
+      </div>
+      <div class="legend" id="legend">
+        <span class="legend-item"><i class="swatch concept"></i>概念</span>
+        <span class="legend-item"><i class="swatch skill"></i>技能</span>
+        <span class="legend-item"><i class="swatch experience"></i>经验</span>
+        <span class="legend-sep"></span>
+        <span class="legend-item"><i class="line required"></i>必需前置</span>
+        <span class="legend-item"><i class="line helpful"></i>建议一起学</span>
+        <span class="legend-item"><i class="swatch known"></i>已掌握</span>
+      </div>
+    </section>
+
+    <!-- 右：节点详情 -->
+    <aside class="detail" id="detailPanel" aria-live="polite"></aside>
+
+    <!-- 分析视图（全宽） -->
+    <section class="analysis" id="analysisPanel" hidden></section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <datalist id="allNodesGlobal"></datalist>
+  <div class="ctx-menu" id="ctxMenu" hidden></div>
+  <div class="inline-editor" id="inlineEditor" hidden></div>
+
+  <script src="./vendor/yaml.js"></script>
+  <script src="./core/depmap-core.js"></script>
+  <script src="./core/graph-store.js"></script>
+  <script src="./graph.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

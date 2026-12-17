@@ -1,0 +1,48 @@
+{
+  "id": "24-learn-ecosystem",
+  "name": "用户说我想了解生态系统 → Agent创建节点带HTML",
+  "description": "User wants to learn about ecosystems",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想了解生态系统",
+      "selected_node_id": "science"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "science-ecosystem",
+                "node_label": "生态系统",
+                "parent_id": "science",
+                "html": "<h1>生态系统</h1><p>生态系统由生物和环境组成...</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "生态系统节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/science-ecosystem/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "science",
+          "status": "unvisited"
+        }
+      },
+      "nodes/science-ecosystem/science-ecosystem.html": {
+        "exists": true
+      }
+    }
+  }
+}

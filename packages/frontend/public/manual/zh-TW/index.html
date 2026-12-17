@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>使用說明書 - KnowledgeWorld</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    /* Override: no outer sidebar scroll, content area becomes iframe host */
+    .manual-layout {
+      flex-direction: column;
+      height: 100vh;
+    }
+    .manual-layout-inner {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    .manual-sidebar {
+      height: auto;
+      border-right: 1px solid var(--kw-border);
+      border-bottom: none;
+    }
+    .manual-content {
+      padding: 0;
+      background: #fff;
+      position: relative;
+    }
+    .manual-content iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    /* Welcome page shown when no chapter is selected */
+    .welcome-page {
+      padding: 40px 48px;
+      background: var(--kw-bg-warm);
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    /* ===== Mobile: collapsible sidebar ===== */
+    .mobile-toc-toggle {
+      display: none;
+    }
+    @media (max-width: 767px) {
+      .manual-layout-inner {
+        flex-direction: column;
+      }
+      .mobile-toc-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: var(--kw-sidebar-bg);
+        border-bottom: 1px solid var(--kw-border);
+        font-size: 14px;
+        color: var(--kw-text);
+        cursor: pointer;
+        user-select: none;
+      }
+      .mobile-toc-toggle .toc-arrow {
+        transition: transform 0.2s;
+        font-size: 12px;
+      }
+      .mobile-toc-toggle.open .toc-arrow {
+        transform: rotate(90deg);
+      }
+      .manual-sidebar {
+        display: none;
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--kw-border);
+        max-height: 45vh;
+        overflow-y: auto;
+      }
+      .manual-sidebar.open {
+        display: block;
+      }
+      .manual-content {
+        flex: 1;
+        min-height: 0;
+      }
+      .welcome-page {
+        padding: 20px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="manual-layout">
+    <!-- Top: Sidebar title (compact) -->
+    <!-- Main: Sidebar + Content -->
+    <div class="manual-layout-inner">
+      <!-- Mobile TOC toggle button (hidden on desktop) -->
+      <div class="mobile-toc-toggle" id="mobile-toc-toggle">
+        <span class="toc-arrow">▶</span>
+        <span>📖 目錄</span>
+      </div>
+      <!-- Left Sidebar: Table of Contents -->
+      <nav class="manual-sidebar">
+        <div class="manual-sidebar-title">
+          <span class="icon">📖</span> 使用說明書
+        </div>
+        <ul class="manual-nav">
+          <li><a class="manual-nav-item active" data-page="welcome"><span class="nav-icon">👋</span>歡迎使用</a></li>
+          <li><a class="manual-nav-item" data-page="quick-start"><span class="nav-icon">🚀</span>快速開始</a></li>
+          <li><a class="manual-nav-item" data-page="chat-guide"><span class="nav-icon">💬</span>和 AI 對話</a></li>
+          <li><a class="manual-nav-item" data-page="map-guide"><span class="nav-icon">🗺️</span>知識地圖</a></li>
+          <li><a class="manual-nav-item" data-page="page-guide"><span class="nav-icon">📄</span>學習頁面與考試</a></li>
+          <li><a class="manual-nav-item" data-page="learning-plan"><span class="nav-icon">🗓️</span>學習計畫</a></li>
+          <li><a class="manual-nav-item" data-page="batch-tasks"><span class="nav-icon">🏃</span>長程任務</a></li>
+          <li><a class="manual-nav-item" data-page="user-profile"><span class="nav-icon">🧍</span>學習畫像</a></li>
+          <li><a class="manual-nav-item" data-page="skill-manage"><span class="nav-icon">🧩</span>Skill 管理</a></li>
+          <li><a class="manual-nav-item" data-page="dep-graph"><span class="nav-icon">🕸️</span>依賴圖編輯器</a></li>
+          <li><a class="manual-nav-item" data-page="settings-guide"><span class="nav-icon">⚙️</span>設定說明</a></li>
+          <li><a class="manual-nav-item" data-page="import-export"><span class="nav-icon">📥</span>匯入與匯出</a></li>
+          <li><a class="manual-nav-item" data-page="history-guide"><span class="nav-icon">🕐</span>歷史與版本</a></li>
+          <li><a class="manual-nav-item" data-page="mobile-guide"><span class="nav-icon">📱</span>手機端使用</a></li>
+          <li><a class="manual-nav-item" data-page="faq"><span class="nav-icon">❓</span>常見問題</a></li>
+        </ul>
+      </nav>
+
+      <!-- Right Content: iframe for chapter pages -->
+      <div class="manual-content">
+        <!-- Welcome page (default, shown before any chapter is selected) -->
+        <div class="welcome-page" id="welcome-page">
+          <h1><span class="h1-icon">👋</span>歡迎使用 KnowledgeWorld</h1>
+          <p class="subtitle">給孩子請一個專屬的 AI 老師</p>
+
+          <p>在學校，一個老師要帶幾十個孩子：講快了有人跟不上，講慢了有人吃不飽。不可能把每個問題都講十遍，還遍遍都像第一遍那麼耐心。</p>
+
+          <div class="info-box info">
+            <div class="box-title">👩‍🏫 專屬一對一的 AI 老師</div>
+            KnowledgeWorld 把大語言模型的能力用到極致，給每個孩子配一個專屬老師：只圍著你一個人轉，按你的進度走，你問多少遍，它都一樣耐心。
+          </div>
+
+          <div class="info-box tip">
+            <div class="box-title">🧱 知識點講透，還要會用</div>
+            每個知識點都有圖文並茂的學習頁講透，而且每個概念都配上現實生活中的應用和例子——學了幹什麼用，一看就懂。同時自動整理成知識地圖——誰是誰的前置、誰和誰相關，一目了然。點是磚，結構是圖紙，再加上現實應用，才是完整的學習：知行合一，記得牢、會用。
+          </div>
+
+          <div class="info-box info">
+            <div class="box-title">🤖 真正的 AI Agent，全流程自己跑完</div>
+            說一句「我想學分數」，它就自己規劃路線、建地圖、生成學習頁、出題批改、收錯題、安排複習，不用你操心。
+          </div>
+
+          <div class="info-box tip">
+            <div class="box-title">🎁 定製老師，練未來的能力</div>
+            軟體裡藏著小彩蛋：親手定製不同風格的老師，嚴格的、溫柔的、只提問不給答案的……老師什麼樣，孩子說了算。而在折騰的過程中，孩子不知不覺就學會了指揮 AI 幹活——這種「會用 AI」的能力，以後跟識字一樣重要。
+          </div>
+
+          <h2>這位老師都會什麼？</h2>
+
+          <div class="feature-grid">
+            <div class="feature-card">
+              <div class="card-icon">🗺️</div>
+              <div class="card-title">自動建構知識地圖</div>
+              <div class="card-desc">AI 根據你的學習內容，自動整理出知識結構，用樹狀圖展示知識點之間的關係</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📄</div>
+              <div class="card-title">生成學習頁面</div>
+              <div class="card-desc">AI 生成圖文並茂的 HTML 頁面來講解知識，支援公式、圖片和互動元素</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📝</div>
+              <div class="card-title">生成考試頁面</div>
+              <div class="card-desc">AI 根據知識點自動出題，提交後自動評分並給出正確答案和解析，錯題自動加入錯題本</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">💬</div>
+              <div class="card-title">智慧對話引導</div>
+              <div class="card-desc">AI 了解你已經學了什麼、掌握了什麼，給出個人化的學習建議</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📚</div>
+              <div class="card-title">錯題本</div>
+              <div class="card-desc">自動收集做錯的題目，方便回顧和針對性複習</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">📦</div>
+              <div class="card-title">匯入與匯出</div>
+              <div class="card-desc">匯出知識節點分享給他人，或匯入他人分享的知識包，快速累積學習內容</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🗓️</div>
+              <div class="card-title">學習計畫</div>
+              <div class="card-desc">成體系的目標自動拆成路線圖：摸底、補前置、批次建頁、手動推進</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🏃</div>
+              <div class="card-title">長程任務</div>
+              <div class="card-desc">批次建頁自動轉後台執行，邊跑邊聊，跑完收到終態通知</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🧍</div>
+              <div class="card-title">學習畫像</div>
+              <div class="card-desc">AI 記住你的掌握程度和薄弱點，推薦和出題越來越對你胃口</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🧩</div>
+              <div class="card-title">Skill 管理</div>
+              <div class="card-desc">用對話給 AI 加「技能包」，定一次規矩，以後自動照辦</div>
+            </div>
+            <div class="feature-card">
+              <div class="card-icon">🕸️</div>
+              <div class="card-title">依賴圖編輯器</div>
+              <div class="card-desc">內置知識前置關係庫的檢視與維護，學習計畫查前置的依據</div>
+            </div>
+          </div>
+
+          <h2>五分鐘上手</h2>
+          <ol class="step-list">
+            <li><strong>設定 AI 模型</strong>點選左側欄的 ⚙️ 設定圖示，選一個服務商預設、填入你的 API Key（詳見左側「設定說明」）</li>
+            <li><strong>開始對話</strong>在右側對話框輸入你想學的內容，比如「我想學分數」</li>
+            <li><strong>查看知識地圖</strong>AI 會自動在左側地圖中建立知識節點，你可以拖曳和縮放地圖</li>
+            <li><strong>開啟學習頁面</strong>點選節點右上角的 📄 圖示，AI 生成的學習頁面會在新分頁中開啟</li>
+          </ol>
+
+          <div class="info-box tip">
+            <div class="box-title">💡 小提示</div>
+            點選左側目錄中的各章節，右側會顯示對應功能的詳細說明。
+          </div>
+
+          <h2>介面總覽</h2>
+
+          <img src="../img/v2-overview-desktop.png" alt="桌面端介面總覽：左側欄、知識地圖、對話面板" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+          <table class="manual-table">
+            <thead>
+              <tr>
+                <th>區域</th>
+                <th>功能</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>左側欄</td>
+                <td>搜尋、說明書、依賴樹、調試、匯入、編輯、歷史、畫像、計畫、Skill、設定、配色、回饋</td>
+                <td>點選圖示</td>
+              </tr>
+              <tr>
+                <td>中間區域</td>
+                <td>知識地圖 + 分頁</td>
+                <td>拖曳/縮放地圖、切換分頁</td>
+              </tr>
+              <tr>
+                <td>右側欄</td>
+                <td>AI 對話面板</td>
+                <td>輸入訊息、查看回覆</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- iframe for chapter pages (hidden initially) -->
+        <iframe id="chapter-frame" style="display:none;" sandbox="allow-scripts allow-same-origin"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var welcomePage = document.getElementById('welcome-page');
+    var chapterFrame = document.getElementById('chapter-frame');
+    var currentPage = 'welcome';
+    var sidebar = document.querySelector('.manual-sidebar');
+    var mobileToggle = document.getElementById('mobile-toc-toggle');
+
+    // Mobile: toggle sidebar visibility
+    if (mobileToggle) {
+      mobileToggle.addEventListener('click', function() {
+        var isOpen = sidebar.classList.toggle('open');
+        mobileToggle.classList.toggle('open', isOpen);
+      });
+    }
+
+    document.querySelectorAll('.manual-nav-item[data-page]').forEach(function(item) {
+      item.addEventListener('click', function(e) {
+        e.preventDefault();
+        var page = this.getAttribute('data-page');
+
+        // Highlight active item
+        document.querySelectorAll('.manual-nav-item').forEach(function(el) {
+          el.classList.remove('active');
+        });
+        this.classList.add('active');
+
+        if (page === 'welcome') {
+          // Show welcome, hide iframe
+          welcomePage.style.display = 'block';
+          chapterFrame.style.display = 'none';
+          chapterFrame.src = 'about:blank';
+        } else {
+          // Hide welcome, show iframe with chapter
+          welcomePage.style.display = 'block';
+          chapterFrame.src = page + '.html';
+        }
+        currentPage = page;
+
+        // Mobile: auto-collapse sidebar after selecting a page
+        if (mobileToggle && window.innerWidth <= 767) {
+          sidebar.classList.remove('open');
+          mobileToggle.classList.remove('open');
+        }
+      });
+    });
+    // Listen for navigation messages from chapter iframes
+    window.addEventListener('message', function(event) {
+      var data = event.data || {};
+      if (data.action === 'navigate_help') {
+        var page = data.page || 'welcome';
+        // Find and click the corresponding nav item
+        var navItem = document.querySelector('.manual-nav-item[data-page="' + page + '"]');
+        if (navItem) navItem.click();
+      }
+    });
+  </script>
+</body>
+</html>

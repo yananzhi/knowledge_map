@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings - KnowledgeWorld User Manual</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← Back to contents</a>
+
+    <h1><span class="h1-icon">⚙️</span>Settings</h1>
+    <p class="subtitle">Configure AI models and content generation so the system serves you better</p>
+
+    <h2>Open settings</h2>
+    <p>Click the ⚙️ Settings icon in the left sidebar to open the settings panel. The panel's top-right corner has a 📌 pin button — pin it to keep the panel open while you work alongside it.</p>
+
+    <h2>Interface language</h2>
+    <p>The top of the settings panel switches the interface language directly: 简体中文 / 繁體中文 / English. After switching, the interface, the user manual, and any sample data you haven't edited all change to that language.</p>
+
+    <h2>LLM configuration</h2>
+    <p>An LLM (large language model) is the core of KnowledgeWorld. You need to configure at least one LLM to use it, and you can switch anytime once several are configured.</p>
+
+    <h3>Add an LLM configuration (provider presets recommended)</h3>
+    <ol class="step-list">
+      <li><strong>Click "Add LLM Configuration"</strong> to enter the provider picker</li>
+      <li><strong>Click a provider card</strong>: DeepSeek, Ark (Volcengine), OpenCode Go, Command Go, Google Gemini, or "Custom Configuration (manual entry)"</li>
+      <li><strong>Paste the API Key</strong> and pick a model in the "Model" dropdown (click "Fetch" to pull the provider's latest model list)</li>
+      <li><strong>Click "Test Connectivity"</strong> to verify, then click "Save" on success</li>
+    </ol>
+    <img src="../img/v2-preset-form.png" alt="Preset config form (OpenCode Go shown as an example)" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h3>Field reference</h3>
+    <table class="manual-table">
+      <thead>
+        <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Configuration Name</td>
+          <td>✅</td>
+          <td>A name for this config, for easy identification (e.g. "My DeepSeek"). Presets fill it in automatically; editable</td>
+        </tr>
+        <tr>
+          <td>API Endpoint</td>
+          <td>✅</td>
+          <td>The API service address. Presets fill it in automatically; for custom configs follow the provider's docs (note whether a <code>/v1</code> suffix is needed)</td>
+        </tr>
+        <tr>
+          <td>API Protocol</td>
+          <td>✅</td>
+          <td>
+            Must match your provider/model — a mismatch breaks the connection. Options:<br>
+            <strong>OpenAI Compatible (Chat Completions)</strong>: used by most models (DeepSeek, GLM, etc.)<br>
+            <strong>OpenAI Responses</strong>: choose this when the provider exposes the model via the Responses API<br>
+            <strong>Anthropic</strong>: choose this for models using the Anthropic-compatible protocol<br>
+            <strong>Google Gemini</strong>: native Gemini access with reasoning (thinking) support<br>
+            ⚠️ Different models from the same provider may require different protocols — confirm in the provider's docs before choosing.
+          </td>
+        </tr>
+        <tr>
+          <td>Provider</td>
+          <td>❌</td>
+          <td>Provider identifier (e.g. <code>opencode-go</code>); presets fill it in automatically, and you usually don't need to change it</td>
+        </tr>
+        <tr>
+          <td>API Key</td>
+          <td>✅</td>
+          <td>Your API Key, starting with <code>sk-</code>. Note the Key must not contain Chinese characters, spaces, or other special characters, otherwise saving shows an actionable error message</td>
+        </tr>
+        <tr>
+          <td>Model</td>
+          <td>✅</td>
+          <td>The specific model name. Click "Fetch" in the dropdown to pull the model list the provider supports from the API endpoint; or type manually, e.g. <code>deepseek-v4-pro</code>, <code>glm-5.2</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Advanced settings (expand as needed)</h3>
+    <p>Click "Advanced" in the form to expand more options:</p>
+    <table class="manual-table">
+      <thead>
+        <tr><th>Field</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Proxy URL (optional)</td>
+          <td>Shaped like <code>http://127.0.0.1:7890</code>. Only fill this in when the LLM provider can't be reached directly and needs a local proxy; applies to all three protocols: OpenAI / Anthropic / Responses</td>
+        </tr>
+        <tr>
+          <td>Max Tokens (output limit)</td>
+          <td>The maximum length of a single AI reply. 30000 or higher is recommended; reasoning models should use 100000 (see the warning below)</td>
+        </tr>
+        <tr>
+          <td>Image input supported (vision)</td>
+          <td>Only with this checked can the chat box send images to this model. No API can auto-detect whether a model supports images — check your model's docs; visual review also auto-picks a model declaring image support</td>
+        </tr>
+        <tr>
+          <td>Stateless mode (relay-friendly) (Responses protocol only)</td>
+          <td>With this checked, the full tool-call payload is resent each round instead of server-side references. Some relay endpoints (e.g. opencode.ai/zen + MUSE) don't support stateful references of the Responses API — without this, tool calls fail from the second round. Only appears when using the OpenAI Responses protocol</td>
+        </tr>
+      </tbody>
+    </table>
+    <img src="../img/v2-custom-advanced.png" alt="Advanced settings: proxy, output limit, image input" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <div class="info-box info">
+      <div class="box-title">💡 Recommended models</div>
+      <p>The following models perform well in KnowledgeWorld — try them first:</p>
+      <ul>
+        <li><strong>GLM-5.2</strong> / <strong>GLM-5.1</strong> (Ark (Volcengine) / Zhipu)</li>
+        <li><strong>DeepSeek Pro</strong> (deepseek-v4-pro)</li>
+      </ul>
+    </div>
+
+    <h3>Switch, edit, delete, import & export</h3>
+    <ul>
+      <li><strong>Switch</strong>: In the LLM list, find the config you want and click "Set as active". New conversations will use that model</li>
+      <li><strong>Edit</strong>: Click "Edit" on the config card, make changes, and save</li>
+      <li><strong>Delete</strong>: Click "Delete" on the config card and confirm. Note: the config in use cannot be deleted</li>
+      <li><strong>Export</strong>: Click "Export" to save the config as a <code>.kw-llm.json</code> file to share. <strong>For security, exported files never contain the real API Key</strong> (always empty) — the Key must be re-entered after importing</li>
+      <li><strong>Import</strong>: Click "Import from Config File", pick a shared <code>.kw-llm.json</code> file, then review and save</li>
+    </ul>
+
+    <h2>Content generation settings</h2>
+    <img src="../img/v2-settings-content.png" alt="Content generation settings at a glance" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h3>Intro page generation mode</h3>
+    <table class="manual-table">
+      <thead>
+        <tr><th>Mode</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Single-step</td><td>The AI quickly generates a concise intro page, good for quick browsing</td></tr>
+        <tr><td>Single-file</td><td>Generates a more detailed, more interactive intro page — richer content but takes longer</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Page generation style</h3>
+    <p>Controls what the AI leads with when generating learning pages: <strong>Diagram-focused</strong> (static diagrams + concise content, fast generation) or <strong>Animation-focused</strong>. If you explicitly asked for one in the chat (e.g. "Draw me an animation to explain this"), the AI listens to you first; otherwise it follows this setting and the content itself.</p>
+
+    <h3>Page review</h3>
+    <table class="manual-table">
+      <thead>
+        <tr><th>Mode</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Off</td><td>No animation/page review</td></tr>
+        <tr><td>Smart</td><td>The AI decides whether review is needed (recommended)</td></tr>
+        <tr><td>Always</td><td>Always review</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Visual review (screenshot check)</h3>
+    <p>After a page is generated, it's automatically screenshotted so a vision model can check the layout and diagrams, trying to auto-fix problems found:</p>
+    <table class="manual-table">
+      <thead>
+        <tr><th>Mode</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>No check</td><td>Don't screenshot-check pages</td></tr>
+        <tr><td>Check as needed</td><td>Screenshot-check as needed (recommended)</td></tr>
+        <tr><td>Check every time</td><td>Screenshot-check after every generation and try to auto-fix (slower, higher quality)</td></tr>
+      </tbody>
+    </table>
+    <p>Below, "Model used for visual review" picks the model dedicated to looking at images — default "Pick automatically (first model declaring image support)". Note: if page review is off, visual review is disabled too (they are two sides of the same thing). Problems found by review show as a red banner in the chat box.</p>
+
+    <h2>Sounds</h2>
+    <p>When a round of AI reply finishes, errors need your attention, or a question card pops up, different sounds play; background long-running tasks also chime when done. Sounds are on by default — the switch is the <strong>"Sound" checkbox under the chat input box</strong> (next to the "Tool cards" toggle); one click toggles it, and the preference is saved locally. Long sounds (about 10 seconds of chiming) stop immediately once you start typing, click, or send a new message — never nagging.</p>
+
+    <h2>Color scheme</h2>
+    <p>Click the palette icon in the left sidebar to switch the knowledge map's color scheme:</p>
+    <ul>
+      <li><strong>Default</strong>: standard colors</li>
+      <li><strong>Eye-care</strong>: soft warm tones, more comfortable for long sessions</li>
+      <li><strong>High Contrast</strong>: strong-contrast colors, easier to see</li>
+    </ul>
+
+    <h2>About & extra desktop settings</h2>
+    <ul>
+      <li><strong>About</strong>: The "About" section at the bottom of the settings panel shows the current version number, commit ID, and build time — useful to compare when reporting issues</li>
+      <li><strong>Data Storage Directory</strong> (desktop only): Where data is currently stored. You can click "Select Directory..." to change the storage location</li>
+    </ul>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ Max Tokens (output limit) setting</div>
+      <p>If you are using a reasoning model (such as DeepSeek-R1, GLM-5.1), set the output limit to at least 100000. Reasoning models "think" first and consume tokens; if the value is too low, the thinking phase exhausts the budget and the reply comes back empty. Ordinary models should use 30000 or higher.</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

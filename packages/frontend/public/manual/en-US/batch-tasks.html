@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Long-running Tasks - KnowledgeWorld User Manual</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← Back to contents</a>
+
+    <h1><span class="h1-icon">🏃</span>Long-running Tasks & Batch Page Creation</h1>
+    <p class="subtitle">Big jobs automatically move to the background — you keep chatting</p>
+
+    <h2>What is a long-running task?</h2>
+    <p>Work that builds many pages at once (e.g. batch page creation after confirming a learning plan) takes minutes or longer to run. Such tasks automatically switch to <strong>background batch execution</strong>: you don't have to wait — you can keep asking other questions in the chat.</p>
+    <p>When the task finishes, the chat receives a final-state summary and milestone notifications.</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ Works out of the box, no switch</div>
+      <p>Long-running capability is on by default — the AI decides on its own when to use it, nothing to configure.</p>
+    </div>
+
+    <h2>Real example: three intro pages in one go</h2>
+    <p>Say this in the chat box:</p>
+
+    <div class="info-box info">
+      <div class="box-title">💬 You say</div>
+      <p>"Use a batch task to generate one intro page for each of these three topics: the Pythagorean theorem, right triangles, and square roots (intro pages only, no exercises)"</p>
+    </div>
+
+    <p>After taking the order, the AI activates the batch skill, launches a background batch task (getting a batch_id), plans 3 subtasks, and the input box is released right away — you can keep chatting about other things. Here is what it looks like once the task is running; note the pinned background status strip:</p>
+
+    <img src="../img/v2-batch-running.png" alt="Batch task running: inline status strip with 3 subtasks" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <p>A few minutes later, all 3 pages are generated. The chat first receives a review notice (5 checks passed, 0 need rework), then a final-state notice, and the status strip turns into ✓:</p>
+
+    <img src="../img/v2-batch-done.png" alt="Batch task final state: review notice and completion notice" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>Where do I see progress?</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>Where</th><th>What you see</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Title-bar badge</td><td>The number beside the session title = how many subtasks are running; when done it becomes a final-state badge (completed / failed)</td></tr>
+        <tr><td>Full panel in the title dropdown</td><td>Click the dropdown arrow in the session title bar to see the complete long-task progress panel (including per-batch states); click outside or press <kbd>Esc</kbd> to close</td></tr>
+        <tr><td>Inline panel in the message flow</td><td>Progress is embedded directly in the chat message flow, refreshing live with how many pages are done and how many remain</td></tr>
+        <tr><td>Per-message status strip</td><td>Every message that triggered a background task has an inline status line underneath — click "Expand" to see the full task tree, and a sound plays when it finishes</td></tr>
+        <tr><td>Resume in past sessions</td><td>Switch to another session and come back — unfinished tasks can be resumed from the session dropdown to keep watching progress</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Foreground vs background</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th></th><th>Foreground (current chat)</th><th>Background (batch task)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>What's happening</td><td>A live turn-by-turn chat: typed replies, tool cards, question cards — you watch it run</td><td>Runs batches on its own: page creation, reviews, without occupying the chat</td></tr>
+        <tr><td>Can I chat meanwhile?</td><td>One turn at a time — wait for this turn to finish</td><td>Chat about anything anytime — neither side disturbs the other</td></tr>
+        <tr><td>Where's the progress?</td><td>Just look at the message flow</td><td>The progress panel (five places, see the table above)</td></tr>
+        <tr><td>How to stop it</td><td>Click the Stop button</td><td>Say "stop / cancel" — the AI stops after confirming</td></tr>
+        <tr><td>When it finishes</td><td>Results show directly in the message</td><td>Pushes a final-state notice into the chat + plays a sound</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Cancelling tasks</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>Way</th><th>How</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Stop button</td><td>While replying, click the "Stop" button above the input box — the backend always stops</td></tr>
+        <tr><td>Cancel by talking</td><td>Just say "stop" or "cancel" — the AI first confirms with you which task to cancel, then does it (background tasks can be cancelled the same way)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 Completion notifications</div>
+      <p>A sound only plays for tasks you watched run with your own eyes; historical final states you come back to are shown silently — no startling chimes. The master sound switch is below the input box.</p>
+    </div>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ What if a task gets stuck?</div>
+      <p>Normally batches never deadlock: a single AI failure is tolerated with automatic retries, and tasks always converge to a final state. If the panel shows "Running" without moving for a long time, first check <a data-page="faq" style="cursor:pointer;color:var(--kw-primary)">FAQ → long-task self-check</a>; once you've confirmed something is wrong, just cancel the task and start over — pages already generated won't be lost.</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

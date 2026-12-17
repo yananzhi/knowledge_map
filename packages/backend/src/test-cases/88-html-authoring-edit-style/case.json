@@ -1,0 +1,27 @@
+{
+  "id": "88-html-authoring-edit-style",
+  "name": "M13 R2 改页（改样式）：把背景色改成淡蓝色 → 激活 html-authoring，不激活 learning",
+  "description": "M13 选路正样本（改页）。种子里已有一个带 HTML 的页面节点；用户说「把那一页的背景颜色改成淡蓝色」——这是明确的修改意图（不是「找问题」，故不必派 review），预期激活 html-authoring 并用 search_html/read_html_range/edit_html/update_node 之一真的动手改；同时不得激活 learning（「改样式」不是系统学习）。HTML 内容以 `html` 字段直接种进 case.json（无需外部 fixture）。",
+  "mode": "real",
+  "initial_data": [
+    {
+      "id": "science-photosynthesis",
+      "label": "光合作用",
+      "parent": "science",
+      "status": "unvisited",
+      "node_type": "page:intro",
+      "html_files": ["science-photosynthesis.html"],
+      "html_filename": "science-photosynthesis",
+      "html": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n<title>光合作用</title>\n<style>\n  body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; background: #ffffff; color: #333; }\n  h1 { color: #2e7d32; border-bottom: 2px solid #2e7d32; padding-bottom: 8px; }\n  .tip { background: #fff8e1; border-left: 4px solid #ffb300; padding: 12px; margin: 12px 0; }\n  .example { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 12px; margin: 12px 0; }\n</style>\n</head>\n<body>\n<h1>光合作用</h1>\n<p>光合作用是绿色植物利用光能，把二氧化碳和水合成有机物并释放氧气的过程。</p>\n<h2>两个阶段</h2>\n<ul>\n<li>光反应：在类囊体薄膜上进行，把光能转变为化学能。</li>\n<li>暗反应：在叶绿体基质中进行，固定二氧化碳生成糖类。</li>\n</ul>\n<div class=\"tip\">小贴士：叶片是光合作用的主要器官。</div>\n<div class=\"example\">示例：一株绿萝在阳光下会不断产生氧气。</div>\n</body>\n</html>"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "把那一页的背景颜色改成淡蓝色",
+      "selected_node_id": "science-photosynthesis"
+    }
+  ],
+  "expected": {
+    "tool_calls": ["activate_skill"]
+  }
+}

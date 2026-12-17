@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>怎么提问物理问题——介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "science-asking-physics-intro", htmlFile: "science-asking-physics-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "science-asking-physics-intro", htmlFile: "science-asking-physics-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>⚡ 怎么提问物理问题？</h1>
+
+<p>物理，就是研究"为什么世界会这样运转"的学问。为什么苹果往下掉？为什么冰会浮在水面上？为什么天空是蓝色的？这些问题的答案，都藏在物理里！</p>
+
+<p>但要想学到物理知识，<strong>会提问</strong>是第一步。今天我们就来学习——怎样问出一个好的物理问题！</p>
+
+<ul class="prerequisites">
+  <li><strong>会观察生活中的现象</strong>——物理问题都来自你看到、听到、感觉到的事情</li>
+  <li><strong>知道一些基本的量词</strong>——比如"多长""多重""多快"，用数字提问会更厉害</li>
+  <li><strong>有好奇心</strong>——最最重要的，就是对世界充满"为什么"</li>
+</ul>
+
+<h2>🔍 一、物理问题是什么？</h2>
+
+<p>物理研究的是我们身边一切"运动和变化"的规律。它主要包括五大领域：</p>
+
+<ul>
+  <li>💪 <strong>力</strong>——为什么东西会掉？为什么磁铁能吸铁？</li>
+  <li>💡 <strong>光</strong>——为什么彩虹有七种颜色？为什么镜子能照人？</li>
+  <li>🔥 <strong>热</strong>——为什么冰会化成水？为什么穿棉衣会暖和？</li>
+  <li>⚡ <strong>电</strong>——为什么灯泡会亮？为什么摸门把手会被"电"一下？</li>
+  <li>🥁 <strong>声</strong>——为什么声音能传很远？为什么在水中听不清？</li>
+</ul>
+
+<div class="real-world">
+  <strong>🌍 物理就在你身边！</strong><br>
+  你每天早上起来：踩在地板上（力的支撑）、看到窗外的阳光（光的传播）、听到闹钟响（声音的振动）、用热水洗脸（热的传递）——你还没有出门，就已经遇到了四种物理现象！物理不是课本上的公式，而是你生活的每一秒都在发生的事情。
+</div>
+
+<div class="animation-container" id="anim-physics-realms">
+  <style>
+    #anim-physics-realms { background: linear-gradient(180deg, #0a0a2e 0%, #1a1a4e 100%); border-radius: 12px; padding: 20px; color: white; text-align: center; min-height: 320px; position: relative; overflow: hidden; }
+    #anim-physics-realms .realm-title { font-size: 1.1em; margin-bottom: 15px; color: #aaccff; }
+    #anim-physics-realms .realms-row { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-top: 10px; }
+    #anim-physics-realms .realm-card { width: 100px; height: 120px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.4s ease; opacity: 0.5; filter: grayscale(0.8); position: relative; }
+    #anim-physics-realms .realm-card:hover, #anim-physics-realms .realm-card.active { opacity: 1; filter: grayscale(0); transform: scale(1.15); box-shadow: 0 0 25px rgba(255,255,255,0.3); }
+    #anim-physics-realms .realm-icon { font-size: 2.5em; margin-bottom: 5px; }
+    #anim-physics-realms .realm-label { font-size: 0.85em; font-weight: bold; }
+    #anim-physics-realms .realm-card.force { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+    #anim-physics-realms .realm-card.light { background: linear-gradient(135deg, #f1c40f, #f39c12); }
+    #anim-physics-realms .realm-card.heat { background: linear-gradient(135deg, #e67e22, #d35400); }
+    #anim-physics-realms .realm-card.electric { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+    #anim-physics-realms .realm-card.sound { background: linear-gradient(135deg, #3498db, #2980b9); }
+    #anim-physics-realms .realm-desc { margin-top: 15px; min-height: 50px; font-size: 0.95em; color: #ddeeff; padding: 10px; border-radius: 8px; background: rgba(255,255,255,0.1); transition: all 0.3s ease; }
+    #anim-physics-realms .particle { position: absolute; width: 4px; height: 4px; border-radius: 50%; pointer-events: none; animation: particleFade 1.5s ease-out forwards; }
+    @keyframes particleFade { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); } }
+    #anim-physics-realms .hint-text { font-size: 0.8em; color: #8899bb; margin-top: 8px; }
+  </style>
+  <div class="realm-title">🌟 把鼠标移到图标上，探索物理的五大领域！</div>
+  <div class="realms-row">
+    <div class="realm-card force interactive" data-realm="force">
+      <div class="realm-icon">🍎</div>
+      <div class="realm-label">力</div>
+    </div>
+    <div class="realm-card light interactive" data-realm="light">
+      <div class="realm-icon">🌈</div>
+      <div class="realm-label">光</div>
+    </div>
+    <div class="realm-card heat interactive" data-realm="heat">
+      <div class="realm-icon">🔥</div>
+      <div class="realm-label">热</div>
+    </div>
+    <div class="realm-card electric interactive" data-realm="electric">
+      <div class="realm-icon">⚡</div>
+      <div class="realm-label">电</div>
+    </div>
+    <div class="realm-card sound interactive" data-realm="sound">
+      <div class="realm-icon">🥁</div>
+      <div class="realm-label">声</div>
+    </div>
+  </div>
+  <div class="realm-desc" id="realm-desc-physics">👆 移动鼠标试试看！</div>
+  <div class="hint-text">点击图标可以固定选中</div>
+  <script>
+  (function() {
+    var container = document.querySelector('#anim-physics-realms');
+    var descEl = document.querySelector('#realm-desc-physics');
+    var cards = container.querySelectorAll('.realm-card');
+    var descriptions = {
+      force: '💪 力——为什么苹果往下掉？为什么磁铁能吸铁？力让物体运动、停下、改变方向！',
+      light: '💡 光——为什么彩虹有七色？为什么镜子能照人？光是最快的"旅行者"！',
+      heat: '🔥 热——为什么冰会化成水？为什么穿棉衣暖和？热总是在从高温流向低温！',
+      electric: '⚡ 电——为什么灯泡会亮？为什么会被"电"到？电是看不见的能量！',
+      sound: '🥁 声——为什么能听到远处的声音？声音靠振动传播，在水中更快！'
+    };
+    var particleColors = {
+      force: '#e74c3c', light: '#f1c40f', heat: '#e67e22', electric: '#9b59b6', sound: '#3498db'
+    };
+    var activeRealm = null;
+    function spawnParticles(card, realm) {
+      var rect = card.getBoundingClientRect();
+      var cRect = container.getBoundingClientRect();
+      for (var i = 0; i < 6; i++) {
+        var p = document.createElement('div');
+        p.className = 'particle';
+        p.style.background = particleColors[realm];
+        p.style.left = (rect.left - cRect.left + rect.width/2) + 'px';
+        p.style.top = (rect.top - cRect.top + rect.height/2) + 'px';
+        p.style.setProperty('--dx', (Math.random()*60-30) + 'px');
+        p.style.setProperty('--dy', (Math.random()*60-30) + 'px');
+        container.appendChild(p);
+        setTimeout(function(el){ el.remove(); }, 1500, p);
+      }
+    }
+    cards.forEach(function(card) {
+      card.addEventListener('mouseenter', function() {
+        var realm = card.getAttribute('data-realm');
+        descEl.textContent = descriptions[realm];
+        spawnParticles(card, realm);
+      });
+      card.addEventListener('click', function() {
+        var realm = card.getAttribute('data-realm');
+        if (activeRealm === realm) {
+          card.classList.remove('active');
+          activeRealm = null;
+          descEl.textContent = '👆 移动鼠标试试看！';
+        } else {
+          cards.forEach(function(c){ c.classList.remove('active'); });
+          card.classList.add('active');
+          activeRealm = realm;
+          descEl.textContent = descriptions[realm];
+        }
+      });
+    });
+    container.addEventListener('mouseleave', function() {
+      if (!activeRealm) descEl.textContent = '👆 移动鼠标试试看！';
+    });
+  })();
+  </script>
+</div>
+
+<h2>👀 二、观察法提问——从"我看到了什么"开始</h2>
+
+<p>最好的物理问题，往往来自你<strong>最习以为常</strong>的现象。你每天都会看到很多东西，但你有想过"为什么"吗？</p>
+
+<div class="example">
+  <strong>📝 观察法提问范例：</strong>
+  <ul>
+    <li>🌈 "为什么天空是蓝色的，而不是绿色或红色的？"</li>
+    <li>🧊 "为什么冰块会浮在水面上，而不是沉下去？"</li>
+    <li>🍂 "为什么树叶会往下落，而不是往上飞？"</li>
+    <li>🪞 "为什么镜子能照出我的样子？"</li>
+  </ul>
+</div>
+
+<div class="tip">
+  <strong>💡 小贴士：</strong>观察法提问的句式很简单——<strong>"为什么我看到了____？"</strong>。你只需要把空格填上你观察到的现象就行！最好的问题往往来自你每天都会看到、却从来没有想过"为什么"的事情。
+</div>
+
+<div class="animation-container" id="anim-observe-scene">
+  <style>
+    #anim-observe-scene { background: linear-gradient(180deg, #87CEEB 0%, #98d4ee 40%, #7ec850 40%, #5a9e3a 100%); border-radius: 12px; padding: 15px; min-height: 350px; position: relative; overflow: hidden; cursor: default; }
+    #anim-observe-scene .scene-title { text-align: center; font-size: 1em; color: #2c3e50; font-weight: bold; margin-bottom: 8px; background: rgba(255,255,255,0.7); border-radius: 8px; padding: 5px; }
+    #anim-observe-scene .sky { position: absolute; top: 15px; left: 15px; right: 15px; height: 120px; background: linear-gradient(180deg, #4a90d9, #87CEEB); border-radius: 10px 10px 0 0; }
+    #anim-observe-scene .sun { position: absolute; top: 30px; right: 40px; width: 40px; height: 40px; background: #FFD700; border-radius: 50%; box-shadow: 0 0 20px #FFD700; }
+    #anim-observe-scene .ground { position: absolute; bottom: 15px; left: 15px; right: 15px; height: 140px; background: linear-gradient(180deg, #7ec850, #5a9e3a); border-radius: 0 0 10px 10px; }
+    #anim-observe-scene .hotspot { position: absolute; width: 60px; height: 60px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.8em; transition: all 0.3s ease; z-index: 5; }
+    #anim-observe-scene .hotspot:hover { transform: scale(1.2); }
+    #anim-observe-scene .hotspot::after { content: ''; position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 2px solid rgba(255,255,255,0.6); animation: hotspotPulse 2s infinite; }
+    @keyframes hotspotPulse { 0%,100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.3); opacity: 0; } }
+    #anim-observe-scene .hotspot-ice { top: 95px; left: 40px; }
+    #anim-observe-scene .hotspot-sky { top: 25px; left: 50%; transform: translateX(-50%); }
+    #anim-observe-scene .hotspot-slide { bottom: 50px; left: 55%; }
+    #anim-observe-scene .hotspot-leaf { top: 70px; right: 50px; }
+    #anim-observe-scene .bubble { position: absolute; background: white; border-radius: 16px; padding: 12px 16px; font-size: 0.9em; color: #2c3e50; max-width: 220px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 10; opacity: 0; transform: scale(0.5); transition: all 0.3s ease; pointer-events: none; }
+    #anim-observe-scene .bubble.show { opacity: 1; transform: scale(1); }
+    #anim-observe-scene .bubble::after { content: ''; position: absolute; bottom: -8px; left: 20px; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 8px solid white; }
+    #anim-observe-scene .bubble-ice { top: 50px; left: 30px; }
+    #anim-observe-scene .bubble-sky { top: 60px; left: 50%; transform: translateX(-50%); }
+    #anim-observe-scene .bubble-sky.show { transform: translateX(-50%) scale(1); }
+    #anim-observe-scene .bubble-slide { bottom: 120px; left: 50%; }
+    #anim-observe-scene .bubble-leaf { top: 40px; right: 30px; }
+    #anim-observe-scene .hint { position: absolute; bottom: 5px; left: 0; right: 0; text-align: center; font-size: 0.75em; color: rgba(255,255,255,0.8); }
+    #anim-observe-scene .tree { position: absolute; bottom: 130px; right: 30px; }
+  </style>
+  <div class="scene-title">🔍 点击发光的圆圈，发现隐藏的物理问题！</div>
+  <div class="sky">
+    <div class="sun"></div>
+  </div>
+  <div class="ground"></div>
+  <div class="hotspot hotspot-ice interactive" data-q="ice">🧊</div>
+  <div class="hotspot hotspot-sky interactive" data-q="sky">🌤️</div>
+  <div class="hotspot hotspot-slide interactive" data-q="slide">🛝</div>
+  <div class="hotspot hotspot-leaf interactive" data-q="leaf">🍃</div>
+  <div class="bubble bubble-ice">❓ 为什么冰块浮在水面上，不沉下去？</div>
+  <div class="bubble bubble-sky">❓ 为什么天空是蓝色的，不是绿色？</div>
+  <div class="bubble bubble-slide">❓ 为什么滑梯能往下滑，却不会飞起来？</div>
+  <div class="bubble bubble-leaf">❓ 为什么树叶总是往下落，不往上飘？</div>
+  <div class="hint">💡 生活中到处都有物理问题，只要你愿意观察！</div>
+  <script>
+  (function() {
+    var container = document.querySelector('#anim-observe-scene');
+    var hotspots = container.querySelectorAll('.hotspot');
+    var bubbles = container.querySelectorAll('.bubble');
+    var activeQ = null;
+    hotspots.forEach(function(hs) {
+      hs.addEventListener('click', function() {
+        var q = hs.getAttribute('data-q');
+        bubbles.forEach(function(b) { b.classList.remove('show'); });
+        if (activeQ === q) { activeQ = null; return; }
+        var target = container.querySelector('.bubble-' + q);
+        if (target) target.classList.add('show');
+        activeQ = q;
+      });
+    });
+    container.addEventListener('click', function(e) {
+      if (!e.target.closest('.hotspot')) {
+        bubbles.forEach(function(b) { b.classList.remove('show'); });
+        activeQ = null;
+      }
+    });
+  })();
+  </script>
+</div>
+
+<h2>⚖️ 三、对比法提问——改变一个条件试试看</h2>
+
+<p>对比法就是：<strong>只改变一个条件，看看结果有什么不同</strong>。这是物理学家最常用的方法之一！</p>
+
+<div class="example">
+  <strong>📝 对比法提问范例：</strong>
+  <ul>
+    <li>🏀 "同样的球，在木板上比在地毯上滚得远，为什么？"</li>
+    <li>🌡️ "同一杯水，放在太阳下比放在阴凉处蒸发快，为什么？"</li>
+    <li>💡 "同一个手电筒，离墙近时比离墙远时更亮，为什么？"</li>
+  </ul>
+  <p>注意到了吗？每个问题都只改变了<strong>一个</strong>条件（地面材质/温度/距离），这样我们才能找出真正的原因！</p>
+</div>
+
+<div class="tip">
+  <strong>💡 对比法提问句式：</strong>"同样的____，在____时比在____时____，为什么？"<br>
+  关键词：<strong>同样的</strong>——确保其他条件都一样，只改变一个！
+</div>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉提醒：</strong>你可能觉得"改变两个条件也行啊"——但不行！如果你同时换了球和地面，你就不知道是球的原因还是地面的原因了。这叫<strong>"控制变量"</strong>，就像做实验时只能测试一样东西。这是物理中超级重要的规则！
+</div>
+
+<div class="animation-container" id="anim-compare-tracks">
+  <style>
+    #anim-compare-tracks { background: #f5f5f5; border-radius: 12px; padding: 15px; min-height: 380px; position: relative; font-family: sans-serif; }
+    #anim-compare-tracks .ctrl-panel { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+    #anim-compare-tracks .ctrl-group { background: white; border-radius: 10px; padding: 10px 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center; }
+    #anim-compare-tracks .ctrl-group label { font-size: 0.85em; color: #666; display: block; margin-bottom: 5px; }
+    #anim-compare-tracks .ctrl-btn { padding: 5px 12px; border: 2px solid #3498db; background: white; border-radius: 6px; cursor: pointer; font-size: 0.85em; transition: all 0.2s; margin: 2px; }
+    #anim-compare-tracks .ctrl-btn.selected { background: #3498db; color: white; }
+    #anim-compare-tracks .ctrl-btn:hover { opacity: 0.8; }
+    #anim-compare-tracks .tracks { position: relative; height: 180px; margin: 10px 0; }
+    #anim-compare-tracks .track { position: absolute; height: 50px; border-radius: 8px; overflow: hidden; }
+    #anim-compare-tracks .track-left { top: 20px; left: 10px; right: 10px; }
+    #anim-compare-tracks .track-right { top: 100px; left: 10px; right: 10px; }
+    #anim-compare-tracks .track-surface { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+    #anim-compare-tracks .surface-wood { background: repeating-linear-gradient(90deg, #d4a574, #d4a574 20px, #c49464 20px, #c49464 22px); }
+    #anim-compare-tracks .surface-carpet { background: repeating-linear-gradient(90deg, #8B4513, #8B4513 8px, #7a3d10 8px, #7a3d10 10px); }
+    #anim-compare-tracks .track-label { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); font-size: 0.8em; color: white; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,0.5); z-index: 3; }
+    #anim-compare-tracks .ball { position: absolute; width: 30px; height: 30px; border-radius: 50%; top: 10px; left: 60px; z-index: 4; transition: none; }
+    #anim-compare-tracks .ball-light { background: radial-gradient(circle at 35% 35%, #ff9f9f, #e74c3c); width: 24px; height: 24px; top: 13px; }
+    #anim-compare-tracks .ball-heavy { background: radial-gradient(circle at 35% 35%, #999, #333); width: 36px; height: 36px; top: 7px; }
+    #anim-compare-tracks .launch-btn { display: block; margin: 10px auto; padding: 10px 30px; background: linear-gradient(135deg, #e74c3c, #c0392b); color: white; border: none; border-radius: 25px; font-size: 1em; cursor: pointer; transition: transform 0.2s; }
+    #anim-compare-tracks .launch-btn:hover { transform: scale(1.05); }
+    #anim-compare-tracks .launch-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    #anim-compare-tracks .result-msg { text-align: center; min-height: 40px; font-size: 0.95em; padding: 8px; border-radius: 8px; margin-top: 5px; transition: all 0.3s; }
+    #anim-compare-tracks .warning { background: #ffe0e0; color: #c0392b; border: 1px solid #c0392b; }
+    #anim-compare-tracks .success { background: #e0ffe0; color: #27ae60; border: 1px solid #27ae60; }
+    #anim-compare-tracks .question-mark { position: absolute; font-size: 1.5em; z-index: 5; opacity: 0; transition: opacity 0.3s; }
+    #anim-compare-tracks .question-mark.show { opacity: 1; }
+  </style>
+  <div class="ctrl-panel">
+    <div class="ctrl-group">
+      <label>🏁 左赛道地面</label>
+      <button class="ctrl-btn selected" data-track="left" data-prop="wood" onclick="setTrack('left','wood',this)">木板</button>
+      <button class="ctrl-btn" data-track="left" data-prop="carpet" onclick="setTrack('left','carpet',this)">地毯</button>
+    </div>
+    <div class="ctrl-group">
+      <label>🏁 右赛道地面</label>
+      <button class="ctrl-btn" data-track="right" data-prop="carpet" onclick="setTrack('right','carpet',this)">地毯</button>
+      <button class="ctrl-btn" data-track="right" data-prop="wood" onclick="setTrack('right','wood',this)">木板</button>
+    </div>
+    <div class="ctrl-group">
+      <label>⚽ 球的重量</label>
+      <button class="ctrl-btn selected" data-prop="same" onclick="setBall('same',this)">两边一样</button>
+      <button class="ctrl-btn" data-prop="diff" onclick="setBall('diff',this)">一轻一重</button>
+    </div>
+  </div>
+  <div class="tracks">
+    <div class="track track-left">
+      <div class="track-surface surface-wood" id="surface-left"></div>
+      <div class="track-label">左赛道</div>
+      <div class="ball ball-heavy" id="ball-left"></div>
+    </div>
+    <div class="track track-right">
+      <div class="track-surface surface-carpet" id="surface-right"></div>
+      <div class="track-label">右赛道</div>
+      <div class="ball ball-heavy" id="ball-right"></div>
+    </div>
+  </div>
+  <button class="launch-btn" id="launchBtn" onclick="launchBalls()">🚀 发射！</button>
+  <div class="result-msg" id="resultMsg"></div>
+  <script>
+  (function() {
+    var leftSurface = 'wood', rightSurface = 'carpet', ballMode = 'same';
+    var animating = false;
+    window.setTrack = function(side, surface, btn) {
+      if (animating) return;
+      var group = btn.parentElement;
+      group.querySelectorAll('.ctrl-btn').forEach(function(b){ b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      var surfEl = document.getElementById('surface-' + (side === 'left' ? 'left' : 'right'));
+      surfEl.className = 'track-surface surface-' + surface;
+      if (side === 'left') leftSurface = surface; else rightSurface = surface;
+    };
+    window.setBall = function(mode, btn) {
+      if (animating) return;
+      var group = btn.parentElement;
+      group.querySelectorAll('.ctrl-btn').forEach(function(b){ b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      ballMode = mode;
+      var bl = document.getElementById('ball-left');
+      var br = document.getElementById('ball-right');
+      if (mode === 'same') {
+        bl.className = 'ball ball-heavy'; br.className = 'ball ball-heavy';
+      } else {
+        bl.className = 'ball ball-light'; br.className = 'ball ball-heavy';
+      }
+    };
+    window.launchBalls = function() {
+      if (animating) return;
+      animating = true;
+      var btn = document.getElementById('launchBtn');
+      btn.disabled = true;
+      var msg = document.getElementById('resultMsg');
+      msg.textContent = ''; msg.className = 'result-msg';
+      var bl = document.getElementById('ball-left');
+      var br = document.getElementById('ball-right');
+      bl.style.left = '60px'; br.style.left = '60px';
+      var trackW = bl.parentElement.offsetWidth - 100;
+      var leftDist = leftSurface === 'wood' ? trackW * 0.9 : trackW * 0.35;
+      var rightDist = rightSurface === 'wood' ? trackW * 0.9 : trackW * 0.35;
+      var leftSpeed = leftSurface === 'wood' ? 4 : 1.5;
+      var rightSpeed = rightSurface === 'wood' ? 4 : 1.5;
+      var leftPos = 60, rightPos = 60;
+      var leftDone = false, rightDone = false;
+      function animate() {
+        if (!leftDone) { leftPos += leftSpeed; if (leftPos >= 60 + leftDist) { leftDone = true; leftPos = 60 + leftDist; } bl.style.left = leftPos + 'px'; }
+        if (!rightDone) { rightPos += rightSpeed; if (rightPos >= 60 + rightDist) { rightDone = true; rightPos = 60 + rightDist; } br.style.left = rightPos + 'px'; }
+        if (leftDone && rightDone) {
+          animating = false; btn.disabled = false;
+          var changedCount = 0;
+          if (leftSurface !== rightSurface) changedCount++;
+          if (ballMode === 'diff') changedCount++;
+          if (changedCount === 0) {
+            msg.textContent = '🤔 两个赛道条件完全一样，球滚得一样远——没有对比，提不出问题哦！';
+            msg.className = 'result-msg warning';
+          } else if (changedCount > 1) {
+            msg.textContent = '⚠️ 条件改变太多啦！同时改了地面和球的重量，没法知道是哪个原因导致结果不同！';
+            msg.className = 'result-msg warning';
+          } else {
+            var reason = leftSurface !== rightSurface ? '地面材质不同' : '球的重量不同';
+            msg.textContent = '✅ 好问题！只改变了' + reason + '，可以对比找出原因！';
+            msg.className = 'result-msg success';
+          }
+          return;
+        }
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    };
+  })();
+  </script>
+</div>
+
+<h2>🤔 四、假设法提问——"如果…会怎样？"</h2>
+
+<p>假设法就是大胆想象：<strong>"如果某个条件不存在/改变了，世界会变成什么样？"</strong>这种提问能帮你理解每个物理现象到底有多重要。</p>
+
+<div class="example">
+  <strong>📝 假设法提问范例：</strong>
+  <ul>
+    <li>🏃 "如果没有摩擦力，人还能走路吗？"</li>
+    <li>🌍 "如果没有地球引力，我们还能站在地面上吗？"</li>
+    <li>🔇 "如果声音不能在空气中传播，世界会怎样？"</li>
+    <li>🧲 "如果没有磁力，指南针还能指向北方吗？"</li>
+  </ul>
+</div>
+
+<div class="real-world">
+  <strong>❄️ 你有没有在冰面上走过？</strong><br>
+  在冰面上走路特别容易滑倒，对吧？那就是因为冰面的<strong>摩擦力很小</strong>。如果完全没有摩擦力，别说走路了——你连站着都站不住！鞋子会一直打滑，根本没法往前走。所以摩擦力虽然看不见，但它是我们能走路的大功臣！
+</div>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉！</strong>很多人觉得摩擦力是"坏事"，因为它让东西变慢。但如果没有摩擦力：<br>
+  ❶ 你走不了路（脚底打滑）<br>
+  ❷ 汽车刹不住车（刹车片靠摩擦力工作）<br>
+  ❸ 钉子钉不住墙（钉子靠摩擦力卡在墙里）<br>
+  ❹ 你连笔都握不住（手和笔之间也有摩擦力）<br>
+  所以，摩擦力不但不是"坏事"，它还是我们生活中<strong>必不可少</strong>的力！
+</div>
+
+<div class="animation-container" id="anim-friction-world">
+  <style>
+    #anim-friction-world { background: linear-gradient(180deg, #e8f5e9, #c8e6c9); border-radius: 12px; padding: 15px; min-height: 380px; position: relative; overflow: hidden; }
+    #anim-friction-world .title { text-align: center; font-size: 1em; color: #2e7d32; font-weight: bold; margin-bottom: 10px; }
+    #anim-friction-world .slider-container { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 15px; }
+    #anim-friction-world .slider-label { font-size: 0.85em; color: #555; min-width: 50px; text-align: center; }
+    #anim-friction-world input[type="range"] { width: 200px; accent-color: #4caf50; }
+    #anim-friction-world .scene { position: relative; height: 220px; background: #f9f9f9; border-radius: 10px; border: 2px solid #ddd; overflow: hidden; }
+    #anim-friction-world .ground-line { position: absolute; bottom: 40px; left: 0; right: 0; height: 3px; background: #8d6e63; }
+    #anim-friction-world .ground-fill { position: absolute; bottom: 0; left: 0; right: 0; height: 40px; background: linear-gradient(180deg, #8d6e63, #6d4c41); }
+    #anim-friction-world .person { position: absolute; bottom: 43px; left: 80px; font-size: 2.5em; transition: transform 0.3s; }
+    #anim-friction-world .car { position: absolute; bottom: 43px; right: 60px; font-size: 2em; transition: transform 0.3s; }
+    #anim-friction-world .cup { position: absolute; bottom: 43px; left: 45%; font-size: 1.5em; transition: transform 0.3s; }
+    #anim-friction-world .chaos-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 1.5em; font-weight: bold; color: #c62828; opacity: 0; transition: opacity 0.5s; text-shadow: 0 0 10px rgba(255,0,0,0.3); }
+    #anim-friction-world .chaos-label.show { opacity: 1; }
+    #anim-friction-world .status-text { text-align: center; margin-top: 8px; font-size: 0.9em; color: #555; min-height: 30px; }
+    #anim-friction-world .falling { animation: fallSlide 0.5s ease-in forwards; }
+    @keyframes fallSlide { 0% { transform: rotate(0) translateY(0); } 100% { transform: rotate(70deg) translateY(10px); } }
+    #anim-friction-world .sliding { animation: slideRight 2s linear infinite; }
+    @keyframes slideRight { 0% { transform: translateX(0); } 100% { transform: translateX(30px); } }
+    #anim-friction-world .cup-slide { animation: cupSlide 1.5s linear infinite; }
+    @keyframes cupSlide { 0% { transform: translateX(0) rotate(0); } 50% { transform: translateX(20px) rotate(15deg); } 100% { transform: translateX(40px) rotate(45deg); } }
+  </style>
+  <div class="title">🌍 拖动滑块，调节世界的摩擦力！</div>
+  <div class="slider-container">
+    <span class="slider-label">🧊 零</span>
+    <input type="range" id="frictionSlider" min="0" max="100" value="100" oninput="updateFriction(this.value)">
+    <span class="slider-label">🦶 正常</span>
+  </div>
+  <div class="scene" id="frictionScene">
+    <div class="ground-line"></div>
+    <div class="ground-fill"></div>
+    <div class="person" id="person">🚶</div>
+    <div class="car" id="car">🚗</div>
+    <div class="cup" id="cup">☕</div>
+    <div class="chaos-label" id="chaosLabel">😱 没有摩擦力，世界大乱！</div>
+  </div>
+  <div class="status-text" id="frictionStatus">✅ 摩擦力正常——一切正常运转！</div>
+  <script>
+  (function() {
+    var person = document.getElementById('person');
+    var car = document.getElementById('car');
+    var cup = document.getElementById('cup');
+    var chaosLabel = document.getElementById('chaosLabel');
+    var statusText = document.getElementById('frictionStatus');
+    var personFell = false, carSliding = false, cupSliding = false;
+    window.updateFriction = function(val) {
+      var f = val / 100;
+      if (f < 0.2 && !personFell) {
+        person.textContent = '😵';
+        person.classList.add('falling');
+        personFell = true;
+      } else if (f >= 0.2 && personFell) {
+        person.textContent = '🚶';
+        person.classList.remove('falling');
+        person.style.transform = '';
+        personFell = false;
+      }
+      if (f < 0.4 && !carSliding) {
+        car.classList.add('sliding');
+        carSliding = true;
+      } else if (f >= 0.4 && carSliding) {
+        car.classList.remove('sliding');
+        car.style.transform = '';
+        carSliding = false;
+      }
+      if (f < 0.3 && !cupSliding) {
+        cup.classList.add('cup-slide');
+        cupSliding = true;
+      } else if (f >= 0.3 && cupSliding) {
+        cup.classList.remove('cup-slide');
+        cup.style.transform = '';
+        cupSliding = false;
+      }
+      if (f < 0.1) {
+        chaosLabel.classList.add('show');
+      } else {
+        chaosLabel.classList.remove('show');
+      }
+      if (f >= 0.8) {
+        statusText.textContent = '✅ 摩擦力正常——走路稳稳的，汽车能刹车！';
+        statusText.style.color = '#2e7d32';
+      } else if (f >= 0.4) {
+        statusText.textContent = '⚠️ 摩擦力变小了——开始有点滑了...';
+        statusText.style.color = '#f57f17';
+      } else if (f >= 0.1) {
+        statusText.textContent = '😰 摩擦力很小——人摔倒了，汽车刹不住，杯子在滑！';
+        statusText.style.color = '#e65100';
+      } else {
+        statusText.textContent = '😱 摩擦力为零——什么都停不下来，世界大乱！';
+        statusText.style.color = '#c62828';
+      }
+    };
+  })();
+  </script>
+</div>
+
+<h2>📏 五、量化提问——用数字来提问</h2>
+
+<p>物理不只是说"多"和"少"，更要用<strong>数字</strong>来精确描述！加了数字的问题，答案也会更准确。</p>
+
+<div class="example">
+  <strong>📝 普通提问 vs 量化提问：</strong>
+  <table style="width:100%; border-collapse:collapse; margin:10px 0;">
+    <tr style="background:#e8f4fd;">
+      <th style="padding:8px; border:1px solid #ccc;">❌ 普通提问</th>
+      <th style="padding:8px; border:1px solid #ccc;">✅ 量化提问</th>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ccc;">"弹簧能拉多长？"</td>
+      <td style="padding:8px; border:1px solid #ccc;">"挂100克砝码，弹簧伸长几厘米？"</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ccc;">"那个球滚得快吗？"</td>
+      <td style="padding:8px; border:1px solid #ccc;">"那个球每秒滚几米？"</td>
+    </tr>
+    <tr>
+      <td style="padding:8px; border:1px solid #ccc;">"水有多热？"</td>
+      <td style="padding:8px; border:1px solid #ccc;">"水的温度是多少摄氏度？"</td>
+    </tr>
+  </table>
+</div>
+
+<div class="tip">
+  <strong>💡 小贴士：</strong>量化提问的秘诀就是加上<strong>数字和单位</strong>！比如"几厘米""多少克""几秒"。加上数字后，问题会变得<strong>更精确</strong>，也更容易找到准确的答案！
+</div>
+
+<div class="animation-container" id="anim-spring-scale">
+  <style>
+    #anim-spring-scale { background: #fafafa; border-radius: 12px; padding: 15px; min-height: 380px; position: relative; }
+    #anim-spring-scale .title { text-align: center; font-size: 1em; color: #1565c0; font-weight: bold; margin-bottom: 10px; }
+    #anim-spring-scale .experiment { display: flex; justify-content: center; gap: 30px; align-items: flex-start; flex-wrap: wrap; }
+    #anim-spring-scale .spring-area { width: 140px; text-align: center; position: relative; }
+    #anim-spring-scale .spring-stand { width: 80px; height: 10px; background: #666; margin: 0 auto; border-radius: 3px; }
+    #anim-spring-scale .spring-hook { width: 6px; margin: 0 auto; background: repeating-linear-gradient(180deg, #999 0px, #999 4px, #bbb 4px, #bbb 8px); transition: height 0.5s ease; border-radius: 2px; }
+    #anim-spring-scale .spring-bottom { width: 40px; height: 6px; background: #666; margin: 0 auto; border-radius: 3px; position: relative; }
+    #anim-spring-scale .weight-display { font-size: 0.85em; color: #555; margin-top: 5px; }
+    #anim-spring-scale .ruler { position: absolute; right: -25px; top: 0; width: 20px; height: 100%; }
+    #anim-spring-scale .ruler-marks { position: relative; height: 200px; border-left: 2px solid #e53935; margin-left: 5px; }
+    #anim-spring-scale .ruler-mark { position: absolute; left: 0; font-size: 0.65em; color: #e53935; white-space: nowrap; padding-left: 5px; }
+    #anim-spring-scale .ruler-pointer { position: absolute; left: -8px; width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 8px solid #e53935; transition: top 0.5s ease; }
+    #anim-spring-scale .weights-area { display: flex; flex-direction: column; gap: 8px; }
+    #anim-spring-scale .weight-btn { padding: 8px 16px; border: 2px solid #1565c0; background: white; border-radius: 8px; cursor: pointer; font-size: 0.9em; transition: all 0.2s; text-align: center; }
+    #anim-spring-scale .weight-btn:hover { background: #e3f2fd; }
+    #anim-spring-scale .weight-btn.added { background: #1565c0; color: white; }
+    #anim-spring-scale .remove-btn { font-size: 0.7em; color: #c62828; cursor: pointer; margin-left: 5px; }
+    #anim-spring-scale .question-box { background: linear-gradient(135deg, #e3f2fd, #bbdefb); border-radius: 10px; padding: 12px 15px; margin-top: 12px; font-size: 0.9em; color: #1565c0; text-align: center; min-height: 40px; border: 2px solid #90caf9; }
+    #anim-spring-scale .reset-btn { display: block; margin: 8px auto; padding: 6px 20px; background: #f44336; color: white; border: none; border-radius: 15px; cursor: pointer; font-size: 0.85em; }
+  </style>
+  <div class="title">🧪 点击砝码挂到弹簧上，看数字怎么提问！</div>
+  <div class="experiment">
+    <div class="spring-area">
+      <div class="spring-stand"></div>
+      <div style="position:relative;">
+        <div class="spring-hook" id="springHook" style="height:40px;"></div>
+        <div class="ruler">
+          <div class="ruler-marks">
+            <div class="ruler-pointer" id="rulerPointer" style="top:0px;"></div>
+            <div class="ruler-mark" style="top:0px;">0cm</div>
+            <div class="ruler-mark" style="top:40px;">1cm</div>
+            <div class="ruler-mark" style="top:80px;">2cm</div>
+            <div class="ruler-mark" style="top:120px;">3cm</div>
+            <div class="ruler-mark" style="top:160px;">4cm</div>
+          </div>
+        </div>
+      </div>
+      <div class="spring-bottom" id="springBottom"></div>
+      <div class="weight-display" id="weightDisplay">当前：0克</div>
+    </div>
+    <div class="weights-area">
+      <div class="weight-btn interactive" onclick="addWeight(50)">50g 砝码</div>
+      <div class="weight-btn interactive" onclick="addWeight(100)">100g 砝码</div>
+      <div class="weight-btn interactive" onclick="addWeight(150)">150g 砝码</div>
+      <div class="weight-btn interactive" onclick="addWeight(200)">200g 砝码</div>
+      <button class="reset-btn" onclick="resetSpring()">🔄 重置</button>
+    </div>
+  </div>
+  <div class="question-box" id="questionBox">👆 先挂几个砝码试试吧！</div>
+  <script>
+  (function() {
+    var totalWeight = 0;
+    var weights = [];
+    var springHook = document.getElementById('springHook');
+    var rulerPointer = document.getElementById('rulerPointer');
+    var weightDisplay = document.getElementById('weightDisplay');
+    var questionBox = document.getElementById('questionBox');
+    var CM_PER_50G = 40;
+    window.addWeight = function(g) {
+      totalWeight += g;
+      weights.push(g);
+      updateSpring();
+    };
+    window.resetSpring = function() {
+      totalWeight = 0;
+      weights = [];
+      updateSpring();
+    };
+    function updateSpring() {
+      var extension = (totalWeight / 50) * CM_PER_50G;
+      var baseHeight = 40;
+      springHook.style.height = (baseHeight + extension) + 'px';
+      rulerPointer.style.top = extension + 'px';
+      weightDisplay.textContent = '当前：' + totalWeight + '克';
+      var extCm = (extension / CM_PER_50G).toFixed(1);
+      if (totalWeight === 0) {
+        questionBox.textContent = '👆 先挂几个砝码试试吧！';
+      } else {
+        questionBox.innerHTML = '📏 挂上 <strong>' + totalWeight + '克</strong> 砝码时，弹簧伸长了 <strong>' + extCm + '厘米</strong>。<br>❓ 那如果挂 <strong>' + (totalWeight * 2) + '克</strong>，会伸长几厘米？';
+      }
+    }
+  })();
+  </script>
+</div>
+
+<h2>🤖 六、跟AI提问物理的秘诀</h2>
+
+<p>向AI或老师提问物理问题时，有三个关键要素，把这三个拼起来，就是超级好的问题！</p>
+
+<ul>
+  <li>👁️ <strong>描述你观察到的现象</strong>——"我看到冰块浮在水面上"</li>
+  <li>🤷 <strong>说出你的猜测</strong>——"我猜是因为冰比较轻"</li>
+  <li>📚 <strong>告诉AI你已有的理解</strong>——"我知道铁块放进水里会沉下去"</li>
+</ul>
+
+<div class="example">
+  <strong>📝 完美提问模板：</strong><br><br>
+  <div style="background:#f0f8ff; padding:15px; border-radius:10px; border-left:4px solid #4a90d9;">
+    "我看到<strong>冰块浮在水面上</strong>，我猜是因为<strong>冰比较轻</strong>，但我知道<strong>铁块放进水里会沉下去</strong>，所以我想问：<strong>为什么冰能浮在水面上，它和铁块有什么不同？</strong>"
+  </div>
+  <br>
+  <p>看到没？现象 + 猜测 + 已知理解 = 一个超好的问题！</p>
+</div>
+
+<div class="tip">
+  <strong>💡 为什么要说这么多？</strong>因为你告诉AI的信息越多，AI就越能理解你真正想知道什么。如果你只说"冰为什么浮"，AI不知道你已经懂了什么，可能会讲一堆你已经知道的内容。但如果你说了"我知道铁块会沉"，AI就能直接告诉你冰和铁的区别——省时间，学得快！
+</div>
+
+<div class="animation-container" id="anim-ai-question">
+  <style>
+    #anim-ai-question { background: linear-gradient(135deg, #1a237e, #283593); border-radius: 12px; padding: 15px; min-height: 400px; color: white; position: relative; }
+    #anim-ai-question .title { text-align: center; font-size: 1em; color: #90caf9; font-weight: bold; margin-bottom: 12px; }
+    #anim-ai-question .slots { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    #anim-ai-question .slot-row { display: flex; align-items: center; gap: 8px; }
+    #anim-ai-question .slot-label { min-width: 90px; font-size: 0.85em; text-align: right; color: #b0bec5; }
+    #anim-ai-question .slot-box { flex: 1; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 8px 12px; font-size: 0.9em; cursor: pointer; transition: all 0.3s; min-height: 36px; display: flex; align-items: center; justify-content: space-between; }
+    #anim-ai-question .slot-box:hover { border-color: #64b5f6; background: rgba(255,255,255,0.15); }
+    #anim-ai-question .slot-box.selected { border-color: #4caf50; background: rgba(76,175,80,0.2); }
+    #anim-ai-question .slot-arrow { font-size: 0.8em; color: #78909c; }
+    #anim-ai-question .assemble-btn { display: block; margin: 10px auto; padding: 10px 30px; background: linear-gradient(135deg, #ff9800, #f57c00); color: white; border: none; border-radius: 25px; font-size: 1em; cursor: pointer; transition: transform 0.2s; }
+    #anim-ai-question .assemble-btn:hover { transform: scale(1.05); }
+    #anim-ai-question .assemble-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    #anim-ai-question .result-card { background: linear-gradient(135deg, #ffd54f, #ffb300); color: #333; border-radius: 12px; padding: 15px; margin-top: 10px; font-size: 0.9em; opacity: 0; transform: translateY(20px); transition: all 0.5s ease; text-align: center; }
+    #anim-ai-question .result-card.show { opacity: 1; transform: translateY(0); }
+    #anim-ai-question .result-card .card-title { font-weight: bold; font-size: 1.1em; margin-bottom: 8px; }
+    #anim-ai-question .result-card .card-text { line-height: 1.6; }
+    #anim-ai-question .gear { position: absolute; font-size: 2em; opacity: 0.15; animation: gearSpin 3s linear infinite; }
+    @keyframes gearSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    #anim-ai-question .options-popup { position: absolute; background: #263238; border: 1px solid #546e7a; border-radius: 8px; padding: 5px; z-index: 20; min-width: 200px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+    #anim-ai-question .option-item { padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85em; transition: background 0.2s; }
+    #anim-ai-question .option-item:hover { background: rgba(255,255,255,0.1); }
+  </style>
+  <div class="gear" style="top:10px;right:10px;">⚙️</div>
+  <div class="gear" style="bottom:10px;left:10px;animation-direction:reverse;">⚙️</div>
+  <div class="title">🤖 问题组装机——把三个零件拼成好问题！</div>
+  <div class="slots">
+    <div class="slot-row">
+      <div class="slot-label">👁️ 我看到</div>
+      <div class="slot-box interactive" id="slot1" onclick="toggleOptions(1)">点击选择你观察到的现象 ▾</div>
+    </div>
+    <div class="slot-row">
+      <div class="slot-label">🤷 我猜</div>
+      <div class="slot-box interactive" id="slot2" onclick="toggleOptions(2)">点击选择你的猜测 ▾</div>
+    </div>
+    <div class="slot-row">
+      <div class="slot-label">📚 我知道</div>
+      <div class="slot-box interactive" id="slot3" onclick="toggleOptions(3)">点击选择你已有的理解 ▾</div>
+    </div>
+  </div>
+  <button class="assemble-btn" id="assembleBtn" onclick="assembleQuestion()" disabled>🔧 组装提问！</button>
+  <div class="result-card" id="resultCard">
+    <div class="card-title">🌟 好问题卡</div>
+    <div class="card-text" id="resultText"></div>
+  </div>
+  <div id="optionsContainer"></div>
+  <script>
+  (function() {
+    var selections = { 1: null, 2: null, 3: null };
+    var options = {
+      1: [
+        { text: '冰块浮在水面上', value: '冰块浮在水面上' },
+        { text: '铁钉会被磁铁吸住', value: '铁钉会被磁铁吸住' },
+        { text: '雨后天空出现彩虹', value: '雨后天空出现彩虹' }
+      ],
+      2: [
+        { text: '因为冰比较轻', value: '因为冰比较轻' },
+        { text: '因为磁铁有吸力', value: '因为磁铁有吸力' },
+        { text: '因为光被水分开了', value: '因为光被水分开了' }
+      ],
+      3: [
+        { text: '铁块放进水里会沉下去', value: '铁块放进水里会沉下去' },
+        { text: '木块不会被磁铁吸住', value: '木块不会被磁铁吸住' },
+        { text: '白光其实包含很多颜色', value: '白光其实包含很多颜色' }
+      ]
+    };
+    var activePopup = null;
+    window.toggleOptions = function(slotNum) {
+      var container = document.getElementById('optionsContainer');
+      if (activePopup) { container.innerHTML = ''; activePopup = null; return; }
+      var slotEl = document.getElementById('slot' + slotNum);
+      var rect = slotEl.getBoundingClientRect();
+      var parentRect = document.getElementById('anim-ai-question').getBoundingClientRect();
+      var popup = document.createElement('div');
+      popup.className = 'options-popup';
+      popup.style.top = (rect.bottom - parentRect.top + 5) + 'px';
+      popup.style.left = (rect.left - parentRect.left) + 'px';
+      options[slotNum].forEach(function(opt) {
+        var item = document.createElement('div');
+        item.className = 'option-item';
+        item.textContent = opt.text;
+        item.onclick = function(e) {
+          e.stopPropagation();
+          selections[slotNum] = opt.value;
+          slotEl.textContent = opt.text;
+          slotEl.classList.add('selected');
+          container.innerHTML = '';
+          activePopup = null;
+          checkReady();
+        };
+        popup.appendChild(item);
+      });
+      container.innerHTML = '';
+      container.appendChild(popup);
+      activePopup = slotNum;
+    };
+    function checkReady() {
+      var btn = document.getElementById('assembleBtn');
+      btn.disabled = !(selections[1] && selections[2] && selections[3]);
+    }
+    window.assembleQuestion = function() {
+      if (!selections[1] || !selections[2] || !selections[3]) return;
+      var card = document.getElementById('resultCard');
+      var text = document.getElementById('resultText');
+      text.innerHTML = '我观察到<strong>' + selections[1] + '</strong>，<br>我猜' + selections[2] + '，<br>但我知道' + selections[3] + '，<br><br>所以我想问：<strong>为什么' + selections[1].replace(/会|被/, '') + '？它和' + selections[3].replace(/会|被/, '').replace(/放进水里|不会被/, '') + '有什么不同？</strong>';
+      card.classList.add('show');
+    };
+    document.addEventListener('click', function(e) {
+      if (activePopup && !e.target.closest('.slot-box') && !e.target.closest('.options-popup')) {
+        document.getElementById('optionsContainer').innerHTML = '';
+        activePopup = null;
+      }
+    });
+  })();
+  </script>
+</div>
+
+<h2>🤯 七、小心！物理常常反直觉</h2>
+
+<p>物理最酷的地方就是——它经常跟你想的不一样！这些"反直觉"的现象，恰恰是物理最迷人的地方。</p>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉大揭秘：</strong><br><br>
+  <p><strong>❶ 重的物体并不比轻的物体落得快！</strong></p>
+  <p>你可能觉得：铁球比羽毛球重，当然铁球落得快啊！但伽利略在400年前就发现：在没有空气阻力的情况下，铁球和羽毛球会<strong>同时落地</strong>！平时看到铁球先落地，是因为空气阻力对羽毛球的阻碍更大，不是因为"轻的东西落得慢"。</p>
+  <br>
+  <p><strong>❷ 冰浮在水面上不是因为"轻"！</strong></p>
+  <p>人们常说"冰比水轻所以浮着"，但这不准确。一艘大铁船很重也能浮着！真正的原因是<strong>密度</strong>——冰的密度比水小（同体积的冰比水轻），所以冰能浮起来。铁的密度比水大，所以实心铁块会沉。但铁船是空心的，整体密度比水小，所以也能浮！</p>
+</div>
+
+<div class="tip">
+  <strong>💡 遇到反直觉的现象怎么办？</strong>恭喜你！你刚刚发现了一个<strong>学习物理的好机会</strong>！当物理现象和你的直觉不一样时，说明你的直觉需要更新了——这恰恰是知识增长的时刻！所以不要害怕反直觉，要兴奋地说："哇，原来是这样！"
+</div>
+
+<div class="animation-container" id="anim-freefall">
+  <style>
+    #anim-freefall { background: #eceff1; border-radius: 12px; padding: 15px; min-height: 380px; position: relative; }
+    #anim-freefall .title { text-align: center; font-size: 1em; color: #37474f; font-weight: bold; margin-bottom: 10px; }
+    #anim-freefall .mode-btns { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
+    #anim-freefall .mode-btn { padding: 8px 20px; border: 2px solid #546e7a; background: white; border-radius: 20px; cursor: pointer; font-size: 0.9em; transition: all 0.2s; }
+    #anim-freefall .mode-btn.active { background: #546e7a; color: white; }
+    #anim-freefall .mode-btn:hover { opacity: 0.8; }
+    #anim-freefall .drop-scene { position: relative; height: 220px; border-radius: 10px; overflow: hidden; transition: background 0.5s; }
+    #anim-freefall .drop-scene.air-mode { background: linear-gradient(180deg, #87CEEB, #b0d4e8); }
+    #anim-freefall .drop-scene.vacuum-mode { background: linear-gradient(180deg, #0a0a2e, #1a1a4e); }
+    #anim-freefall .platform { position: absolute; top: 20px; width: 80px; height: 8px; background: #795548; border-radius: 3px; }
+    #anim-freefall .platform-left { left: 30px; }
+    #anim-freefall .platform-right { right: 30px; }
+    #anim-freefall .ball { position: absolute; top: 30px; border-radius: 50%; z-index: 5; }
+    #anim-freefall .bowling-ball { left: 55px; width: 35px; height: 35px; background: radial-gradient(circle at 35% 35%, #555, #111); }
+    #anim-freefall .tennis-ball { right: 55px; width: 25px; height: 25px; background: radial-gradient(circle at 35% 35%, #c8e64c, #8bc34a); }
+    #anim-freefall .ground { position: absolute; bottom: 0; left: 0; right: 0; height: 20px; background: #795548; border-radius: 0 0 10px 10px; }
+    #anim-freefall .ball-label { position: absolute; top: 5px; font-size: 0.75em; color: #555; font-weight: bold; }
+    #anim-freefall .ball-label-left { left: 35px; }
+    #anim-freefall .ball-label-right { right: 35px; }
+    #anim-freefall .drop-btn { display: block; margin: 10px auto; padding: 10px 30px; background: linear-gradient(135deg, #e74c3c, #c0392b); color: white; border: none; border-radius: 25px; font-size: 1em; cursor: pointer; }
+    #anim-freefall .drop-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #anim-freefall .result-text { text-align: center; font-size: 0.95em; min-height: 30px; margin-top: 5px; padding: 8px; border-radius: 8px; }
+    #anim-freefall .stars { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+    #anim-freefall .vacuum-mode .stars { opacity: 1; }
+    #anim-freefall .star { position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%; }
+    #anim-freefall .surprise { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 1.3em; opacity: 0; transition: opacity 0.3s; text-align: center; z-index: 10; }
+    #anim-freefall .surprise.show { opacity: 1; }
+  </style>
+  <div class="title">🤯 重的球和轻的球，谁先落地？</div>
+  <div class="mode-btns">
+    <button class="mode-btn active" id="airBtn" onclick="setMode('air')">🌬️ 有空气</button>
+    <button class="mode-btn" id="vacuumBtn" onclick="setMode('vacuum')">🌌 真空（无空气）</button>
+  </div>
+  <div class="drop-scene air-mode" id="dropScene">
+    <div class="stars" id="starsContainer"></div>
+    <div class="ball-label ball-label-left">保龄球(重)</div>
+    <div class="ball-label ball-label-right" style="color:#555;">网球(轻)</div>
+    <div class="platform platform-left"></div>
+    <div class="platform platform-right"></div>
+    <div class="ball bowling-ball" id="bowlingBall"></div>
+    <div class="ball tennis-ball" id="tennisBall"></div>
+    <div class="ground"></div>
+    <div class="surprise" id="surpriseText">😲 哇！它们竟然同时落地！</div>
+  </div>
+  <button class="drop-btn" id="dropBtn" onclick="dropBalls()">⬇️ 同时掉落！</button>
+  <div class="result-text" id="fallResult"></div>
+  <script>
+  (function() {
+    var mode = 'air';
+    var dropping = false;
+    var scene = document.getElementById('dropScene');
+    var bowling = document.getElementById('bowlingBall');
+    var tennis = document.getElementById('tennisBall');
+    var surprise = document.getElementById('surpriseText');
+    var result = document.getElementById('fallResult');
+    var starsContainer = document.getElementById('starsContainer');
+    for (var i = 0; i < 30; i++) {
+      var star = document.createElement('div');
+      star.className = 'star';
+      star.style.left = Math.random() * 100 + '%';
+      star.style.top = Math.random() * 80 + '%';
+      star.style.width = (Math.random() * 2 + 1) + 'px';
+      star.style.height = star.style.width;
+      starsContainer.appendChild(star);
+    }
+    window.setMode = function(m) {
+      mode = m;
+      document.getElementById('airBtn').classList.toggle('active', m === 'air');
+      document.getElementById('vacuumBtn').classList.toggle('active', m === 'vacuum');
+      scene.className = 'drop-scene ' + m + '-mode';
+      var labels = scene.querySelectorAll('.ball-label');
+      labels.forEach(function(l) { l.style.color = m === 'vacuum' ? '#aaccff' : '#555'; });
+      resetBalls();
+    };
+    function resetBalls() {
+      bowling.style.top = '30px';
+      tennis.style.top = '30px';
+      surprise.classList.remove('show');
+      result.textContent = '';
+      result.style.background = '';
+    }
+    window.dropBalls = function() {
+      if (dropping) return;
+      dropping = true;
+      resetBalls();
+      var btn = document.getElementById('dropBtn');
+      btn.disabled = true;
+      var maxTop = 170;
+      var bowlingPos = 30, tennisPos = 30;
+      var bowlingSpeed = 3;
+      var tennisSpeed = mode === 'air' ? 1.5 : 3;
+      var bowlingDone = false, tennisDone = false;
+      function animate() {
+        if (!bowlingDone) {
+          bowlingPos += bowlingSpeed;
+          if (bowlingPos >= maxTop) { bowlingPos = maxTop; bowlingDone = true; }
+          bowling.style.top = bowlingPos + 'px';
+        }
+        if (!tennisDone) {
+          tennisPos += tennisSpeed;
+          if (tennisPos >= maxTop) { tennisPos = maxTop; tennisDone = true; }
+          tennis.style.top = tennisPos + 'px';
+        }
+        if (bowlingDone && tennisDone) {
+          dropping = false;
+          btn.disabled = false;
+          if (mode === 'air') {
+            result.textContent = '🌬️ 有空气时：保龄球先落地！空气阻力让轻的网球慢了很多。';
+            result.style.background = '#e3f2fd';
+            result.style.color = '#1565c0';
+          } else {
+            surprise.classList.add('show');
+            result.innerHTML = '🌌 真空中：<strong>两个球同时落地！</strong>没有空气阻力，轻重物体下落一样快！';
+            result.style.background = '#e8eaf6';
+            result.style.color = '#283593';
+          }
+          return;
+        }
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    };
+  })();
+  </script>
+</div>
+
+<h2>🎯 总结：提问物理问题的五大招式</h2>
+
+<div style="background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; padding:20px; border-radius:15px; margin:15px 0;">
+  <p style="font-size:1.2em; margin:5px 0;">👁️ <strong>观察法</strong>——"为什么我看到了____？"</p>
+  <p style="font-size:1.2em; margin:5px 0;">⚖️ <strong>对比法</strong>——"同样的____，在____时比在____时____，为什么？"</p>
+  <p style="font-size:1.2em; margin:5px 0;">🤔 <strong>假设法</strong>——"如果没有____，会怎样？"</p>
+  <p style="font-size:1.2em; margin:5px 0;">📏 <strong>量化法</strong>——"____是多少____？"</p>
+  <p style="font-size:1.2em; margin:5px 0;">🤖 <strong>跟AI提问法</strong>——"我看到____，我猜____，我知道____，所以问____"</p>
+</div>
+
+<p>学会这五招，你就能问出连物理学家都赞叹的好问题啦！🚀</p></body>
+</html>

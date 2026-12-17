@@ -1,0 +1,48 @@
+{
+  "id": "15-add-poetry-page",
+  "name": "用户要求给古诗添加介绍 → Agent添加页面",
+  "description": "User asks to add poetry introduction page",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "chinese-poetry",
+      "label": "古诗",
+      "parent": "chinese",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "给古诗添加一些介绍",
+      "selected_node_id": "chinese-poetry"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "update_node",
+              "args": {
+                "node_id": "chinese-poetry",
+                "html": "<h1>古诗介绍</h1><p>古诗是中国传统文化的重要组成...</p>",
+                "html_filename": "poetry-intro"
+              }
+            }
+          ]
+        },
+        {
+          "text": "古诗介绍页面已添加！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/chinese-poetry/poetry-intro.html": {
+        "exists": true
+      }
+    }
+  }
+}

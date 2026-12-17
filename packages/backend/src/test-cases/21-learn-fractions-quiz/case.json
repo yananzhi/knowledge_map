@@ -1,0 +1,48 @@
+{
+  "id": "21-learn-fractions-quiz",
+  "name": "用户要求出分数测验 → Agent创建练习节点",
+  "description": "User wants a fractions quiz",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "给我出一道分数测验",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-fraction-quiz",
+                "node_label": "分数测验",
+                "parent_id": "math",
+                "html": "<h1>分数测验</h1><p>计算 1/2 + 1/3 = ?</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "分数测验节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/math-fraction-quiz/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "math",
+          "status": "unvisited"
+        }
+      },
+      "nodes/math-fraction-quiz/math-fraction-quiz.html": {
+        "exists": true
+      }
+    }
+  }
+}

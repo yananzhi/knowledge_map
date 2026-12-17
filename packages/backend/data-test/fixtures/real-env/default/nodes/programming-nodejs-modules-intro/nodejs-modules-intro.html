@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>模块系统介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>Node.js 模块系统 🧩</h1>
+
+<p>当你写的代码越来越多，把所有东西塞在一个文件里会变得<strong>超级混乱</strong>！模块系统就像<strong>收纳盒</strong>——把相关的代码分装到不同文件里，需要时拿出来用。这是 Node.js 组织代码的核心方式！</p>
+
+<div class="real-world">
+<h3>🌍 模块就像乐高积木</h3>
+<p>你玩乐高的时候，不会把所有零件揉成一团对吧？你会把轮子、窗户、引擎分装在不同的袋子里，拼车的时候再拿出来组装。Node.js 的模块系统就是这样的——<strong>每个文件是一个模块（袋子），用的时候拼起来</strong>！</p>
+</div>
+
+<ul class="prerequisites">
+<li>JavaScript 基础 —— 变量、函数、对象</li>
+<li>知道什么是文件和文件路径</li>
+<li>了解基本命令行操作（用终端运行 node 命令）</li>
+</ul>
+
+<h2>1. CommonJS —— Node.js 的"老牌"模块系统 📦</h2>
+<p>CommonJS 是 Node.js 最早使用的模块系统，几乎所有 Node.js 项目都能看到它的身影。它的核心是两个关键词：<code>require</code>（引入）和 <code>module.exports</code>（导出）。</p>
+
+<div class="example">
+<h3>📝 创建和使用模块</h3>
+<p><strong>第一步：创建模块文件 math.js</strong></p>
+<pre><code>// math.js —— 定义数学工具
+
+// 用 module.exports 导出（暴露给别人用）
+module.exports = {
+  add: function(a, b) {
+    return a + b;
+  },
+  multiply: function(a, b) {
+    return a * b;
+  },
+  PI: 3.14159
+};
+</code></pre>
+
+<p><strong>第二步：在另一个文件中引入使用</strong></p>
+<pre><code>// app.js —— 使用 math 模块
+
+// 用 require 引入模块
+const math = require('./math');
+
+console.log(math.add(2, 3));      // 5
+console.log(math.multiply(4, 5)); // 20
+console.log(math.PI);             // 3.14159
+</code></pre>
+</div>
+
+<div class="example">
+<h3>📝 导出的几种写法</h3>
+<pre><code>// ✅ 写法1：导出整个对象（最常用）
+module.exports = {
+  add, subtract, multiply
+};
+
+// ✅ 写法2：逐个添加属性
+module.exports.add = add;
+module.exports.subtract = subtract;
+
+// ✅ 写法3：直接导出一个函数/类
+module.exports = function greet(name) {
+  return "你好，" + name + "！";
+};
+// 使用时：const greet = require('./greet');
+</code></pre>
+</div>
+
+<div class="tip">
+<h3>💡 require 的查找规则</h3>
+<p><code>require</code> 怎么找到模块？看路径前缀：</p>
+<pre><code>require('./math')     // ✅ 相对路径：当前目录的 math.js
+require('../utils')   // ✅ 相对路径：上级目录的 utils.js
+require('fs')         // ✅ 内置模块：Node.js 自带，不用写路径
+require('express')    // ✅ 第三方模块：从 node_modules 文件夹找
+</code></pre>
+<p>重要：<strong>自己写的模块一定要加 <code>./</code></strong>，不然 Node.js 会以为你要找内置模块或 npm 包！</p>
+</div>
+
+<h2>2. ES Modules —— 现代 JavaScript 的模块系统 ✨</h2>
+<p>ES Modules（ESM）是 JavaScript 官方标准的模块系统，使用 <code>import</code> / <code>export</code> 语法。它是未来的趋势！</p>
+
+<div class="example">
+<h3>📝 ES Modules 的基本用法</h3>
+<p><strong>导出 math.mjs</strong></p>
+<pre><code>// math.mjs（注意文件后缀是 .mjs）
+
+// 命名导出
+export function add(a, b) {
+  return a + b;
+}
+
+export function multiply(a, b) {
+  return a * b;
+}
+
+export const PI = 3.14159;
+
+// 默认导出（一个模块只能有一个）
+export default class Calculator {
+  // ...
+}
+</code></pre>
+
+<p><strong>引入使用 app.mjs</strong></p>
+<pre><code>// app.mjs
+
+// 引入命名导出
+import { add, multiply, PI } from './math.mjs';
+
+// 引入默认导出
+import Calculator from './math.mjs';
+
+// 全部引入
+import * as math from './math.mjs';
+math.add(1, 2); // 3
+</code></pre>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ CommonJS vs ES Modules 不能随便混用！</h3>
+<p>你可能想：两种模块系统我随便选一个用不就行了？问题在于<strong>它们不能直接混用</strong>！</p>
+<pre><code>// ❌ 在 CommonJS 中不能用 import
+const math = require('./math.mjs');  // 可能报错或行为异常
+
+// ❌ 在 ES Modules 中不能用 require
+import { add } from './math.js';     // math.js 是 CommonJS，可能不兼容
+</code></pre>
+<p><strong>简单规则</strong>：一个项目选一种模块系统，坚持到底！如果你是 Node.js 新手，建议先学 <strong>CommonJS</strong>（因为大部分教程和项目都在用），等熟练了再切换到 ESM。</p>
+</div>
+
+<h2>3. Node.js 内置模块 —— 开箱即用 🎁</h2>
+<p>Node.js 自带了很多强大的模块，不需要安装，<code>require</code> 一下就能用！这些是学 Node.js 必须了解的。</p>
+
+<div class="interactive" style="text-align:center; margin:20px 0;">
+  <style>
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .module-card {
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      padding: 16px 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: linear-gradient(135deg, #f8f9ff, #eef1ff);
+      position: relative;
+      user-select: none;
+    }
+    .module-card:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      border-color: #4CAF50;
+    }
+    .module-card .icon { font-size: 2em; }
+    .module-card .name { 
+      font-weight: bold; 
+      font-size: 1.1em;
+      margin: 6px 0 2px;
+      font-family: monospace;
+      color: #2d5da1;
+    }
+    .module-card .brief {
+      font-size: 0.85em;
+      color: #666;
+    }
+    .module-detail {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      background: #f0f7ff;
+      border-radius: 12px;
+      border-left: 4px solid #2196F3;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+      animation: slideIn 0.3s ease;
+    }
+    .module-detail.active { display: block; }
+    .module-detail h3 { margin:0 0 8px 0; color: #1565C0; }
+    .module-detail p { margin: 4px 0; font-size: 0.95em; }
+    .module-detail code {
+      background: #e8e8e8;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    .module-detail pre {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 10px 0 0;
+      font-size: 0.85em;
+      line-height: 1.5;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .node-box {
+      display: inline-block;
+      background: linear-gradient(135deg, #68a063, #3c873a);
+      color: white;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 1.2em;
+      margin-bottom: 16px;
+      animation: float 3s ease-in-out infinite;
+      box-shadow: 0 4px 12px rgba(60,135,58,0.3);
+    }
+    .arrow-down {
+      font-size: 1.5em;
+      color: #3c873a;
+      animation: bounce 1s ease infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(6px); }
+    }
+  </style>
+
+  <div class="node-box">Node.js 内置模块</div>
+  <div class="arrow-down">⬇</div>
+  <p style="color:#888; font-size:0.9em; margin-bottom:14px;">👆 点击下面的模块卡片查看详情</p>
+
+  <div class="modules-grid">
+    <div class="module-card" onclick="showModule('fs')">
+      <div class="icon">📁</div>
+      <div class="name">fs</div>
+      <div class="brief">文件系统</div>
+    </div>
+    <div class="module-card" onclick="showModule('http')">
+      <div class="icon">🌐</div>
+      <div class="name">http</div>
+      <div class="brief">Web 服务器</div>
+    </div>
+    <div class="module-card" onclick="showModule('path')">
+      <div class="icon">🛤️</div>
+      <div class="name">path</div>
+      <div class="brief">路径处理</div>
+    </div>
+    <div class="module-card" onclick="showModule('events')">
+      <div class="icon">📢</div>
+      <div class="name">events</div>
+      <div class="brief">事件系统</div>
+    </div>
+    <div class="module-card" onclick="showModule('os')">
+      <div class="icon">💻</div>
+      <div class="name">os</div>
+      <div class="brief">操作系统信息</div>
+    </div>
+    <div class="module-card" onclick="showModule('crypto')">
+      <div class="icon">🔐</div>
+      <div class="name">crypto</div>
+      <div class="brief">加密解密</div>
+    </div>
+  </div>
+
+  <div id="detail-fs" class="module-detail">
+    <h3>📁 fs — 文件系统模块</h3>
+    <p>用来<strong>读取、写入、删除文件</strong>，是最常用的内置模块！</p>
+    <p>就像你在电脑上打开、保存文件一样，Node.js 通过 <code>fs</code> 模块来做这些事。</p>
+    <pre>const fs = require('fs');
+
+// 读文件（同步）
+const data = fs.readFileSync('hello.txt', 'utf8');
+console.log(data);
+
+// 写文件（异步）
+fs.writeFile('out.txt', '你好世界！', (err) => {
+  if (!err) console.log('写入成功！');
+});</pre>
+  </div>
+
+  <div id="detail-http" class="module-detail">
+    <h3>🌐 http — Web 服务器模块</h3>
+    <p>用来<strong>创建网站服务器</strong>，接收和响应网络请求！</p>
+    <p>就像开了一家店，http 模块帮你"开门迎客"，处理顾客（浏览器）的请求。</p>
+    <pre>const http = require('http');
+
+const server = http.createServer((req, res) => {
+  res.end('欢迎来到我的网站！');
+});
+
+server.listen(3000, () => {
+  console.log('服务器启动了！');
+});</pre>
+  </div>
+
+  <div id="detail-path" class="module-detail">
+    <h3>🛤️ path — 路径处理模块</h3>
+    <p>用来<strong>拼接、解析文件路径</strong>，跨平台通用！</p>
+    <p>Windows 用 <code>\</code>，Mac 用 <code>/</code>，path 模块帮你统一处理，不用操心！</p>
+    <pre>const path = require('path');
+
+// 拼接路径（自动处理分隔符）
+const full = path.join('folder', 'sub', 'file.txt');
+// 'folder/sub/file.txt'
+
+// 获取文件名
+path.basename('/a/b/hello.txt'); // 'hello.txt'</pre>
+  </div>
+
+  <div id="detail-events" class="module-detail">
+    <h3>📢 events — 事件系统模块</h3>
+    <p>用来<strong>监听和触发自定义事件</strong>，是 Node.js 的核心思想！</p>
+    <p>就像按门铃 🛎️ —— 有人按铃（触发事件），屋里人听到（监听事件）后去开门。</p>
+    <pre>const EventEmitter = require('events');
+const bell = new EventEmitter();
+
+// 监听门铃事件
+bell.on('ring', (name) => {
+  console.log(name + ' 按了门铃！');
+});
+
+// 触发事件
+bell.emit('ring', '小明'); // 输出：小明 按了门铃！</pre>
+  </div>
+
+  <div id="detail-os" class="module-detail">
+    <h3>💻 os — 操作系统模块</h3>
+    <p>用来<strong>获取电脑的操作系统信息</strong>，比如 CPU、内存等！</p>
+    <pre>const os = require('os');
+
+os.type();       // 'Windows_NT' 或 'Darwin'
+os.cpus().length; // CPU 核心数，如 8
+os.totalmem();    // 总内存（字节）
+os.freemem();     // 剩余内存</pre>
+  </div>
+
+  <div id="detail-crypto" class="module-detail">
+    <h3>🔐 crypto — 加密模块</h3>
+    <p>用来<strong>加密和解密数据</strong>，保护信息安全！</p>
+    <p>就像给信件加了一把锁 🔒，只有有钥匙的人才能看懂内容。</p>
+    <pre>const crypto = require('crypto');
+
+// 创建密码的"指纹"（哈希）
+const hash = crypto
+  .createHash('sha256')
+  .update('我的密码123')
+  .digest('hex');
+
+console.log(hash);
+// 输出一串固定长度的密文</pre>
+  </div>
+
+  <script>
+    function showModule(name) {
+      // 隐藏所有详情
+      document.querySelectorAll('.module-detail').forEach(d => {
+        d.classList.remove('active');
+      });
+      // 显示选中的详情
+      const detail = document.getElementById('detail-' + name);
+      if (detail) {
+        detail.classList.add('active');
+        detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<div class="example">
+<h3>📝 常用内置模块速览</h3>
+<pre><code>// 📁 fs —— 文件系统（超常用！）
+const fs = require('fs');
+fs.readFileSync('test.txt', 'utf8');       // 同步读文件
+fs.readFile('test.txt', 'utf8', callback);  // 异步读文件
+fs.writeFileSync('out.txt', '内容');        // 同步写文件
+
+// 🌐 http —— 创建 Web 服务器
+const http = require('http');
+const server = http.createServer((req, res) => {
+  res.end('你好世界！');
+});
+server.listen(3000);
+
+// 🛤️ path —— 处理文件路径
+const path = require('path');
+path.join('folder', 'file.txt');    // "folder/file.txt"
+path.basename('/a/b/c.txt');       // "c.txt"
+
+// 📢 events —— 事件系统
+const EventEmitter = require('events');
+const emitter = new EventEmitter();
+emitter.on('hello', () => console.log('你好！'));
+emitter.emit('hello');  // 触发事件
+</code></pre>
+</div>
+
+<div class="tip">
+<h3>💡 模块缓存——require 不会重复加载</h3>
+<p>一个有趣的特性：如果你多次 <code>require</code> 同一个模块，它<strong>只会加载一次</strong>，之后返回的都是缓存结果：</p>
+<pre><code>const a = require('./counter');  // 第一次：执行模块代码
+const b = require('./counter');  // 第二次：直接返回缓存
+console.log(a === b);  // true！同一个对象
+</code></pre>
+<p>这意味着模块里的代码<strong>只会执行一次</strong>，多次引入不会重复创建对象。这对性能很好，但也意味着你不能靠 require 来"重置"模块状态。</p>
+</div>
+
+<h2>4. package.json —— 项目的"身份证" 🪪</h2>
+<p>每个 Node.js 项目都有一个 <code>package.json</code> 文件，它记录了项目的<strong>名字、版本、依赖</strong>等信息。理解它对使用模块非常重要！</p>
+
+<div class="example">
+<h3>📝 package.json 长什么样</h3>
+<pre><code>{
+  "name": "my-project",
+  "version": "1.0.0",
+  "description": "我的第一个 Node.js 项目",
+  "main": "index.js",        // 入口文件
+  "scripts": {
+    "start": "node index.js",  // 用 npm start 运行
+    "dev": "nodemon index.js"  // 开发模式
+  },
+  "dependencies": {
+    "express": "^4.18.2"       // 生产依赖
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.22"       // 开发依赖
+  }
+}
+</code></pre>
+</div>
+
+<h2>🎯 小结</h2>
+<table>
+<tr><td>📦</td><td><strong>CommonJS</strong></td><td>require/module.exports，Node.js 传统方式</td></tr>
+<tr><td>✨</td><td><strong>ES Modules</strong></td><td>import/export，JS 官方标准，未来趋势</td></tr>
+<tr><td>🎁</td><td><strong>内置模块</strong></td><td>fs、http、path、events 等开箱即用</td></tr>
+<tr><td>🪪</td><td><strong>package.json</strong></td><td>项目信息、依赖、脚本命令</td></tr>
+</table>
+<p>模块系统是 Node.js 的骨架——理解了它，你就能把代码组织得井井有条！接下来学 npm 包管理，你会发现模块的世界更精彩 🚀</p></body>
+</html>

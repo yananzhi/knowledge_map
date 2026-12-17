@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>位置（数对）介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>📍 位置——用数对找到你！</h1>
+
+<p>如果老师在教室里说"请第3排的同学站起来"，会有很多人站起来，对不对？但如果老师说"请第3列第4行的同学回答问题"，那就只有一个人站起来了！这就是今天要学的内容——<strong>用两个数来确定一个准确的位置</strong>。</p>
+
+<div class="real-world">
+<h3>🌍 生活中的位置</h3>
+<p>你在生活中到处都在用"两个信息"确定位置：</p>
+<ul>
+<li>🎬 电影票上写着"5排8座"——排和座，两个数字才能找到你的座位</li>
+<li>🏫 教室座位"第2列第3行"——列和行，两个数字才能找到你的位置</li>
+<li>🗺️ 地图上的"东经116°、北纬40°"——经度和纬度，两个数字才能定位北京</li>
+<li>♟️ 下棋时"马走日到(3,5)"——列和行，两个数字才能落子</li>
+</ul>
+<p>发现了吗？<strong>一个信息不够，两个信息才够！</strong>这就是数学里用"数对"表示位置的原因。</p>
+</div>
+
+<ul class="prerequisites">
+<li><strong>认识上下左右</strong>——你需要能分清方向，才能理解"从左往右数"和"从前往后数"</li>
+<li><strong>认识方格纸</strong>——数对是在方格纸上使用的，你需要知道方格纸长什么样</li>
+<li><strong>会读数字</strong>——数对就是两个数字的组合，你要能认读1~9这些数字</li>
+</ul>
+
+<h2>一、你在哪里呀？——为什么要两个信息？</h2>
+
+<p>想象你在电影院找座位。如果朋友只告诉你"我在第5排"，你会发现自己面前有十几个座位，根本不知道朋友坐哪个！但如果朋友说"我在第5排第8座"，你就能直接走过去找到他了。</p>
+
+<p><strong>只给一个信息，找到的是一条线（很多个位置）；给两个信息，才能找到唯一的一个点！</strong>就像在教室里：</p>
+<ul>
+<li>只说"第3列"→ 这一列有6个同学，不知道是哪一个</li>
+<li>只说"第2行"→ 这一行有8个同学，也不知道是哪一个</li>
+<li>说"第3列第2行"→ 只有1个同学！精准定位！</li>
+</ul>
+
+<div class="animation-container" id="anim-classroom">
+  <style>
+    #anim-classroom { background: #f0f7ff; border-radius: 12px; padding: 16px; text-align: center; }
+    #anim-classroom .grid { display: grid; grid-template-columns: repeat(6, 48px); grid-template-rows: repeat(4, 48px); gap: 4px; justify-content: center; margin: 12px auto; }
+    #anim-classroom .seat { width: 48px; height: 48px; border-radius: 8px; background: #e0e0e0; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: all 0.3s; cursor: default; position: relative; }
+    #anim-classroom .seat.highlight { background: #bbdefb; box-shadow: 0 0 8px rgba(33,150,243,0.5); }
+    #anim-classroom .seat.found { background: #a5d6a7; box-shadow: 0 0 12px rgba(76,175,80,0.7); animation: classroom-bounce 0.5s ease; }
+    #anim-classroom .col-labels, #anim-classroom .row-labels { display: flex; justify-content: center; gap: 4px; }
+    #anim-classroom .col-labels span { width: 48px; text-align: center; font-weight: bold; color: #1565c0; font-size: 14px; }
+    #anim-classroom .row-label { width: 36px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #2e7d32; font-size: 14px; }
+    #anim-classroom .controls { margin: 12px 0; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    #anim-classroom .btn { padding: 8px 16px; border-radius: 20px; border: 2px solid #1565c0; background: white; color: #1565c0; font-weight: bold; cursor: pointer; transition: all 0.2s; font-size: 14px; }
+    #anim-classroom .btn:hover { background: #e3f2fd; }
+    #anim-classroom .btn.active { background: #1565c0; color: white; }
+    #anim-classroom .msg { min-height: 32px; padding: 8px; font-size: 15px; color: #333; font-weight: bold; }
+    #anim-classroom .faces { font-size: 22px; }
+  </style>
+  <div class="msg" id="anim-classroom-msg">👆 点击按钮试试：只靠一个信息能找到人吗？</div>
+  <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+    <div style="display:flex; flex-direction:column; gap:4px;" id="anim-classroom-rowlabels"></div>
+    <div>
+      <div class="col-labels" id="anim-classroom-collabels"></div>
+      <div class="grid" id="anim-classroom-grid"></div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" onclick="classroomHighlightCol()">🔦 高亮一列</button>
+    <button class="btn" onclick="classroomHighlightRow()">🔦 高亮一行</button>
+    <button class="btn" onclick="classroomHighlightBoth()">🎯 列+行=精准定位</button>
+    <button class="btn" onclick="classroomReset()">🔄 重置</button>
+  </div>
+  <script>
+  (function() {
+    var COLS = 6, ROWS = 4, targetCol = 3, targetRow = 2;
+    var faces = ['😊','👦','👧','🧒','😎','🤓','😄','🙂','😊','😊','😊','😊','😊','😊','😊','😊','😊','😊','😊','😊','😊','😊','😊'];
+    var state = 'none';
+    var grid = document.querySelector('#anim-classroom-grid');
+    var collabels = document.querySelector('#anim-classroom-collabels');
+    var rowlabels = document.querySelector('#anim-classroom-rowlabels');
+
+    for (var c = 1; c <= COLS; c++) {
+      var sp = document.createElement('span');
+      sp.textContent = '列' + c;
+      collabels.appendChild(sp);
+    }
+    for (var r = ROWS; r >= 1; r--) {
+      var rl = document.createElement('div');
+      rl.className = 'row-label';
+      rl.textContent = '行' + r;
+      rowlabels.appendChild(rl);
+    }
+
+    for (var r = ROWS; r >= 1; r--) {
+      for (var c = 1; c <= COLS; c++) {
+        var seat = document.createElement('div');
+        seat.className = 'seat';
+        seat.dataset.col = c;
+        seat.dataset.row = r;
+        seat.innerHTML = '<span class="faces">' + faces[(r-1)*COLS+c-1] + '</span>';
+        grid.appendChild(seat);
+      }
+    }
+
+    window.classroomHighlightCol = function() {
+      state = 'col';
+      classroomUpdate();
+      document.querySelector('#anim-classroom-msg').textContent = '🔍 只看第' + targetCol + '列——这一列有好几个人，找不到唯一的人！';
+    };
+    window.classroomHighlightRow = function() {
+      state = 'row';
+      classroomUpdate();
+      document.querySelector('#anim-classroom-msg').textContent = '🔍 只看第' + targetRow + '行——这一行也有好几个人，还是找不到！';
+    };
+    window.classroomHighlightBoth = function() {
+      state = 'both';
+      classroomUpdate();
+      document.querySelector('#anim-classroom-msg').textContent = '🎯 第' + targetCol + '列 + 第' + targetRow + '行 = 唯一的一个人！两个信息缺一不可！';
+    };
+    window.classroomReset = function() {
+      state = 'none';
+      classroomUpdate();
+      document.querySelector('#anim-classroom-msg').textContent = '👆 点击按钮试试：只靠一个信息能找到人吗？';
+    };
+
+    function classroomUpdate() {
+      var seats = document.querySelectorAll('#anim-classroom-grid .seat');
+      seats.forEach(function(s) {
+        s.className = 'seat';
+        var c = parseInt(s.dataset.col), r = parseInt(s.dataset.row);
+        if (state === 'col' && c === targetCol) s.classList.add('highlight');
+        if (state === 'row' && r === targetRow) s.classList.add('highlight');
+        if (state === 'both') {
+          if (c === targetCol || r === targetRow) s.classList.add('highlight');
+          if (c === targetCol && r === targetRow) { s.classList.add('found'); s.innerHTML = '<span class="faces">🙋</span>'; }
+        }
+        if (state !== 'both' || !(c === targetCol && r === targetRow)) {
+          s.innerHTML = '<span class="faces">' + faces[(r-1)*COLS+c-1] + '</span>';
+        }
+      });
+    }
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>二、规矩不能少——认识"列"和"行"</h2>
+
+<p>数学有自己的规矩，统一说法才不会搞混：</p>
+
+<div class="example">
+<h3>📐 列和行的定义</h3>
+<p><strong>竖排叫"列"，横排叫"行"。</strong></p>
+<ul>
+<li><strong>列</strong>：从左往右数，第1列、第2列、第3列……（就像从教室门口往窗户那边数）</li>
+<li><strong>行</strong>：从前往后数，第1行、第2行、第3行……（就像从讲台往后排数）</li>
+</ul>
+<p>记住口诀：<strong>竖为列，横为行；列从左，行从前。</strong></p>
+</div>
+
+<div class="tip">
+<h3>💡 记忆小妙招</h3>
+<p>"列"和"竖"怎么记？想象古时候的士兵"列队"，都是<strong>竖着站</strong>成一排一排的！所以"列"就是竖排！"行"呢？一行字是<strong>横着写</strong>的，所以"行"就是横排！</p>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉：第1行在下面！</h3>
+<p>在方格纸上，<strong>第1行在最下面</strong>，不是最上面！为什么？因为数学里行是"从前往后数"的，在方格纸上就对应"从下往上数"——第1行在最下面，第2行在第1行上面，以此类推。这和我们平时读书"从上往下看"的习惯正好相反！</p>
+<p>但想一想：教室里第1行就是最靠近讲台的那排（最前面），在方格纸上画出来就是在最下面。这样画是合理的，后面学直角坐标系就明白了！</p>
+</div>
+
+<div class="animation-container" id="anim-row-col">
+  <style>
+    #anim-row-col { background: #fafafa; border-radius: 12px; padding: 16px; text-align: center; }
+    #anim-row-col .grid { display: grid; grid-template-columns: repeat(5, 52px); grid-template-rows: repeat(5, 52px); gap: 3px; justify-content: center; margin: 12px auto; position: relative; }
+    #anim-row-col .cell { width: 52px; height: 52px; border-radius: 10px; background: #fff3e0; display: flex; align-items: center; justify-content: center; font-size: 24px; transition: all 0.3s; cursor: pointer; border: 1px solid #ffe0b2; }
+    #anim-row-col .cell.col-hl { background: #bbdefb; border-color: #64b5f6; transform: scale(1.05); }
+    #anim-row-col .cell.row-hl { background: #c8e6c9; border-color: #81c784; transform: scale(1.05); }
+    #anim-row-col .col-nums, #anim-row-col .row-nums { display: flex; justify-content: center; gap: 3px; }
+    #anim-row-col .col-nums span { width: 52px; text-align: center; font-weight: bold; color: #1565c0; font-size: 14px; cursor: pointer; padding: 4px; border-radius: 6px; transition: background 0.2s; }
+    #anim-row-col .col-nums span:hover { background: #bbdefb; }
+    #anim-row-col .row-nums { flex-direction: column; }
+    #anim-row-col .row-nums span { height: 52px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #2e7d32; font-size: 14px; cursor: pointer; width: 36px; border-radius: 6px; transition: background 0.2s; }
+    #anim-row-col .row-nums span:hover { background: #c8e6c9; }
+    #anim-row-col .info { margin: 10px 0; padding: 8px 12px; border-radius: 8px; font-size: 15px; font-weight: bold; min-height: 36px; }
+    #anim-row-col .info.col-info { background: #e3f2fd; color: #1565c0; }
+    #anim-row-col .info.row-info { background: #e8f5e9; color: #2e7d32; }
+    #anim-row-col .info.default { color: #888; }
+  </style>
+  <div class="info default" id="anim-row-col-info">👆 把鼠标悬停在上方列号或左边行号上，看看列和行的方向！</div>
+  <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+    <div class="row-nums" id="anim-row-col-rownums"></div>
+    <div>
+      <div class="col-nums" id="anim-row-col-colnums"></div>
+      <div class="grid" id="anim-row-col-grid"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var COLS = 5, ROWS = 5;
+    var animals = ['🐱','🐶','🐰','🐻','🐼','🦊','🐸','🐵','🦁','🐷','🐨','🐯','🐮','🐵','🐴','🐑','🐔','🐧','🐦','🦉','🐝','🦋','🐌','🐞','🐜'];
+    var info = document.querySelector('#anim-row-col-info');
+    var grid = document.querySelector('#anim-row-col-grid');
+    var colnums = document.querySelector('#anim-row-col-colnums');
+    var rownums = document.querySelector('#anim-row-col-rownums');
+
+    for (var c = 1; c <= COLS; c++) {
+      var sp = document.createElement('span');
+      sp.textContent = '列' + c;
+      sp.dataset.col = c;
+      sp.addEventListener('mouseenter', function() { hlCol(parseInt(this.dataset.col)); });
+      sp.addEventListener('mouseleave', clearHl);
+      colnums.appendChild(sp);
+    }
+    for (var r = ROWS; r >= 1; r--) {
+      var sp2 = document.createElement('span');
+      sp2.textContent = '行' + r;
+      sp2.dataset.row = r;
+      sp2.addEventListener('mouseenter', function() { hlRow(parseInt(this.dataset.row)); });
+      sp2.addEventListener('mouseleave', clearHl);
+      rownums.appendChild(sp2);
+    }
+
+    for (var r = ROWS; r >= 1; r--) {
+      for (var c = 1; c <= COLS; c++) {
+        var cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.col = c;
+        cell.dataset.row = r;
+        cell.textContent = animals[(r-1)*COLS+c-1];
+        grid.appendChild(cell);
+      }
+    }
+
+    function hlCol(col) {
+      var cells = document.querySelectorAll('#anim-row-col-grid .cell');
+      cells.forEach(function(c) {
+        c.classList.remove('col-hl','row-hl');
+        if (parseInt(c.dataset.col) === col) c.classList.add('col-hl');
+      });
+      info.className = 'info col-info';
+      info.textContent = '📌 第' + col + '列（竖排，从左往右数）';
+    }
+    function hlRow(row) {
+      var cells = document.querySelectorAll('#anim-row-col-grid .cell');
+      cells.forEach(function(c) {
+        c.classList.remove('col-hl','row-hl');
+        if (parseInt(c.dataset.row) === row) c.classList.add('row-hl');
+      });
+      info.className = 'info row-info';
+      info.textContent = '📌 第' + row + '行（横排，从前往后/从下往上数）';
+    }
+    function clearHl() {
+      var cells = document.querySelectorAll('#anim-row-col-grid .cell');
+      cells.forEach(function(c) { c.classList.remove('col-hl','row-hl'); });
+      info.className = 'info default';
+      info.textContent = '👆 把鼠标悬停在上方列号或左边行号上，看看列和行的方向！';
+    }
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>三、位置的密码——神奇的"数对"</h2>
+
+<p>现在我们知道了列和行，那怎么把"第3列第2行"写成一个简洁的数学符号呢？答案就是——<strong>数对</strong>！</p>
+
+<div class="example">
+<h3>📝 数对的写法</h3>
+<p>把<strong>列数写在前面，行数写在后面</strong>，中间用逗号隔开，外面加上括号：</p>
+<p style="text-align:center;font-size:1.5em;font-weight:bold;color:#2196F3;">$(3,\, 4)$</p>
+<p>读作：<strong>"数对三四"</strong>，意思是<strong>第3列第4行</strong>。</p>
+<ul>
+<li>括号里的第一个数 = <strong>列数</strong>（从左往右数第几列）</li>
+<li>括号里的第二个数 = <strong>行数</strong>（从前往后/从下往上数第几行）</li>
+<li>两个数之间用<strong>逗号</strong>隔开</li>
+<li>两个数外面用<strong>括号</strong>括起来</li>
+</ul>
+</div>
+
+<div class="tip">
+<h3>💡 数对就像"姓和名"</h3>
+<p>你可以把数对想象成人的名字：<strong>列是"姓"，行是"名"</strong>。就像说名字时先说姓再说名一样，数对也是先写列再写行！$(3,4)$ 就是"列3行4"，姓在前名在后，可别搞反了！</p>
+</div>
+
+<p>在方格纸上，列的编号写在<strong>下方</strong>（横轴），行的编号写在<strong>左边</strong>（纵轴）。每个数对对应方格纸上一个<strong>唯一的交叉点</strong>。</p>
+
+<p>几个例子：</p>
+<ul>
+<li><strong>$(1, 1)$</strong> = 第1列第1行 = 方格纸左下角的第一个格子</li>
+<li><strong>$(5, 3)$</strong> = 第5列第3行 = 从左数第5列、从下数第3行的交叉点</li>
+<li><strong>$(2, 6)$</strong> = 第2列第6行 = 从左数第2列、从下数第6行的交叉点</li>
+</ul>
+
+<div class="animation-container" id="anim-couple">
+  <style>
+    #anim-couple { background: #fff8e1; border-radius: 12px; padding: 16px; text-align: center; }
+    #anim-couple .grid { display: grid; grid-template-columns: repeat(6, 44px); grid-template-rows: repeat(5, 44px); gap: 2px; justify-content: center; margin: 12px auto; }
+    #anim-couple .cell { width: 44px; height: 44px; background: #fff; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #aaa; }
+    #anim-couple .cell:hover { background: #e3f2fd; }
+    #anim-couple .cell.selected { background: #ffd54f; border-color: #f9a825; box-shadow: 0 0 10px rgba(255,213,79,0.6); }
+    #anim-couple .cell.crosshair { background: #e3f2fd; border-color: #90caf9; }
+    #anim-couple .col-nums span { width: 44px; text-align: center; font-weight: bold; color: #1565c0; font-size: 13px; }
+    #anim-couple .col-nums { display: flex; justify-content: center; gap: 2px; }
+    #anim-couple .row-nums span { height: 44px; width: 28px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #2e7d32; font-size: 13px; }
+    #anim-couple .row-nums { display: flex; flex-direction: column; gap: 2px; }
+    #anim-couple .selectors { display: flex; gap: 16px; justify-content: center; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+    #anim-couple .selector { display: flex; align-items: center; gap: 6px; }
+    #anim-couple .selector label { font-weight: bold; font-size: 15px; }
+    #anim-couple .selector label.col-lbl { color: #1565c0; }
+    #anim-couple .selector label.row-lbl { color: #2e7d32; }
+    #anim-couple .num-btns { display: flex; gap: 4px; }
+    #anim-couple .num-btns button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #ddd; background: white; cursor: pointer; font-weight: bold; font-size: 14px; transition: all 0.2s; }
+    #anim-couple .num-btns button.active { background: #ffd54f; border-color: #f9a825; color: #333; }
+    #anim-couple .num-btns button:hover { background: #fff9c4; }
+    #anim-couple .result { font-size: 22px; font-weight: bold; color: #e65100; margin: 8px 0; min-height: 36px; }
+    #anim-couple .star { font-size: 24px; animation: couple-pop 0.4s ease; }
+    @keyframes couple-pop { 0%{transform:scale(0)} 60%{transform:scale(1.3)} 100%{transform:scale(1)} }
+  </style>
+  <div class="selectors">
+    <div class="selector">
+      <label class="col-lbl">列：</label>
+      <div class="num-btns" id="anim-couple-col-btns"></div>
+    </div>
+    <div class="selector">
+      <label class="row-lbl">行：</label>
+      <div class="num-btns" id="anim-couple-row-btns"></div>
+    </div>
+  </div>
+  <div class="result" id="anim-couple-result">点击下面的格子，或用上方按钮选择列和行</div>
+  <div style="display:flex; align-items:center; justify-content:center; gap:6px;">
+    <div class="row-nums" id="anim-couple-rownums"></div>
+    <div>
+      <div class="col-nums" id="anim-couple-colnums"></div>
+      <div class="grid" id="anim-couple-grid"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var COLS = 6, ROWS = 5;
+    var selCol = 0, selRow = 0;
+    var result = document.querySelector('#anim-couple-result');
+    var grid = document.querySelector('#anim-couple-grid');
+    var colnums = document.querySelector('#anim-couple-colnums');
+    var rownums = document.querySelector('#anim-couple-rownums');
+    var colBtns = document.querySelector('#anim-couple-col-btns');
+    var rowBtns = document.querySelector('#anim-couple-row-btns');
+
+    for (var c = 1; c <= COLS; c++) {
+      var sp = document.createElement('span'); sp.textContent = c; colnums.appendChild(sp);
+      var btn = document.createElement('button'); btn.textContent = c; btn.dataset.val = c;
+      btn.addEventListener('click', (function(v){ return function(){ selCol=v; updateBtns(); updateGrid(); }; })(c));
+      colBtns.appendChild(btn);
+    }
+    for (var r = ROWS; r >= 1; r--) {
+      var sp2 = document.createElement('span'); sp2.textContent = r; rownums.appendChild(sp2);
+    }
+    for (var r = 1; r <= ROWS; r++) {
+      var btn2 = document.createElement('button'); btn2.textContent = r; btn2.dataset.val = r;
+      btn2.addEventListener('click', (function(v){ return function(){ selRow=v; updateBtns(); updateGrid(); }; })(r));
+      rowBtns.appendChild(btn2);
+    }
+
+    for (var r = ROWS; r >= 1; r--) {
+      for (var c = 1; c <= COLS; c++) {
+        var cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.col = c; cell.dataset.row = r;
+        cell.textContent = '(' + c + ',' + r + ')';
+        cell.addEventListener('click', (function(cc,rr){ return function(){ selCol=cc; selRow=rr; updateBtns(); updateGrid(); }; })(c,r));
+        grid.appendChild(cell);
+      }
+    }
+
+    function updateBtns() {
+      colBtns.querySelectorAll('button').forEach(function(b){ b.classList.toggle('active', parseInt(b.dataset.val)===selCol); });
+      rowBtns.querySelectorAll('button').forEach(function(b){ b.classList.toggle('active', parseInt(b.dataset.val)===selRow); });
+    }
+
+    function updateGrid() {
+      var cells = document.querySelectorAll('#anim-couple-grid .cell');
+      cells.forEach(function(c) {
+        c.className = 'cell';
+        c.innerHTML = '(' + c.dataset.col + ',' + c.dataset.row + ')';
+        if (selCol > 0 && parseInt(c.dataset.col) === selCol) c.classList.add('crosshair');
+        if (selRow > 0 && parseInt(c.dataset.row) === selRow) c.classList.add('crosshair');
+        if (selCol > 0 && selRow > 0 && parseInt(c.dataset.col) === selCol && parseInt(c.dataset.row) === selRow) {
+          c.classList.add('selected');
+          c.innerHTML = '<span class="star">⭐</span>';
+        }
+      });
+      if (selCol > 0 && selRow > 0) {
+        result.innerHTML = '数对 <span style="color:#1565c0">(' + selCol + ', ' + selRow + ')</span> = 第' + selCol + '列第' + selRow + '行 ⭐';
+      } else if (selCol > 0) {
+        result.textContent = '选了第' + selCol + '列，再选一行吧！';
+      } else if (selRow > 0) {
+        result.textContent = '选了第' + selRow + '行，再选一列吧！';
+      } else {
+        result.textContent = '点击下面的格子，或用上方按钮选择列和行';
+      }
+    }
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>四、密码顺序能换吗？——数对的"有序性"</h2>
+
+<p>这是最容易出错的地方！$(2,3)$ 和 $(3,2)$ 虽然都用了2和3这两个数字，但它们<strong>完全不是同一个位置</strong>！</p>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉：$(2,3) \neq (3,2)$！</h3>
+<p>直觉上，$(2,3)$ 和 $(3,2)$ 里面都是2和3，好像差不多？错！因为数对是有顺序的：</p>
+<ul>
+<li><strong>$(2, 3)$</strong> = 第<strong>2</strong>列第<strong>3</strong>行 → 在方格纸上偏左偏中</li>
+<li><strong>$(3, 2)$</strong> = 第<strong>3</strong>列第<strong>2</strong>行 → 在方格纸上偏右偏下</li>
+</ul>
+<p>这两个点以"对角线"为对称，位置完全不同！就像"张三"和"三张"不是一个人一样，顺序很重要！所以数对也叫<strong>"有序数对"</strong>——"有序"就是"顺序不能乱"的意思。</p>
+</div>
+
+<div class="example">
+<h3>📝 练习一下</h3>
+<p>判断下面哪些数对表示同一个位置：</p>
+<ul>
+<li>$(4,5)$ 和 $(5,4)$ → <strong>不同！</strong>一个是第4列第5行，一个是第5列第4行</li>
+<li>$(3,3)$ 和 $(3,3)$ → <strong>相同！</strong>两个数一样，交换后还是一样</li>
+<li>$(1,6)$ 和 $(6,1)$ → <strong>不同！</strong>一个偏左偏上，一个偏右偏下</li>
+</ul>
+<p>特别注意：只有当两个数字<strong>完全相同</strong>时（比如 $(3,3)$），交换顺序才不影响结果。其他情况下，交换顺序就会变成不同的位置！</p>
+</div>
+
+<div class="animation-container" id="anim-order">
+  <style>
+    #anim-order { background: #fce4ec; border-radius: 12px; padding: 16px; text-align: center; }
+    #anim-order .grid { display: grid; grid-template-columns: repeat(7, 44px); grid-template-rows: repeat(6, 44px); gap: 2px; justify-content: center; margin: 12px auto; }
+    #anim-order .cell { width: 44px; height: 44px; background: #fff; border: 1px solid #ddd; border-radius: 6px; cursor: default; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #aaa; }
+    #anim-order .cell.red { background: #ffcdd2; border-color: #ef9a9a; box-shadow: 0 0 10px rgba(244,67,54,0.3); }
+    #anim-order .cell.blue { background: #bbdefb; border-color: #90caf9; box-shadow: 0 0 10px rgba(33,150,243,0.3); }
+    #anim-order .cell.diag { background: #f3e5f5; border-color: #ce93d8; }
+    #anim-order .col-nums span { width: 44px; text-align: center; font-weight: bold; color: #1565c0; font-size: 12px; }
+    #anim-order .col-nums { display: flex; justify-content: center; gap: 2px; }
+    #anim-order .row-nums span { height: 44px; width: 24px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #2e7d32; font-size: 12px; }
+    #anim-order .row-nums { display: flex; flex-direction: column; gap: 2px; }
+    #anim-order .labels { display: flex; gap: 16px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+    #anim-order .label-red { font-weight: bold; color: #c62828; font-size: 18px; }
+    #anim-order .label-blue { font-weight: bold; color: #1565c0; font-size: 18px; }
+    #anim-order .swap-btn { padding: 10px 24px; border-radius: 24px; border: 3px solid #7b1fa2; background: white; color: #7b1fa2; font-weight: bold; cursor: pointer; font-size: 16px; transition: all 0.2s; margin: 8px 0; }
+    #anim-order .swap-btn:hover { background: #f3e5f5; transform: scale(1.05); }
+    #anim-order .msg { min-height: 40px; font-size: 15px; color: #333; font-weight: bold; padding: 8px; }
+  </style>
+  <div class="labels">
+    <span class="label-red">🔴 红箱子 (<span id="anim-order-red-lbl">(2,5)</span>)</span>
+    <span class="label-blue">🔵 蓝箱子 (<span id="anim-order-blue-lbl">(5,2)</span>)</span>
+  </div>
+  <div class="msg" id="anim-order-msg">👆 点击"互换魔法棒"，看看交换顺序后位置会怎样！</div>
+  <button class="swap-btn" onclick="orderSwap()">🪄 互换魔法棒</button>
+  <div style="display:flex; align-items:center; justify-content:center; gap:6px;">
+    <div class="row-nums" id="anim-order-rownums"></div>
+    <div>
+      <div class="col-nums" id="anim-order-colnums"></div>
+      <div class="grid" id="anim-order-grid"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var COLS = 7, ROWS = 6;
+    var redA=2, redB=5, blueA=5, blueB=2;
+    var swapped = false;
+    var grid = document.querySelector('#anim-order-grid');
+    var colnums = document.querySelector('#anim-order-colnums');
+    var rownums = document.querySelector('#anim-order-rownums');
+    var msg = document.querySelector('#anim-order-msg');
+    var redLbl = document.querySelector('#anim-order-red-lbl');
+    var blueLbl = document.querySelector('#anim-order-blue-lbl');
+
+    for (var c = 1; c <= COLS; c++) { var sp = document.createElement('span'); sp.textContent = c; colnums.appendChild(sp); }
+    for (var r = ROWS; r >= 1; r--) { var sp2 = document.createElement('span'); sp2.textContent = r; rownums.appendChild(sp2); }
+
+    for (var r = ROWS; r >= 1; r--) {
+      for (var c = 1; c <= COLS; c++) {
+        var cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.col = c; cell.dataset.row = r;
+        grid.appendChild(cell);
+      }
+    }
+
+    function drawGrid() {
+      var cells = document.querySelectorAll('#anim-order-grid .cell');
+      cells.forEach(function(c) {
+        c.className = 'cell';
+        c.textContent = '';
+        var cc = parseInt(c.dataset.col), rr = parseInt(c.dataset.row);
+        if (cc === redA && rr === redB) { c.classList.add('red'); c.textContent = '🔴'; }
+        if (cc === blueA && rr === blueB) { c.classList.add('blue'); c.textContent = '🔵'; }
+        if (cc === rr) c.classList.add('diag');
+      });
+      redLbl.textContent = '(' + redA + ',' + redB + ')';
+      blueLbl.textContent = '(' + blueA + ',' + blueB + ')';
+    }
+
+    window.orderSwap = function() {
+      if (!swapped) {
+        var tmp = redA; redA = redB; redB = tmp;
+        tmp = blueA; blueA = blueB; blueB = tmp;
+        swapped = true;
+        msg.textContent = '✨ 交换后：红箱子跑到(' + redA + ',' + redB + ')，蓝箱子跑到(' + blueA + ',' + blueB + ')——位置完全变了！';
+      } else {
+        var tmp2 = redA; redA = redB; redB = tmp2;
+        tmp2 = blueA; blueA = blueB; blueB = tmp2;
+        swapped = false;
+        msg.textContent = '✨ 又换回来啦！顺序不同，位置就不同！记住：数对的顺序不能乱！';
+      }
+      drawGrid();
+    };
+
+    drawGrid();
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>五、数学大探险——寻宝大作战</h2>
+
+<p>学会了数对，我们就可以像航海家一样用"坐标"来寻宝啦！下面的地图是一个带坐标的方格纸，系统会给出数对线索，你需要点击正确的位置来找到宝藏！</p>
+
+<div class="real-world">
+<h3>🌍 经纬度——最大的"数对"</h3>
+<p>地球上的每个位置都可以用<strong>经度和纬度</strong>两个数来确定，比如北京大约在<strong>东经116°、北纬40°</strong>。经纬度就是地球上的"数对"！航海家、飞行员、GPS导航都是靠这个原理来定位的。你学的数对，就是这个伟大发明的启蒙知识！</p>
+</div>
+
+<div class="animation-container" id="anim-treasure">
+  <style>
+    #anim-treasure { background: #fff8e1; border-radius: 12px; padding: 16px; text-align: center; }
+    #anim-treasure .grid { display: grid; grid-template-columns: repeat(6, 50px); grid-template-rows: repeat(5, 50px); gap: 3px; justify-content: center; margin: 12px auto; }
+    #anim-treasure .cell { width: 50px; height: 50px; background: #efebe9; border: 1px solid #d7ccc8; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #8d6e63; }
+    #anim-treasure .cell:hover { background: #d7ccc8; }
+    #anim-treasure .cell.correct { background: #a5d6a7; border-color: #66bb6a; animation: treasure-pop 0.3s ease; }
+    #anim-treasure .cell.wrong { background: #ffcdd2; animation: treasure-shake 0.4s ease; }
+    #anim-treasure .cell.visited { background: #ffe0b2; border-color: #ffb74d; }
+    #anim-treasure .col-nums span { width: 50px; text-align: center; font-weight: bold; color: #5d4037; font-size: 13px; }
+    #anim-treasure .col-nums { display: flex; justify-content: center; gap: 3px; }
+    #anim-treasure .row-nums span { height: 50px; width: 28px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #5d4037; font-size: 13px; }
+    #anim-treasure .row-nums { display: flex; flex-direction: column; gap: 3px; }
+    #anim-treasure .clues { background: #fff3e0; border: 2px dashed #ff9800; border-radius: 10px; padding: 12px; margin: 10px 0; font-size: 15px; color: #5d4037; }
+    #anim-treasure .msg { min-height: 36px; font-size: 15px; font-weight: bold; color: #5d4037; padding: 8px; }
+    #anim-treasure .btn { padding: 8px 18px; border-radius: 20px; border: 2px solid #5d4037; background: white; color: #5d4037; font-weight: bold; cursor: pointer; font-size: 14px; margin: 4px; transition: all 0.2s; }
+    #anim-treasure .btn:hover { background: #efebe9; }
+    @keyframes treasure-pop { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+    @keyframes treasure-shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  </style>
+  <div class="clues" id="anim-treasure-clues"></div>
+  <div class="msg" id="anim-treasure-msg">👆 根据线索点击地图上的正确位置！</div>
+  <div style="display:flex; align-items:center; justify-content:center; gap:6px;">
+    <div class="row-nums" id="anim-treasure-rownums"></div>
+    <div>
+      <div class="col-nums" id="anim-treasure-colnums"></div>
+      <div class="grid" id="anim-treasure-grid"></div>
+    </div>
+  </div>
+  <div>
+    <button class="btn" onclick="treasureNextRound()">🗺️ 下一关</button>
+    <button class="btn" onclick="treasureReset()">🔄 重来</button>
+  </div>
+  <script>
+  (function() {
+    var COLS = 6, ROWS = 5;
+    var rounds = [
+      { clues: ['第1步：走到 (2,2)', '第2步：走到 (5,2)', '第3步：走到 (5,5)'], targets: [[2,2],[5,2],[5,5]] },
+      { clues: ['第1步：走到 (1,4)', '第2步：走到 (4,4)', '第3步：走到 (4,1)'], targets: [[1,4],[4,4],[4,1]] },
+      { clues: ['第1步：走到 (3,3)', '第2步：走到 (6,3)', '第3步：走到 (6,5)'], targets: [[3,3],[6,3],[6,5]] },
+    ];
+    var round = 0, step = 0;
+    var grid = document.querySelector('#anim-treasure-grid');
+    var colnums = document.querySelector('#anim-treasure-colnums');
+    var rownums = document.querySelector('#anim-treasure-rownums');
+    var cluesEl = document.querySelector('#anim-treasure-clues');
+    var msg = document.querySelector('#anim-treasure-msg');
+
+    for (var c = 1; c <= COLS; c++) { var sp = document.createElement('span'); sp.textContent = c; colnums.appendChild(sp); }
+    for (var r = ROWS; r >= 1; r--) { var sp2 = document.createElement('span'); sp2.textContent = r; rownums.appendChild(sp2); }
+
+    for (var r = ROWS; r >= 1; r--) {
+      for (var c = 1; c <= COLS; c++) {
+        var cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.col = c; cell.dataset.row = r;
+        cell.textContent = '';
+        cell.addEventListener('click', (function(cc,rr){ return function(){ treasureClick(cc,rr,this); }; })(c,r));
+        grid.appendChild(cell);
+      }
+    }
+
+    function drawClues() {
+      cluesEl.innerHTML = rounds[round].clues.map(function(t,i){
+        return (i < step ? '✅ ' : (i === step ? '👉 ' : '⬜ ')) + t;
+      }).join('<br>');
+    }
+
+    function treasureClick(c, r, el) {
+      if (step >= rounds[round].targets.length) return;
+      var target = rounds[round].targets[step];
+      if (c === target[0] && r === target[1]) {
+        el.classList.add('correct');
+        el.textContent = '👣';
+        step++;
+        drawClues();
+        if (step >= rounds[round].targets.length) {
+          msg.innerHTML = '🎉 太棒了！你找到了所有线索！宝藏是你的了！🏆';
+          var cells = document.querySelectorAll('#anim-treasure-grid .cell');
+          var pts = rounds[round].targets;
+          for (var i = 0; i < pts.length - 1; i++) {
+            for (var ci = 0; ci < cells.length; ci++) {
+              if (parseInt(cells[ci].dataset.col) === pts[i][0] && parseInt(cells[ci].dataset.row) === pts[i][1]) {
+                cells[ci].classList.add('visited');
+              }
+            }
+          }
+        } else {
+          msg.textContent = '👍 正确！继续下一步！';
+        }
+      } else {
+        el.classList.add('wrong');
+        msg.textContent = '❌ 不是这里哦！再算算列和行～';
+        setTimeout(function(){ el.classList.remove('wrong'); }, 500);
+      }
+    }
+
+    window.treasureNextRound = function() {
+      round = (round + 1) % rounds.length;
+      step = 0;
+      var cells = document.querySelectorAll('#anim-treasure-grid .cell');
+      cells.forEach(function(c){ c.className='cell'; c.textContent=''; });
+      drawClues();
+      msg.textContent = '👆 根据线索点击地图上的正确位置！';
+    };
+    window.treasureReset = function() {
+      step = 0;
+      var cells = document.querySelectorAll('#anim-treasure-grid .cell');
+      cells.forEach(function(c){ c.className='cell'; c.textContent=''; });
+      drawClues();
+      msg.textContent = '👆 根据线索点击地图上的正确位置！';
+    };
+
+    drawClues();
+  })();
+  </script>
+</div>
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>🎉 总结</h2>
+
+<div class="example">
+<h3>📖 本节要点</h3>
+<ol>
+<li><strong>需要两个信息</strong>才能确定平面上的唯一位置——一个不够，两个正好</li>
+<li><strong>竖排叫列，横排叫行</strong>——列从左往右数，行从前往后（从下往上）数</li>
+<li><strong>数对写法 $(a, b)$</strong>——列在前，行在后，逗号隔开，括号包围</li>
+<li><strong>有序性</strong>——$(a,b)$ 和 $(b,a)$ 在 $a \neq b$ 时是不同的位置，顺序不能换</li>
+<li><strong>方格纸对应</strong>——列标在下方（横轴），行标在左边（纵轴），每个数对对应一个交叉点</li>
+</ol>
+</div>
+
+<p>掌握了数对，你就掌握了确定位置的"密码"！以后学直角坐标系的时候，你会发现它就是数对的"升级版"哦～ 🎯</p></body>
+</html>

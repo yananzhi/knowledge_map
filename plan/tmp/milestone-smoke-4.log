@@ -1,0 +1,33 @@
+# Milestone 4 Smoke 证据 — learning-tools 七工具装配
+
+> 执行时间：2026-08-23（~528s 全量）；增量 4 的 Step 7 存档
+
+## 结果总表
+
+| 套件 | 状态 | 备注 |
+|---|---|---|
+| shared | PASS | |
+| backend | FAIL（预存/环境失败 2 项） | 见下 |
+| frontend | PASS（729/2 skipped） | |
+| electron | PASS | |
+| audit | PASS | |
+
+失败项与豁免依据：
+1. `llm-logging-fetch`（createLoggingFetch×4）：预存环境失败（沙箱无直连网络），见 milestone-smoke-1.log。
+2. `map-revision-cc4`（CC4 optimistic revision conflict）：**隔离跑 3/3 全绿**，全量负载下并发时序 flaky——与基线轮 `cross-func-c1` 同类（当时也是全量失败/隔离通过、下轮全量即过）。本增量不触碰 routes/map-revision 代码（仅新增 learning 工具文件 + tools 装配）。摘录见 milestone-smoke-4-failure-excerpt.txt。
+
+## 增量 4 验证明细
+
+- `learning-tools.test.ts` **44/44**（功能 22 + 评审 REVIEW 22）
+- 回归：`tools.test.ts` 68/68、`learning-plan-service.test.ts` 47/47、`learning-planner.test.ts` 49/49
+- `npx tsc --noEmit`：0 错
+
+## 子 agent TDD Code Review（Step 5，agent_6128c339）
+
+- 6 类 26 点怀疑：**13 个真实缺陷修复**，9 点守护绿，其余审查结论。新增 22 条 REVIEW 回归。
+- 最重要发现：**S-2② 同 goal 复用 + decompose 骨架（无 tasks 字段）二次 create 必崩 TypeError**——生产主路径（"继续学/重新规划"）踩得到，原 22 用例未覆盖；另有空概念/重复概念归一、LLM 漏判暴露 missing、probe 不回退已 done 前置、action.type 白名单、list status 幻觉值报错、七工具判空优雅报错等。
+- 回归验证：learning-tools 44/44 + 三个依赖套件全绿 + tsc 0 错。
+
+## Gate 判定
+
+除预存 llm-logging-fetch 与隔离可复现通过的 cc4 并发 flaky 外全绿 → **增量 4 通过 Step 6 验证**

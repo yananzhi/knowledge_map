@@ -1,0 +1,302 @@
+import {
+  BlockNoteViewRaw,
+  SuggestionMenuController,
+  getDefaultReactSlashMenuItems,
+  useCreateBlockNote,
+  type DefaultReactSuggestionItem,
+  type SuggestionMenuProps,
+} from "@blocknote/react";
+import "@blocknote/core/style.css";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { noteEditorSchema } from "./note-editor-schema.js";
+import { sanitizePastedHtml } from "./note-paste-safety.js";
+import { BlockNoteMarkdownAdapter, type NoteEditorAdapter, type NoteMarkdownReadResult } from "./note-editor-adapter.js";
+import { collectClipboardImageFiles, type PastedNoteImage } from "./note-clipboard-images.js";
+import {
+  NOTE_EDITOR_SHORTCUT_ROWS,
+  localizeNoteEditorSlashItems,
+  toNoteEditorHelpCommands,
+} from "./note-editor-help.js";
+import { noteEditorSuggestionMiddleware } from "./note-editor-suggestion-middleware.js";
+import "./note-editor-view.css";
+
+type NoteEditorSlashItem = DefaultReactSuggestionItem & { readonly key: string };
+
+const suggestionFloatingOptions = {
+  useFloatingOptions: {
+    middleware: noteEditorSuggestionMiddleware,
+  },
+};
+
+function NoteEditorSuggestionMenu({
+  items,
+  selectedIndex,
+  onItemClick,
+}: SuggestionMenuProps<NoteEditorSlashItem>) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const menu = menuRef.current;
+    if (!menu || selectedIndex === undefined) return;
+    const selected = menu.querySelector<HTMLElement>(
+      `[data-suggestion-index="${selectedIndex}"]`,
+    );
+    if (!selected) return;
+    const menuRect = menu.getBoundingClientRect();
+    const itemRect = selected.getBoundingClientRect();
+    if (itemRect.top < menuRect.top) {
+      menu.scrollTop -= menuRect.top - itemRect.top;
+    } else if (itemRect.bottom > menuRect.bottom) {
+      menu.scrollTop += itemRect.bottom - menuRect.bottom;
+    }
+  }, [items, selectedIndex]);
+  if (items.length === 0) return null;
+  return (
+    <div
+      ref={menuRef}
+      id="bn-suggestion-menu"
+      className="note-editor-suggestion-menu"
+      role="listbox"
+    >
+      {items.map((item, index) => (
+        <div
+          key={item.title}
+          id={`bn-suggestion-menu-item-${index}`}
+          data-suggestion-index={index}
+          role="option"
+          aria-selected={index === selectedIndex}
+          className={index === selectedIndex
+            ? "note-editor-suggestion-menu-item note-editor-suggestion-menu-item-selected"
+            : "note-editor-suggestion-menu-item"}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onItemClick?.(item)}
+        >
+          {item.icon ? <span className="note-editor-suggestion-menu-icon">{item.icon}</span> : null}
+          <span className="note-editor-suggestion-menu-text">
+            <strong>{item.title}</strong>
+            {item.subtext ? <small>{item.subtext}</small> : null}
+          </span>
+          {item.badge ? <kbd>{item.badge}</kbd> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export interface NoteEditorViewProps {
+  readonly markdown: string;
+  /**
+   * Changes only when the parent wants the editor to reload `markdown` from
+   * scratch (first open, confirmed merge, restore). Saving a draft or a server
+   * receipt must not change it: remount would discard the undo stack.
+   */
+  readonly documentToken?: string | number;
+  readonly readOnly?: boolean;
+  readonly renderToolbar?: (adapter: NoteEditorAdapter) => ReactNode;
+  readonly onAdapterReady?: (adapter: NoteEditorAdapter | null) => void;
+  readonly onMarkdownChange?: (result: NoteMarkdownReadResult) => void;
+  /** Uploads pasted image files and returns the managed note asset paths. */
+  readonly onPasteImages?: (files: readonly File[]) => Promise<readonly PastedNoteImage[]>;
+  /** Resolves note-relative image paths to browser-readable URLs. */
+  readonly resolveFileUrl?: (url: string) => Promise<string>;
+}
+
+export function NoteEditorView({
+  markdown,
+  documentToken,
+  readOnly = false,
+  renderToolbar,
+  onAdapterReady,
+  onMarkdownChange,
+  onPasteImages,
+  resolveFileUrl,
+}: NoteEditorViewProps) {
+  const { t } = useTranslation();
+  const onPasteImagesRef = useRef(onPasteImages);
+  onPasteImagesRef.current = onPasteImages;
+  const resolveFileUrlRef = useRef(resolveFileUrl);
+  resolveFileUrlRef.current = resolveFileUrl;
+  const editor = useCreateBlockNote({
+    schema: noteEditorSchema,
+    resolveFileUrl: async (url) => {
+      const resolver = resolveFileUrlRef.current;
+      return resolver ? resolver(url) : url;
+    },
+    pasteHandler: ({ event, editor, defaultPasteHandler }) => {
+      const clipboard = event.clipboardData;
+      const imageFiles = collectClipboardImageFiles(clipboard);
+      if (imageFiles.length > 0 && onPasteImagesRef.current) {
+        const reference = editor.getTextCursorPosition().block;
+        void onPasteImagesRef.current(imageFiles).then((images) => {
+          if (images.length === 0) return;
+          const target = editor.getBlock(reference.id) ?? editor.getTextCursorPosition().block;
+          editor.insertBlocks(
+            images.map((image) => ({
+              type: "image" as const,
+              props: { url: image.path, name: image.name },
+            })),
+            target,
+            "after",
+          );
+          editor.focus();
+        });
+        return true;
+      }
+      if (!clipboard || clipboard.types.includes("Files") || clipboard.types.includes("text/markdown") || clipboard.types.includes("vscode-editor-data")) {
+        return defaultPasteHandler();
+      }
+
+      const htmlType = clipboard.types.includes("blocknote/html") ? "blocknote/html" : "text/html";
+      if (!clipboard.types.includes(htmlType)) {
+        return defaultPasteHandler();
+      }
+
+      editor.pasteHTML(sanitizePastedHtml(clipboard.getData(htmlType)));
+      return true;
+    },
+  });
+  const [adapter, setAdapter] = useState<NoteEditorAdapter | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const defaultSlashItems = useMemo(() => getDefaultReactSlashMenuItems(editor), [editor]);
+  const translate = useCallback(
+    (key: string, fallback: string) => t(key, { defaultValue: fallback }),
+    [t],
+  );
+  const getSlashItems = useCallback(
+    async (query: string) => localizeNoteEditorSlashItems(defaultSlashItems, query, translate),
+    [defaultSlashItems, translate],
+  );
+  const helpCommands = useMemo(
+    () => toNoteEditorHelpCommands(localizeNoteEditorSlashItems(defaultSlashItems, "", translate)),
+    [defaultSlashItems, translate],
+  );
+  const markdownRef = useRef(markdown);
+  markdownRef.current = markdown;
+  const onAdapterReadyRef = useRef(onAdapterReady);
+  onAdapterReadyRef.current = onAdapterReady;
+  const onMarkdownChangeRef = useRef(onMarkdownChange);
+  onMarkdownChangeRef.current = onMarkdownChange;
+
+  useEffect(() => {
+    const nextAdapter = new BlockNoteMarkdownAdapter(editor);
+    try {
+      nextAdapter.loadMarkdown(markdownRef.current);
+      setLoadError(null);
+      setAdapter(nextAdapter);
+      onAdapterReadyRef.current?.(nextAdapter);
+      onMarkdownChangeRef.current?.(nextAdapter.readMarkdown());
+      const unsubscribe = nextAdapter.subscribe((result) => onMarkdownChangeRef.current?.(result));
+      return () => {
+        unsubscribe();
+        nextAdapter.dispose();
+        onAdapterReadyRef.current?.(null);
+      };
+    } catch (error) {
+      nextAdapter.dispose();
+      const message = error instanceof Error ? error.message : "Unable to open Markdown";
+      setLoadError(message);
+      onAdapterReadyRef.current?.(null);
+      onMarkdownChangeRef.current?.({ status: "blocked", sourceMarkdown: markdownRef.current, reason: message });
+      return undefined;
+    }
+  }, [editor, documentToken]);
+
+  useEffect(() => {
+    adapter?.setReadOnly(readOnly);
+  }, [adapter, readOnly]);
+
+  useEffect(() => {
+    editor.isEditable = !readOnly;
+  }, [editor, readOnly]);
+
+  useEffect(() => {
+    if (!helpOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setHelpOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [helpOpen]);
+
+  return (
+    <section className="note-editor-view" data-testid="note-editor-view">
+      {adapter && renderToolbar ? <div className="note-editor-toolbar">{renderToolbar(adapter)}</div> : null}
+      {loadError ? <p role="alert">笔记无法安全打开：{loadError}</p> : null}
+      <div className="note-editor-content" data-testid="note-editor">
+        <BlockNoteViewRaw editor={editor} editable={!readOnly && !loadError}>
+          <SuggestionMenuController
+            triggerCharacter="/"
+            getItems={getSlashItems}
+            suggestionMenuComponent={NoteEditorSuggestionMenu}
+            floatingUIOptions={suggestionFloatingOptions}
+          />
+          <SuggestionMenuController
+            triggerCharacter="\\"
+            getItems={getSlashItems}
+            suggestionMenuComponent={NoteEditorSuggestionMenu}
+            floatingUIOptions={suggestionFloatingOptions}
+          />
+        </BlockNoteViewRaw>
+      </div>
+      <button
+        type="button"
+        className="note-editor-help-button"
+        data-testid="note-editor-help-button"
+        aria-label={t("noteEditor.helpButton")}
+        title={t("noteEditor.helpButton")}
+        onClick={() => setHelpOpen(true)}
+      >
+        ?
+      </button>
+      {helpOpen ? (
+        <div
+          className="note-editor-help-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setHelpOpen(false);
+          }}
+        >
+          <section
+            className="note-editor-help-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("noteEditor.helpTitle")}
+          >
+            <header className="note-editor-help-header">
+              <h2>{t("noteEditor.helpTitle")}</h2>
+              <button type="button" onClick={() => setHelpOpen(false)}>
+                {t("noteEditor.helpClose")}
+              </button>
+            </header>
+            <p className="note-editor-help-hint">{t("noteEditor.helpCommandHint")}</p>
+            <h3>{t("noteEditor.helpCommandsTitle")}</h3>
+            <ul className="note-editor-help-commands">
+              {helpCommands.map((command) => (
+                <li key={command.key}>
+                  <span>
+                    <strong>{command.title}</strong>
+                    {command.description ? <small>{command.description}</small> : null}
+                  </span>
+                  {command.shortcut ? <kbd>{command.shortcut}</kbd> : null}
+                </li>
+              ))}
+            </ul>
+            <h3>{t("noteEditor.helpShortcutsTitle")}</h3>
+            <dl className="note-editor-help-shortcuts">
+              {NOTE_EDITOR_SHORTCUT_ROWS.map((row) => (
+                <div key={row.id}>
+                  <dt><kbd>{row.keys}</kbd></dt>
+                  <dd>{t(row.labelKey)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
+      ) : null}
+    </section>
+  );
+}

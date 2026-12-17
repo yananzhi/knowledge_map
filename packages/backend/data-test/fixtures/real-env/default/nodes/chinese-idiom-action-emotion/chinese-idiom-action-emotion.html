@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>描写动作与情感的成语</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "chinese-idiom-action-emotion", htmlFile: "chinese-idiom-action-emotion.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "chinese-idiom-action-emotion", htmlFile: "chinese-idiom-action-emotion.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+<h1>🎭 描写动作与情感的成语</h1>
+<p>这些成语让你的作文<span style="color:#9b59b6;font-weight:bold">人物活灵活现</span>！写出人物的动作、表情和心理，文章就不再是干巴巴的啦！</p>
+<div class="tip">💡 <strong>小贴士：</strong>写作文时多用动作描写和情感描写的成语，比写"他很高兴""她很着急"生动一百倍！</div>
+
+<h2>一、手舞足蹈 & 欢呼雀跃</h2>
+<div class="example">
+<strong>手舞足蹈</strong>（shǒu wǔ zú dǎo）<br>
+📖 <strong>意思：</strong>双手舞动，双脚跳动，形容非常高兴。<br>
+⚠️ <strong>易错点：</strong>"蹈"读 <strong>dǎo</strong>，不要写成"倒"！是"跳跃"的意思。注意"足"是"脚"的意思。<br>
+💬 <strong>语境示例：</strong><br>
+① 听到放假的消息，同学们手舞足蹈，开心极了。<br>
+② 妹妹收到礼物手舞足蹈，笑得合不拢嘴。
+</div>
+<div class="example">
+<strong>欢呼雀跃</strong>（huān hū què yuè）<br>
+📖 <strong>意思：</strong>高兴得像麻雀一样跳跃，形容非常欢乐。<br>
+⚠️ <strong>易错点：</strong>"雀"不要写成"缺"！是"麻雀"的"雀"。和"手舞足蹈"区分："欢呼雀跃"更强调<strong>群体的欢乐</strong>，"手舞足蹈"更强调<strong>个人的激动</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 中国队进球了！全场观众欢呼雀跃。<br>
+② 老师宣布春游，同学们欢呼雀跃。
+</div>
+
+<h2>二、喜出望外 & 心花怒放</h2>
+<div class="example">
+<strong>喜出望外</strong>（xǐ chū wàng wài）<br>
+📖 <strong>意思：</strong>遇到出乎意料的好事而特别高兴。"望"是期望、预料。<br>
+⚠️ <strong>易错点：</strong>"望外"不是"向外看"，是<strong>超出了期望</strong>！这个词强调<strong>没想到的好事</strong>，如果本来就是预期的事，就不能用。<br>
+💬 <strong>语境示例：</strong><br>
+① 本以为考了80分，结果考了98分，真是喜出望外！<br>
+② 收到远方朋友的来信，他喜出望外。
+</div>
+<div class="example">
+<strong>心花怒放</strong>（xīn huā nù fàng）<br>
+📖 <strong>意思：</strong>心里高兴得像花儿盛开一样。<br>
+⚠️ <strong>易错点：</strong>"怒放"不是"愤怒地放"，是<strong>盛开</strong>的意思！"怒"在这里是"猛烈地"的意思。和"喜出望外"区分："心花怒放"更强调<strong>内心状态</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 得知作品获奖的那一刻，她心花怒放。<br>
+② 妈妈看到我的进步，心花怒放，做了满桌好菜。
+</div>
+
+<h2>三、愁眉苦脸 & 泣不成声</h2>
+<div class="example">
+<strong>愁眉苦脸</strong>（chóu méi kǔ liǎn）<br>
+📖 <strong>意思：</strong>皱着眉头，哭丧着脸，形容忧愁烦恼的样子。<br>
+⚠️ <strong>易错点：</strong>"愁"不要写成"仇"！两个意思不同。选词填空区分："愁眉苦脸"形容<strong>外在表情</strong>，"忧心忡忡"形容<strong>内在心情</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 考试没考好，他一整天愁眉苦脸的。<br>
+② 看到妈妈愁眉苦脸，我知道家里一定出了什么事。
+</div>
+<div class="example">
+<strong>泣不成声</strong>（qì bù chéng shēng）<br>
+📖 <strong>意思：</strong>哭得连话都说不出来，形容非常悲伤。<br>
+⚠️ <strong>易错点：</strong>"泣"不要写成"气"！是"哭泣"的"泣"。和"号啕大哭"区分："泣不成声"是<strong>哭得说不出话</strong>，"号啕大哭"是<strong>放声大哭</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 听到爷爷去世的消息，她泣不成声。<br>
+② 小女孩找不到妈妈，急得泣不成声。
+</div>
+
+<h2>四、垂头丧气 & 心灰意冷</h2>
+<div class="example">
+<strong>垂头丧气</strong>（chuí tóu sàng qì）<br>
+📖 <strong>意思：</strong>低着头，精神不振，形容失败后不高兴的样子。<br>
+⚠️ <strong>易错点：</strong>"丧"读 <strong>sàng</strong>，不读 sāng！是"丧气"的"丧"。和"灰心丧气"区分：意思差不多，但"垂头"强调<strong>动作</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 比赛输了，队员们垂头丧气地走下赛场。<br>
+② 被老师批评后，他垂头丧气地回到了座位。
+</div>
+<div class="example">
+<strong>心灰意冷</strong>（xīn huī yì lěng）<br>
+📖 <strong>意思：</strong>心如死灰，意念冰冷，形容完全失去信心。<br>
+⚠️ <strong>易错点：</strong>"灰"不要写成"恢"！是"死灰"的"灰"。程度比"垂头丧气"更重——"垂头丧气"是<strong>一时不开心</strong>，"心灰意冷"是<strong>彻底绝望</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 多次失败后，他心灰意冷，想要放弃。<br>
+② 不要因为一次挫折就心灰意冷，坚持才能成功。
+</div>
+
+<h2>五、忐忑不安 & 提心吊胆</h2>
+<div class="example">
+<strong>忐忑不安</strong>（tǎn tè bù ān）<br>
+📖 <strong>意思：</strong>心神不定，七上八下。"忐忑"二字就是心上下跳动的意思。<br>
+⚠️ <strong>易错点：</strong>"忐忑"读 <strong>tǎn tè</strong>，不读 shàng xià！这两个字的结构就是"心上心下"，非常好记。<br>
+💬 <strong>语境示例：</strong><br>
+① 等待面试结果时，我忐忑不安，坐也不是站也不是。<br>
+② 第一次上台表演，心里忐忑不安，怕忘词。
+</div>
+<div class="example">
+<strong>提心吊胆</strong>（tí xīn diào dǎn）<br>
+📖 <strong>意思：</strong>心和胆好像被提着吊着，形容非常害怕、担心。<br>
+⚠️ <strong>易错点：</strong>"吊"不要写成"掉"！是"悬挂"的意思。和"忐忑不安"区分："提心吊胆"更强调<strong>害怕</strong>，"忐忑不安"更强调<strong>紧张不安</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 走夜路时提心吊胆，总觉得身后有人。<br>
+② 下暴雨，妈妈提心吊胆地等着孩子回家。
+</div>
+
+<h2>六、惊弓之鸟 & 心惊肉跳</h2>
+<div class="example">
+<strong>惊弓之鸟</strong>（jīng gōng zhī niǎo）<br>
+📖 <strong>意思：</strong>被弓箭吓怕了的鸟，比喻受过惊吓后遇到一点动静就害怕。<br>
+⚠️ <strong>易错点：</strong>"弓"不要写成"工"！这个故事说的是一只被射伤的鸟，听到弓弦响就吓得掉下来。和"杯弓蛇影"区分："惊弓之鸟"是<strong>受过伤害</strong>而害怕，"杯弓蛇影"是<strong>自己疑神疑鬼</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 经历了那次事故，他就像惊弓之鸟，一听到喇叭响就紧张。<br>
+② 失败过一次不要做惊弓之鸟，要勇敢再试。
+</div>
+<div class="example">
+<strong>心惊肉跳</strong>（xīn jīng ròu tiào）<br>
+📖 <strong>意思：</strong>形容担心祸患临头，非常害怕。<br>
+⚠️ <strong>易错点：</strong>"跳"不要写成"挑"！和"提心吊胆"区分："心惊肉跳"程度更重，<strong>有身体反应</strong>（心跳加速、肌肉跳动）。<br>
+💬 <strong>语境示例：</strong><br>
+① 走在悬崖边上，他心惊肉跳，不敢往下看。<br>
+② 看到考试题目那么难，我心里心惊肉跳的。
+</div>
+
+<h2>七、目瞪口呆 & 大惊失色</h2>
+<div class="example">
+<strong>目瞪口呆</strong>（mù dèng kǒu dāi）<br>
+📖 <strong>意思：</strong>眼睛瞪着，嘴巴张着，形容因吃惊而发愣的样子。<br>
+⚠️ <strong>易错点：</strong>"瞪"不要写成"登"！是"瞪眼"的"瞪"。这个词强调<strong>惊讶到说不出话</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 魔术师变出鸽子，观众目瞪口呆。<br>
+② 听到这个消息，所有人都目瞪口呆，不敢相信。
+</div>
+<div class="example">
+<strong>大惊失色</strong>（dà jīng shī sè）<br>
+📖 <strong>意思：</strong>非常害怕，变了脸色。"失色"是变了脸色。<br>
+⚠️ <strong>易错点：</strong>"失色"不是"没有颜色"，是<strong>脸色变了</strong>！和"目瞪口呆"区分："大惊失色"更强调<strong>害怕</strong>，"目瞪口呆"更强调<strong>惊讶</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 看到蛇从草丛里窜出来，她大惊失色，吓得连连后退。<br>
+② 听到地震的消息，大家大惊失色，赶紧准备撤离。
+</div>
+
+<h2>八、怒发冲冠 & 勃然大怒</h2>
+<div class="example">
+<strong>怒发冲冠</strong>（nù fà chōng guān）<br>
+📖 <strong>意思：</strong>愤怒得头发竖起顶起帽子，形容极度愤怒。<br>
+⚠️ <strong>易错点：</strong>"发"读 <strong>fà</strong>，不读 fā！是"头发"的"发"。"冠"读 <strong>guān</strong>，不读 guàn！是"帽子"的意思。考试两个读音都考！<br>
+💬 <strong>语境示例：</strong><br>
+① 听到侵略者的暴行，岳飞怒发冲冠，誓要收复失地。<br>
+② 看到有人欺负弱小，他怒发冲冠，挺身而出。
+</div>
+<div class="example">
+<strong>勃然大怒</strong>（bó rán dà nù）<br>
+📖 <strong>意思：</strong>突然变脸，非常生气。"勃然"是突然变色。<br>
+⚠️ <strong>易错点：</strong>"勃"不要写成"渤"！和"怒发冲冠"区分："勃然大怒"更偏<strong>突然发火</strong>，"怒发冲冠"更偏<strong>义愤填膺</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 爸爸看到我不写作业在玩游戏，勃然大怒。<br>
+② 老板勃然大怒，摔了杯子就走了。
+</div>
+
+<h2>九、如坐针毡 & 坐立不安</h2>
+<div class="example">
+<strong>如坐针毡</strong>（rú zuò zhēn zhān）<br>
+📖 <strong>意思：</strong>像坐在插着针的毡子上，形容坐立不安、心神不宁。<br>
+⚠️ <strong>易错点：</strong>"毡"读 <strong>zhān</strong>，不要写成"毯"！是"毡子"（毛毡）的"毡"。程度比"坐立不安"更重。<br>
+💬 <strong>语境示例：</strong><br>
+① 等待手术结果的那几个小时，家人如坐针毡。<br>
+② 面对老师的严厉目光，他如坐针毡，浑身不自在。
+</div>
+<div class="example">
+<strong>坐立不安</strong>（zuò lì bù ān）<br>
+📖 <strong>意思：</strong>坐着也不是站着也不是，形容心情紧张、烦躁。<br>
+⚠️ <strong>易错点：</strong>注意是"坐立不安"，不是"坐立不定"！选词填空时，<strong>轻度紧张</strong>用"坐立不安"，<strong>重度焦虑</strong>用"如坐针毡"。<br>
+💬 <strong>语境示例：</strong><br>
+① 等待录取通知书的日子，他坐立不安，干什么都心不在焉。<br>
+② 小猫走丢了，小明坐立不安，到处去找。
+</div>
+
+<h2>十、翻来覆去 & 犹豫不决</h2>
+<div class="example">
+<strong>翻来覆去</strong>（fān lái fù qù）<br>
+📖 <strong>意思：</strong>翻过来倒过去，形容睡不着觉或重复多次。<br>
+⚠️ <strong>易错点：</strong>"覆"不要写成"复"！是"翻覆"的"覆"。这个词两个常用意思：<strong>①睡不着翻来覆去 ②说话翻来覆去（重复）</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 想着明天比赛的事，他翻来覆去睡不着。<br>
+② 这个道理翻来覆去讲了好几遍，大家终于明白了。
+</div>
+<div class="example">
+<strong>犹豫不决</strong>（yóu yù bù jué）<br>
+📖 <strong>意思：</strong>拿不定主意，迟疑不决。<br>
+⚠️ <strong>易错点：</strong>"豫"不要写成"预"！是"犹豫"的"豫"。和"优柔寡断"区分："犹豫不决"是<strong>一时拿不定主意</strong>，"优柔寡断"是<strong>性格上老是不果断</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 面对两个同样好看的书包，小红犹豫不决，不知道选哪个。<br>
+② 犹豫不决会错失良机，有时需要果断行动。
+</div>
+
+<h2>十一、恍然大悟 & 豁然开朗</h2>
+<div class="example">
+<strong>恍然大悟</strong>（huǎng rán dà wù）<br>
+📖 <strong>意思：</strong>一下子明白过来。"恍然"是猛然醒悟的样子。<br>
+⚠️ <strong>易错点：</strong>"恍"不要写成"晃"！是"恍然"的"恍"。这个词强调<strong>突然理解了之前不懂的事</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 老师一点拨，我恍然大悟，原来这道题这么简单！<br>
+② 看到答案后恍然大悟，拍着脑袋说"我怎么没想到！"
+</div>
+<div class="example">
+<strong>豁然开朗</strong>（huò rán kāi lǎng）<br>
+📖 <strong>意思：</strong>突然变得开阔明亮，也比喻突然想通了。<br>
+⚠️ <strong>易错点：</strong>"豁"不要写成"霍"！是"豁然"的"豁"。和"恍然大悟"区分："豁然开朗"更强调<strong>心情或局面一下子打开</strong>，可以是思想上也可以是空间上。<br>
+💬 <strong>语境示例：</strong><br>
+① 走出山洞，眼前豁然开朗，好一片美丽的田野。<br>
+② 想通了这个道理，心情豁然开朗，不再烦恼了。
+</div>
+
+<h2>十二、昂首挺胸 & 旁若无人</h2>
+<div class="example">
+<strong>昂首挺胸</strong>（áng shǒu tǐng xiōng）<br>
+📖 <strong>意思：</strong>抬起头挺起胸，形容精神饱满、自信的样子。<br>
+⚠️ <strong>易错点：</strong>"昂"不要写成"仰"！两个字意思不同。这个词形容<strong>自信、骄傲</strong>的正面姿态。<br>
+💬 <strong>语境示例：</strong><br>
+① 国旗班战士昂首挺胸，步伐整齐地走过天安门。<br>
+② 他昂首挺胸地走上领奖台，接受大家的掌声。
+</div>
+<div class="example">
+<strong>旁若无人</strong>（páng ruò wú rén）<br>
+📖 <strong>意思：</strong>旁边好像没有人，形容态度傲慢或专心致志不顾旁人。<br>
+⚠️ <strong>易错点：</strong>这个词有两个意思——<strong>①褒义</strong>：专心做事不顾旁人；<strong>②贬义</strong>：骄傲自大目中无人。要根据语境判断！<br>
+💬 <strong>语境示例：</strong><br>
+① 他在图书馆旁若无人地读书，完全沉浸在知识中。（褒义）<br>
+② 他在公交车上大声打电话旁若无人，太不讲礼貌了。（贬义）
+</div>
+
+<h2>十三、连绵不断 & 络绎不绝</h2>
+<div class="example">
+<strong>连绵不断</strong>（lián mián bù duàn）<br>
+📖 <strong>意思：</strong>连续不断，多形容山脉、雨雪等。<br>
+⚠️ <strong>易错点：</strong>"绵"不要写成"棉"！是"连绵（山脉起伏）"的"绵"。这个词<strong>多用于自然事物</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 远处的群山连绵不断，一直延伸到天边。<br>
+② 大雨连绵不断，下了一整周都不停。
+</div>
+<div class="example">
+<strong>络绎不绝</strong>（luò yì bù jué）<br>
+📖 <strong>意思：</strong>人来来往往，接连不断。"络绎"是前后相连不断。<br>
+⚠️ <strong>易错点：</strong>"绎"读 <strong>yì</strong>，不要写成"译"！"络绎不绝"专用于<strong>人或车</strong>的来往，不用于山水！和"连绵不断"区分。<br>
+💬 <strong>语境示例：</strong><br>
+① 国庆节景区游客络绎不绝，热闹非凡。<br>
+② 放学时校门口络绎不绝，家长们排队接孩子。
+</div>
+
+<h2>十四、迫不及待 & 刻不容缓</h2>
+<div class="example">
+<strong>迫不及待</strong>（pò bù jí dài）<br>
+📖 <strong>意思：</strong>急迫得不能再等。"迫"是急迫，"待"是等待。<br>
+⚠️ <strong>易错点：</strong>"及"不要写成"急"！虽然意思接近，但正确写法是"不及"。这个词强调<strong>心情上着急</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 放学铃声一响，同学们迫不及待地冲出教室。<br>
+② 新书到了，我迫不及待地翻开来看。
+</div>
+<div class="example">
+<strong>刻不容缓</strong>（kè bù róng huǎn）<br>
+📖 <strong>意思：</strong>一刻也不能耽搁。"刻"是时刻，"缓"是延缓。<br>
+⚠️ <strong>易错点：</strong>"刻"不要写成"克"！和"迫不及待"区分："刻不容缓"强调<strong>事情紧急</strong>，"迫不及待"强调<strong>心情着急</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 抢救人命刻不容缓，医生立刻开始手术。<br>
+② 环保问题刻不容缓，我们每个人都要行动起来。
+</div>
+
+<h2>十五、喜笑颜开 & 笑逐颜开</h2>
+<div class="example">
+<strong>喜笑颜开</strong>（xǐ xiào yán kāi）<br>
+📖 <strong>意思：</strong>心情愉快，满脸笑容。"颜"是面容、脸色。<br>
+⚠️ <strong>易错点：</strong>"颜"不要写成"言"！是"面颜"的"颜"，不是"语言"的"言"。<br>
+💬 <strong>语境示例：</strong><br>
+① 收到录取通知，全家人喜笑颜开。<br>
+② 过年了，孩子们收到压岁钱，个个喜笑颜开。
+</div>
+<div class="example">
+<strong>笑逐颜开</strong>（xiào zhú yán kāi）<br>
+📖 <strong>意思：</strong>笑容满面，喜悦之色逐上面容。和"喜笑颜开"意思几乎一样。<br>
+⚠️ <strong>易错点：</strong>"逐"不要写成"遂"！是"追逐"的"逐"，意思是笑容<strong>逐渐</strong>浮现。考试区分："喜笑颜开"是<strong>已开心的状态</strong>，"笑逐颜开"强调<strong>笑容逐渐展开的过程</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 听到好消息，他笑逐颜开，眼睛眯成了月牙。<br>
+② 看到孙子回来，奶奶笑逐颜开，连忙去做好吃的。
+</div>
+
+<div class="real-world">
+🏠 <strong>生活中的成语：</strong>写作文描写人物时，不要总说"他很高兴"，试试"他手舞足蹈，喜笑颜开"！不要总说"她很害怕"，试试"她提心吊胆，大惊失色"！看，文章一下子生动多了吧！
+</div>
+
+<div class="feedback-hint">如果页面显示异常，可以在聊天框告诉我，我会修复。</div>
+</body>
+</html>

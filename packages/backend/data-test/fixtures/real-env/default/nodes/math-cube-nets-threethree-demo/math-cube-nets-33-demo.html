@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3-3型折叠演示</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>3-3型展开图：怎么折成正方体？</h1>
+
+<p>3-3型是11种正方体展开图里唯一一个"三三型"——上面一行3个正方形，下面一行3个正方形，错开排列。很多人看到这个形状会想："这两排怎么折成一个正方体呢？" 别急，我们一步一步来看！</p>
+
+<div class="real-world">
+<h3>🍫 想象一块巧克力</h3>
+<p>你可以把3-3型展开图想象成一块摊开的巧克力包装纸。上面3格是包装纸的上半部分，下面3格是下半部分。折叠的时候，就像把包装纸包住一个正方体的巧克力，一面上、一面下、一面左、一面右，最后封口！</p>
+</div>
+
+<ul class="prerequisites">
+<li>正方体有6个面，3-3型展开图正好有6个正方形</li>
+<li>折叠时，相邻的正方形沿着公共边旋转90度</li>
+<li>每个面折叠后变成正方体的一个面（前、后、左、右、上、下）</li>
+</ul>
+
+<h2>一、先认识3-3型展开图</h2>
+
+<p>3-3型的样子是这样的：</p>
+
+<div class="animation-container" id="anim-33-recognize">
+  <style>
+    #anim-33-recognize { background: #f8f9fa; border-radius: 12px; padding: 20px; text-align: center; }
+    #anim-33-recognize .label { font-size: 16px; font-weight: bold; color: #333; margin-bottom: 12px; }
+    #anim-33-recognize svg { display: block; margin: 0 auto; }
+    #anim-33-recognize svg rect { stroke: #555; stroke-width: 2; rx: 4; ry: 4; }
+    #anim-33-recognize .note { font-size: 14px; color: #666; margin-top: 10px; line-height: 1.6; }
+  </style>
+  <div class="label">3-3型展开图的样子</div>
+  <svg width="310" height="140" viewBox="0 0 316 144">
+    <!-- Top row: A B C -->
+    <rect x="12" y="12" width="56" height="56" fill="#FF6B6B"/>
+    <rect x="72" y="12" width="56" height="56" fill="#4ECDC4"/>
+    <rect x="132" y="12" width="56" height="56" fill="#45B7D1"/>
+    <!-- Bottom row: D E F (offset right by 2) -->
+    <rect x="132" y="72" width="56" height="56" fill="#96CEB4"/>
+    <rect x="192" y="72" width="56" height="56" fill="#FFEAA7"/>
+    <rect x="252" y="72" width="56" height="56" fill="#DDA0DD"/>
+    <!-- Labels -->
+    <text x="40" y="45" text-anchor="middle" font-size="20" font-weight="bold" fill="white">A</text>
+    <text x="100" y="45" text-anchor="middle" font-size="20" font-weight="bold" fill="white">B</text>
+    <text x="160" y="45" text-anchor="middle" font-size="20" font-weight="bold" fill="white">C</text>
+    <text x="160" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="white">D</text>
+    <text x="220" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="white">E</text>
+    <text x="280" y="105" text-anchor="middle" font-size="20" font-weight="bold" fill="white">F</text>
+  </svg>
+  <div class="note">上面一行是 A、B、C 三个面；<br>下面一行是 D、E、F 三个面，整体向右错开了两格。<br>注意：C的正下方是D，C和D有一条公共边相连。上下两排只共享这一条棱。</div>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 反直觉：看着"歪歪扭扭"，居然能折成正方体？</h3>
+<p>很多人觉得3-3型上下两排错开了，看起来不对称，应该折不成。但其实正是因为错开了两格，上面一排和下面一排只共享1条棱（C和D的公共边），每个面才能刚好找到自己的位置，不会重叠也不会留空！如果你把上下两排对齐（变成 $3 \times 2$ 的长方形），反而折不成——因为4个面会同时挤在一起重叠！如果只错开一格（比如B的下面是D），那也不是三三型——那种排列无法折叠成正方体，因为面会互相"打架"重叠。</p>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div>
+
+<h2>二、一步一步看折叠过程</h2>
+
+<p>下面是关键的折叠动画！点击"下一步"按钮，我会一步一步展示每个面是怎么折起来的。看清楚每个面翻到了哪个位置！</p>
+
+<div class="animation-container" id="anim-33-fold">
+  <style>
+    #anim-33-fold { background: #f0f4f8; border-radius: 12px; padding: 20px; text-align: center; }
+    #anim-33-fold .scene-wrap { position: relative; width: 100%; max-width: 500px; margin: 0 auto; }
+    #anim-33-fold .scene { position: relative; width: 500px; height: 320px; margin: 0 auto; perspective: 800px; }
+    #anim-33-fold .net-plane { position: absolute; width: 500px; height: 320px; transform-style: preserve-3d; }
+    #anim-33-fold .face-3d { position: absolute; width: 72px; height: 72px; border: 2.5px solid rgba(80,80,80,0.9); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; color: white; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1); backface-visibility: hidden; border-radius: 4px; }
+    #anim-33-fold .face-A { background: #FF6B6B; }
+    #anim-33-fold .face-B { background: #4ECDC4; }
+    #anim-33-fold .face-C { background: #45B7D1; }
+    #anim-33-fold .face-D { background: #96CEB4; }
+    #anim-33-fold .face-E { background: #FFEAA7; color: #555; }
+    #anim-33-fold .face-F { background: #DDA0DD; }
+    #anim-33-fold .ctrl-row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+    #anim-33-fold .step-btn { padding: 8px 18px; border-radius: 20px; border: 2px solid #4a90d9; background: white; color: #4a90d9; font-size: 14px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+    #anim-33-fold .step-btn:hover { background: #4a90d9; color: white; }
+    #anim-33-fold .step-btn:disabled { opacity: 0.4; cursor: default; }
+    #anim-33-fold .step-btn.active { background: #4a90d9; color: white; }
+    #anim-33-fold .step-info { margin-top: 14px; padding: 14px 18px; background: white; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); font-size: 15px; color: #333; line-height: 1.7; min-height: 80px; text-align: left; }
+    #anim-33-fold .step-info .step-title { font-weight: bold; color: #4a90d9; font-size: 16px; margin-bottom: 6px; }
+    #anim-33-fold .step-info .step-detail { color: #555; }
+    #anim-33-fold .step-info .face-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 13px; font-weight: bold; color: white; margin: 0 2px; }
+    #anim-33-fold .step-info .tag-A { background: #FF6B6B; }
+    #anim-33-fold .step-info .tag-B { background: #4ECDC4; }
+    #anim-33-fold .step-info .tag-C { background: #45B7D1; }
+    #anim-33-fold .step-info .tag-D { background: #96CEB4; }
+    #anim-33-fold .step-info .tag-E { background: #e6d48e; color: #555; }
+    #anim-33-fold .step-info .tag-F { background: #DDA0DD; }
+    #anim-33-fold .progress-bar { display: flex; gap: 6px; justify-content: center; margin-top: 12px; }
+    #anim-33-fold .progress-dot { width: 12px; height: 12px; border-radius: 50%; background: #ddd; transition: all 0.3s; }
+    #anim-33-fold .progress-dot.done { background: #4a90d9; }
+    #anim-33-fold .progress-dot.current { background: #FF6B6B; transform: scale(1.2); }
+  </style>
+
+  <div class="scene-wrap">
+            <div class="scene" id="foldScene">
+      <div class="net-plane" id="netPlane">
+        <div class="face-3d face-A" id="fA" style="left:4px; top:40px;">A</div>
+        <div class="face-3d face-B" id="fB" style="left:84px; top:40px;">B</div>
+        <div class="face-3d face-C" id="fC" style="left:164px; top:40px;">C</div>
+        <div class="face-3d face-D" id="fD" style="left:164px; top:124px;">D</div>
+        <div class="face-3d face-E" id="fE" style="left:244px; top:124px;">E</div>
+        <div class="face-3d face-F" id="fF" style="left:324px; top:124px;">F</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-dot current"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+    <div class="progress-dot"></div>
+  </div>
+
+  <div class="ctrl-row">
+    <button class="step-btn" id="btnPrev" onclick="stepFold(-1)">&#8592; 上一步</button>
+    <button class="step-btn active" id="btnNext" onclick="stepFold(1)">下一步 &#8594;</button>
+    <button class="step-btn" id="btnReset" onclick="stepFold(0)">重置</button>
+    <button class="step-btn" id="btnAuto" onclick="autoPlay()">自动播放</button>
+  </div>
+
+  <div class="step-info" id="stepInfo">
+    <div class="step-title">第0步：展开图平铺状态</div>
+    <div class="step-detail">这是3-3型展开图平铺在桌面上的样子。<span class="face-tag tag-B">B</span> 是我们的"固定面"——它将变成正方体的<strong>前面</strong>，不动。其他5个面都要绕着和相邻面的公共边折叠90度。<br><br>想象你把 <span class="face-tag tag-B">B</span> 捏住不动，然后把其他面一个个"翻"起来！</div>
+  </div>
+
+  <script>
+  (function() {
+    var step = 0;
+    var maxStep = 6;
+    var autoTimer = null;
+    var stepDescs = [
+      {
+        title: '第0步：展开图平铺状态',
+        detail: '这是3-3型展开图平铺在桌面上的样子。<span class="face-tag tag-B">B</span> 是我们的"固定面"——它将变成正方体的<strong>前面</strong>，不动。其他5个面都要绕着和相邻面的公共边折叠90度。<br><br>想象你把 <span class="face-tag tag-B">B</span> 捏住不动，然后把其他面一个个"翻"起来！'
+      },
+      {
+        title: '第1步：折 A 面 - 左面',
+        detail: '<span class="face-tag tag-A">A</span> 在 <span class="face-tag tag-B">B</span> 的左边，它要沿着和 <span class="face-tag tag-B">B</span> 的公共边向<strong>上</strong>翻转90度。<br><br>翻转后，<span class="face-tag tag-A">A</span> 竖起来了，变成正方体的<strong>左面</strong>。就像打开一扇门，把门板从地上立起来！'
+      },
+      {
+        title: '第2步：折 C 面 - 右面',
+        detail: '<span class="face-tag tag-C">C</span> 在 <span class="face-tag tag-B">B</span> 的右边，它要沿着和 <span class="face-tag tag-B">B</span> 的公共边向<strong>上</strong>翻转90度。<br><br>翻转后，<span class="face-tag tag-C">C</span> 也竖起来了，变成正方体的<strong>右面</strong>。现在前面(左面-前面-右面)三面墙已经立起来了！'
+      },
+      {
+        title: '第3步：折 D 面 - 底面',
+        detail: '<span class="face-tag tag-D">D</span> 在 <span class="face-tag tag-C">C</span> 的正下方，它要沿着和 <span class="face-tag tag-C">C</span> 的公共边向<strong>内</strong>翻转90度（从右面翻到底面）。<br><br>翻转后，<span class="face-tag tag-D">D</span> 变成正方体的<strong>底面</strong>（地板）。现在我们有了前面、左面、右面和底面，一个"房间"的框架出来了！'
+      },
+      {
+        title: '第4步：折 E 面 - 后面',
+        detail: '<span class="face-tag tag-E">E</span> 原本在 <span class="face-tag tag-D">D</span> 的右方。它先跟着 <span class="face-tag tag-D">D</span> 一起翻到了底面，然后再沿着和 <span class="face-tag tag-D">D</span> 的公共边向后翻转90度。<br><br>翻转后，<span class="face-tag tag-E">E</span> 变成正方体的<strong>后面</strong>（背面的墙）。现在只剩一个面了！'
+      },
+      {
+        title: '第5步：折 F 面 - 顶面',
+        detail: '<span class="face-tag tag-F">F</span> 原本在 <span class="face-tag tag-E">E</span> 的右方。它跟着 <span class="face-tag tag-E">E</span> 一起翻到了后面，然后再沿着和 <span class="face-tag tag-E">E</span> 的公共边向<strong>上</strong>翻转90度。<br><br>翻转后，<span class="face-tag tag-F">F</span> 变成正方体的<strong>顶面</strong>（天花板）。就像盖上盖子一样！'
+      },
+      {
+        title: '完成！正方体折好了',
+        detail: '6个面全部到位！<br><br><span class="face-tag tag-B">B</span>=前面，<span class="face-tag tag-E">E</span>=后面<br><span class="face-tag tag-A">A</span>=左面，<span class="face-tag tag-C">C</span>=右面<br><span class="face-tag tag-F">F</span>=顶面，<span class="face-tag tag-D">D</span>=底面<br><br>3-3型确实能折成正方体！每个面都刚好有一个位置，不会重叠也不会留空。'
+      }
+    ];
+
+    function applyStep(s) {
+      var fA = document.getElementById('fA');
+      var fB = document.getElementById('fB');
+      var fC = document.getElementById('fC');
+      var fD = document.getElementById('fD');
+      var fE = document.getElementById('fE');
+      var fF = document.getElementById('fF');
+
+      fA.style.transform = '';
+      fB.style.transform = '';
+      fC.style.transform = '';
+      fD.style.transform = '';
+      fE.style.transform = '';
+      fF.style.transform = '';
+
+      if (s >= 1) {
+        fA.style.transformOrigin = 'right center';
+        fA.style.transform = 'rotateY(-90deg)';
+      }
+      if (s >= 2) {
+        fC.style.transformOrigin = 'left center';
+        fC.style.transform = 'rotateY(90deg)';
+      }
+      if (s >= 3) {
+        fD.style.transformOrigin = 'center top';
+        fD.style.transform = 'rotateX(-90deg)';
+      }
+      if (s >= 4) {
+        fE.style.transformOrigin = 'left center';
+        fE.style.transform = 'rotateX(-90deg) rotateY(90deg)';
+      }
+      if (s >= 5) {
+        fF.style.transformOrigin = 'left center';
+        fF.style.transform = 'rotateX(-90deg) rotateY(90deg) rotateX(90deg)';
+      }
+
+      var info = document.getElementById('stepInfo');
+      info.innerHTML = '<div class="step-title">' + stepDescs[s].title + '</div><div class="step-detail">' + stepDescs[s].detail + '</div>';
+
+      var dots = document.querySelectorAll('#anim-33-fold .progress-dot');
+      for (var i = 0; i < dots.length; i++) {
+        dots[i].className = 'progress-dot';
+        if (i < s) dots[i].classList.add('done');
+        if (i === s) dots[i].classList.add('current');
+      }
+
+      document.getElementById('btnPrev').disabled = (s === 0);
+      document.getElementById('btnNext').disabled = (s === maxStep);
+    }
+
+    window.stepFold = function(dir) {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+      if (dir === 0) {
+        step = 0;
+      } else {
+        step = Math.max(0, Math.min(maxStep, step + dir));
+      }
+      applyStep(step);
+    };
+
+    window.autoPlay = function() {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; return; }
+      step = 0;
+      applyStep(0);
+      autoTimer = setInterval(function() {
+        step++;
+        if (step > maxStep) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          step = maxStep;
+        }
+        applyStep(step);
+      }, 2000);
+    };
+
+    applyStep(0);
+  })();
+  </script>
+</div>
+
+<div class="example">
+<h3>折叠的关键思路</h3>
+<p>3-3型折叠的核心思路：</p>
+<ul>
+<li><strong>选一个面当"前面"固定不动</strong>——我们选了 B</li>
+<li><strong>左右两面翻起来</strong>——A 往左翻成左墙，C 往右翻成右墙</li>
+<li><strong>下面的面往里翻</strong>——D 在 C 下方，翻到底部当地板</li>
+<li><strong>再往右的面继续翻</strong>——E 翻到后面当后墙，F 翻到顶部当天花板</li>
+</ul>
+<p>就像搭房子一样：先立两面墙（左右），再铺地板（D从C下方翻下去），再封后墙（E跟着翻），最后盖屋顶！</p>
+</div>
+
+<h2>三、动手体验：3D折叠验证</h2>
+
+<p>如果还是不太信，我们可以用3D模型来验证！下面是一个3-3型折叠成的正方体，你可以<strong>拖拽旋转</strong>看看每个面是不是都到位了——没有重叠，也没有空洞。</p>
+
+<div class="animation-container" id="anim-33-verify">
+  <style>
+    #anim-33-verify { background: #f8f9fa; border-radius: 12px; padding: 20px; text-align: center; }
+    #anim-33-verify .verify-title { font-size: 17px; font-weight: bold; color: #333; margin-bottom: 14px; }
+    #anim-33-verify .cube-scene { width: 220px; height: 240px; margin: 10px auto; position: relative; perspective: 600px; }
+    #anim-33-verify .cube-3d { width: 130px; height: 130px; position: absolute; left: 45px; top: 35px; transform-style: preserve-3d; transition: transform 1s ease; }
+    #anim-33-verify .cube-3d.folded { transform: rotateX(-20deg) rotateY(35deg); }
+    #anim-33-verify .c-face { position: absolute; width: 130px; height: 130px; border: 2px solid rgba(80,80,80,0.6); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: white; backface-visibility: hidden; border-radius: 4px; flex-direction: column; }
+    #anim-33-verify .c-face .role { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+    #anim-33-verify .c-front { background: #4ECDC4; }
+    #anim-33-verify .c-back { background: #FFEAA7; color: #555; }
+    #anim-33-verify .c-left { background: #FF6B6B; }
+    #anim-33-verify .c-right { background: #45B7D1; }
+    #anim-33-verify .c-top { background: #DDA0DD; }
+    #anim-33-verify .c-bottom { background: #96CEB4; }
+    #anim-33-verify .cube-3d .c-front { transform: translateZ(65px); }
+    #anim-33-verify .cube-3d .c-back { transform: translateZ(-65px) rotateY(180deg); }
+    #anim-33-verify .cube-3d .c-left { transform: translateX(-65px) rotateY(-90deg); }
+    #anim-33-verify .cube-3d .c-right { transform: translateX(65px) rotateY(90deg); }
+    #anim-33-verify .cube-3d .c-top { transform: translateY(-65px) rotateX(90deg); }
+    #anim-33-verify .cube-3d .c-bottom { transform: translateY(65px) rotateX(-90deg); }
+    #anim-33-verify .toggle-btn { display: inline-block; margin: 8px; padding: 10px 24px; border-radius: 20px; border: none; font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+    #anim-33-verify .btn-fold { background: #4a90d9; color: white; }
+    #anim-33-verify .btn-unfold { background: #FF6B6B; color: white; }
+    #anim-33-verify .toggle-btn:hover { transform: scale(1.05); box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+    #anim-33-verify .state-text { font-size: 14px; color: #666; margin-top: 8px; }
+    #anim-33-verify .label-row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+    #anim-33-verify .face-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; color: white; }
+    #anim-33-verify .badge-A { background: #FF6B6B; }
+    #anim-33-verify .badge-B { background: #4ECDC4; }
+    #anim-33-verify .badge-C { background: #45B7D1; }
+    #anim-33-verify .badge-D { background: #96CEB4; }
+    #anim-33-verify .badge-E { background: #e6d48e; color: #555; }
+    #anim-33-verify .badge-F { background: #DDA0DD; }
+    #anim-33-verify .rotation-hint { font-size: 13px; color: #888; margin-top: 6px; font-style: italic; }
+  </style>
+
+  <div class="verify-title">3-3型折叠验证</div>
+
+  <div class="label-row">
+    <span class="face-badge badge-B">B=前面</span>
+    <span class="face-badge badge-A">A=左面</span>
+    <span class="face-badge badge-C">C=右面</span>
+    <span class="face-badge badge-D">D=底面</span>
+    <span class="face-badge badge-E">E=后面</span>
+    <span class="face-badge badge-F">F=顶面</span>
+  </div>
+
+  <div class="cube-scene">
+    <div class="cube-3d folded" id="verifyCube">
+      <div class="c-face c-front">B<span class="role">前面</span></div>
+      <div class="c-face c-back">E<span class="role">后面</span></div>
+      <div class="c-face c-left">A<span class="role">左面</span></div>
+      <div class="c-face c-right">C<span class="role">右面</span></div>
+      <div class="c-face c-top">F<span class="role">顶面</span></div>
+      <div class="c-face c-bottom">D<span class="role">底面</span></div>
+    </div>
+  </div>
+
+  <div>
+    <button class="toggle-btn btn-unfold" onclick="toggleVerify(false)">展开</button>
+    <button class="toggle-btn btn-fold" onclick="toggleVerify(true)">折叠</button>
+  </div>
+  <div class="state-text" id="verifyState">正方体（折叠状态）</div>
+  <div class="rotation-hint">拖拽正方体可以旋转查看每个面</div>
+
+  <script>
+  (function() {
+    var cube = document.getElementById('verifyCube');
+    var stateText = document.getElementById('verifyState');
+    var isFolded = true;
+    var angleY = 35;
+    var angleX = -20;
+    var dragging = false;
+    var lastX, lastY;
+
+    function render() {
+      if (isFolded) {
+        cube.style.transform = 'rotateX(' + angleX + 'deg) rotateY(' + angleY + 'deg)';
+        cube.className = 'cube-3d folded';
+      } else {
+        cube.className = 'cube-3d';
+        cube.style.transform = 'rotateX(0deg) rotateY(0deg)';
+      }
+    }
+
+    window.toggleVerify = function(fold) {
+      isFolded = fold;
+      if (fold) {
+        stateText.textContent = '正方体（折叠状态）';
+        angleY = 35; angleX = -20;
+      } else {
+        stateText.textContent = '展开图（平铺状态）';
+      }
+      render();
+    };
+
+    var scene = document.querySelector('#anim-33-verify .cube-scene');
+    scene.addEventListener('mousedown', function(e) {
+      if (!isFolded) return;
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      e.preventDefault();
+    });
+    document.addEventListener('mousemove', function(e) {
+      if (!dragging) return;
+      var dx = e.clientX - lastX;
+      var dy = e.clientY - lastY;
+      angleY += dx * 0.5;
+      angleX -= dy * 0.5;
+      angleX = Math.max(-80, Math.min(80, angleX));
+      lastX = e.clientX;
+      lastY = e.clientY;
+      render();
+    });
+    document.addEventListener('mouseup', function() { dragging = false; });
+
+    scene.addEventListener('touchstart', function(e) {
+      if (!isFolded) return;
+      dragging = true;
+      lastX = e.touches[0].clientX;
+      lastY = e.touches[0].clientY;
+      e.preventDefault();
+    }, {passive: false});
+    document.addEventListener('touchmove', function(e) {
+      if (!dragging) return;
+      var dx = e.touches[0].clientX - lastX;
+      var dy = e.touches[0].clientY - lastY;
+      angleY += dx * 0.5;
+      angleX -= dy * 0.5;
+      angleX = Math.max(-80, Math.min(80, angleX));
+      lastX = e.touches[0].clientX;
+      lastY = e.touches[0].clientY;
+      render();
+    }, {passive: false});
+    document.addEventListener('touchend', function() { dragging = false; });
+
+    render();
+  })();
+  </script>
+</div>
+
+<div class="tip">
+<h3>验证小技巧</h3>
+<p>拖拽上面的正方体旋转一圈，看看6个面是不是刚好包满了一个正方体：</p>
+<ul>
+<li>没有两个面重叠在同一位置 - 说明没有面"打架"</li>
+<li>没有面空着没覆盖 - 说明没有位置"留洞"</li>
+<li>6个颜色各出现一次 - 完美！</li>
+</ul>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</div>
+
+<h2>四、总结记忆</h2>
+
+<div class="tip">
+<h3>3-3型核心记忆点</h3>
+<ul>
+<li>3-3型只有<strong>1种</strong>，是11种展开图里最少的一类</li>
+<li>上面3格、下面3格，<strong>错开两格</strong>排列（上下两排只共享1条棱）</li>
+<li>折叠口诀：<strong>"先立墙，再铺地，封后墙，盖屋顶"</strong></li>
+<li>B=前面（固定），A=左面，C=右面，D=底面，E=后面，F=顶面</li>
+<li>关键：<strong>不能对齐！也不能只错开一格！</strong>上下两排如果对齐就会变成 $3 \times 2$ 的长方形，折叠时面会重叠；如果只错开一格也无法折叠——只有错开两格才是正确的3-3型！</li>
+</ul>
+</div>
+
+<div class="example">
+<h3>考试怎么做这类题？</h3>
+<p>考试遇到"哪个不能折成正方体"的题，记住这几招：</p>
+<ul>
+<li>有"田"字形 - 折不成（面重叠）</li>
+<li>一排超过4个 - 折不成（面不够围一圈）</li>
+<li>一条棱连3个面 - 折不成（面挤不下）</li>
+<li>6个排成一条直线 - 折不成（两端重叠）</li>
+<li>对照11种标准展开图 - 能对上就能折！</li>
+</ul>
+</div></body>
+</html>

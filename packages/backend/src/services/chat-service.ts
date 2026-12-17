@@ -1,0 +1,848 @@
+import fse from "fs-extra";
+import { randomUUID } from "node:crypto";
+import { atomicRename } from "./concurrency/atomic-rename.js";
+import path from "node:path";
+import { streamText, stepCountIs, type StreamTextResult, type ToolSet } from "ai";
+import { createModel, type LLMConfig, type LanguageModelV3 } from "./llm/llm.js";
+import {
+  type ChatMessage,
+  type ChatSession,
+  type ChatSessionIndex,
+  type SessionMeta,
+  type TitleSource,
+  type ChatImage,
+  type ChatImageMediaType,
+  type ThinkingEffortLevel,
+  ChatSessionSchema,
+  ChatSessionIndexSchema,
+  ChatMessageSchema,
+} from "@knowledge-world/shared";
+import { logWarn, logError } from "./logger.js";
+import { homeMapIdForScope } from "./knowledge-maps/paths.js";
+import { readImageBytes } from "./attachment-service.js";
+import { LlmRawLogService, type LlmRawLogRecord } from "./llm/llm-raw-log-service.js";
+import { hashAssembly, type AssemblyHash } from "../agents/assembly-hash.js";
+
+const ARCHIVE_THRESHOLD = 100;
+const CONTEXT_TRUNCATE_THRESHOLD = 80;
+const CONTEXT_KEEP_COUNT = 60;
+
+/**
+ * In-memory per-user chat content revision counter, for frontend sync polling
+ * (multi-page consistency — see plan/tmp/2026-08-13-chat-multi-page-consistency.md).
+ * Mirrors MapService.mapRevisions semantics: bumped at logical boundaries
+ * (every session file mutation), reset to 0 on backend restart (frontend caches
+ * a value > 0 → sees mismatch → refreshes once — correct, data may have changed).
+ * Module-level singleton so ALL ChatService instances share the counter.
+ */
+const chatRevisions = new Map<string, number>();
+
+/** Serialize read-modify-write mutations across ChatService instances in this process. */
+const sessionMutationTails = new Map<string, Promise<void>>();
+
+async function withSessionMutationLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const previous = sessionMutationTails.get(key) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => { release = resolve; });
+  sessionMutationTails.set(key, current);
+  await previous;
+  try {
+    return await fn();
+  } finally {
+    if (sessionMutationTails.get(key) === current) sessionMutationTails.delete(key);
+    release();
+  }
+}
+
+/** Current chat revision for a user (default 0). In-memory only. */
+export function getChatRevision(userId: string): number {
+  return chatRevisions.get(userId) ?? 0;
+}
+
+/** Bump the chat revision for a user by 1 and return the new value. */
+export function bumpChatRevision(userId: string): number {
+  const next = (chatRevisions.get(userId) ?? 0) + 1;
+  chatRevisions.set(userId, next);
+  return next;
+}
+
+/** Clear all chat revisions (test isolation). */
+export function resetChatRevisions(): void {
+  chatRevisions.clear();
+}
+
+/** Message accepted by append APIs — id/status/tool_results are optional at the
+ *  call site and filled by ChatMessageSchema.parse (id generated,
+ *  status=complete, tool_results=[]). */
+export type ChatMessageInput = Omit<ChatMessage, "id" | "status" | "tool_results" | "images"> &
+  Partial<Pick<ChatMessage, "id" | "status" | "tool_results" | "images">>;
+
+type SessionModelPatch = {
+  llm_name?: string | null;
+  selection?: ChatSession["llm_selection"] | null;
+  thinking_effort?: ThinkingEffortLevel | null;
+};
+
+/** 单张发模型图片：落盘元信息 + 原始字节（AI SDK ImagePart 输入形态）。 */
+export interface ChatTurnImage {
+  meta: ChatImage;
+  data: Uint8Array;
+}
+
+/** 发往 streamText 的消息：纯文本沿用 string；带图时升级为 parts 数组
+ * （AI SDK v6 UserModelMessage.content 形态，各 provider adapter 自行翻译）。 */
+export type ChatModelMessageContent =
+  | string
+  | Array<
+      | { type: "text"; text: string }
+      | { type: "image"; image: Uint8Array; mediaType: ChatImageMediaType }
+    >;
+
+export interface ChatModelMessage {
+  role: "user" | "assistant";
+  content: ChatModelMessageContent;
+  ts: string;
+}
+
+/** 历史消息还原为发模型形态：有 images 元信息则读盘组 image part；
+ *  附件缺失（被手动删除）→ 占位文本，不炸整轮。
+ *  stripImages=true（目标模型 vision=false，P0-3 剥图）：图片一律不带，
+ *  改在文本后追加忽略提示（历史图删不掉，只能剥离 + 告知模型）。 */
+async function toModelMessage(
+  dataDir: string,
+  userId: string,
+  m: { role: "user" | "assistant"; content: string; ts: string; images?: ChatImage[] },
+  memImages?: Map<string, ChatTurnImage>,
+  stripImages?: boolean,
+): Promise<ChatModelMessage> {
+  const refs = m.images ?? [];
+  if (refs.length === 0) {
+    return { role: m.role, content: m.content, ts: m.ts };
+  }
+  if (stripImages) {
+    return {
+      role: m.role,
+      content: `${m.content}\n[系统提示：当前模型不支持图片，已忽略 ${refs.length} 张历史图片，仅根据文字继续作答]`,
+      ts: m.ts,
+    };
+  }
+  const parts: Extract<ChatModelMessageContent, unknown[]> = [{ type: "text", text: m.content }];
+  let missing = 0;
+  for (const ref of refs) {
+    const mem = memImages?.get(ref.id);
+    const found = mem
+      ? { data: mem.data, mediaType: mem.meta.mediaType }
+      : await readImageBytes(dataDir, userId, ref.id);
+    if (found && found.mediaType === ref.mediaType) {
+      parts.push({ type: "image", image: found.data, mediaType: found.mediaType });
+    } else {
+      missing++;
+    }
+  }
+  if (missing > 0) {
+    (parts[0] as { type: "text"; text: string }).text +=
+      `\n[系统提示：${missing} 张历史图片已丢失，仅根据文字继续作答]`;
+  }
+  return { role: m.role, content: parts, ts: m.ts };
+}
+
+/** 发模型文本量统计（数组 content 只计 text part）。 */
+function modelContentChars(content: ChatModelMessageContent): number {
+  if (typeof content === "string") return content.length;
+  return content.reduce((sum, p) => sum + (p.type === "text" ? p.text.length : 0), 0);
+}
+
+/** True when a raw session JSON has messages missing id/status (legacy V<10
+ *  format). Must inspect RAW data — ChatSessionSchema.parse already fills
+ *  defaults, so parsed output can't reveal what was on disk. */
+function hasLegacyMessages(raw: unknown): boolean {
+  if (!raw || typeof raw !== "object") return false;
+  const messages = (raw as { messages?: unknown }).messages;
+  if (!Array.isArray(messages) || messages.length === 0) return false;
+  return messages.some(
+    (m) => typeof m !== "object" || m === null ||
+      typeof (m as { id?: unknown }).id !== "string" ||
+      typeof (m as { status?: unknown }).status !== "string",
+  );
+}
+
+let sessionIdCounter = 0;
+
+function generateSessionId(): string {
+  const now = new Date();
+  const pad = (n: number, len = 2) => String(n).padStart(len, "0");
+  const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const ms = pad(now.getMilliseconds(), 3);
+  // Append a process-unique counter to guarantee uniqueness even when two
+  // sessions are created within the same millisecond (common in tests that
+  // create multiple sessions back-to-back).
+  sessionIdCounter = (sessionIdCounter + 1) % 10000;
+  return `s_${date}_${time}_${ms}_${String(sessionIdCounter).padStart(4, "0")}`;
+}
+
+/** Default maxOutputTokens when user doesn't configure max_tokens.
+ *  Must be large enough for Agent multi-step tool calls (e.g. create_intro_page
+ *  with long HTML content). 100k covers all reasonable Agent workflows. */
+export const DEFAULT_MAX_OUTPUT_TOKENS = 100000;
+
+export class ChatService {
+  private dataDir: string;
+
+  constructor(dataDir: string) {
+    this.dataDir = dataDir;
+  }
+
+  private userDir(userId: string): string {
+    return path.join(this.dataDir, userId);
+  }
+
+  private sessionsDir(userId: string): string {
+    return path.join(this.userDir(userId), "chat-sessions");
+  }
+
+  private archiveDir(userId: string): string {
+    return path.join(this.sessionsDir(userId), "_archive");
+  }
+
+  private indexPath(userId: string): string {
+    return path.join(this.sessionsDir(userId), "_index.json");
+  }
+
+  private sessionPath(userId: string, sessionId: string, archived = false): string {
+    const dir = archived ? this.archiveDir(userId) : this.sessionsDir(userId);
+    return path.join(dir, `${sessionId}.json`);
+  }
+
+  private sessionMutationKey(userId: string, sessionId: string): string {
+    return `${path.resolve(this.sessionsDir(userId))}\u0000${sessionId}`;
+  }
+
+  // --- Index operations ---
+
+  async readIndex(userId: string): Promise<ChatSessionIndex> {
+    try {
+      const raw = await fse.readJson(this.indexPath(userId));
+      return ChatSessionIndexSchema.parse(raw);
+    } catch {
+      return ChatSessionIndexSchema.parse({});
+    }
+  }
+
+  async writeIndex(userId: string, index: ChatSessionIndex): Promise<void> {
+    const parsed = ChatSessionIndexSchema.parse(index);
+    await fse.ensureDir(this.sessionsDir(userId));
+    await fse.writeJson(this.indexPath(userId), parsed, { spaces: 2 });
+  }
+
+  // --- Session CRUD ---
+
+  async createSession(userId: string, opts?: { nodeId?: string; title?: string }): Promise<ChatSession> {
+    const id = generateSessionId();
+    const now = new Date().toISOString();
+    // 会话—地图硬绑定：V1 下记录归属图（dirKey 即 mapId），V0 缺席。
+    // 调用方传的 userId 恒为 scope 目录键（路由层已重写），此处直接取用。
+    const homeMapId = homeMapIdForScope(this.dataDir, userId);
+    const session: ChatSession = {
+      id,
+      node_id: opts?.nodeId,
+      title: opts?.title,
+      created_at: now,
+      messages: [],
+      ...(homeMapId ? { map_id: homeMapId } : {}),
+    };
+
+    await fse.ensureDir(this.sessionsDir(userId));
+    await fse.writeJson(this.sessionPath(userId, id), ChatSessionSchema.parse(session), { spaces: 2 });
+
+    const index = await this.readIndex(userId);
+    index.sessions.unshift({
+      id,
+      node_id: opts?.nodeId,
+      title: opts?.title,
+      created_at: now,
+      updated_at: now,
+      message_count: 0,
+      archived: false,
+    });
+    index.active_session_id = id;
+    await this.writeIndex(userId, index);
+
+    return session;
+  }
+
+  async readSession(userId: string, sessionId: string): Promise<ChatSession | null> {
+    let session: ChatSession | null = null;
+    let archived = false;
+    let needsBackfill = false;
+    try {
+      const raw = await fse.readJson(this.sessionPath(userId, sessionId));
+      needsBackfill = hasLegacyMessages(raw);
+      session = ChatSessionSchema.parse(raw);
+    } catch {
+      try {
+        const raw = await fse.readJson(this.sessionPath(userId, sessionId, true));
+        needsBackfill = hasLegacyMessages(raw);
+        session = ChatSessionSchema.parse(raw);
+        archived = true;
+      } catch {
+        return null;
+      }
+    }
+
+    // 会话—地图硬绑定（V1）：归属与当前 scope 不符的错位文件视为不存在，
+    // 同 ID 会话分属两图时互不可见；缺字段老文件懒回填归属。
+    // V0 无地图概念，跳过（expectedMapId 为 null）。
+    const expectedMapId = homeMapIdForScope(this.dataDir, userId);
+    let needsMapBackfill = false;
+    if (expectedMapId !== null) {
+      if (session.map_id !== undefined && session.map_id !== expectedMapId) {
+        logWarn("chat-service: refusing cross-map session read (treating as not-found)", {
+          userId, sessionId: session.id, fileMapId: session.map_id, expectedMapId, archived,
+        });
+        return null;
+      }
+      if (session.map_id === undefined) {
+        session.map_id = expectedMapId;
+        needsMapBackfill = true;
+      }
+    }
+
+    // Lazy backfill: legacy session files may have messages without id/status
+    // (pre-V10 format). ChatSessionSchema.parse fills defaults at read time;
+    // if the raw file was missing the fields, persist the parsed result once
+    // so later reads are stable and other pages see identical data.
+    // map_id 回填搭同一趟原子写（各记各的 log，写一次即稳定）。
+    if (needsBackfill || needsMapBackfill) {
+      try {
+        await this.writeSessionFileAtomic(userId, session, archived);
+        bumpChatRevision(userId);
+        if (needsBackfill) {
+          logWarn("chat-service: backfilled legacy messages with id/status", {
+            userId, sessionId: session.id, messageCount: session.messages.length,
+          });
+        }
+        if (needsMapBackfill) {
+          logWarn("chat-service: backfilled missing session map_id", {
+            userId, sessionId: session.id, map_id: session.map_id,
+          });
+        }
+      } catch (err) {
+        logWarn("chat-service: session backfill write failed (read continues)", {
+          userId, sessionId: session.id, err: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+    return session;
+  }
+
+  /** Write a session file atomically (tmp + rename) so a concurrent GET can
+   *  never read a half-written JSON — required once incremental streaming
+   *  snapshots raise session write frequency. */
+  private async writeSessionFileAtomic(userId: string, session: ChatSession, archived = false): Promise<void> {
+    const dir = archived ? this.archiveDir(userId) : this.sessionsDir(userId);
+    await fse.ensureDir(dir);
+    const finalPath = this.sessionPath(userId, session.id, archived);
+    const tmpPath = `${finalPath}.${randomUUID()}.tmp`;
+    await fse.writeJson(tmpPath, ChatSessionSchema.parse(session), { spaces: 2 });
+    // 2026-10-18 收口：原为裸 `fse.move(tmp, final, {overwrite})`——**没有重试**，Windows 上
+    // 目标文件被并发读者/杀软持句柄时 rename 瞬时 EPERM 会直接把这次快照写失败（流式快照写入
+    // 频率高，概率不低）。改用统一原子发布工具（限时预算 + 退避 + 抖动，见 concurrency/atomic-rename.ts）。
+    try {
+      await atomicRename(tmpPath, finalPath);
+    } finally {
+      await fse.remove(tmpPath).catch(() => undefined);
+    }
+  }
+
+  async appendMessage(userId: string, sessionId: string, message: ChatMessageInput): Promise<ChatSession | null> {
+    return this.appendOrUpdateMessage(userId, sessionId, message);
+  }
+
+  /** Append a message, or replace an existing one with the same id (idempotent
+   *  by message id — position preserved). id/status are optional at the call
+   *  site and filled by ChatMessageSchema.parse (id generated, status=complete).
+   *  Every session file mutation bumps the chat revision so polling clients
+   *  re-fetch (multi-page consistency). */
+  async appendOrUpdateMessage(userId: string, sessionId: string, message: ChatMessageInput): Promise<ChatSession | null> {
+    return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
+      const session = await this.readSession(userId, sessionId);
+      if (!session) return null;
+
+      const parsed = ChatMessageSchema.parse(message);
+      const idx = session.messages.findIndex((m) => m.id === parsed.id);
+      if (idx >= 0) {
+        session.messages[idx] = parsed;
+      } else {
+        session.messages.push(parsed);
+      }
+
+      await this.writeSessionFileAtomic(userId, session);
+
+      // Update index
+      const index = await this.readIndex(userId);
+      const meta = index.sessions.find((s) => s.id === sessionId);
+      if (meta) {
+        meta.message_count = session.messages.length;
+        meta.updated_at = new Date().toISOString();
+      }
+      await this.writeIndex(userId, index);
+
+      // Auto-archive if threshold exceeded
+      if (session.messages.length >= ARCHIVE_THRESHOLD) {
+        await this.archiveSession(userId, sessionId);
+      }
+
+      bumpChatRevision(userId);
+      return session;
+    });
+  }
+
+  async archiveSession(userId: string, sessionId: string): Promise<boolean> {
+    const index = await this.readIndex(userId);
+    const meta = index.sessions.find((s) => s.id === sessionId);
+    if (!meta || meta.archived) return false;
+
+    // Move session file to _archive/
+    await fse.ensureDir(this.archiveDir(userId));
+    const src = this.sessionPath(userId, sessionId);
+    const dst = this.sessionPath(userId, sessionId, true);
+    try {
+      await fse.move(src, dst, { overwrite: true });
+    } catch {
+      return false;
+    }
+
+    // Update index
+    meta.archived = true;
+    if (index.active_session_id === sessionId) {
+      // Switch to the next non-archived session, or clear
+      const nextActive = index.sessions.find((s) => !s.archived);
+      index.active_session_id = nextActive?.id;
+    }
+    await this.writeIndex(userId, index);
+    bumpChatRevision(userId);
+    return true;
+  }
+
+  async getActiveSession(userId: string): Promise<ChatSession | null> {
+    const index = await this.readIndex(userId);
+    if (!index.active_session_id) return null;
+    return this.readSession(userId, index.active_session_id);
+  }
+
+  async setActiveSession(userId: string, sessionId: string): Promise<boolean> {
+    const index = await this.readIndex(userId);
+    const meta = index.sessions.find((s) => s.id === sessionId && !s.archived);
+    if (!meta) return false;
+    index.active_session_id = sessionId;
+    await this.writeIndex(userId, index);
+    return true;
+  }
+
+  async listSessions(userId: string): Promise<SessionMeta[]> {
+    const index = await this.readIndex(userId);
+    return index.sessions.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }
+
+  async deleteSession(userId: string, sessionId: string): Promise<boolean> {
+    const index = await this.readIndex(userId);
+    const meta = index.sessions.find((s) => s.id === sessionId);
+    if (!meta) return false;
+
+    // Remove session file (check both main dir and archive)
+    try { await fse.remove(this.sessionPath(userId, sessionId, false)); } catch (err) { logWarn("chat-service: deleteSession — session file not in main dir", { userId, sessionId, err: err instanceof Error ? err.message : String(err) }); }
+    try { await fse.remove(this.sessionPath(userId, sessionId, true)); } catch (err) { logWarn("chat-service: deleteSession — session file not in archive", { userId, sessionId, err: err instanceof Error ? err.message : String(err) }); }
+
+    // Remove raw log file
+    const rawLogService = new LlmRawLogService(this.dataDir);
+    await rawLogService.deleteLogFile(userId, sessionId, meta.title);
+
+    // Remove from index
+    index.sessions = index.sessions.filter((s) => s.id !== sessionId);
+
+    // If this was the active session, pick next non-archived or clear
+    if (index.active_session_id === sessionId) {
+      const nextActive = index.sessions.find((s) => !s.archived);
+      index.active_session_id = nextActive?.id;
+    }
+    await this.writeIndex(userId, index);
+
+    bumpChatRevision(userId);
+    logWarn("chat-service: deleted session", { userId, sessionId });
+    return true;
+  }
+
+  async updateSessionTitle(userId: string, sessionId: string, title: string, source: TitleSource = "llm"): Promise<boolean> {
+    const index = await this.readIndex(userId);
+    const meta = index.sessions.find((s) => s.id === sessionId);
+    if (!meta) return false;
+
+    // CRITICAL: Protect user-set titles from LLM overwrites
+    if (source === "llm" && meta.title_source === "user") {
+      logWarn("chat-service: LLM title write blocked — user-set title exists", {
+        userId, sessionId, currentSource: meta.title_source,
+      });
+      return false;
+    }
+
+    const oldTitle = meta.title;
+    meta.title = title;
+    meta.title_source = source;
+    await this.writeIndex(userId, index);
+
+    // Also update the session file
+    const session = await this.readSession(userId, sessionId);
+    if (session) {
+      const msgCountBeforeTitleUpdate = session.messages.length;
+      session.title = title;
+      session.title_source = source;
+      const isArchived = meta.archived;
+      await fse.ensureDir(isArchived ? this.archiveDir(userId) : this.sessionsDir(userId));
+      await fse.writeJson(this.sessionPath(userId, sessionId, isArchived), ChatSessionSchema.parse(session), { spaces: 2 });
+    }
+
+    // Rename raw log file to match new title
+    const rawLogService = new LlmRawLogService(this.dataDir);
+    await rawLogService.renameLogFile(userId, sessionId, oldTitle, title);
+
+    bumpChatRevision(userId);
+    return true;
+  }
+
+  /**
+   * 设置会话级 LLM 覆盖（P0-2）。
+   * @param patch.llm_name 覆盖的配置名；null = 清除（跟随全局）；undefined = 不动。
+   * @param patch.thinking_effort 覆盖的档位；null = 清除；undefined = 不动。
+   * @returns 更新后的会话；会话不存在/已归档返回 null。
+   * 注意：配置名存在性 + 档位合法性由路由层校验（需 ConfigService），本方法只落盘。
+   */
+  async setSessionModel(
+    userId: string,
+    sessionId: string,
+    request: SessionModelPatch | ((session: ChatSession) => SessionModelPatch),
+  ): Promise<ChatSession | null> {
+    return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
+      const index = await this.readIndex(userId);
+      const meta = index.sessions.find((s) => s.id === sessionId && !s.archived);
+      if (!meta) return null;
+      const session = await this.readSession(userId, sessionId);
+      if (!session) return null;
+      const patch = typeof request === "function" ? request(session) : request;
+      if (patch.llm_name !== undefined) {
+        delete session.llm_selection;
+        if (patch.llm_name === null) delete session.llm_name;
+        else session.llm_name = patch.llm_name;
+      }
+      if (patch.selection !== undefined) {
+        delete session.llm_name;
+        if (patch.selection === null) delete session.llm_selection;
+        else session.llm_selection = patch.selection;
+        if (patch.thinking_effort === undefined) delete session.thinking_effort;
+      }
+      if (patch.thinking_effort !== undefined) {
+        if (patch.thinking_effort === null) delete session.thinking_effort;
+        else session.thinking_effort = patch.thinking_effort;
+      }
+      await this.writeSessionFileAtomic(userId, session);
+      meta.updated_at = new Date().toISOString();
+      await this.writeIndex(userId, index);
+      bumpChatRevision(userId);
+      return session;
+    });
+  }
+
+  /**
+   * 记录本轮生效路由（P0-3 切模型 notice 比对用）。无可见变化，不 bump revision。
+   * @returns false = 会话不存在（已删/归档查询不到，主链路 fail-open 忽略）。
+   */
+  async updateLastLlmRoute(userId: string, sessionId: string, routeKey: string): Promise<boolean> {
+    return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
+      const session = await this.readSession(userId, sessionId);
+      if (!session) return false;
+      if (session.last_llm_route === routeKey) return true;
+      session.last_llm_route = routeKey;
+      await this.writeSessionFileAtomic(userId, session);
+      return true;
+    });
+  }
+
+  // --- Legacy compatibility ---
+
+  /** @deprecated Use getActiveSession for multi-session */
+  async readHistory(userId: string): Promise<ChatMessage[]> {
+    const session = await this.getActiveSession(userId);
+    if (session) return session.messages;
+
+    // Fallback: try old chat-history.json
+    try {
+      const data = await fse.readJson(path.join(this.userDir(userId), "chat-history.json"));
+      return data as ChatMessage[];
+    } catch {
+      return [];
+    }
+  }
+
+  /** @deprecated Use createSession + appendMessage for multi-session */
+  async saveHistory(userId: string, messages: ChatMessageInput[]): Promise<void> {
+    const session = await this.getActiveSession(userId);
+    if (session) {
+      session.messages = messages.map((m) => ChatMessageSchema.parse(m));
+      await this.writeSessionFileAtomic(userId, session);
+      bumpChatRevision(userId);
+    } else {
+      await fse.ensureDir(this.userDir(userId));
+      await fse.writeJson(path.join(this.userDir(userId), "chat-history.json"), messages, { spaces: 2 });
+    }
+  }
+
+  async chatStream(
+    userId: string,
+    userMessage: string,
+    llmConfig: LLMConfig,
+    systemPrompt?: string,
+    tools?: Record<string, any>,
+    modelOverride?: LanguageModelV3,
+    maxSteps?: number,
+    prepareStep?: any,
+    onStepFinish?: any,
+    abortSignal?: AbortSignal,
+    timeoutMs?: number,
+    /**
+     * C5-handoff 剪枝：发模型的 history 里剔除指定 id 的消息（run 内委托时 run1 的
+     * 纯 handoff 收尾，防 run2 鹦鹉学舌零工具）。只影响发模型的 prompt，
+     * updatedHistory（落盘）原样保留。缺省不过滤。
+     */
+    excludeMessageIds?: string[],
+    /**
+     * 本 turn 新附图片（落盘元信息 + 原始字节）。缺席/空即纯文本（旧行为零变化）。
+     * 历史轮图片经消息自带的 images 元信息读盘还原，无需调用方重复传入。
+     */
+    images?: ChatTurnImage[],
+  ): Promise<{ result: StreamTextResult<ToolSet, any>; updatedHistory: ChatMessageInput[]; messages: ChatModelMessage[]; assemblyHash: AssemblyHash }> {
+    const history = await this.readHistory(userId);
+    const turnImages = images ?? [];
+
+    // vision 门：显式关闭(false)的配置带图直接拒收（友好错走 agent-flow 错误通道）；
+    // 缺席（老配置）放行——向后兼容，DEV 现有配置无需改动。
+    if (turnImages.length > 0 && (llmConfig as { vision?: boolean }).vision === false) {
+      throw new Error("当前模型未开启图片支持，请在设置中为该 LLM 配置打开「支持图片」(vision) 后再发送图片。");
+    }
+
+    // P0-3 剥图：目标模型 vision=false 时，历史图片剥离 + 占位告知（历史删不掉，不能像本轮图那样拒收）。
+    // 本轮新图仍走上面的拒收（用户显式附图，必须明确告知而不是静默吞掉）。
+    const stripHistoryImages = (llmConfig as { vision?: boolean }).vision === false;
+    if (stripHistoryImages) {
+      logWarn("chat-service: stripping history images for vision=false model", {
+        model: (llmConfig as { model?: string }).model ?? "",
+      });
+    }
+
+    // L2: Sliding window truncation
+    const truncatedHistory = history.length > CONTEXT_TRUNCATE_THRESHOLD
+      ? history.slice(-CONTEXT_KEEP_COUNT)
+      : history;
+
+    const excluded = new Set(excludeMessageIds ?? []);
+    const memImages = new Map(turnImages.map((t) => [t.meta.id, t]));
+    const messages: ChatModelMessage[] = [];
+    // Persisted tool cards (tool_results) are display-only: strip them before
+    // sending history to the model so they never pollute the prompt or the
+    // token bill. updatedHistory below keeps the full records for storage.
+    for (const m of truncatedHistory.filter((m) => !(m.id && excluded.has(m.id)))) {
+      messages.push(await toModelMessage(this.dataDir, userId, m, memImages, stripHistoryImages));
+    }
+    messages.push(await toModelMessage(
+      this.dataDir,
+      userId,
+      {
+        role: "user",
+        content: userMessage,
+        ts: new Date().toISOString(),
+        images: turnImages.map((t) => t.meta),
+      },
+      memImages,
+    ));
+
+    // When truncated, prepend a hint so LLM knows early context was cut
+    if (history.length > CONTEXT_TRUNCATE_THRESHOLD) {
+      messages.unshift({
+        role: "user",
+        content: "[系统提示：早期对话历史因长度限制被截断，你只看到最近的对话]",
+        ts: new Date().toISOString(),
+      });
+      logWarn("chat-service: context truncated", {
+        originalLength: history.length,
+        keptCount: CONTEXT_KEEP_COUNT,
+      });
+    }
+
+    const model = createModel(llmConfig, modelOverride);
+
+    const streamOptions: Record<string, unknown> = {
+      model,
+      system: systemPrompt,
+      messages,
+    };
+
+    if (tools && Object.keys(tools).length > 0) {
+      streamOptions.tools = tools;
+      streamOptions.stopWhen = stepCountIs(maxSteps ?? 30);
+    }
+
+    if (prepareStep) streamOptions.prepareStep = prepareStep;
+    if (onStepFinish) streamOptions.onStepFinish = onStepFinish;
+
+    streamOptions.maxOutputTokens = llmConfig.max_tokens || DEFAULT_MAX_OUTPUT_TOKENS;
+
+    // Thinking mode control for Anthropic-protocol models
+    if (llmConfig.protocol === "anthropic" && !modelOverride) {
+      const thinkingMode = (llmConfig as any).thinking_mode ?? "auto";
+      if (thinkingMode === "disabled") {
+        streamOptions.providerOptions = { anthropic: { thinking: { type: "disabled" } } };
+      } else if (thinkingMode === "enabled") {
+        const budgetTokens = (llmConfig as any).thinking_budget ?? 10000;
+        streamOptions.providerOptions = { anthropic: { thinking: { type: "enabled", budgetTokens } } };
+      }
+      // "auto" = no providerOptions → model default behavior
+    }
+
+    if (abortSignal) streamOptions.abortSignal = abortSignal;
+    if (timeoutMs) streamOptions.timeout = { chunkMs: timeoutMs };
+
+    logWarn("chat-service: chatStream params", {
+      protocol: llmConfig.protocol,
+      model: llmConfig.model,
+      max_tokens: llmConfig.max_tokens || DEFAULT_MAX_OUTPUT_TOKENS,
+      hasTools: tools && Object.keys(tools).length > 0,
+      maxSteps,
+      historyLength: history.length,
+      truncated: history.length > CONTEXT_TRUNCATE_THRESHOLD,
+      messages_count: messages.length,
+      final_baseURL: (streamOptions.model as any)?.baseURL ?? "unknown",
+    });
+
+    // Log total message content size sent to LLM (for budget diagnosis)
+    const totalMessageChars = messages.reduce((sum, m) => sum + modelContentChars(m.content), 0);
+    const systemPromptChars = systemPrompt?.length ?? 0;
+    logWarn("chat-service: chatStream context size", {
+      total_message_chars: totalMessageChars,
+      system_prompt_chars: systemPromptChars,
+      combined_chars: totalMessageChars + systemPromptChars,
+      estimated_input_tokens: Math.round((totalMessageChars + systemPromptChars) / 3.5),
+      max_output_tokens: llmConfig.max_tokens || DEFAULT_MAX_OUTPUT_TOKENS,
+      messages_count: messages.length,
+    });
+
+    // M1 assembly snapshot: pure in-memory hash of the exact bytes about to be
+    // sent (streamOptions.system/messages/tools). Read-only: never written back
+    // into streamOptions, so sent bytes are identical with or without this line.
+    const assemblyHash = hashAssembly({
+      system: streamOptions.system as string | undefined,
+      tools: streamOptions.tools as Record<string, unknown> | undefined,
+      messages: streamOptions.messages as ReadonlyArray<unknown>,
+    });
+
+    const result = streamText(streamOptions as any);
+
+    const updatedHistory = [...history, {
+      role: "user" as const,
+      content: userMessage,
+      ts: new Date().toISOString(),
+      ...(turnImages.length > 0 ? { images: turnImages.map((t) => t.meta) } : {}),
+    }];
+
+    return { result, updatedHistory, messages, assemblyHash };
+  }
+
+  async generateSessionTitle(
+    userId: string,
+    sessionId: string,
+    userMessage: string,
+    assistantContent: string,
+    llmConfig: LLMConfig,
+    modelOverride?: LanguageModelV3,
+    traceId?: string,
+  ): Promise<string | null> {
+    try {
+      // Pre-check: don't waste LLM tokens if user already set a title
+      const session = await this.readSession(userId, sessionId);
+      if (session?.title_source === "user") {
+        logWarn("chat-service: generateSessionTitle skipped — user-set title exists", {
+          userId, sessionId,
+        });
+        return session.title ?? null;
+      }
+      const model = createModel(llmConfig, modelOverride);
+
+      // For sessions with many messages, summarize the full conversation;
+      // for first-exchange sessions, just use the current Q&A pair.
+      const isLongConversation = session && session.messages.length > 4;
+      const prompt = isLongConversation
+        ? `以下是一个学习对话的完整历史。请根据全部内容，生成一个不超过20字的会话标题，概括对话的核心主题。只输出标题本身，不要加引号或其他格式。\n\n${session!.messages.slice(-20).map((m) => `${m.role === "user" ? "用户" : "助手"}：${m.content.slice(0, 150)}`).join("\n")}`
+        : `根据以下对话内容，生成一个不超过20字的会话标题。只输出标题本身，不要加引号或其他格式。\n\n用户：${userMessage.slice(0, 200)}\n助手：${assistantContent.slice(0, 300)}`;
+
+      // Use the user's configured max_tokens (or default) — reasoning models need
+      // enough budget for both thinking and text output. Even for title generation,
+      // reasoning models can consume hundreds of tokens on thinking before producing
+      // the short title text.
+      const maxOutputTokens = llmConfig.max_tokens || DEFAULT_MAX_OUTPUT_TOKENS;
+
+      const startTime = Date.now();
+      const result = streamText({
+        model,
+        messages: [{ role: "user", content: prompt }],
+        maxOutputTokens,
+      });
+      const text = await result.text;
+      const durationMs = Date.now() - startTime;
+
+      // Write raw log for title generation
+      const rawLogService = new LlmRawLogService(this.dataDir);
+      const sessionTitle = session?.title ?? null;
+      await rawLogService.appendLog(userId, sessionId, sessionTitle, {
+        traceId: traceId ?? "no-trace",
+        sessionId,
+        callType: "TITLE_GENERATION",
+        request: {
+          protocol: llmConfig.protocol,
+          model: llmConfig.model,
+          baseUrl: llmConfig.base_url,
+          messages: [{ role: "user", content: prompt }],
+          maxOutputTokens,
+        },
+        response: {
+          // finishReason from streamText is a Promise<string> — must await it
+          finishReason: String(await (result as any).finishReason ?? "unknown"),
+          text: text,
+          toolCalls: [],
+          usage: (result as any).usage ? {
+            inputTokens: (result as any).usage.inputTokens?.total,
+            outputTokens: (result as any).usage.outputTokens?.total,
+            totalTokens: (result as any).usage.totalTokens,
+          } : undefined,
+          durationMs,
+        },
+      });
+
+      const title = text.trim().slice(0, 30);
+      if (!title) return null;
+
+      await this.updateSessionTitle(userId, sessionId, title, "llm");
+      return title;
+    } catch (err) {
+      logError("chat-service: generateSessionTitle failed", {
+        userId,
+        sessionId,
+        err: err instanceof Error ? err.message : String(err),
+      });
+      return null;
+    }
+  }
+
+  /** @deprecated Use appendMessage for multi-session */
+  async saveAssistantMessage(userId: string, history: ChatMessageInput[], content: string): Promise<void> {
+    const updated: ChatMessageInput[] = [...history, { role: "assistant" as const, content, ts: new Date().toISOString() }];
+    await this.saveHistory(userId, updated);
+  }
+}

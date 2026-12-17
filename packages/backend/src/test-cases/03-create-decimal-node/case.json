@@ -1,0 +1,53 @@
+{
+  "id": "03-create-decimal-node",
+  "name": "用户说我想学小数 → Agent创建小数节点",
+  "description": "User says '我想学小数' with math selected, agent creates decimal node",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想学小数",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-decimal",
+                "node_label": "小数",
+                "parent_id": "math"
+              }
+            }
+          ]
+        },
+        {
+          "text": "好的，我已经帮你创建了小数这个知识点！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": [
+      "tool_call_start",
+      "tool_call_end",
+      "text",
+      "done"
+    ],
+    "data": {
+      "nodes/math-decimal/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-decimal",
+          "label": "*not-null",
+          "parent": "math",
+          "status": "unvisited",
+          "children": "*empty"
+        }
+      }
+    }
+  }
+}

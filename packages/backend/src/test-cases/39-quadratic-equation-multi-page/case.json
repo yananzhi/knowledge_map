@@ -1,0 +1,257 @@
+{
+  "id": "39-quadratic-equation-multi-page",
+  "name": "多页面创建：一元二次方程9页学习计划 → Agent分轮创建",
+  "description": "User requests creating 9 learning pages for quadratic equations. Agent plans first, then creates pages across 3 turns (3 + 3 + 3), respecting loop breaker max 3 consecutive same-tool calls.",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-quadratic-equation",
+      "label": "一元二次方程",
+      "parent": "math",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "按照学习计划为一元二次方程创建9个学习页面",
+      "selected_node_id": "math-quadratic-equation"
+    },
+    {
+      "user_message": "继续",
+      "selected_node_id": "math-quadratic-equation"
+    },
+    {
+      "user_message": "继续",
+      "selected_node_id": "math-quadratic-equation"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "text": "好的！我先为你规划一元二次方程的9个学习页面：\n1. 基础概念 (page:intro)\n2. 标准形式 (page:intro)\n3. 因式分解法 (page:intro)\n4. 求根公式 (page:intro)\n5. 配方法 (page:intro)\n6. 判别式 (page:intro)\n7. 韦达定理 (page:intro)\n8. 应用题 (page:exercise)\n9. 综合复习 (page:review)\n\n现在开始创建前3个页面！",
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-qe-concept",
+                "node_label": "基础概念",
+                "parent_id": "math-quadratic-equation",
+                "node_type": "page:intro",
+                "html": "<h1>一元二次方程的基础概念</h1><p>一元二次方程是含有一个未知数，且最高次数为2的方程。</p><div class=\"example\">例如：$x^2 - 5x + 6 = 0$</div><div class=\"tip\">关键：判断一个方程是不是一元二次方程，看三点：一元、二次、等式。</div><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>",
+                "html_filename": "concept"
+              }
+            },
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-qe-standard-form",
+                "node_label": "标准形式",
+                "parent_id": "math-quadratic-equation",
+                "node_type": "page:intro",
+                "html": "<h1>一元二次方程的标准形式</h1><p>标准形式：$ax^2 + bx + c = 0$（$a \\neq 0$）</p><h2>化标准形式四步口诀</h2><p>一展、二移、三合、四排</p><div class=\"example\">将 $2x^2 = 3x - 1$ 化为标准形式：$2x^2 - 3x + 1 = 0$，其中 $a=2, b=-3, c=1$</div><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>",
+                "html_filename": "standard-form"
+              }
+            },
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-qe-factorization",
+                "node_label": "因式分解法",
+                "parent_id": "math-quadratic-equation",
+                "node_type": "page:intro",
+                "html": "<h1>因式分解法</h1><p>如果 $ax^2 + bx + c$ 能分解为 $(x-m)(x-n)=0$，则 $x=m$ 或 $x=n$。</p><div class=\"example\">$x^2 - 5x + 6 = 0$ $\\rightarrow$ $(x-2)(x-3)=0$ $\\rightarrow$ $x=2$ 或 $x=3$</div><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>",
+                "html_filename": "factorization"
+              }
+            }
+          ]
+        },
+        {
+          "text": "我已创建前3个页面，请说'继续'来创建剩余页面。"
+        }
+      ]
+    },
+    {
+      "multiRound": [
+        {
+          "text": "继续创建第4-6个页面！",
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-qe-formula",
+                "node_label": "求根公式",
+                "parent_id": "math-quadratic-equation",
+                "node_type": "page:intro",
+                "html": "<h1>求根公式</h1><p>万能大招：$$x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}$$，其中 $\\Delta = b^2 - 4ac$</p><div class=\"example\">$x^2 - 5x + 6 = 0$：$\\Delta=25-24=1$，$x=\\frac{5 \\pm 1}{2}$，$x=3$ 或 $x=2$</div><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>",
+                "html_filename": "formula"
+              }
+            },
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-qe-completing-square",
+                "node_label": "配方法",
+                "parent_id": "math-quadratic-equation",
+                "node_type": "page:intro",
+                "html": "<h1>配方法</h1><p>配方法是把方程左边配成完全平方式的过程。</p><h2>步骤</h2><p>1. 移常数到右边 2. 二次项系数化1 3. 两边加 $(b/2a)^2$ 4. 开方求解</p><div class=\"example\">$x^2 - 6x + 5 = 0$ $\\rightarrow$ $x^2 - 6x = -5$ $\\rightarrow$ $x^2 - 6x + 9 = 4$ $\\rightarrow$ $(x-3)^2 = 4$ $\\rightarrow$ $x=5$ 或 $x=1$</div><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>",
+                "html_filename": "completing-square"
+              }
+            },
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-qe-discriminant",
+                "node_label": "判别式",
+                "parent_id": "math-quadratic-equation",
+                "node_type": "page:intro",
+                "html": "<h1>判别式 $\\Delta$</h1><p>$\\Delta = b^2 - 4ac$ 决定了方程根的情况：</p><p>$\\Delta > 0$：两个不相等的实数根</p><p>$\\Delta = 0$：两个相等的实数根（重根）</p><p>$\\Delta < 0$：无实数根</p><div class=\"example\">$x^2 - 2x + 1 = 0$：$\\Delta=4-4=0$，有一个重根 $x=1$</div><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>",
+                "html_filename": "discriminant"
+              }
+            }
+          ]
+        },
+        {
+          "text": "又创建了3个页面，还剩3个。请说'继续'。"
+        }
+      ]
+    },
+    {
+      "multiRound": [
+        {
+          "text": "继续创建最后3个页面！",
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-qe-vieta",
+                "node_label": "韦达定理",
+                "parent_id": "math-quadratic-equation",
+                "node_type": "page:intro",
+                "html": "<h1>韦达定理</h1><p>若一元二次方程 $ax^2+bx+c=0$ 的两个根为 $x_1$ 和 $x_2$，则：</p><p>$x_1 + x_2 = -\\frac{b}{a}$</p><p>$x_1 \\cdot x_2 = \\frac{c}{a}$</p><div class=\"example\">$x^2 - 5x + 6 = 0$：$x_1+x_2=5$，$x_1 \\cdot x_2=6$（验证：$2+3=5$，$2 \\times 3=6$）</div><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>",
+                "html_filename": "vieta"
+              }
+            },
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-qe-applications",
+                "node_label": "应用题",
+                "parent_id": "math-quadratic-equation",
+                "node_type": "page:exercise",
+                "html": "<h1>一元二次方程应用题</h1><div class=\"question\" data-q-id=\"Q1\"><h2>面积问题</h2><p>一个矩形的长比宽多3cm，面积为 $40\\text{cm}^2$，求长和宽。</p></div><div class=\"question\" data-q-id=\"Q2\"><h2>增长率问题</h2><p>某产品经过两次降价，从100元降到64元，求每次降价的百分率。</p></div><div class=\"tip\">列方程的关键：把文字翻译成数学表达式。</div><button class=\"submit-btn\" onclick=\"submitAnswers(getAnswers())\">提交</button>",
+                "html_filename": "applications"
+              }
+            },
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-qe-review",
+                "node_label": "综合复习",
+                "parent_id": "math-quadratic-equation",
+                "node_type": "page:review",
+                "html": "<h1>一元二次方程综合复习</h1><h2>核心知识点</h2><p>1. 定义与标准形式 2. 因式分解法 3. 配方法 4. 求根公式 5. 判别式 6. 韦达定理</p><h2>常见易错点</h2><p>忘记 $a \\neq 0$ 的条件、判别式算错符号、韦达定理忘了负号</p><div class=\"tip\">做题时先选对方法：能因式分解就不用公式，公式法是万能兜底。</div><button class=\"back-btn\" onclick=\"goBack()\">← 返回</button>",
+                "html_filename": "review"
+              }
+            }
+          ]
+        },
+        {
+          "text": "全部9个页面创建完成！你现在可以逐一学习啦。"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "nodes/math-qe-concept/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-qe-concept",
+          "label": "基础概念",
+          "parent": "math-quadratic-equation",
+          "node_type": "page:intro"
+        }
+      },
+      "nodes/math-qe-standard-form/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-qe-standard-form",
+          "label": "标准形式",
+          "parent": "math-quadratic-equation",
+          "node_type": "page:intro"
+        }
+      },
+      "nodes/math-qe-factorization/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-qe-factorization",
+          "label": "因式分解法",
+          "parent": "math-quadratic-equation",
+          "node_type": "page:intro"
+        }
+      },
+      "nodes/math-qe-formula/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-qe-formula",
+          "label": "求根公式",
+          "parent": "math-quadratic-equation",
+          "node_type": "page:intro"
+        }
+      },
+      "nodes/math-qe-completing-square/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-qe-completing-square",
+          "label": "配方法",
+          "parent": "math-quadratic-equation",
+          "node_type": "page:intro"
+        }
+      },
+      "nodes/math-qe-discriminant/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-qe-discriminant",
+          "label": "判别式",
+          "parent": "math-quadratic-equation",
+          "node_type": "page:intro"
+        }
+      },
+      "nodes/math-qe-vieta/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-qe-vieta",
+          "label": "韦达定理",
+          "parent": "math-quadratic-equation",
+          "node_type": "page:intro"
+        }
+      },
+      "nodes/math-qe-applications/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-qe-applications",
+          "label": "应用题",
+          "parent": "math-quadratic-equation",
+          "node_type": "page:exercise"
+        }
+      },
+      "nodes/math-qe-review/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-qe-review",
+          "label": "综合复习",
+          "parent": "math-quadratic-equation",
+          "node_type": "page:review"
+        }
+      },
+      "nodes/math-quadratic-equation/node.json": {
+        "exists": true,
+        "fields": {
+          "children": { "contains": "math-qe-concept" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "m6-trigger-batch",
+  "name": "M6 真机哨：T-batch 触发批量链路（TC-M6-R）",
+  "description": "设计 §6 TC-M6-R：T-batch 原话单遍 OFF 装配（生产形态），模糊断言 Skill 链路形状——activate_skill 出现过、start_batch 出现过、全局单 done、assistant 2 条、后台批次终态 completed（poll 上限 15 分钟）。禁固定全工具序列。seeding：u1 + math 学科 + node-a/node-b/node-c 真实节点（工具报不存在即跑飞）。",
+  "mode": "real",
+  "user_id": "u1",
+  "steps": [
+    {
+      "user_message": "用批量任务为勾股定理、直角三角形、平方根三个主题各生成一个介绍页（只要介绍页，不要练习题），由后台批量任务统一执行。",
+      "selected_node_id": null
+    }
+  ],
+  "initial_data": [
+    {
+      "id": "node-a",
+      "label": "勾股定理",
+      "parent": "math",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [],
+      "html_files": ["node-a.html"],
+      "html_content_file": "fixture/placeholder.html",
+      "html_filename": "node-a"
+    },
+    {
+      "id": "node-b",
+      "label": "直角三角形",
+      "parent": "math",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [],
+      "html_files": ["node-b.html"],
+      "html_content_file": "fixture/placeholder.html",
+      "html_filename": "node-b"
+    },
+    {
+      "id": "node-c",
+      "label": "平方根",
+      "parent": "math",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": [],
+      "html_files": ["node-c.html"],
+      "html_content_file": "fixture/placeholder.html",
+      "html_filename": "node-c"
+    }
+  ]
+}

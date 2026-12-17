@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>比较级与最高级介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "english-comparative-superlative-intro", htmlFile: "english-comparative-superlative-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "english-comparative-superlative-intro", htmlFile: "english-comparative-superlative-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🌟 比较级与最高级 —— 谁更大？谁最快？</h1>
+
+<p>小明和小红比谁跑得快，三个苹果比哪个最甜——生活中到处都是<strong>"比较"</strong>！英语里，我们用<strong>比较级</strong>来比两个，用<strong>最高级</strong>来比三个或更多。今天我们就来学会这个超实用的魔法！</p>
+
+<ul class="prerequisites">
+  <li><strong>形容词</strong>：用来描述事物特点的词，比如 tall（高的）、big（大的）、happy（开心的）——这是变形的基础原料</li>
+  <li><strong>音节</strong>：单词发音的"节拍数"，比如 big 是1拍（1个音节），happy 是2拍，beautiful 是3拍——音节数决定变形规则</li>
+</ul>
+
+<div class="animation-container" id="anim-1">
+  <style>
+    #anim-1 { background: #f0f4ff; border-radius: 12px; padding: 20px; text-align: center; }
+    #anim-1 .title { font-size: 1.2em; font-weight: bold; margin-bottom: 12px; color: #4a6fa5; }
+    #anim-1 .word-row { display: flex; justify-content: center; gap: 16px; margin: 16px 0; flex-wrap: wrap; }
+    #anim-1 .word-card { background: white; border: 2px solid #b8d4f0; border-radius: 10px; padding: 12px 20px; cursor: pointer; font-size: 1.3em; font-weight: bold; transition: all 0.3s; color: #333; }
+    #anim-1 .word-card:hover { transform: scale(1.08); border-color: #4a90d9; box-shadow: 0 4px 12px rgba(74,144,217,0.3); }
+    #anim-1 .word-card.active { border-color: #4a90d9; background: #e8f4ff; }
+    #anim-1 .drum-area { display: flex; justify-content: center; gap: 12px; min-height: 80px; align-items: center; margin-top: 16px; }
+    #anim-1 .drum { width: 44px; height: 52px; background: radial-gradient(ellipse, #f5a623, #e08e0b); border-radius: 50%; border: 3px solid #c07300; opacity: 0.3; transition: all 0.3s; display: flex; align-items: center; justify-content: center; }
+    #anim-1 .drum.hit { opacity: 1; transform: scale(1.25); box-shadow: 0 0 20px rgba(245,166,35,0.6); }
+    #anim-1 .drum-label { font-size: 0.7em; color: #fff; font-weight: bold; }
+    #anim-1 .result-text { margin-top: 14px; font-size: 1.1em; color: #4a6fa5; min-height: 28px; }
+  </style>
+  <div class="title">🥁 点击单词，听听它有几个"音节节拍"！</div>
+  <div class="word-row">
+    <div class="word-card" data-syllables="1" data-word="big">big</div>
+    <div class="word-card" data-syllables="1" data-word="fast">fast</div>
+    <div class="word-card" data-syllables="2" data-word="hap·py">happy</div>
+    <div class="word-card" data-syllables="2" data-word="heav·y">heavy</div>
+    <div class="word-card" data-syllables="3" data-word="beau·ti·ful">beautiful</div>
+    <div class="word-card" data-syllables="3" data-word="in·ter·est·ing">interesting</div>
+  </div>
+  <div class="drum-area" id="anim-1-drums"></div>
+  <div class="result-text" id="anim-1-result"></div>
+  <script>
+  (function() {
+    var cards = document.querySelectorAll('#anim-1 .word-card');
+    var drumArea = document.getElementById('anim-1-drums');
+    var resultText = document.getElementById('anim-1-result');
+    var currentTimeout = null;
+    cards.forEach(function(card) {
+      card.addEventListener('click', function() {
+        cards.forEach(function(c) { c.classList.remove('active'); });
+        card.classList.add('active');
+        var n = parseInt(card.getAttribute('data-syllables'));
+        var word = card.getAttribute('data-word');
+        drumArea.innerHTML = '';
+        resultText.textContent = '';
+        for (var i = 0; i < n; i++) {
+          var d = document.createElement('div');
+          d.className = 'drum';
+          d.innerHTML = '<span class="drum-label">咚</span>';
+          drumArea.appendChild(d);
+        }
+        var drums = drumArea.querySelectorAll('.drum');
+        var delay = 0;
+        drums.forEach(function(drum, idx) {
+          setTimeout(function() { drum.classList.add('hit'); }, delay);
+          delay += 350;
+        });
+        if (currentTimeout) clearTimeout(currentTimeout);
+        currentTimeout = setTimeout(function() {
+          var label = n === 1 ? '1个音节（单音节词）' : n === 2 ? '2个音节（双音节词）' : '3个音节（多音节词）';
+          resultText.textContent = '🎈 ' + word + ' 有 ' + label;
+        }, delay + 100);
+      });
+    });
+  })();
+  </script>
+</div>
+
+<h2>📏 谁更高？谁最高？——认识比较级和最高级</h2>
+
+<p>想象一下操场上站了三个小朋友：</p>
+<ul>
+  <li><strong>原级</strong>：就是形容词本来的样子，比如 <strong>tall</strong>（高的）。当我们说两个人"一样高"的时候，用原级 + as： <em>Tom is <strong>as tall as</strong> Lucy.</em></li>
+  <li><strong>比较级</strong>：用来比较<strong>两个</strong>人或东西，表示"更……"。比如 <strong>taller</strong>（更高的）。句型：<em>Tom is <strong>taller than</strong> Lucy.</em></li>
+  <li><strong>最高级</strong>：用来在<strong>三个或更多</strong>里选"最……"。比如 <strong>the tallest</strong>（最高的）。句型：<em>Tom is <strong>the tallest</strong> in our class.</em></li>
+</ul>
+
+<div class="real-world">
+  <strong>🏠 生活中的比较</strong><br>
+  你每天都在用比较！买铅笔的时候，你会比哪支<strong>更便宜</strong>（cheaper）；跑步比赛时，看谁跑得<strong>最快</strong>（the fastest）；吃水果时，挑<strong>最大</strong>的（the biggest）那个🍎。英语的比较级和最高级就是帮你表达这些"更"和"最"的工具！
+</div>
+
+<div class="animation-container" id="anim-2">
+  <style>
+    #anim-2 { background: #fff8e1; border-radius: 12px; padding: 20px; text-align: center; }
+    #anim-2 .title { font-size: 1.15em; font-weight: bold; margin-bottom: 14px; color: #e65100; }
+    #anim-2 .btn-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    #anim-2 .mode-btn { padding: 8px 18px; border-radius: 20px; border: 2px solid #ff9800; background: white; cursor: pointer; font-weight: bold; transition: all 0.3s; color: #e65100; }
+    #anim-2 .mode-btn.active { background: #ff9800; color: white; }
+    #anim-2 .scene { position: relative; height: 180px; background: linear-gradient(to bottom, #e1f5fe 0%, #c8e6c9 80%); border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+    #anim-2 .ground { position: absolute; bottom: 0; width: 100%; height: 30px; background: #8d6e63; }
+    #anim-2 .animal { position: absolute; bottom: 30px; transition: all 0.6s ease; font-size: 2.2em; }
+    #anim-2 .animal-rabbit { left: 15%; }
+    #anim-2 .animal-bear { left: 42%; }
+    #anim-2 .animal-giraffe { left: 68%; }
+    #anim-2 .label { position: absolute; bottom: 0; font-size: 0.75em; font-weight: bold; color: #5d4037; }
+    #anim-2 .sentence-box { background: white; border: 2px dashed #ff9800; border-radius: 8px; padding: 12px 16px; font-size: 1.05em; min-height: 40px; color: #333; }
+    #anim-2 .crown { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 1.2em; opacity: 0; transition: opacity 0.5s; }
+    #anim-2 .crown.show { opacity: 1; }
+    #anim-2 .star { position: absolute; top: -14px; right: -5px; font-size: 0.8em; opacity: 0; transition: opacity 0.5s; }
+    #anim-2 .star.show { opacity: 1; }
+  </style>
+  <div class="title">🐾 点一点，看看三种比较长什么样！</div>
+  <div class="btn-row">
+    <button class="mode-btn active" data-mode="base">原级（一样高）</button>
+    <button class="mode-btn" data-mode="comp">比较级（更高）</button>
+    <button class="mode-btn" data-mode="sup">最高级（最高）</button>
+  </div>
+  <div class="scene">
+    <div class="ground"></div>
+    <div class="animal animal-rabbit" id="anim-2-rabbit">🐰<span class="crown">👑</span></div>
+    <div class="animal animal-bear" id="anim-2-bear">🐻<span class="star">⭐</span></div>
+    <div class="animal animal-giraffe" id="anim-2-giraffe">🦒<span class="crown">👑</span></div>
+  </div>
+  <div class="sentence-box" id="anim-2-sentence">Rabbit is <strong>as tall as</strong> Bear. 🟰 它们一样高！</div>
+  <script>
+  (function() {
+    var btns = document.querySelectorAll('#anim-2 .mode-btn');
+    var rabbit = document.getElementById('anim-2-rabbit');
+    var bear = document.getElementById('anim-2-bear');
+    var giraffe = document.getElementById('anim-2-giraffe');
+    var sentence = document.getElementById('anim-2-sentence');
+    function reset() {
+      rabbit.style.transform = 'scaleY(1)';
+      bear.style.transform = 'scaleY(1)';
+      giraffe.style.transform = 'scaleY(1)';
+      rabbit.querySelector('.crown').classList.remove('show');
+      giraffe.querySelector('.crown').classList.remove('show');
+      bear.querySelector('.star').classList.remove('show');
+    }
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        reset();
+        var mode = btn.getAttribute('data-mode');
+        if (mode === 'base') {
+          rabbit.style.transform = 'scaleY(0.7)';
+          bear.style.transform = 'scaleY(0.7)';
+          giraffe.style.transform = 'scaleY(0.7)';
+          sentence.innerHTML = 'Rabbit is <strong>as tall as</strong> Bear. 🟰 它们一样高！';
+        } else if (mode === 'comp') {
+          rabbit.style.transform = 'scaleY(0.6)';
+          bear.style.transform = 'scaleY(0.85)';
+          giraffe.style.transform = 'scaleY(0.7)';
+          bear.querySelector('.star').classList.add('show');
+          sentence.innerHTML = 'Bear is <strong>taller than</strong> Rabbit. 🐻 比 🐰 更高！';
+        } else {
+          rabbit.style.transform = 'scaleY(0.5)';
+          bear.style.transform = 'scaleY(0.8)';
+          giraffe.style.transform = 'scaleY(1.2)';
+          giraffe.querySelector('.crown').classList.add('show');
+          sentence.innerHTML = 'Giraffe is <strong>the tallest</strong> of all! 🦒👑 最最高的！';
+        }
+      });
+    });
+  })();
+  </script>
+</div>
+
+<h2>✨ 单音节词的变身魔法（四种基础规则）</h2>
+
+<p>单音节词（1个音节的短词）变身很简单——在词尾加东西就行！但具体怎么加，要看词尾的"长相"，一共有<strong>四种规则</strong>：</p>
+
+<div class="example">
+<h3>规则①：一般情况 —— 直接加 -er / -est</h3>
+<p>大多数单音节词，直接在词尾加上 -er（比较级）和 -est（最高级）就行了，像穿外套一样简单！</p>
+<table>
+  <tr><th>原级</th><th>比较级</th><th>最高级</th><th>意思</th></tr>
+  <tr><td>tall</td><td>taller</td><td>the tallest</td><td>高的</td></tr>
+  <tr><td>long</td><td>longer</td><td>the longest</td><td>长的</td></tr>
+  <tr><td>short</td><td>shorter</td><td>the shortest</td><td>短的/矮的</td></tr>
+  <tr><td>old</td><td>older</td><td>the oldest</td><td>老的/旧的</td></tr>
+  <tr><td>young</td><td>younger</td><td>the youngest</td><td>年轻的</td></tr>
+  <tr><td>fast</td><td>faster</td><td>the fastest</td><td>快的</td></tr>
+  <tr><td>slow</td><td>slower</td><td>the slowest</td><td>慢的</td></tr>
+  <tr><td>high</td><td>higher</td><td>the highest</td><td>高的</td></tr>
+  <tr><td>low</td><td>lower</td><td>the lowest</td><td>低的</td></tr>
+  <tr><td>small</td><td>smaller</td><td>the smallest</td><td>小的</td></tr>
+  <tr><td>new</td><td>newer</td><td>the newest</td><td>新的</td></tr>
+  <tr><td>rich</td><td>richer</td><td>the richest</td><td>富的</td></tr>
+  <tr><td>poor</td><td>poorer</td><td>the poorest</td><td>穷的</td></tr>
+  <tr><td>great</td><td>greater</td><td>the greatest</td><td>伟大的</td></tr>
+  <tr><td>loud</td><td>louder</td><td>the loudest</td><td>大声的</td></tr>
+  <tr><td>deep</td><td>deeper</td><td>the deepest</td><td>深的</td></tr>
+  <tr><td>cheap</td><td>cheaper</td><td>the cheapest</td><td>便宜的</td></tr>
+  <tr><td>thick</td><td>thicker</td><td>the thickest</td><td>厚的</td></tr>
+  <tr><td>cool</td><td>cooler</td><td>the coolest</td><td>凉的/酷的</td></tr>
+  <tr><td>warm</td><td>warmer</td><td>the warmest</td><td>温暖的</td></tr>
+</table>
+</div>
+
+<div class="example">
+<h3>规则②：以 e 结尾 —— 只加 -r / -st</h3>
+<p>词尾已经有字母 e 了，再加 er/est 的话就会变成"eer"，太挤啦！所以只要加 r 和 st 就够了。</p>
+<table>
+  <tr><th>原级</th><th>比较级</th><th>最高级</th><th>意思</th></tr>
+  <tr><td>nice</td><td>nicer</td><td>the nicest</td><td>好的/漂亮的</td></tr>
+  <tr><td>large</td><td>larger</td><td>the largest</td><td>大的</td></tr>
+  <tr><td>late</td><td>later</td><td>the latest</td><td>迟的</td></tr>
+  <tr><td>fine</td><td>finer</td><td>the finest</td><td>好的/精致的</td></tr>
+  <tr><td>wide</td><td>wider</td><td>the widest</td><td>宽的</td></tr>
+  <tr><td>safe</td><td>safer</td><td>the safest</td><td>安全的</td></tr>
+  <tr><td>brave</td><td>braver</td><td>the bravest</td><td>勇敢的</td></tr>
+  <tr><td>cute</td><td>cuter</td><td>the cutest</td><td>可爱的</td></tr>
+  <tr><td>pale</td><td>paler</td><td>the palest</td><td>苍白的</td></tr>
+</table>
+</div>
+
+<div class="example">
+<h3>规则③：重读闭音节 —— 双写末尾辅音字母 + -er / -est</h3>
+<p>这个词尾的辅音字母就像一扇"门"，保护着前面的短元音不被后面的 e 吃掉！必须把门加固（双写），才能安全加上 er/est。</p>
+<table>
+  <tr><th>原级</th><th>比较级</th><th>最高级</th><th>意思</th></tr>
+  <tr><td>big</td><td>bigger</td><td>the biggest</td><td>大的</td></tr>
+  <tr><td>hot</td><td>hotter</td><td>the hottest</td><td>热的</td></tr>
+  <tr><td>fat</td><td>fatter</td><td>the fattest</td><td>胖的</td></tr>
+  <tr><td>thin</td><td>thinner</td><td>the thinnest</td><td>瘦的/薄的</td></tr>
+  <tr><td>wet</td><td>wetter</td><td>the wettest</td><td>湿的</td></tr>
+  <tr><td>red</td><td>redder</td><td>the reddest</td><td>红的</td></tr>
+  <tr><td>sad</td><td>sadder</td><td>the saddest</td><td>伤心的</td></tr>
+  <tr><td>fit</td><td>fitter</td><td>the fittest</td><td>健康的/合适的</td></tr>
+</table>
+</div>
+
+<div class="counter-intuitive">
+  <strong>🤔 为什么要双写？这不是多此一举吗？</strong><br>
+  你可能会想：big 直接加 er 变成 biger 不就好了？不行！因为如果不双写 g，biger 读起来就变成了两个音节 "bi-ger"，原来"比格"那个短促的发音就变了！双写 g 是为了<strong>保护前面的短元音 i</strong>，让它保持"一拍"的短促感。就像给字母穿上防弹衣🛡️，不让后面的 e 把它拉长！
+</div>
+
+<div class="example">
+<h3>规则④：辅音字母 + y 结尾 —— 改 y 为 i，加 -er / -est</h3>
+<p>y 是个"软弱"的半元音，扛不住后面 er/est 的重量，必须变身成强壮的元音 i 才行！所以先把 y 变 i，再加尾巴。</p>
+<table>
+  <tr><th>原级</th><th>比较级</th><th>最高级</th><th>意思</th></tr>
+  <tr><td>happy</td><td>happier</td><td>the happiest</td><td>开心的</td></tr>
+  <tr><td>heavy</td><td>heavier</td><td>the heaviest</td><td>重的</td></tr>
+  <tr><td>easy</td><td>easier</td><td>the easiest</td><td>容易的</td></tr>
+  <tr><td>busy</td><td>busier</td><td>the busiest</td><td>忙的</td></tr>
+  <tr><td>early</td><td>earlier</td><td>the earliest</td><td>早的</td></tr>
+  <tr><td>lucky</td><td>luckier</td><td>the luckiest</td><td>幸运的</td></tr>
+  <tr><td>dirty</td><td>dirtier</td><td>the dirtiest</td><td>脏的</td></tr>
+  <tr><td>noisy</td><td>noisier</td><td>the noisiest</td><td>吵的</td></tr>
+  <tr><td>funny</td><td>funnier</td><td>the funniest</td><td>好笑的</td></tr>
+  <tr><td>pretty</td><td>prettier</td><td>the prettiest</td><td>漂亮的</td></tr>
+  <tr><td>healthy</td><td>healthier</td><td>the healthiest</td><td>健康的</td></tr>
+  <tr><td>hungry</td><td>hungrier</td><td>the hungriest</td><td>饿的</td></tr>
+  <tr><td>angry</td><td>angrier</td><td>the angriest</td><td>生气的</td></tr>
+  <tr><td>lazy</td><td>lazier</td><td>the laziest</td><td>懒的</td></tr>
+  <tr><td>dry</td><td>drier</td><td>the driest</td><td>干的</td></tr>
+</table>
+</div>
+
+<div class="counter-intuitive">
+  <strong>🤔 注意！y 前面是元音字母时，y 不变！</strong><br>
+  别看到 y 就急着变！比如 <strong>grey</strong>（灰色的），y 前面是元音字母 e，这时 y 不需要变 i，直接加 er/est 就行：grey → greyer → greyest。只有 y 前面是<strong>辅音字母</strong>（如 h、v、l 等）时才变！
+</div>
+
+<div class="animation-container" id="anim-3">
+  <style>
+    #anim-3 { background: #e8f5e9; border-radius: 12px; padding: 20px; text-align: center; }
+    #anim-3 .title { font-size: 1.15em; font-weight: bold; margin-bottom: 12px; color: #2e7d32; }
+    #anim-3 .word-row { display: flex; justify-content: center; gap: 12px; margin: 14px 0; flex-wrap: wrap; }
+    #anim-3 .word-btn { padding: 10px 20px; border-radius: 12px; border: 2px solid #66bb6a; background: white; cursor: pointer; font-weight: bold; font-size: 1.1em; transition: all 0.3s; color: #2e7d32; }
+    #anim-3 .word-btn:hover { background: #c8e6c9; transform: scale(1.05); }
+    #anim-3 .word-btn.active { background: #4caf50; color: white; }
+    #anim-3 .stage { min-height: 100px; background: white; border: 2px dashed #a5d6a7; border-radius: 10px; padding: 16px; margin: 10px 0; position: relative; }
+    #anim-3 .letter-block { display: inline-block; width: 40px; height: 48px; line-height: 48px; background: linear-gradient(135deg, #66bb6a, #43a047); color: white; border-radius: 6px; font-size: 1.3em; font-weight: bold; margin: 0 3px; vertical-align: top; transition: all 0.4s; opacity: 0; transform: translateY(20px); }
+    #anim-3 .letter-block.show { opacity: 1; transform: translateY(0); }
+    #anim-3 .letter-block.suffix { background: linear-gradient(135deg, #ff9800, #f57c00); }
+    #anim-3 .letter-block.changed { background: linear-gradient(135deg, #ab47bc, #8e24aa); }
+    #anim-3 .letter-block.doubled { background: linear-gradient(135deg, #ef5350, #c62828); }
+    #anim-3 .result-line { margin-top: 10px; font-size: 1.15em; color: #2e7d32; font-weight: bold; min-height: 28px; }
+    #anim-3 .rule-tag { display: inline-block; background: #fff9c4; color: #f57f17; padding: 4px 10px; border-radius: 12px; font-size: 0.85em; margin-top: 6px; }
+  </style>
+  <div class="title">🪄 点击单词，看字母积木如何"变身"！</div>
+  <div class="word-row">
+    <button class="word-btn" data-base="tall" data-comp="taller" data-rule="直接加 -er/-est" data-type="normal">tall</button>
+    <button class="word-btn" data-base="nice" data-comp="nicer" data-rule="以e结尾只加 -r/-st" data-type="normal">nice</button>
+    <button class="word-btn" data-base="big" data-comp="bigger" data-rule="双写辅音字母 + -er/-est" data-type="double">big</button>
+    <button class="word-btn" data-base="happy" data-comp="happier" data-rule="改y为i + -er/-est" data-type="ychange">happy</button>
+  </div>
+  <div class="stage" id="anim-3-stage">
+    <div style="color:#999; margin-top:30px;">👆 点击上方的单词按钮，看变身过程</div>
+  </div>
+  <div class="result-line" id="anim-3-result"></div>
+  <script>
+  (function() {
+    var btns = document.querySelectorAll('#anim-3 .word-btn');
+    var stage = document.getElementById('anim-3-stage');
+    var resultLine = document.getElementById('anim-3-result');
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var base = btn.getAttribute('data-base');
+        var comp = btn.getAttribute('data-comp');
+        var rule = btn.getAttribute('data-rule');
+        var type = btn.getAttribute('data-type');
+        stage.innerHTML = '';
+        resultLine.innerHTML = '';
+        var letters = base.split('');
+        var blocks = [];
+        letters.forEach(function(ch) {
+          var el = document.createElement('span');
+          el.className = 'letter-block';
+          el.textContent = ch;
+          blocks.push(el);
+          stage.appendChild(el);
+        });
+        var delay = 100;
+        blocks.forEach(function(b, i) {
+          setTimeout(function() { b.classList.add('show'); }, delay + i * 120);
+        });
+        delay += letters.length * 120 + 400;
+        if (type === 'double') {
+          var lastLetter = letters[letters.length - 1];
+          setTimeout(function() {
+            var el = document.createElement('span');
+            el.className = 'letter-block doubled';
+            el.textContent = lastLetter;
+            stage.appendChild(el);
+            setTimeout(function() { el.classList.add('show'); }, 100);
+          }, delay);
+          delay += 500;
+          setTimeout(function() {
+            var e = document.createElement('span'); e.className = 'letter-block suffix'; e.textContent = 'e';
+            var r = document.createElement('span'); r.className = 'letter-block suffix'; r.textContent = 'r';
+            stage.appendChild(e); stage.appendChild(r);
+            setTimeout(function() { e.classList.add('show'); }, 100);
+            setTimeout(function() { r.classList.add('show'); }, 200);
+          }, delay);
+          delay += 400;
+        } else if (type === 'ychange') {
+          var lastBlock = blocks[blocks.length - 1];
+          setTimeout(function() {
+            lastBlock.classList.add('changed');
+            lastBlock.textContent = 'i';
+          }, delay);
+          delay += 500;
+          setTimeout(function() {
+            var e = document.createElement('span'); e.className = 'letter-block suffix'; e.textContent = 'e';
+            var r = document.createElement('span'); r.className = 'letter-block suffix'; r.textContent = 'r';
+            stage.appendChild(e); stage.appendChild(r);
+            setTimeout(function() { e.classList.add('show'); }, 100);
+            setTimeout(function() { r.classList.add('show'); }, 200);
+          }, delay);
+          delay += 400;
+        } else {
+          var suffix = base.charAt(base.length - 1) === 'e' ? ['r'] : ['e', 'r'];
+          suffix.forEach(function(ch, i) {
+            setTimeout(function() {
+              var el = document.createElement('span');
+              el.className = 'letter-block suffix';
+              el.textContent = ch;
+              stage.appendChild(el);
+              setTimeout(function() { el.classList.add('show'); }, 80);
+            }, delay + i * 150);
+          });
+          delay += suffix.length * 150 + 300;
+        }
+        setTimeout(function() {
+          resultLine.innerHTML = '✨ <strong>' + base + '</strong> → <strong>' + comp + '</strong>  <span class="rule-tag">' + rule + '</span>';
+        }, delay);
+      });
+    });
+  })();
+  </script>
+</div>
+
+<h2>🔮 多音节词的加长魔法</h2>
+
+<p>两个或更多音节的词，本身已经够长了，再往尾巴上加 er/est 的话就太挤了！所以它们的做法完全不同——在<strong>前面</strong>加上 <strong>more</strong>（比较级）或 <strong>most</strong>（最高级），就像给单词戴上放大镜🔍！</p>
+
+<div class="example">
+<h3>多音节词：前面加 more / most</h3>
+<table>
+  <tr><th>原级</th><th>比较级</th><th>最高级</th><th>意思</th></tr>
+  <tr><td>beautiful</td><td>more beautiful</td><td>the most beautiful</td><td>漂亮的</td></tr>
+  <tr><td>expensive</td><td>more expensive</td><td>the most expensive</td><td>贵的</td></tr>
+  <tr><td>interesting</td><td>more interesting</td><td>the most interesting</td><td>有趣的</td></tr>
+  <tr><td>important</td><td>more important</td><td>the most important</td><td>重要的</td></tr>
+  <tr><td>difficult</td><td>more difficult</td><td>the most difficult</td><td>困难的</td></tr>
+  <tr><td>comfortable</td><td>more comfortable</td><td>the most comfortable</td><td>舒服的</td></tr>
+  <tr><td>dangerous</td><td>more dangerous</td><td>the most dangerous</td><td>危险的</td></tr>
+  <tr><td>delicious</td><td>more delicious</td><td>the most delicious</td><td>美味的</td></tr>
+  <tr><td>exciting</td><td>more exciting</td><td>the most exciting</td><td>令人兴奋的</td></tr>
+  <tr><td>wonderful</td><td>more wonderful</td><td>the most wonderful</td><td>精彩的</td></tr>
+  <tr><td>popular</td><td>more popular</td><td>the most popular</td><td>受欢迎的</td></tr>
+  <tr><td>careful</td><td>more careful</td><td>the most careful</td><td>小心的</td></tr>
+  <tr><td>useful</td><td>more useful</td><td>the most useful</td><td>有用的</td></tr>
+  <tr><td>famous</td><td>more famous</td><td>the most famous</td><td>著名的</td></tr>
+  <tr><td>generous</td><td>more generous</td><td>the most generous</td><td>慷慨的</td></tr>
+</table>
+</div>
+
+<div class="tip">
+  <strong>⚠️ 超级大忌：双重叠加！</strong><br>
+  千万不能说 <strong>more happier</strong> 或 <strong>more bigger</strong>！这就等于穿了两次外套，太热了！<br>
+  记住：单音节词加 -er/-est，多音节词加 more/most，<strong>只能选一种，不能混着用！</strong>
+</div>
+
+<div class="animation-container" id="anim-4">
+  <style>
+    #anim-4 { background: #fce4ec; border-radius: 12px; padding: 20px; text-align: center; }
+    #anim-4 .title { font-size: 1.15em; font-weight: bold; margin-bottom: 14px; color: #c2185b; }
+    #anim-4 .game-area { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin: 14px 0; }
+    #anim-4 .lens { width: 100px; height: 60px; border-radius: 30px; border: 3px solid; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1em; cursor: grab; user-select: none; transition: all 0.3s; }
+    #anim-4 .lens:active { cursor: grabbing; }
+    #anim-4 .lens-more { border-color: #7b1fa2; color: #7b1fa2; background: linear-gradient(135deg, #f3e5f5, #e1bee7); }
+    #anim-4 .lens-most { border-color: #ff6f00; color: #ff6f00; background: linear-gradient(135deg, #fff3e0, #ffe0b2); }
+    #anim-4 .lens-er { border-color: #d32f2f; color: #d32f2f; background: linear-gradient(135deg, #ffebee, #ffcdd2); }
+    #anim-4 .word-drop { min-height: 80px; background: white; border: 2px dashed #ce93d8; border-radius: 12px; padding: 14px; margin: 10px 0; display: flex; align-items: center; justify-content: center; font-size: 1.2em; position: relative; }
+    #anim-4 .word-drop .target-word { font-weight: bold; color: #7b1fa2; font-size: 1.3em; }
+    #anim-4 .prefix-slot { display: inline-block; min-width: 60px; border-bottom: 3px dashed #ce93d8; margin-right: 6px; color: #c2185b; font-weight: bold; }
+    #anim-4 .feedback { margin-top: 12px; min-height: 28px; font-size: 1.05em; font-weight: bold; }
+    #anim-4 .feedback.correct { color: #2e7d32; }
+    #anim-4 .feedback.wrong { color: #c62828; }
+    #anim-4 .shake { animation: shake 0.5s; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+    #anim-4 .glow { animation: glow 1s; }
+    @keyframes glow { 0%{box-shadow:0 0 0 rgba(255,215,0,0)} 50%{box-shadow:0 0 30px rgba(255,215,0,0.8)} 100%{box-shadow:0 0 0 rgba(255,215,0,0)} }
+  </style>
+  <div class="title">🔍 把正确的"放大镜"拖到多音节词前面！</div>
+  <div class="game-area">
+    <div class="lens lens-more" draggable="true" data-value="more">🔍 more</div>
+    <div class="lens lens-most" draggable="true" data-value="most">🔍 most</div>
+    <div class="lens lens-er" draggable="true" data-value="er" style="text-decoration: line-through;">❌ -er</div>
+  </div>
+  <div class="word-drop" id="anim-4-drop">
+    <span class="prefix-slot" id="anim-4-prefix">??</span>
+    <span class="target-word" id="anim-4-word">beautiful</span>
+  </div>
+  <div class="feedback" id="anim-4-feedback"></div>
+  <script>
+  (function() {
+    var dropZone = document.getElementById('anim-4-drop');
+    var prefixSlot = document.getElementById('anim-4-prefix');
+    var wordEl = document.getElementById('anim-4-word');
+    var feedback = document.getElementById('anim-4-feedback');
+    var lenses = document.querySelectorAll('#anim-4 .lens');
+    var words = ['beautiful', 'expensive', 'interesting', 'important', 'delicious', 'wonderful'];
+    var currentIndex = 0;
+    var correctPrefix = '';
+    function setWord() {
+      wordEl.textContent = words[currentIndex];
+      prefixSlot.textContent = '??';
+      prefixSlot.style.color = '#ce93d8';
+      feedback.textContent = '';
+      feedback.className = 'feedback';
+    }
+    lenses.forEach(function(lens) {
+      lens.addEventListener('dragstart', function(e) {
+        e.dataTransfer.setData('text/plain', lens.getAttribute('data-value'));
+      });
+      lens.addEventListener('click', function() {
+        var val = lens.getAttribute('data-value');
+        handleDrop(val);
+      });
+    });
+    dropZone.addEventListener('dragover', function(e) { e.preventDefault(); });
+    dropZone.addEventListener('drop', function(e) {
+      e.preventDefault();
+      var val = e.dataTransfer.getData('text/plain');
+      handleDrop(val);
+    });
+    function handleDrop(val) {
+      prefixSlot.textContent = val + ' ';
+      if (val === 'er') {
+        prefixSlot.style.color = '#c62828';
+        feedback.textContent = '💥 不能把 -er 加在长单词后面！它会"撑爆"的！';
+        feedback.className = 'feedback wrong';
+        wordEl.classList.add('shake');
+        setTimeout(function() { wordEl.classList.remove('shake'); }, 600);
+      } else if (val === 'more') {
+        prefixSlot.style.color = '#7b1fa2';
+        feedback.textContent = '✅ 正确！more ' + words[currentIndex] + ' 是比较级！';
+        feedback.className = 'feedback correct';
+        dropZone.classList.add('glow');
+        setTimeout(function() { dropZone.classList.remove('glow'); }, 1000);
+        setTimeout(function() { currentIndex = (currentIndex + 1) % words.length; setWord(); }, 1800);
+      } else if (val === 'most') {
+        prefixSlot.style.color = '#ff6f00';
+        feedback.textContent = '✅ 正确！most ' + words[currentIndex] + ' 是最高级！';
+        feedback.className = 'feedback correct';
+        dropZone.classList.add('glow');
+        setTimeout(function() { dropZone.classList.remove('glow'); }, 1000);
+        setTimeout(function() { currentIndex = (currentIndex + 1) % words.length; setWord(); }, 1800);
+      }
+    }
+    setWord();
+  })();
+  </script>
+</div>
+
+<h2>🦄 叛逆的不规则变形</h2>
+
+<p>有些词特别"叛逆"，不按任何规则出牌！它们变成了<strong>完全不同的词</strong>，连亲妈都认不出来！这些词不多，但<strong>每个都必须记住</strong>，因为考试最爱考！</p>
+
+<div class="example">
+<h3>不规则变化表（必背！）</h3>
+<table>
+  <tr><th>原级</th><th>比较级</th><th>最高级</th><th>意思</th></tr>
+  <tr><td><strong>good</strong></td><td><strong>better</strong></td><td><strong>the best</strong></td><td>好的</td></tr>
+  <tr><td><strong>bad</strong></td><td><strong>worse</strong></td><td><strong>the worst</strong></td><td>坏的</td></tr>
+  <tr><td><strong>many / much</strong></td><td><strong>more</strong></td><td><strong>the most</strong></td><td>多的</td></tr>
+  <tr><td><strong>little</strong></td><td><strong>less</strong></td><td><strong>the least</strong></td><td>少的</td></tr>
+  <tr><td><strong>far</strong></td><td><strong>farther / further</strong></td><td><strong>the farthest / the furthest</strong></td><td>远的</td></tr>
+</table>
+</div>
+
+<div class="counter-intuitive">
+  <strong>🤯 不规则词为什么长得完全不一样？</strong><br>
+  good 变成 better，bad 变成 worse——完全看不出关系！这是因为它们来自古英语的<strong>完全不同的词根</strong>。好几千年前，英国人的祖先用 better 来表示"更好的"，用 good 来表示"好的"，后来两个词合并了，变成了现在的搭配。所以这些词不是"不守规则"，而是<strong>它们来自另一条古老的路</strong>！
+</div>
+
+<div class="tip">
+  <strong>💡 记忆小口诀：</strong><br>
+  good → better → best（好→更好→最好）<br>
+  bad → worse → worst（坏→更坏→最坏）<br>
+  many/much → more → most（多→更多→最多）<br>
+  little → less → least（少→更少→最少）<br>
+  far → farther → farthest（远→更远→最远）
+</div>
+
+<div class="animation-container" id="anim-5">
+  <style>
+    #anim-5 { background: #ede7f6; border-radius: 12px; padding: 20px; text-align: center; }
+    #anim-5 .title { font-size: 1.15em; font-weight: bold; margin-bottom: 14px; color: #5e35b1; }
+    #anim-5 .card-area { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+    #anim-5 .flip-card { width: 140px; height: 180px; perspective: 800px; cursor: pointer; }
+    #anim-5 .flip-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+    #anim-5 .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+    #anim-5 .flip-card.flipped2 .flip-inner { transform: rotateY(360deg); }
+    #anim-5 .flip-front, #anim-5 .flip-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: bold; }
+    #anim-5 .flip-front { background: linear-gradient(135deg, #ce93d8, #ab47bc); color: white; border: 3px solid #7b1fa2; }
+    #anim-5 .flip-back { background: linear-gradient(135deg, #ffcc02, #ff9800); color: white; border: 3px solid #e65100; transform: rotateY(180deg); }
+    #anim-5 .flip-front2 { background: linear-gradient(135deg, #ffd54f, #ffb300); color: #4a148c; border: 3px solid #ff8f00; }
+    #anim-5 .card-emoji { font-size: 2.5em; margin-bottom: 8px; }
+    #anim-5 .card-word { font-size: 1.4em; }
+    #anim-5 .card-state { font-size: 0.8em; opacity: 0.8; margin-top: 4px; }
+    #anim-5 .hint { margin-top: 14px; font-size: 0.9em; color: #7e57c2; }
+  </style>
+  <div class="title">🦄 点击卡片，看叛逆单词的"变脸"！</div>
+  <div class="card-area">
+    <div class="flip-card" data-forms='["good","better","best"]' data-emojis='["👍","😎","👑"]' data-state="0">
+      <div class="flip-inner">
+        <div class="flip-front"><span class="card-emoji">👍</span><span class="card-word">good</span><span class="card-state">原级</span></div>
+        <div class="flip-back"><span class="card-emoji">😎</span><span class="card-word">better</span><span class="card-state">比较级</span></div>
+      </div>
+    </div>
+    <div class="flip-card" data-forms='["bad","worse","worst"]' data-emojis='["😟","😢","💥"]' data-state="0">
+      <div class="flip-inner">
+        <div class="flip-front" style="background:linear-gradient(135deg,#ef9a9a,#e53935);border-color:#b71c1c"><span class="card-emoji">😟</span><span class="card-word">bad</span><span class="card-state">原级</span></div>
+        <div class="flip-back" style="background:linear-gradient(135deg,#8d6e63,#4e342e);border-color:#3e2723"><span class="card-emoji">😢</span><span class="card-word">worse</span><span class="card-state">比较级</span></div>
+      </div>
+    </div>
+    <div class="flip-card" data-forms='["many/much","more","most"]' data-emojis='["📊","📈","🏆"]' data-state="0">
+      <div class="flip-inner">
+        <div class="flip-front" style="background:linear-gradient(135deg,#90caf9,#1565c0);border-color:#0d47a1"><span class="card-emoji">📊</span><span class="card-word">many</span><span class="card-state">原级</span></div>
+        <div class="flip-back" style="background:linear-gradient(135deg,#64b5f6,#1976d2);border-color:#0d47a1"><span class="card-emoji">📈</span><span class="card-word">more</span><span class="card-state">比较级</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="hint">💡 每张卡片点一下翻一次，可以看到：原级 → 比较级 → 最高级</div>
+  <script>
+  (function() {
+    var cards = document.querySelectorAll('#anim-5 .flip-card');
+    cards.forEach(function(card) {
+      var state = 0;
+      var forms = JSON.parse(card.getAttribute('data-forms'));
+      var emojis = JSON.parse(card.getAttribute('data-emojis'));
+      card.addEventListener('click', function() {
+        state = (state + 1) % 3;
+        if (state === 0) {
+          card.classList.remove('flipped', 'flipped2');
+        } else if (state === 1) {
+          card.classList.remove('flipped2');
+          card.classList.add('flipped');
+        } else {
+          card.classList.remove('flipped');
+          var inner = card.querySelector('.flip-inner');
+          var back = card.querySelector('.flip-back');
+          back.innerHTML = '<span class="card-emoji">' + emojis[2] + '</span><span class="card-word">' + forms[2] + '</span><span class="card-state">最高级 🎉</span>';
+          back.style.background = 'linear-gradient(135deg,#ffd54f,#ffb300)';
+          back.style.color = '#4a148c';
+          back.style.borderColor = '#ff8f00';
+          inner.style.transform = 'rotateY(360deg)';
+        }
+      });
+    });
+  })();
+  </script>
+</div>
+
+<h2>🎮 生活中的大比拼</h2>
+
+<p>学了这么多规则，来试试在真实场景中用一用吧！记住口诀：<strong>两个比较用比较级（than），三个以上用最高级</strong>！</p>
+
+<div class="real-world">
+  <strong>🛒 超市比价</strong><br>
+  去超市买零食，一包薯片5元，另一包3元。<br>
+  → The 3-yuan chips are <strong>cheaper</strong> than the 5-yuan chips.<br>
+  三种零食比，薯片最便宜。<br>
+  → The chips are <strong>the cheapest</strong> of the three.
+</div>
+
+<div class="real-world">
+  <strong>🏃 运动会赛跑</strong><br>
+  小明跑得比小红快。<br>
+  → Xiaoming runs <strong>faster</strong> than Xiaohong.<br>
+  他是班里跑得最快的。<br>
+  → He is <strong>the fastest</strong> runner in the class.
+</div>
+
+<div class="animation-container" id="anim-6">
+  <style>
+    #anim-6 { background: #e3f2fd; border-radius: 12px; padding: 20px; text-align: center; }
+    #anim-6 .title { font-size: 1.15em; font-weight: bold; margin-bottom: 12px; color: #1565c0; }
+    #anim-6 .quiz-area { margin: 10px 0; }
+    #anim-6 .q-card { background: white; border: 2px solid #90caf9; border-radius: 12px; padding: 16px; margin: 10px 0; }
+    #anim-6 .q-text { font-size: 1.05em; margin-bottom: 10px; color: #333; }
+    #anim-6 .q-emoji { font-size: 2em; margin-bottom: 6px; }
+    #anim-6 .options { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    #anim-6 .opt-btn { padding: 8px 16px; border-radius: 20px; border: 2px solid #64b5f6; background: white; cursor: pointer; font-size: 1em; transition: all 0.3s; font-weight: bold; color: #1565c0; }
+    #anim-6 .opt-btn:hover { background: #bbdefb; }
+    #anim-6 .opt-btn.correct { background: #4caf50; color: white; border-color: #388e3c; }
+    #anim-6 .opt-btn.wrong { background: #ef5350; color: white; border-color: #c62828; }
+    #anim-6 .q-result { margin-top: 8px; font-size: 0.95em; min-height: 22px; }
+    #anim-6 .q-result.ok { color: #2e7d32; }
+    #anim-6 .q-result.no { color: #c62828; }
+    #anim-6 .score-bar { margin-top: 14px; background: #bbdefb; border-radius: 20px; height: 28px; overflow: hidden; }
+    #anim-6 .score-fill { background: linear-gradient(90deg, #4caf50, #8bc34a); height: 100%; border-radius: 20px; transition: width 0.5s; width: 0%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 0.85em; }
+    #anim-6 .total-score { margin-top: 8px; font-weight: bold; color: #1565c0; font-size: 1.1em; }
+  </style>
+  <div class="title">🧩 闯关挑战：选对比较级！</div>
+  <div class="quiz-area" id="anim-6-quiz"></div>
+  <div class="score-bar"><div class="score-fill" id="anim-6-fill"></div></div>
+  <div class="total-score" id="anim-6-score"></div>
+  <script>
+  (function() {
+    var quiz = document.getElementById('anim-6-quiz');
+    var fill = document.getElementById('anim-6-fill');
+    var scoreEl = document.getElementById('anim-6-score');
+    var questions = [
+      { emoji: '🐘 vs 🐭', text: 'The elephant is ___ than the mouse.', answer: 'bigger', opts: ['big', 'bigger', 'biggest', 'more big'], explain: 'big 是单音节词，双写g加-er → bigger' },
+      { emoji: '🐌 vs 🐇', text: 'The rabbit is ___ than the snail.', answer: 'faster', opts: ['fast', 'faster', 'fastest', 'more fast'], explain: 'fast 直接加 -er → faster' },
+      { emoji: '😊 vs 😢', text: 'Lucy is ___ than Lily.', answer: 'happier', opts: ['happy', 'more happy', 'happier', 'happiest'], explain: 'happy 辅音字母+y结尾，改y为i加-er → happier' },
+      { emoji: '🏆', text: 'He is ___ runner in the class.', answer: 'the fastest', opts: ['faster', 'the fastest', 'fastest', 'the faster'], explain: '三者以上用最高级，别忘了 the！ → the fastest' },
+      { emoji: '🌸🌹🌺', text: 'This flower is ___ of all.', answer: 'the most beautiful', opts: ['more beautiful', 'beautifuler', 'the most beautiful', 'the beautifulest'], explain: 'beautiful 多音节词，前面加 most → the most beautiful' }
+    ];
+    var answered = 0;
+    var correct = 0;
+    questions.forEach(function(q, idx) {
+      var card = document.createElement('div');
+      card.className = 'q-card';
+      var emojiDiv = '<div class="q-emoji">' + q.emoji + '</div>';
+      var textDiv = '<div class="q-text">' + q.text + '</div>';
+      var optHTML = '<div class="options">';
+      q.opts.forEach(function(o) {
+        optHTML += '<button class="opt-btn" data-val="' + o + '">' + o + '</button>';
+      });
+      optHTML += '</div><div class="q-result" id="anim-6-r' + idx + '"></div>';
+      card.innerHTML = emojiDiv + textDiv + optHTML;
+      quiz.appendChild(card);
+      var btns = card.querySelectorAll('.opt-btn');
+      btns.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          btns.forEach(function(b) { b.disabled = true; });
+          var val = btn.getAttribute('data-val');
+          if (val === q.answer) {
+            btn.classList.add('correct');
+            document.getElementById('anim-6-r' + idx).className = 'q-result ok';
+            document.getElementById('anim-6-r' + idx).textContent = '🎉 ' + q.explain;
+            correct++;
+          } else {
+            btn.classList.add('wrong');
+            btns.forEach(function(b) {
+              if (b.getAttribute('data-val') === q.answer) b.classList.add('correct');
+            });
+            document.getElementById('anim-6-r' + idx).className = 'q-result no';
+            document.getElementById('anim-6-r' + idx).textContent = '❌ 正确答案是 ' + q.answer + '。' + q.explain;
+          }
+          answered++;
+          var pct = Math.round(correct / questions.length * 100);
+          fill.style.width = pct + '%';
+          fill.textContent = correct + '/' + questions.length;
+          scoreEl.textContent = '得分：' + correct + ' / ' + questions.length;
+          if (answered === questions.length) {
+            if (correct === questions.length) {
+              scoreEl.textContent += ' 🌟 你是比较小达人！';
+            } else {
+              scoreEl.textContent += ' 💪 再复习一下规则吧！';
+            }
+          }
+        });
+      });
+    });
+  })();
+  </script>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦~</div></body>
+</html>

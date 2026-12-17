@@ -1,0 +1,13 @@
+[Unit]
+Description=Auto push dev branch to origin
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zaczh
+Environment=HOME=/home/zaczh
+Environment=SSH_AUTH_SOCK=/run/user/%u/keyring/ssh
+ExecStart=/home/zaczh/workdir/knowledge_world/scripts/auto-push.sh
+StandardOutput=journal
+StandardError=journal

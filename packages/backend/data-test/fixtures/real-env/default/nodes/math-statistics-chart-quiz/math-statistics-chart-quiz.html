@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>统计图综合测验</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>📊 统计图综合测验</h1>
+<p>满分 <strong>100分</strong>，涵盖条形图、折线图、扇形图、直方图、茎叶图五大知识点。加油！💪</p>
+
+<div class="tip">💡 建议先学完五个统计图的介绍页，再来挑战哦！</div>
+
+<hr>
+
+<h2>一、选择题（每题3分，共30分）</h2>
+
+<div class="quiz-section" id="sec-choice">
+  <div class="q-card" data-pts="3">
+    <p class="q-title">1. 条形统计图最适合用来展示什么？</p>
+    <label class="q-option"><input type="radio" name="q1" value="A"> A. 数据的变化趋势</label>
+    <label class="q-option"><input type="radio" name="q1" value="B"> B. 各部分占总体的比例</label>
+    <label class="q-option"><input type="radio" name="q1" value="C"> C. 不同类别数据的多少对比</label>
+    <label class="q-option"><input type="radio" name="q1" value="D"> D. 数据的频率分布</label>
+  </div>
+
+  <div class="q-card" data-pts="3">
+    <p class="q-title">2. 折线统计图最大的优势是什么？</p>
+    <label class="q-option"><input type="radio" name="q2" value="A"> A. 比较各类数据的多少</label>
+    <label class="q-option"><input type="radio" name="q2" value="B"> B. 直观展示数据的变化趋势</label>
+    <label class="q-option"><input type="radio" name="q2" value="C"> C. 显示各部分占总体的百分比</label>
+    <label class="q-option"><input type="radio" name="q2" value="D"> D. 保留每一个原始数据</label>
+  </div>
+
+  <div class="q-card" data-pts="3">
+    <p class="q-title">3. 扇形统计图中，某部分占总体的25%，则该扇形的圆心角为</p>
+    <label class="q-option"><input type="radio" name="q3" value="A"> A. 25°</label>
+    <label class="q-option"><input type="radio" name="q3" value="B"> B. 45°</label>
+    <label class="q-option"><input type="radio" name="q3" value="C"> C. 90°</label>
+    <label class="q-option"><input type="radio" name="q3" value="D"> D. 180°</label>
+  </div>
+
+  <div class="q-card" data-pts="3">
+    <p class="q-title">4. 直方图与条形图最本质的区别是</p>
+    <label class="q-option"><input type="radio" name="q4" value="A"> A. 直方图是竖着的，条形图是横着的</label>
+    <label class="q-option"><input type="radio" name="q4" value="B"> B. 直方图的各矩形之间没有间距，条形图有间距</label>
+    <label class="q-option"><input type="radio" name="q4" value="C"> C. 直方图有纵轴，条形图没有</label>
+    <label class="q-option"><input type="radio" name="q4" value="D"> D. 直方图用折线连接，条形图不连接</label>
+  </div>
+
+  <div class="q-card" data-pts="3">
+    <p class="q-title">5. 茎叶图中，"茎"代表的是</p>
+    <label class="q-option"><input type="radio" name="q5" value="A"> A. 数据的个位数</label>
+    <label class="q-option"><input type="radio" name="q5" value="B"> B. 数据的高位部分（十位、百位等）</label>
+    <label class="q-option"><input type="radio" name="q5" value="C"> C. 数据的平均值</label>
+    <label class="q-option"><input type="radio" name="q5" value="D"> D. 数据的频数</label>
+  </div>
+
+  <div class="q-card" data-pts="3">
+    <p class="q-title">6. 某扇形统计图中，"其他"占15%，则对应的圆心角是</p>
+    <label class="q-option"><input type="radio" name="q6" value="A"> A. 15°</label>
+    <label class="q-option"><input type="radio" name="q6" value="C"> C. 54°</label>
+    <label class="q-option"><input type="radio" name="q6" value="B"> B. 90°</label>
+    <label class="q-option"><input type="radio" name="q6" value="D"> D. 45°</label>
+  </div>
+
+  <div class="q-card" data-pts="3">
+    <p class="q-title">7. 直方图中，某个矩形的面积表示的是</p>
+    <label class="q-option"><input type="radio" name="q7" value="A"> A. 组距</label>
+    <label class="q-option"><input type="radio" name="q7" value="B"> B. 频数</label>
+    <label class="q-option"><input type="radio" name="q7" value="C"> C. 频率</label>
+    <label class="q-option"><input type="radio" name="q7" value="D"> D. 组数</label>
+  </div>
+
+  <div class="q-card" data-pts="3">
+    <p class="q-title">8. 以下哪种统计图能保留所有原始数据信息？</p>
+    <label class="q-option"><input type="radio" name="q8" value="A"> A. 条形统计图</label>
+    <label class="q-option"><input type="radio" name="q8" value="B"> B. 折线统计图</label>
+    <label class="q-option"><input type="radio" name="q8" value="C"> C. 扇形统计图</label>
+    <label class="q-option"><input type="radio" name="q8" value="D"> D. 茎叶图</label>
+  </div>
+
+  <div class="q-card" data-pts="3">
+    <p class="q-title">9. 条形统计图纵轴截断（不从0开始），最可能导致的问题是</p>
+    <label class="q-option"><input type="radio" name="q9" value="A"> A. 数据丢失无法比较</label>
+    <label class="q-option"><input type="radio" name="q9" value="B"> B. 夸大数据之间的差异，造成视觉误导</label>
+    <label class="q-option"><input type="radio" name="q9" value="C"> C. 无法画出条形</label>
+    <label class="q-option"><input type="radio" name="q9" value="D"> D. 折线变陡了</label>
+  </div>
+
+  <div class="q-card" data-pts="3">
+    <p class="q-title">10. 在茎叶图中，茎"6"的叶子有0、1、3、7、9，则原始数据共有几个？</p>
+    <label class="q-option"><input type="radio" name="q10" value="A"> A. 1个</label>
+    <label class="q-option"><input type="radio" name="q10" value="B"> B. 3个</label>
+    <label class="q-option"><input type="radio" name="q10" value="C"> C. 4个</label>
+    <label class="q-option"><input type="radio" name="q10" value="D"> D. 5个</label>
+  </div>
+</div>
+
+<hr>
+
+<h2>二、判断题（每题2分，共20分）</h2>
+
+<div class="quiz-section" id="sec-judge">
+  <div class="q-card" data-pts="2">
+    <p class="q-title">11. 条形统计图的条形之间必须有间距。</p>
+    <label class="q-option"><input type="radio" name="j1" value="T"> ✅ 正确</label>
+    <label class="q-option"><input type="radio" name="j1" value="F"> ❌ 错误</label>
+  </div>
+  <div class="q-card" data-pts="2">
+    <p class="q-title">12. 扇形统计图能直观看出各部分占总体的比例。</p>
+    <label class="q-option"><input type="radio" name="j2" value="T"> ✅ 正确</label>
+    <label class="q-option"><input type="radio" name="j2" value="F"> ❌ 错误</label>
+  </div>
+  <div class="q-card" data-pts="2">
+    <p class="q-title">13. 折线统计图只能画一条折线，不能同时画多条。</p>
+    <label class="q-option"><input type="radio" name="j3" value="T"> ✅ 正确</label>
+    <label class="q-option"><input type="radio" name="j3" value="F"> ❌ 错误</label>
+  </div>
+  <div class="q-card" data-pts="2">
+    <p class="q-title">14. 直方图就是条形统计图的另一种叫法，两者完全一样。</p>
+    <label class="q-option"><input type="radio" name="j4" value="T"> ✅ 正确</label>
+    <label class="q-option"><input type="radio" name="j4" value="F"> ❌ 错误</label>
+  </div>
+  <div class="q-card" data-pts="2">
+    <p class="q-title">15. 茎叶图中，每条茎上的叶子应按从小到大的顺序排列。</p>
+    <label class="q-option"><input type="radio" name="j5" value="T"> ✅ 正确</label>
+    <label class="q-option"><input type="radio" name="j5" value="F"> ❌ 错误</label>
+  </div>
+  <div class="q-card" data-pts="2">
+    <p class="q-title">16. 扇形统计图中，各扇形占比之和一定等于100%。</p>
+    <label class="q-option"><input type="radio" name="j6" value="T"> ✅ 正确</label>
+    <label class="q-option"><input type="radio" name="j6" value="F"> ❌ 错误</label>
+  </div>
+  <div class="q-card" data-pts="2">
+    <p class="q-title">17. 条形统计图既可以竖着画，也可以横着画。</p>
+    <label class="q-option"><input type="radio" name="j7" value="T"> ✅ 正确</label>
+    <label class="q-option"><input type="radio" name="j7" value="F"> ❌ 错误</label>
+  </div>
+  <div class="q-card" data-pts="2">
+    <p class="q-title">18. 折线统计图中，折线越陡，说明数据变化越快。</p>
+    <label class="q-option"><input type="radio" name="j8" value="T"> ✅ 正确</label>
+    <label class="q-option"><input type="radio" name="j8" value="F"> ❌ 错误</label>
+  </div>
+  <div class="q-card" data-pts="2">
+    <p class="q-title">19. 茎叶图非常适合数据量特别大（如上千个数据）的情况。</p>
+    <label class="q-option"><input type="radio" name="j9" value="T"> ✅ 正确</label>
+    <label class="q-option"><input type="radio" name="j9" value="F"> ❌ 错误</label>
+  </div>
+  <div class="q-card" data-pts="2">
+    <p class="q-title">20. 从扇形统计图中，可以直接看出各部分的具体数值（如人数、金额等）。</p>
+    <label class="q-option"><input type="radio" name="j10" value="T"> ✅ 正确</label>
+    <label class="q-option"><input type="radio" name="j10" value="F"> ❌ 错误</label>
+  </div>
+</div>
+
+<hr>
+
+<h2>三、填空题（每题4分，共20分）</h2>
+
+<div class="quiz-section" id="sec-fill">
+  <div class="q-card" data-pts="4">
+    <p class="q-title">21. 扇形统计图中，某部分占总体的比例为 $p$，则该扇形的圆心角 $= $ ______ $\times p$（度）。</p>
+    <input type="text" class="fill-input" data-q="f1" placeholder="填写答案">
+  </div>
+  <div class="q-card" data-pts="4">
+    <p class="q-title">22. 直方图中，矩形的面积 $=$ ______ $\times$ 组距，它等于该组的频数。</p>
+    <input type="text" class="fill-input" data-q="f2" placeholder="填写答案">
+  </div>
+  <div class="q-card" data-pts="4">
+    <p class="q-title">23. 茎叶图中，数据 <strong>67</strong> 的茎是 ______，叶是 ______。</p>
+    <input type="text" class="fill-input" data-q="f3a" placeholder="茎" style="width:80px">
+    <span>，</span>
+    <input type="text" class="fill-input" data-q="f3b" placeholder="叶" style="width:80px">
+  </div>
+  <div class="q-card" data-pts="4">
+    <p class="q-title">24. 折线统计图最重要的功能是反映数据的 ______。</p>
+    <input type="text" class="fill-input" data-q="f4" placeholder="填写答案">
+  </div>
+  <div class="q-card" data-pts="4">
+    <p class="q-title">25. 条形统计图与直方图最直观的外观区别是：条形图的各条形之间 ______，而直方图的各矩形之间 ______。</p>
+    <input type="text" class="fill-input" data-q="f5a" placeholder="条形图" style="width:120px">
+    <span>，</span>
+    <input type="text" class="fill-input" data-q="f5b" placeholder="直方图" style="width:120px">
+  </div>
+</div>
+
+<hr>
+
+<h2>四、读图计算题（每题6分，共30分）</h2>
+
+<div class="quiz-section" id="sec-calc">
+
+  <!-- C1: 条形图读图 -->
+  <div class="q-card" data-pts="6">
+    <p class="q-title">26. 下图是某班同学最喜欢的运动项目条形统计图：</p>
+    <div style="background:#f0f4ff;border-radius:12px;padding:20px;margin:10px 0;text-align:center;">
+      <svg viewBox="0 0 400 250" style="max-width:400px;width:100%;">
+        <line x1="50" y1="200" x2="370" y2="200" stroke="#333" stroke-width="2"/>
+        <line x1="50" y1="20" x2="50" y2="200" stroke="#333" stroke-width="2"/>
+        <text x="40" y="200" text-anchor="end" font-size="11" fill="#666">0</text>
+        <text x="40" y="165" text-anchor="end" font-size="11" fill="#666">5</text>
+        <text x="40" y="130" text-anchor="end" font-size="11" fill="#666">10</text>
+        <text x="40" y="95" text-anchor="end" font-size="11" fill="#666">15</text>
+        <text x="40" y="60" text-anchor="end" font-size="11" fill="#666">20</text>
+        <text x="40" y="25" text-anchor="end" font-size="11" fill="#666">25</text>
+        <line x1="50" y1="165" x2="370" y2="165" stroke="#ddd" stroke-width="0.5"/>
+        <line x1="50" y1="130" x2="370" y2="130" stroke="#ddd" stroke-width="0.5"/>
+        <line x1="50" y1="95" x2="370" y2="95" stroke="#ddd" stroke-width="0.5"/>
+        <line x1="50" y1="60" x2="370" y2="60" stroke="#ddd" stroke-width="0.5"/>
+        <line x1="50" y1="25" x2="370" y2="25" stroke="#ddd" stroke-width="0.5"/>
+        <rect x="70" y="60" width="50" height="140" fill="#4A90D9" rx="4"/>
+        <text x="95" y="55" text-anchor="middle" font-size="12" fill="#4A90D9" font-weight="bold">20</text>
+        <text x="95" y="218" text-anchor="middle" font-size="11" fill="#333">篮球</text>
+        <rect x="150" y="95" width="50" height="105" fill="#E8734A" rx="4"/>
+        <text x="175" y="90" text-anchor="middle" font-size="12" fill="#E8734A" font-weight="bold">15</text>
+        <text x="175" y="218" text-anchor="middle" font-size="11" fill="#333">足球</text>
+        <rect x="230" y="130" width="50" height="70" fill="#50C878" rx="4"/>
+        <text x="255" y="125" text-anchor="middle" font-size="12" fill="#50C878" font-weight="bold">10</text>
+        <text x="255" y="218" text-anchor="middle" font-size="11" fill="#333">游泳</text>
+        <rect x="310" y="144" width="50" height="56" fill="#9B59B6" rx="4"/>
+        <text x="335" y="139" text-anchor="middle" font-size="12" fill="#9B59B6" font-weight="bold">8</text>
+        <text x="335" y="218" text-anchor="middle" font-size="11" fill="#333">跑步</text>
+        <text x="210" y="15" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">最喜欢的运动项目（人数）</text>
+      </svg>
+    </div>
+    <p>（1）喜欢篮球的比喜欢跑步的多几人？<input type="text" class="fill-input" data-q="c1a" placeholder="人数" style="width:60px"></p>
+    <p>（2）该班一共有多少人？<input type="text" class="fill-input" data-q="c1b" placeholder="总人数" style="width:60px"></p>
+    <p>（3）喜欢足球的占全班人数的百分比是多少？（保留一位小数）<input type="text" class="fill-input" data-q="c1c" placeholder="如33.3%" style="width:80px"></p>
+  </div>
+
+  <!-- C2: 扇形图计算 -->
+  <div class="q-card" data-pts="6">
+    <p class="q-title">27. 某校对500名学生进行最喜欢的课外活动调查，结果用扇形统计图表示：</p>
+    <div style="background:#fff8f0;border-radius:12px;padding:20px;margin:10px 0;text-align:center;">
+      <svg viewBox="0 0 300 200" style="max-width:300px;width:100%;">
+        <circle cx="130" cy="100" r="80" fill="#f5f5f5" stroke="#ccc" stroke-width="1"/>
+        <path d="M130,100 L130,20 A80,80 0 0,1 176.8,35.8 Z" fill="#4A90D9"/>
+        <path d="M130,100 L176.8,35.8 A80,80 0 0,1 53.6,158.8 Z" fill="#E8734A"/>
+        <path d="M130,100 L53.6,158.8 A80,80 0 0,1 83.2,35.8 Z" fill="#50C878"/>
+        <path d="M130,100 L83.2,35.8 A80,80 0 0,1 130,20 Z" fill="#9B59B6"/>
+        <text x="170" y="50" font-size="11" fill="#4A90D9" font-weight="bold">阅读 40%</text>
+        <text x="60" y="110" font-size="11" fill="#E8734A" font-weight="bold">运动 30%</text>
+        <text x="55" y="65" font-size="11" fill="#50C878" font-weight="bold">音乐 20%</text>
+        <text x="85" y="30" font-size="10" fill="#9B59B6" font-weight="bold">其他 10%</text>
+        <text x="240" y="40" font-size="10" fill="#333">■ 阅读</text>
+        <text x="240" y="60" font-size="10" fill="#333">■ 运动</text>
+        <text x="240" y="80" font-size="10" fill="#333">■ 音乐</text>
+        <text x="240" y="100" font-size="10" fill="#333">■ 其他</text>
+      </svg>
+    </div>
+    <p>（1）喜欢阅读的学生有多少人？<input type="text" class="fill-input" data-q="c2a" placeholder="人数" style="width:60px"></p>
+    <p>（2）喜欢运动的学生对应的扇形圆心角是多少度？<input type="text" class="fill-input" data-q="c2b" placeholder="度数" style="width:60px"></p>
+    <p>（3）喜欢音乐和阅读的学生一共占百分之几？<input type="text" class="fill-input" data-q="c2c" placeholder="如60%" style="width:80px"></p>
+  </div>
+
+  <!-- C3: 折线图读图 -->
+  <div class="q-card" data-pts="6">
+    <p class="q-title">28. 下图是某城市一年中月平均气温折线统计图：</p>
+    <div style="background:#f0fff0;border-radius:12px;padding:20px;margin:10px 0;text-align:center;">
+      <svg viewBox="0 0 420 220" style="max-width:420px;width:100%;">
+        <line x1="50" y1="180" x2="400" y2="180" stroke="#333" stroke-width="2"/>
+        <line x1="50" y1="10" x2="50" y2="180" stroke="#333" stroke-width="2"/>
+        <text x="42" y="183" text-anchor="end" font-size="10" fill="#666">0</text>
+        <text x="42" y="152" text-anchor="end" font-size="10" fill="#666">5</text>
+        <text x="42" y="121" text-anchor="end" font-size="10" fill="#666">10</text>
+        <text x="42" y="90" text-anchor="end" font-size="10" fill="#666">15</text>
+        <text x="42" y="59" text-anchor="end" font-size="10" fill="#666">20</text>
+        <text x="42" y="28" text-anchor="end" font-size="10" fill="#666">25</text>
+        <line x1="50" y1="121" x2="400" y2="121" stroke="#eee" stroke-width="0.5"/>
+        <line x1="50" y1="59" x2="400" y2="59" stroke="#eee" stroke-width="0.5"/>
+        <text x="75" y="195" text-anchor="middle" font-size="9" fill="#666">1月</text>
+        <text x="107" y="195" text-anchor="middle" font-size="9" fill="#666">2月</text>
+        <text x="139" y="195" text-anchor="middle" font-size="9" fill="#666">3月</text>
+        <text x="171" y="195" text-anchor="middle" font-size="9" fill="#666">4月</text>
+        <text x="203" y="195" text-anchor="middle" font-size="9" fill="#666">5月</text>
+        <text x="235" y="195" text-anchor="middle" font-size="9" fill="#666">6月</text>
+        <text x="267" y="195" text-anchor="middle" font-size="9" fill="#666">7月</text>
+        <text x="299" y="195" text-anchor="middle" font-size="9" fill="#666">8月</text>
+        <text x="331" y="195" text-anchor="middle" font-size="9" fill="#666">9月</text>
+        <text x="363" y="195" text-anchor="middle" font-size="9" fill="#666">10月</text>
+        <text x="395" y="195" text-anchor="middle" font-size="9" fill="#666">11月</text>
+        <polyline points="75,167.6 107,149 139,118 171,87 203,56 235,25 267,6.4 299,12.6 331,43.6 363,80.8 395,124.2" fill="none" stroke="#E8734A" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="75" cy="167.6" r="4" fill="#E8734A"/>
+        <circle cx="107" cy="149" r="4" fill="#E8734A"/>
+        <circle cx="139" cy="118" r="4" fill="#E8734A"/>
+        <circle cx="171" cy="87" r="4" fill="#E8734A"/>
+        <circle cx="203" cy="56" r="4" fill="#E8734A"/>
+        <circle cx="235" cy="25" r="4" fill="#E8734A"/>
+        <circle cx="267" cy="6.4" r="4" fill="#E8734A"/>
+        <circle cx="299" cy="12.6" r="4" fill="#E8734A"/>
+        <circle cx="331" cy="43.6" r="4" fill="#E8734A"/>
+        <circle cx="363" cy="80.8" r="4" fill="#E8734A"/>
+        <circle cx="395" cy="124.2" r="4" fill="#E8734A"/>
+        <text x="75" y="162" text-anchor="middle" font-size="9" fill="#c44">2°C</text>
+        <text x="171" y="82" text-anchor="middle" font-size="9" fill="#c44">15°C</text>
+        <text x="267" y="2" text-anchor="middle" font-size="9" fill="#c44">28°C</text>
+        <text x="235" y="20" text-anchor="middle" font-size="9" fill="#c44">25°C</text>
+        <text x="363" y="75" text-anchor="middle" font-size="9" fill="#c44">16°C</text>
+        <text x="395" y="119" text-anchor="middle" font-size="9" fill="#c44">9°C</text>
+        <text x="107" y="143" text-anchor="middle" font-size="9" fill="#c44">5°C</text>
+        <text x="225" y="12" text-anchor="middle" font-size="12" fill="#333" font-weight="bold">月平均气温（°C）</text>
+      </svg>
+    </div>
+    <p>（1）哪个月气温最高？<input type="text" class="fill-input" data-q="c3a" placeholder="几月" style="width:60px"></p>
+    <p>（2）从1月到7月，气温整体呈什么趋势？<input type="text" class="fill-input" data-q="c3b" placeholder="上升/下降" style="width:80px"></p>
+    <p>（3）7月和8月之间的折线是上升还是下降？<input type="text" class="fill-input" data-q="c3c" placeholder="上升/下降" style="width:80px"></p>
+  </div>
+
+  <!-- C4: 直方图读图 -->
+  <div class="q-card" data-pts="6">
+    <p class="q-title">29. 某校50名学生的身高（cm）数据整理成直方图如下：</p>
+    <div style="background:#f8f0ff;border-radius:12px;padding:20px;margin:10px 0;text-align:center;">
+      <svg viewBox="0 0 380 220" style="max-width:380px;width:100%;">
+        <line x1="50" y1="180" x2="350" y2="180" stroke="#333" stroke-width="2"/>
+        <line x1="50" y1="10" x2="50" y2="180" stroke="#333" stroke-width="2"/>
+        <text x="42" y="183" text-anchor="end" font-size="10" fill="#666">0</text>
+        <text x="42" y="151" text-anchor="end" font-size="10" fill="#666">5</text>
+        <text x="42" y="119" text-anchor="end" font-size="10" fill="#666">10</text>
+        <text x="42" y="87" text-anchor="end" font-size="10" fill="#666">15</text>
+        <text x="42" y="55" text-anchor="end" font-size="10" fill="#666">20</text>
+        <line x1="50" y1="119" x2="350" y2="119" stroke="#eee"/>
+        <line x1="50" y1="55" x2="350" y2="55" stroke="#eee"/>
+        <rect x="60" y="128.8" width="55" height="51.2" fill="#7C6FD0"/>
+        <rect x="115" y="77.6" width="55" height="102.4" fill="#6C5FCC"/>
+        <rect x="170" y="64.8" width="55" height="115.2" fill="#5C4FBC"/>
+        <rect x="225" y="141.6" width="55" height="38.4" fill="#7C6FD0"/>
+        <rect x="280" y="167.2" width="55" height="12.8" fill="#9C8FE0"/>
+        <text x="87" y="124" text-anchor="middle" font-size="10" fill="#5C4FBC" font-weight="bold">8</text>
+        <text x="142" y="73" text-anchor="middle" font-size="10" fill="#5C4FBC" font-weight="bold">16</text>
+        <text x="197" y="60" text-anchor="middle" font-size="10" fill="#5C4FBC" font-weight="bold">18</text>
+        <text x="252" y="137" text-anchor="middle" font-size="10" fill="#5C4FBC" font-weight="bold">6</text>
+        <text x="307" y="163" text-anchor="middle" font-size="10" fill="#5C4FBC" font-weight="bold">2</text>
+        <text x="87" y="195" text-anchor="middle" font-size="9" fill="#666">140~150</text>
+        <text x="142" y="195" text-anchor="middle" font-size="9" fill="#666">150~160</text>
+        <text x="197" y="195" text-anchor="middle" font-size="9" fill="#666">160~170</text>
+        <text x="252" y="195" text-anchor="middle" font-size="9" fill="#666">170~180</text>
+        <text x="307" y="195" text-anchor="middle" font-size="9" fill="#666">180~190</text>
+        <text x="200" y="12" text-anchor="middle" font-size="12" fill="#333" font-weight="bold">身高频率分布直方图</text>
+      </svg>
+    </div>
+    <p>（1）哪个身高区间的人数最多？<input type="text" class="fill-input" data-q="c4a" placeholder="如160~170" style="width:100px"></p>
+    <p>（2）身高在170cm以上（含170cm）的有几人？<input type="text" class="fill-input" data-q="c4b" placeholder="人数" style="width:60px"></p>
+    <p>（3）这幅直方图共分了几组？组距是多少？<input type="text" class="fill-input" data-q="c4c1" placeholder="组数" style="width:40px"> 组，组距 <input type="text" class="fill-input" data-q="c4c2" placeholder="组距" style="width:40px"> cm</p>
+  </div>
+
+  <!-- C5: 茎叶图读图 -->
+  <div class="q-card" data-pts="6">
+    <p class="q-title">30. 下面是某次数学测试两个班成绩的茎叶图：</p>
+    <div style="background:#f5fff5;border-radius:12px;padding:20px;margin:10px 0;text-align:center;font-family:monospace;">
+      <div style="display:inline-block;text-align:center;">
+        <p style="margin:0 0 5px;color:#4A90D9;font-weight:bold;">甲班</p>
+        <div style="display:flex;gap:5px;align-items:flex-start;justify-content:center;">
+          <div style="text-align:right;color:#4A90D9;min-width:100px;">
+            <div>5 7</div>
+            <div>6 1 3 5</div>
+            <div>7 2 4 6 8</div>
+            <div>8 0 3 5 9</div>
+            <div>9 1 4</div>
+          </div>
+          <div style="text-align:center;font-weight:bold;color:#333;padding:0 8px;border-left:2px solid #999;border-right:2px solid #999;">
+            <div>5</div>
+            <div>6</div>
+            <div>7</div>
+            <div>8</div>
+            <div>9</div>
+          </div>
+          <div style="text-align:left;color:#E8734A;min-width:100px;">
+            <div>3 8</div>
+            <div>2 6 7</div>
+            <div>1 3 5 9</div>
+            <div>4 6 8</div>
+            <div>2 5 7</div>
+          </div>
+        </div>
+        <p style="margin:5px 0 0;color:#E8734A;font-weight:bold;">乙班</p>
+      </div>
+    </div>
+    <p>（1）甲班共有多少人参加考试？<input type="text" class="fill-input" data-q="c5a" placeholder="人数" style="width:60px"></p>
+    <p>（2）乙班的最高分是多少分？<input type="text" class="fill-input" data-q="c5b" placeholder="分数" style="width:60px"></p>
+    <p>（3）成绩在80分及以上（$\geq 80$）的人数，甲班和乙班各是多少？甲班 <input type="text" class="fill-input" data-q="c5c1" placeholder="人数" style="width:50px"> 人，乙班 <input type="text" class="fill-input" data-q="c5c2" placeholder="人数" style="width:50px"> 人</p>
+  </div>
+</div>
+
+<hr>
+
+<div style="text-align:center;margin:20px 0;">
+  <button class="submit-btn" onclick="submitAll()">📝 提交答卷</button>
+</div>
+
+<div id="result-panel" style="display:none;background:#f0f8ff;border-radius:16px;padding:24px;margin:20px 0;text-align:center;">
+  <h2 id="result-title" style="margin:0 0 10px;"></h2>
+  <p id="result-score" style="font-size:28px;font-weight:bold;color:#4A90D9;margin:0 0 10px;"></p>
+  <p id="result-detail" style="color:#666;margin:0 0 15px;"></p>
+  <div id="result-breakdown" style="text-align:left;margin:0 auto;max-width:400px;"></div>
+</div>
+
+<style>
+  .q-card {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 12px 0;
+    transition: box-shadow 0.2s;
+  }
+  .q-card:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .q-card.correct {
+    border-color: #50C878;
+    background: #f0fff0;
+  }
+  .q-card.wrong {
+    border-color: #E8734A;
+    background: #fff5f0;
+  }
+  .q-title {
+    font-weight: bold;
+    font-size: 15px;
+    margin: 0 0 10px;
+    color: #333;
+  }
+  .q-option {
+    display: block;
+    padding: 6px 12px;
+    margin: 4px 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .q-option:hover {
+    background: #f0f4ff;
+  }
+  .fill-input {
+    border: 2px solid #d0d0d0;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 14px;
+    transition: border-color 0.2s;
+  }
+  .fill-input:focus {
+    border-color: #4A90D9;
+    outline: none;
+  }
+  .fill-input.correct-input {
+    border-color: #50C878;
+    background: #f0fff0;
+  }
+  .fill-input.wrong-input {
+    border-color: #E8734A;
+    background: #fff5f0;
+  }
+  .answer-hint {
+    display: none;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .answer-hint.show { display: inline-block; }
+  .answer-hint.correct-hint { background: #e0f7e0; color: #2d7d2d; }
+  .answer-hint.wrong-hint { background: #fde8e0; color: #c44; }
+</style>
+
+<script>
+(function() {
+  var answers = {
+    q1: 'C', q2: 'B', q3: 'C', q4: 'B', q5: 'B',
+    q6: 'C', q7: 'B', q8: 'D', q9: 'B', q10: 'D',
+    j1: 'F', j2: 'T', j3: 'F', j4: 'F', j5: 'T',
+    j6: 'T', j7: 'T', j8: 'T', j9: 'F', j10: 'F',
+    f1: ['360', '360度'],
+    f2: ['频数/组距', '频率/组距', '纵坐标', '纵轴数值', '高度'],
+    f3a: ['6'], f3b: ['7'],
+    f4: ['变化趋势', '变化', '趋势'],
+    f5a: ['有间距', '有间隔', '有缝隙'],
+    f5b: ['无间距', '没有间距', '无间隔', '无缝隙', '紧挨', '紧挨着', '相连'],
+    c1a: ['12'], c1b: ['53'], c1c: ['28.3%', '28%', '28.30%'],
+    c2a: ['200'], c2b: ['108', '108度'], c2c: ['60%', '60', '60.0%'],
+    c3a: ['7', '7月', '七月'],
+    c3b: ['上升', '上升的', '升高', '逐渐上升'],
+    c3c: ['下降', '下降的', '降低', '回落'],
+    c4a: ['160~170', '160-170', '160~170cm'],
+    c4b: ['8'], c4c1: ['5'], c4c2: ['10'],
+    c5a: ['15'], c5b: ['97'],
+    c5c1: ['6'], c5c2: ['6']
+  };
+
+  var explanations = {
+    q1: '条形图最擅长比较不同类别数据的多少',
+    q2: '折线图用连线直观展示数据随时间等的变化趋势',
+    q3: '$25\\% \\times 360^\\circ = 90^\\circ$',
+    q4: '直方图表示连续数据的频率分布，矩形之间无间距',
+    q5: '茎代表数据的高位（十位、百位等），叶代表低位（个位）',
+    q6: '$15\\% \\times 360^\\circ = 54^\\circ$',
+    q7: '直方图中矩形面积 $=$ 纵轴值(频数/组距) $\\times$ 组距 $=$ 频数',
+    q8: '茎叶图能保留每一个原始数据的具体数值',
+    q9: '纵轴截断会夸大数据间的差异，造成视觉误导',
+    q10: '茎6有5片叶子(0,1,3,7,9)，对应5个原始数据',
+    j1: '错误！条形图有间距，但直方图没有间距',
+    j2: '正确！扇形图的最大优势就是直观展示各部分占比',
+    j3: '错误！折线图可以画多条折线进行对比',
+    j4: '错误！直方图和条形图有本质区别：直方图无间距、表示频率分布',
+    j5: '正确！茎叶图的叶子必须从小到大排列',
+    j6: '正确！所有扇形占比之和必须等于100%',
+    j7: '正确！条形图可以竖向或横向绘制',
+    j8: '正确！折线越陡=变化越快，越平=变化越慢',
+    j9: '错误！茎叶图适合中小规模数据，数据太多不好看',
+    j10: '错误！扇形图只能看出比例，不能直接看出具体数值',
+    f1: '圆心角 $= 360^\\circ \\times$ 占比',
+    f2: '矩形面积 $= (频数/组距) \\times$ 组距 $=$ 频数',
+    f3: '67的十位6是茎，个位7是叶',
+    f4: '折线图最核心的功能是反映数据的变化趋势',
+    f5: '条形图有间距（类别不同），直方图无间距（连续区间）',
+    c1a: '$20 - 8 = 12$人',
+    c1b: '$20 + 15 + 10 + 8 = 53$人',
+    c1c: '$15 \\div 53 \\approx 28.3\\%$',
+    c2a: '$500 \\times 40\\% = 200$人',
+    c2b: '$30\\% \\times 360^\\circ = 108^\\circ$',
+    c2c: '$40\\% + 20\\% = 60\\%$',
+    c3a: '7月气温最高（28°C）',
+    c3b: '1月到7月气温逐渐上升',
+    c3c: '7月28°C到8月27°C，气温下降',
+    c4a: '160~170cm区间有18人，最多',
+    c4b: '$170\\sim180$有6人 + $180\\sim190$有2人 $= 8$人',
+    c4c: '共5组，每组区间10cm，组距=10',
+    c5a: '甲班叶子共 $2+3+4+4+2 = 15$ 人',
+    c5b: '乙班最高茎9叶7 $\\rightarrow$ 97分',
+    c5c1: '甲班$\\geq 80$分：茎8有4人+茎9有2人 $= 6$人',
+    c5c2: '乙班$\\geq 80$分：茎8有3人+茎9有3人 $= 6$人'
+  };
+
+  window.submitAll = function() {
+    var totalScore = 0;
+    var sectionScores = { choice: 0, judge: 0, fill: 0, calc: 0 };
+    var sectionMax = { choice: 30, judge: 20, fill: 20, calc: 30 };
+
+    var choiceCards = document.querySelectorAll('#sec-choice .q-card');
+    for (var i = 0; i < 10; i++) {
+      var qName = 'q' + (i + 1);
+      var selected = document.querySelector('input[name="' + qName + '"]:checked');
+      var pts = parseInt(choiceCards[i].getAttribute('data-pts'));
+      if (selected && selected.value === answers[qName]) {
+        totalScore += pts; sectionScores.choice += pts;
+        choiceCards[i].classList.add('correct');
+        addHint(choiceCards[i], '✅ 正确！' + (explanations[qName] || ''), true);
+      } else {
+        choiceCards[i].classList.add('wrong');
+        addHint(choiceCards[i], '❌ 正确答案：' + answers[qName] + '。' + (explanations[qName] || ''), false);
+      }
+    }
+
+    var judgeCards = document.querySelectorAll('#sec-judge .q-card');
+    for (var i = 0; i < 10; i++) {
+      var jName = 'j' + (i + 1);
+      var selected = document.querySelector('input[name="' + jName + '"]:checked');
+      var pts = parseInt(judgeCards[i].getAttribute('data-pts'));
+      if (selected && selected.value === answers[jName]) {
+        totalScore += pts; sectionScores.judge += pts;
+        judgeCards[i].classList.add('correct');
+        addHint(judgeCards[i], '✅ 正确！' + (explanations[jName] || ''), true);
+      } else {
+        judgeCards[i].classList.add('wrong');
+        var correctText = answers[jName] === 'T' ? '正确' : '错误';
+        addHint(judgeCards[i], '❌ 正确答案：' + correctText + '。' + (explanations[jName] || ''), false);
+      }
+    }
+
+    var fillCards = document.querySelectorAll('#sec-fill .q-card');
+    var fillFields = [
+      { inputs: ['f1'], key: 'f1', pts: 4 },
+      { inputs: ['f2'], key: 'f2', pts: 4 },
+      { inputs: ['f3a', 'f3b'], key: 'f3', pts: 4 },
+      { inputs: ['f4'], key: 'f4', pts: 4 },
+      { inputs: ['f5a', 'f5b'], key: 'f5', pts: 4 }
+    ];
+    for (var i = 0; i < fillFields.length; i++) {
+      var ff = fillFields[i];
+      var allCorrect = true;
+      var pts = ff.pts;
+      var perField = pts / ff.inputs.length;
+      var earned = 0;
+      for (var j = 0; j < ff.inputs.length; j++) {
+        var inp = document.querySelector('[data-q="' + ff.inputs[j] + '"]');
+        var val = (inp.value || '').trim();
+        if (checkAnswer(val, answers[ff.inputs[j]])) {
+          inp.classList.add('correct-input'); earned += perField;
+        } else {
+          inp.classList.add('wrong-input'); allCorrect = false;
+        }
+      }
+      earned = Math.round(earned * 10) / 10;
+      totalScore += earned; sectionScores.fill += earned;
+      if (allCorrect) {
+        fillCards[i].classList.add('correct');
+        addHint(fillCards[i], '✅ 全部正确！' + (explanations[ff.key] || ''), true);
+      } else {
+        fillCards[i].classList.add('wrong');
+        var correctArr = ff.inputs.map(function(k) { return answers[k][0]; }).join('、');
+        addHint(fillCards[i], '❌ 正确答案：' + correctArr + '。' + (explanations[ff.key] || ''), false);
+      }
+    }
+
+    var calcCards = document.querySelectorAll('#sec-calc .q-card');
+    var calcFields = [
+      { inputs: ['c1a', 'c1b', 'c1c'], key: 'c1', pts: 6 },
+      { inputs: ['c2a', 'c2b', 'c2c'], key: 'c2', pts: 6 },
+      { inputs: ['c3a', 'c3b', 'c3c'], key: 'c3', pts: 6 },
+      { inputs: ['c4a', 'c4b', 'c4c1', 'c4c2'], key: 'c4', pts: 6 },
+      { inputs: ['c5a', 'c5b', 'c5c1', 'c5c2'], key: 'c5', pts: 6 }
+    ];
+    for (var i = 0; i < calcFields.length; i++) {
+      var cf = calcFields[i];
+      var allCorrect = true;
+      var pts = cf.pts;
+      var perField = pts / cf.inputs.length;
+      var earned = 0;
+      for (var j = 0; j < cf.inputs.length; j++) {
+        var inp = document.querySelector('[data-q="' + cf.inputs[j] + '"]');
+        var val = (inp.value || '').trim();
+        if (checkAnswer(val, answers[cf.inputs[j]])) {
+          inp.classList.add('correct-input'); earned += perField;
+        } else {
+          inp.classList.add('wrong-input'); allCorrect = false;
+        }
+      }
+      earned = Math.round(earned * 10) / 10;
+      totalScore += earned; sectionScores.calc += earned;
+      if (allCorrect) {
+        calcCards[i].classList.add('correct');
+        addHint(calcCards[i], '✅ 全部正确！' + (explanations[cf.key] || ''), true);
+      } else {
+        calcCards[i].classList.add('wrong');
+        var correctArr = cf.inputs.map(function(k) { return answers[k][0]; }).join('、');
+        addHint(calcCards[i], '❌ 部分答案有误。正确答案：' + correctArr + '。' + (explanations[cf.key] || ''), false);
+      }
+    }
+
+    totalScore = Math.round(totalScore);
+    var panel = document.getElementById('result-panel');
+    panel.style.display = 'block';
+
+    var grade = '';
+    var emoji = '';
+    if (totalScore >= 90) { grade = '太棒了！🏆'; emoji = '🎉'; }
+    else if (totalScore >= 80) { grade = '很优秀！👏'; emoji = '😊'; }
+    else if (totalScore >= 70) { grade = '还不错！👍'; emoji = '💪'; }
+    else if (totalScore >= 60) { grade = '及格了，继续加油！'; emoji = '📖'; }
+    else { grade = '需要好好复习哦！'; emoji = '📚'; }
+
+    document.getElementById('result-title').textContent = emoji + ' 测验结果';
+    document.getElementById('result-score').textContent = '总分：' + totalScore + ' / 100';
+    document.getElementById('result-detail').textContent = grade;
+
+    var breakdown = document.getElementById('result-breakdown');
+    breakdown.innerHTML =
+      '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;"><span>📋 选择题</span><span>' + sectionScores.choice + ' / ' + sectionMax.choice + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;"><span>⚖️ 判断题</span><span>' + sectionScores.judge + ' / ' + sectionMax.judge + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;"><span>✏️ 填空题</span><span>' + sectionScores.fill + ' / ' + sectionMax.fill + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;"><span>🧮 读图计算题</span><span>' + sectionScores.calc + ' / ' + sectionMax.calc + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between;padding:8px 0;font-weight:bold;font-size:16px;color:#4A90D9;"><span>📊 总分</span><span>' + totalScore + ' / 100</span></div>';
+
+    panel.scrollIntoView({ behavior: 'smooth' });
+
+    if (typeof postToHost === 'function') {
+      postToHost({ type: 'quiz_result', score: totalScore, total: 100 });
+    }
+  };
+
+  function checkAnswer(val, acceptedArr) {
+    if (!val) return false;
+    val = val.replace(/\s/g, '').toLowerCase();
+    for (var i = 0; i < acceptedArr.length; i++) {
+      var a = acceptedArr[i].replace(/\s/g, '').toLowerCase();
+      if (val === a) return true;
+    }
+    return false;
+  }
+
+  function addHint(card, text, isCorrect) {
+    var existing = card.querySelector('.answer-hint');
+    if (existing) existing.remove();
+    var hint = document.createElement('span');
+    hint.className = 'answer-hint show ' + (isCorrect ? 'correct-hint' : 'wrong-hint');
+    hint.textContent = text;
+    card.appendChild(hint);
+  }
+})();
+</script>
+</body>
+</html>

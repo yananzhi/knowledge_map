@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>歷史與版本管理 - KnowledgeWorld 使用說明書</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目錄</a>
+
+    <h1><span class="h1-icon">🕐</span>歷史與版本管理</h1>
+    <p class="subtitle">每一次操作都有記錄，隨時可以回到過去</p>
+
+    <h2>什麼是歷史管理？</h2>
+    <p>KnowledgeWorld 會自動記錄你的每一次重要操作（如建立節點、生成頁面、刪除等），形成版本歷史。你可以查看歷史、預覽過去的狀態，甚至回復到某個歷史版本。</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ 前提條件</div>
+      <p>歷史管理功能依賴本機安裝了 <strong>Git</strong>。請確保系統中已安裝 Git 並可在命令列中存取。如果未安裝 Git，歷史管理功能將不可用。</p>
+    </div>
+
+    <h2>開啟歷史管理</h2>
+    <p>點選左側欄的時鐘圖示，開啟歷史管理面板。面板右上角有 📌 釘住按鈕，釘住後可以對照著地圖查看歷史。</p>
+
+    <img src="../img/v2-history-panel.png" alt="歷史管理面板" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>版本列表</h2>
+    <p>歷史面板顯示所有版本記錄，每條記錄包含：</p>
+    <ul>
+      <li><strong>操作描述</strong>：如「建立節點：分數」、「生成學習頁面」等</li>
+      <li><strong>時間</strong>：操作發生的時間</li>
+      <li><strong>目前標記</strong>：標記目前所在的版本</li>
+    </ul>
+
+    <p>列表會自動載入更多歷史記錄，向下捲動即可查看更早的版本。</p>
+
+    <h2>預覽歷史版本</h2>
+    <p>你可以預覽任意歷史版本的知識地圖，而不影響目前資料：</p>
+    <ol class="step-list">
+      <li><strong>點選某個歷史版本</strong></li>
+      <li><strong>查看預覽</strong>系統會在新分頁中顯示該版本的知識地圖（標記為「預覽」）</li>
+      <li><strong>瀏覽預覽地圖</strong>你可以查看節點、開啟當時歸檔的學習頁面，但無法編輯</li>
+    </ol>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ 預覽是唯讀的</div>
+      <p>預覽歷史版本不會改變你目前的資料。你可以放心瀏覽，關閉預覽分頁即可回到目前狀態。頁面歸檔機制保證了歷史版本裡的頁面連結仍能開啟。</p>
+    </div>
+
+    <h2>回復到歷史版本</h2>
+    <p>如果你覺得目前狀態不好，可以回復到之前某個版本：</p>
+    <ol class="step-list">
+      <li><strong>開啟歷史面板</strong></li>
+      <li><strong>找到想回復的版本</strong></li>
+      <li><strong>點選回復按鈕</strong></li>
+      <li><strong>確認回復</strong>系統會提示你確認操作</li>
+    </ol>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ 回復說明</div>
+      <ul>
+        <li>回復操作會建立一個新的版本記錄（不是真的「刪除」後續操作）</li>
+        <li>回復後，你仍然可以透過歷史管理回到任何版本</li>
+        <li>回復可能導致部分節點變成「孤立節點」（父節點不存在），系統會給出警告</li>
+        <li>AI 對話正在執行時不能回復（會提示排隊中等它結束），避免把正在寫的資料搞亂</li>
+      </ul>
+    </div>
+
+    <h2>自動快照</h2>
+    <p>系統會在以下操作前自動建立快照（Git commit），確保你可以安全回復：</p>
+    <ul>
+      <li>批次刪除節點前</li>
+      <li>移動節點前</li>
+      <li>複製節點前</li>
+      <li>每次 AI 對話前後</li>
+      <li>匯入知識/頁面前</li>
+      <li>依賴圖編輯儲存時</li>
+    </ul>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

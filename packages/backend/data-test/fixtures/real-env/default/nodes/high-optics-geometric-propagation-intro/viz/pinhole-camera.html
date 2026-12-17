@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>纸上的魔法：小孔成像</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[viz] postMessage failed:", e); }
+    }
+    const ro = new ResizeObserver(() => {
+      const h = document.documentElement.scrollHeight;
+      window.parent.postMessage({ action: "viz_resize", viz_id: "pinhole-camera", height: h }, window.location.origin);
+    });
+    document.addEventListener('DOMContentLoaded', () => { ro.observe(document.body); });
+    window.addEventListener('load', () => {
+      ro.observe(document.body);
+      window.parent.postMessage({ action: "viz_resize", viz_id: "pinhole-camera", height: document.documentElement.scrollHeight }, window.location.origin);
+    });
+  </script>
+</head>
+<body><style>
+  @import url('https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap');
+  .pinhole-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    font-family: 'ZCOOL KuaiLe', cursive, sans-serif;
+    user-select: none;
+  }
+  .pinhole-title {
+    text-align: center;
+    font-size: 32px;
+    color: #D35400;
+    margin-bottom: 6px;
+    letter-spacing: 6px;
+    text-shadow: 2px 2px 0 #FFE0B2;
+  }
+  .pinhole-canvas-box {
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 6px 28px rgba(180,100,30,0.13), 0 1px 0 #FFE0B2;
+    background: #FFF8EE;
+  }
+  #pinholeCanvas {
+    display: block;
+    width: 100%;
+    touch-action: none;
+  }
+  .pinhole-tips {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .pinhole-tip {
+    background: #FFF3E0;
+    border: 2px dashed #FFB74D;
+    border-radius: 12px;
+    padding: 6px 16px;
+    font-size: 15px;
+    color: #E65100;
+    white-space: nowrap;
+  }
+  .pinhole-info {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 18px;
+    color: #BF360C;
+    min-height: 28px;
+  }
+</style>
+
+<div class="pinhole-wrap">
+  <div class="pinhole-title">小孔成像</div>
+  <div class="pinhole-canvas-box">
+    <canvas id="pinholeCanvas" width="960" height="520"></canvas>
+  </div>
+  <div class="pinhole-tips">
+    <span class="pinhole-tip">上下拖动蜡烛改变大小</span>
+    <span class="pinhole-tip">左右拖动屏幕改变距离</span>
+    <span class="pinhole-tip">上下拖动小孔改变孔的大小</span>
+  </div>
+  <div class="pinhole-info" id="pinholeInfo"></div>
+</div>
+
+<script>
+(function(){
+  const C = document.getElementById('pinholeCanvas');
+  const ctx = C.getContext('2d');
+  const infoEl = document.getElementById('pinholeInfo');
+  const W = 960, H = 520;
+
+  /* ====== 核心变量 ====== */
+  const candleX = 155, candleW = 30;
+  const barrierX = 440, barrierW = 14;
+  const holeCY = 345; // 小孔中心Y（光轴）
+  const tableY = 440;  // 桌面线
+  let candleH = 145;   // 蜡烛+火焰总高度
+  let holeR = 18;       // 小孔半高
+  let screenX = 710;    // 屏幕X位置
+
+  const bodyRatio = 0.54; // 蜡烛体占比
+  const eps = 0.001;
+
+  /* ====== 几何辅助 ====== */
+  function flameTopY(){ return tableY - candleH; }
+  function bodyTopY(){ return tableY - candleH * bodyRatio; }
+  function mag(){ return Math.max(eps, (screenX - barrierX) / Math.max(eps, barrierX - candleX)); }
+
+  // 光线从(candleX, startY)经(barrierX, holeEdgeY)延伸到screenX的终点Y
+  function rayEndY(startY, holeEdgeY){
+    const dx = Math.max(eps, barrierX - candleX);
+    return startY + (screenX - candleX) / dx * (holeEdgeY - startY);
+  }
+
+  /* ====== 拖动交互 ====== */
+  let dragTarget = null, dragStart = 0, dragInit = 0;
+
+  function getPos(e){
+    const r = C.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: (t.clientX - r.left) * W / r.width, y: (t.clientY - r.top) * H / r.height };
+  }
+
+  function hitTest(mx, my){
+    // 蜡烛区域（含上方手柄）
+    if(mx > candleX - 35 && mx < candleX + 35 && my > flameTopY() - 30 && my < tableY + 8) return 'candle';
+    // 小孔区域
+    if(mx > barrierX - 22 && mx < barrierX + 22 && my > holeCY - holeR - 18 && my < holeCY + holeR + 18) return 'hole';
+    // 屏幕区域
+    if(mx > screenX - 22 && mx < screenX + 22 && my > 50 && my < H - 40) return 'screen';
+    return null;
+  }
+
+  function onDown(e){
+    e.preventDefault();
+    const p = getPos(e);
+    const hit = hitTest(p.x, p.y);
+    if(!hit) return;
+    dragTarget = hit;
+    if(hit === 'candle'){ dragStart = p.y; dragInit = candleH; }
+    else if(hit === 'screen'){ dragStart = p.x; dragInit = screenX; }
+    else if(hit === 'hole'){ dragStart = p.y; dragInit = holeR; }
+  }
+  function onMove(e){
+    const p = getPos(e);
+    if(!dragTarget){
+      C.style.cursor = hitTest(p.x, p.y) ? 'grab' : 'default';
+      return;
+    }
+    e.preventDefault();
+    C.style.cursor = 'grabbing';
+    if(dragTarget === 'candle'){
+      candleH = Math.max(60, Math.min(230, dragInit - (p.y - dragStart)));
+    } else if(dragTarget === 'screen'){
+      screenX = Math.max(barrierX + 60, Math.min(W - 50, dragInit + (p.x - dragStart)));
+    } else if(dragTarget === 'hole'){
+      const dist = Math.abs(p.y - holeCY);
+      holeR = Math.max(3, Math.min(55, dist));
+    }
+  }
+  function onUp(){ dragTarget = null; C.style.cursor = 'default'; }
+
+  C.addEventListener('mousedown', onDown);
+  C.addEventListener('mousemove', onMove);
+  C.addEventListener('mouseup', onUp);
+  C.addEventListener('mouseleave', onUp);
+  C.addEventListener('touchstart', onDown, {passive:false});
+  C.addEventListener('touchmove', onMove, {passive:false});
+  C.addEventListener('touchend', onUp);
+
+  /* ====== 时间 & 动画 ====== */
+  let t = 0;
+
+  /* ====== 绘制函数 ====== */
+
+  // 背景
+  function drawBg(){
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0, '#FFFAF0');
+    g.addColorStop(1, '#FFE8C8');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+    // 光轴虚线
+    ctx.save();
+    ctx.setLineDash([6,8]);
+    ctx.strokeStyle = 'rgba(200,160,100,0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(40, holeCY);
+    ctx.lineTo(W-20, holeCY);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 桌面
+  function drawTable(){
+    const g = ctx.createLinearGradient(0, tableY, 0, H);
+    g.addColorStop(0, '#D4A574');
+    g.addColorStop(1, '#C4956A');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, tableY);
+    ctx.lineTo(W, tableY);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+    // 桌面边线
+    ctx.strokeStyle = '#B8845A';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, tableY);
+    ctx.lineTo(W, tableY);
+    ctx.stroke();
+  }
+
+  // 涂鸦风格圆角矩形
+  function roundRect(x, y, w, h, r){
+    r = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.lineTo(x+w-r, y);
+    ctx.arcTo(x+w, y, x+w, y+r, r);
+    ctx.lineTo(x+w, y+h-r);
+    ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+    ctx.lineTo(x+r, y+h);
+    ctx.arcTo(x, y+h, x, y+h-r, r);
+    ctx.lineTo(x, y+r);
+    ctx.arcTo(x, y, x+r, y, r);
+    ctx.closePath();
+  }
+
+  // 蜡烛
+  function drawCandle(){
+    const fTop = flameTopY();
+    const bTop = bodyTopY();
+    const cx = candleX;
+
+    // 蜡烛体
+    const bodyH = tableY - bTop;
+    const g = ctx.createLinearGradient(cx-candleW/2, bTop, cx+candleW/2, bTop);
+    g.addColorStop(0, '#FFF5D6');
+    g.addColorStop(0.5, '#FFF0C0');
+    g.addColorStop(1, '#FFE4A0');
+    ctx.fillStyle = g;
+    roundRect(cx-candleW/2, bTop, candleW, bodyH, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#E8C870';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 蜡烛芯
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, bTop);
+    ctx.lineTo(cx, bTop - 6);
+    ctx.stroke();
+
+    // 蜡油滴
+    ctx.fillStyle = 'rgba(255,240,180,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(cx+6, bTop+4, 5, 8, 0.2, 0, Math.PI*2);
+    ctx.fill();
+
+    // 火焰
+    drawFlame(cx, bTop - 6, bTop - 6 - fTop);
+
+    // 蜡烛标签
+    ctx.fillStyle = '#8B5E3C';
+    ctx.font = '16px "ZCOOL KuaiLe", cursive';
+    ctx.textAlign = 'center';
+    ctx.fillText('蜡烛', cx, tableY + 22);
+  }
+
+  // 火焰
+  function drawFlame(cx, baseY, h){
+    h = Math.max(eps, h);
+    const wobble = Math.sin(t*4.5)*2.5 + Math.sin(t*7.1)*1.5;
+
+    // 外焰光晕
+    ctx.save();
+    const glow = ctx.createRadialGradient(cx, baseY - h*0.4, 0, cx, baseY - h*0.4, h*0.9);
+    glow.addColorStop(0, 'rgba(255,200,60,0.18)');
+    glow.addColorStop(1, 'rgba(255,200,60,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - h, baseY - h*1.3, h*2, h*1.8);
+    ctx.restore();
+
+    // 外焰
+    ctx.beginPath();
+    ctx.moveTo(cx - 9, baseY);
+    ctx.quadraticCurveTo(cx - 13 + wobble*0.4, baseY - h*0.55, cx + wobble*0.7, baseY - h);
+    ctx.quadraticCurveTo(cx + 13 + wobble*0.4, baseY - h*0.55, cx + 9, baseY);
+    ctx.closePath();
+    const g1 = ctx.createLinearGradient(cx, baseY, cx, baseY - h);
+    g1.addColorStop(0, '#FF6B2B');
+    g1.addColorStop(0.4, '#FF9E3D');
+    g1.addColorStop(0.8, '#FFCC33');
+    g1.addColorStop(1, '#FFE066');
+    ctx.fillStyle = g1;
+    ctx.fill();
+
+    // 中焰
+    ctx.beginPath();
+    ctx.moveTo(cx - 6, baseY);
+    ctx.quadraticCurveTo(cx - 8 + wobble*0.25, baseY - h*0.48, cx + wobble*0.35, baseY - h*0.78);
+    ctx.quadraticCurveTo(cx + 8 + wobble*0.25, baseY - h*0.48, cx + 6, baseY);
+    ctx.closePath();
+    const g2 = ctx.createLinearGradient(cx, baseY, cx, baseY - h*0.78);
+    g2.addColorStop(0, '#FFCC33');
+    g2.addColorStop(0.5, '#FFE680');
+    g2.addColorStop(1, '#FFF8CC');
+    ctx.fillStyle = g2;
+    ctx.fill();
+
+    // 焰心
+    ctx.beginPath();
+    ctx.moveTo(cx - 3, baseY);
+    ctx.quadraticCurveTo(cx - 4, baseY - h*0.28, cx + wobble*0.12, baseY - h*0.42);
+    ctx.quadraticCurveTo(cx + 4, baseY - h*0.28, cx + 3, baseY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,240,0.85)';
+    ctx.fill();
+
+    // 标记点：火焰顶端（红点）
+    ctx.fillStyle = '#E53935';
+    ctx.beginPath();
+    ctx.arc(cx + wobble*0.7, baseY - h, 4, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 标记点：火焰底部/蜡烛体顶部（蓝点）
+    ctx.fillStyle = '#1565C0';
+    ctx.beginPath();
+    ctx.arc(cx, baseY + 2, 4, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // 挡板
+  function drawBarrier(){
+    const bx = barrierX, bw = barrierW;
+    const topH = holeCY - holeR - 20;
+    const botY = holeCY + holeR;
+    const botH = H - botY;
+
+    // 上半挡板
+    const g = ctx.createLinearGradient(bx-bw/2, 0, bx+bw/2, 0);
+    g.addColorStop(0, '#5D4037');
+    g.addColorStop(0.5, '#6D4C41');
+    g.addColorStop(1, '#4E342E');
+    ctx.fillStyle = g;
+    roundRect(bx-bw/2, 20, bw, topH, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#3E2723';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 下半挡板
+    ctx.fillStyle = g;
+    roundRect(bx-bw/2, botY, bw, botH, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#3E2723';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 小孔高亮
+    ctx.save();
+    const holeGlow = ctx.createRadialGradient(bx, holeCY, 0, bx, holeCY, holeR + 12);
+    holeGlow.addColorStop(0, 'rgba(255,220,100,0.25)');
+    holeGlow.addColorStop(1, 'rgba(255,220,100,0)');
+    ctx.fillStyle = holeGlow;
+    ctx.fillRect(bx - holeR - 14, holeCY - holeR - 14, (holeR+14)*2, (holeR+14)*2);
+    ctx.restore();
+
+    // 小孔边框
+    ctx.strokeStyle = '#FFB300';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4,3]);
+    ctx.beginPath();
+    ctx.moveTo(bx, holeCY - holeR);
+    ctx.lineTo(bx, holeCY + holeR);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 标签
+    ctx.fillStyle = '#4E342E';
+    ctx.font = '15px "ZCOOL KuaiLe", cursive';
+    ctx.textAlign = 'center';
+    ctx.fillText('挡板', bx, 14);
+    ctx.font = '13px "ZCOOL KuaiLe", cursive';
+    ctx.fillStyle = '#FF8F00';
+    ctx.fillText('小孔', bx, holeCY + holeR + 18);
+  }
+
+  // 屏幕板
+  function drawScreen(){
+    const sx = screenX, sw = 16;
+    const g = ctx.createLinearGradient(sx-sw/2, 0, sx+sw/2, 0);
+    g.addColorStop(0, '#E8E0D8');
+    g.addColorStop(0.5, '#F5F0EB');
+    g.addColorStop(1, '#DDD5CC');
+    ctx.fillStyle = g;
+    roundRect(sx-sw/2, 50, sw, H - 90, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#B0A090';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 屏幕表面高亮
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(sx - sw/2 + 2, 52, 4, H - 94);
+
+    ctx.fillStyle = '#6D4C41';
+    ctx.font = '15px "ZCOOL KuaiLe", cursive';
+    ctx.textAlign = 'center';
+    ctx.fillText('屏幕', sx, H - 26);
+  }
+
+  // 光线
+  function drawLightRays(){
+    const fTop = flameTopY();
+    const bTop = bodyTopY();
+    const wobble = Math.sin(t*4.5)*2.5 + Math.sin(t*7.1)*1.5;
+    const flicker = 0.7 + 0.3 * Math.sin(t * 3);
+
+    // 绘制一条光线（从蜡烛到小孔再到屏幕）
+    function drawRay(startY, holeEdgeY, color, alpha){
+      const endY = rayEndY(startY, holeEdgeY);
+      // 限制在屏幕范围内
+      const clampedEndY = Math.max(30, Math.min(H - 20, endY));
+
+      ctx.save();
+      ctx.globalAlpha = alpha * flicker;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+
+      // 第一段：蜡烛 -> 小孔
+      ctx.beginPath();
+      ctx.moveTo(candleX + 6, startY);
+      ctx.lineTo(barrierX, holeEdgeY);
+      ctx.stroke();
+
+      // 第二段：小孔 -> 屏幕
+      ctx.beginPath();
+      ctx.moveTo(barrierX, holeEdgeY);
+      ctx.lineTo(screenX, clampedEndY);
+      ctx.stroke();
+
+      // 光线上的箭头（传播方向）
+      const midX = (barrierX + screenX) / 2;
+      const midY = (holeEdgeY + clampedEndY) / 2;
+      const angle = Math.atan2(clampedEndY - holeEdgeY, screenX - barrierX);
+      ctx.translate(midX, midY);
+      ctx.rotate(angle);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = alpha * flicker * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(6, 0);
+      ctx.lineTo(-4, -4);
+      ctx.lineTo(-4, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // 火焰顶端（红点标记）发出的光线 -> 到达屏幕下方
+    const topY = fTop + wobble * 0.7; // 跟随火焰摇动
+    const topColor = '#E53935';
+    // 到小孔上边缘、中心、下边缘
+    drawRay(topY, holeCY - holeR, topColor, 0.5);
+    drawRay(topY, holeCY, topColor, 0.75);
+    drawRay(topY, holeCY + holeR, topColor, 0.5);
+
+    // 蜡烛体顶部（蓝点标记）发出的光线 -> 到达屏幕上方
+    const botY = bTop + 2;
+    const botColor = '#1565C0';
+    drawRay(botY, holeCY - holeR, botColor, 0.5);
+    drawRay(botY, holeCY, botColor, 0.75);
+    drawRay(botY, holeCY + holeR, botColor, 0.5);
+
+    // 额外：从中间点发出光线（绿色标记），使成像更完整
+    const midPtY = (topY + botY) / 2;
+    const midColor = '#2E7D32';
+    drawRay(midPtY, holeCY, midColor, 0.45);
+  }
+
+  // 屏幕上的倒立像
+  function drawImageOnScreen(){
+    const m = mag();
+    const fTop = flameTopY();
+    const bTop = bodyTopY();
+
+    // 像的各点投影（通过小孔中心）
+    const imageOfFlameTop = holeCY + m * (holeCY - fTop); // 像的底端（火焰倒转到下方）
+    const imageOfBodyTop = holeCY + m * (holeCY - bTop);  // 像的顶端（蜡烛体倒转到上方）
+    const imageOfBase = holeCY + m * (holeCY - tableY);   // 蜡烛底部的像
+
+    const imgTop = Math.max(35, imageOfBase);     // 像的最上方
+    const imgFlameBase = imageOfBodyTop;            // 像中火焰底/蜡烛顶
+    const imgBottom = Math.min(H - 30, imageOfFlameTop); // 像的最下方
+
+    const imgH = imgBottom - imgTop;
+    if(imgH < 5) return;
+
+    const flameImgH = imgBottom - imgFlameBase;
+    const bodyImgH = imgFlameBase - imgTop;
+
+    // 模糊量与小孔大小成正比
+    const blurAmt = Math.max(0, (holeR - 5) * 0.6);
+
+    ctx.save();
+    if(blurAmt > 0.5){
+      ctx.filter = 'blur(' + blurAmt.toFixed(1) + 'px)';
+    }
+
+    const sx = screenX - 2; // 像绘制在屏幕左侧面上
+
+    // 绘制倒立的蜡烛体（上方）
+    if(bodyImgH > 2){
+      const bw = candleW * m;
+      const g = ctx.createLinearGradient(sx - bw/2, imgTop, sx + bw/2, imgTop);
+      g.addColorStop(0, '#FFF5D6');
+      g.addColorStop(0.5, '#FFF0C0');
+      g.addColorStop(1, '#FFE4A0');
+      ctx.fillStyle = g;
+      roundRect(sx - bw/2, imgTop, bw, bodyImgH, Math.min(6, bw/3));
+      ctx.fill();
+      ctx.strokeStyle = '#E8C870';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // 绘制倒立的火焰（下方）—— 注意：倒立后火焰在下面
+    if(flameImgH > 2){
+      const fw = 18 * m;
+      // 倒立的火焰：尖端朝下
+      const fBase = imgFlameBase; // 火焰底（在上方）
+      const fTip = imgBottom;     // 火焰尖（在下方）
+
+      const g1 = ctx.createLinearGradient(sx, fBase, sx, fTip);
+      g1.addColorStop(0, '#FFE066');
+      g1.addColorStop(0.3, '#FFCC33');
+      g1.addColorStop(0.7, '#FF9E3D');
+      g1.addColorStop(1, '#FF6B2B');
+      ctx.fillStyle = g1;
+
+      ctx.beginPath();
+      ctx.moveTo(sx - fw/2, fBase);
+      ctx.quadraticCurveTo(sx - fw*0.7, (fBase+fTip)/2, sx, fTip);
+      ctx.quadraticCurveTo(sx + fw*0.7, (fBase+fTip)/2, sx + fw/2, fBase);
+      ctx.closePath();
+      ctx.fill();
+
+      // 内焰
+      const g2 = ctx.createLinearGradient(sx, fBase, sx, fTip);
+      g2.addColorStop(0, '#FFF8CC');
+      g2.addColorStop(0.4, '#FFE680');
+      g2.addColorStop(1, '#FFCC33');
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      ctx.moveTo(sx - fw*0.3, fBase);
+      ctx.quadraticCurveTo(sx - fw*0.4, (fBase+fTip)*0.55, sx, fTip*0.97 + fBase*0.03);
+      ctx.quadraticCurveTo(sx + fw*0.4, (fBase+fTip)*0.55, sx + fw*0.3, fBase);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 倒立像标注
+    ctx.filter = 'none';
+    ctx.restore();
+
+    // 标注"倒立的实像"
+    const labelY = imgBottom + 20;
+    if(labelY < H - 35){
+      ctx.save();
+      ctx.fillStyle = '#C62828';
+      ctx.font = '15px "ZCOOL KuaiLe", cursive';
+      ctx.textAlign = 'center';
+      ctx.fillText('倒立的实像', screenX, labelY);
+
+      // 上下箭头标注倒立
+      const arrowX = screenX + 52;
+      const arrowTop = imgTop + 5;
+      const arrowBot = imgBottom - 5;
+      ctx.strokeStyle = '#C62828';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(arrowX, arrowBot);
+      ctx.lineTo(arrowX, arrowTop);
+      ctx.stroke();
+      // 箭头尖（朝上 = 倒立指示）
+      ctx.beginPath();
+      ctx.moveTo(arrowX, arrowTop);
+      ctx.lineTo(arrowX - 4, arrowTop + 7);
+      ctx.lineTo(arrowX + 4, arrowTop + 7);
+      ctx.closePath();
+      ctx.fillStyle = '#C62828';
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // 拖动手柄
+  function drawHandles(){
+    const fTop = flameTopY();
+
+    // 蜡烛大小手柄（蜡烛上方）
+    if(dragTarget === 'candle'){
+      ctx.fillStyle = 'rgba(255,107,43,0.35)';
+      ctx.fillRect(candleX - 20, fTop - 8, 40, tableY - fTop + 16);
+    }
+    drawHandle(candleX, fTop - 18, '↕', '#E65100');
+
+    // 小孔大小手柄（小孔上下边缘）
+    if(dragTarget === 'hole'){
+      ctx.fillStyle = 'rgba(255,179,0,0.2)';
+      ctx.fillRect(barrierX - 20, holeCY - holeR - 8, 40, holeR*2 + 16);
+    }
+    drawHandle(barrierX, holeCY - holeR, '↕', '#FF8F00');
+    drawHandle(barrierX, holeCY + holeR, '↕', '#FF8F00');
+
+    // 屏幕距离手柄
+    if(dragTarget === 'screen'){
+      ctx.fillStyle = 'rgba(100,80,60,0.12)';
+      ctx.fillRect(screenX - 18, 50, 36, H - 90);
+    }
+    drawHandle(screenX, 56, '↔', '#6D4C41');
+  }
+
+  function drawHandle(x, y, symbol, color){
+    ctx.save();
+    // 圆形背景
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, 13, 0, Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    // 符号
+    ctx.fillStyle = color;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(symbol, x, y);
+    ctx.restore();
+  }
+
+  // 光线交叉标注
+  function drawCrossLabel(){
+    ctx.save();
+    ctx.fillStyle = '#BF360C';
+    ctx.font = '13px "ZCOOL KuaiLe", cursive';
+    ctx.textAlign = 'center';
+    ctx.fillText('光线在这里交叉', barrierX, holeCY + holeR + 36);
+    // 小箭头指向小孔
+    const ax = barrierX, ay = holeCY + holeR + 22;
+    ctx.strokeStyle = '#BF360C';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(ax, ay - 8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(ax, ay - 8);
+    ctx.lineTo(ax - 3, ay - 4);
+    ctx.lineTo(ax + 3, ay - 4);
+    ctx.closePath();
+    ctx.fillStyle = '#BF360C';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 距离标注线
+  function drawDistLabels(){
+    const ly = H - 8;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(150,100,60,0.35)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3,4]);
+
+    // 物距
+    ctx.beginPath();
+    ctx.moveTo(candleX, ly);
+    ctx.lineTo(barrierX, ly);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#8D6E63';
+    ctx.font = '13px "ZCOOL KuaiLe", cursive';
+    ctx.textAlign = 'center';
+    ctx.fillText('物距', (candleX + barrierX)/2, ly - 3);
+
+    // 像距
+    ctx.setLineDash([3,4]);
+    ctx.beginPath();
+    ctx.moveTo(barrierX, ly);
+    ctx.lineTo(screenX, ly);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillText('像距', (barrierX + screenX)/2, ly - 3);
+
+    ctx.restore();
+  }
+
+  // 信息面板
+  function updateInfo(){
+    const m = mag();
+    const clarity = holeR <= 8 ? '清晰' : holeR <= 20 ? '稍模糊' : holeR <= 35 ? '较模糊' : '很模糊';
+    const sizeDesc = m < 0.7 ? '缩小' : m < 1.3 ? '等大' : '放大';
+    infoEl.textContent = '放大率 ' + m.toFixed(2) + ' 倍（' + sizeDesc + '） · 像的清晰度：' + clarity;
+  }
+
+  /* ====== 主循环 ====== */
+  function frame(){
+    t += 0.016;
+    ctx.clearRect(0,0,W,H);
+
+    drawBg();
+    drawTable();
+    drawLightRays();
+    drawCandle();
+    drawBarrier();
+    drawScreen();
+    drawImageOnScreen();
+    drawCrossLabel();
+    drawDistLabels();
+    drawHandles();
+    updateInfo();
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+```
+
+这个实现包含了以下核心特性：
+
+**物理正确性：**
+- 光线从蜡烛火焰顶端（红点）和底部（蓝点）沿直线传播穿过小孔，上方光线到达屏幕下方，下方光线到达屏幕上方，交叉过程清晰可见
+- 像的大小严格按放大率 = 像距/物距 计算，拉远屏幕像变大
+- 小孔变大时，每个物点通过小孔不同位置形成光斑，像变得模糊（用 Canvas `filter: blur` 实现）
+
+**交互设计：**
+- 蜡烛上方有 ↕ 手柄，上下拖动改变蜡烛大小
+- 屏幕顶部有 ↔ 手柄，左右拖动改变屏幕距离
+- 小孔上下边缘有 ↕ 手柄，上下拖动改变小孔大小
+- 拖动时有半透明高亮提示区域，光标自动切换
+
+**视觉效果：**
+- 火焰三层渐变（外焰橙红→中焰金黄→焰心白）加实时摇动动画
+- 光线带方向箭头和呼吸闪烁效果
+- 火焰顶端/底端用红/蓝圆点标记，光线同色对应，方便理解交叉
+- 涂鸦风格圆角、虚线、手写字体（站酷快乐体）
+- 底部显示实时物距/像距标注和放大率/清晰度信息</body>
+</html>

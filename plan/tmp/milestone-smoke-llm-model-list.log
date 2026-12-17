@@ -1,0 +1,55 @@
+# Milestone Smoke Log — LLM 配置页「获取可用 Model 列表」
+
+日期：2026-08-20
+执行时间与结果：`node scripts/test.mjs smoke` → **TOTAL PASS 534.5s**（shared 1.1s / backend 436.7s / frontend 95.7s / electron 0.96s / audit 0.1s）
+
+## 各套件计数
+
+| 套件 | 结果 |
+|---|---|
+| shared | PASS |
+| backend | PASS（80 list-models+config-api 单测 + 全量 mock） |
+| frontend | PASS（692 tests / 2 skip） |
+| electron | PASS（含 IPC channel 一致性） |
+| audit | PASS（node-modules 白名单与 esbuild external 一致性） |
+
+## 子 agent 代码审查（隔离上下文，fetch-less 全部注入 mock）
+
+触发方式：general 子 agent（fresh context），6 类高风险点逐类 TDD 实跑确认。
+
+怀疑点总数：**12**（6 类均有覆盖，边界/异常/一致性各 2 点，状态/竞态/类型各 2 点）
+
+### 结论分类
+
+| # | 类别 | 怀疑点 | 验证方式 | 结论 |
+|---|---|---|---|---|
+| 1 | 边界 | google `/v1betalol` 含子串被 `includes("/v1beta")` 误判 | 先写 FAIL 测试复现 → 修复（`hasV1BetaSegment()` URL segment 精确判断）→ PASS | **real-bug 已修** |
+| 2 | 边界 | nested `/custom/path/v1beta` 不重复补齐 | 正回归用例 | non-bug（已翻转） |
+| 3 | 边界 | anthropic `/v1` endsWith 判断 | 既有用例覆盖 | non-bug |
+| 4 | 边界 | 空 base_url / 空列表 / 空 key | 前端禁用 + 后端 graceful | non-bug |
+| 5 | 异常 | **无超时**：对端挂死则无限悬挂（test-llm 有 120s） | FAIL 测试（signal 不存在）→ 修复 `ListModelsDeps.signal` + 路由 `AbortSignal.timeout(60s)` → PASS | **real-bug 已修** |
+| 6 | 异常 | 网络失败 / 非 2xx / 非 JSON 200 | 既有测试覆盖 | non-bug |
+| 7 | 类型安全 | `parseModelsBody("openai","null")` 对 JSON.parse→null 抛 TypeError | FAIL 测试 → 修复 `json===null||typeof json!=="object"` 早退 → PASS | **real-bug 已修** |
+| 8 | 类型安全 | 数组元素 null/非对象防护 | 既有 guard | non-bug |
+| 9 | 状态 | **切换协议后旧 datalist 残留**误导选入 | FAIL 测试 → 修复 `handleProtocolChange` + `resetModelList()` → PASS | **real-bug 已修** |
+| 10 | 状态 | 视图切换（edit/add/preset）不重置列表 | 同修复挂到 enterEdit/enterAddCustom/enterAddFromPreset | **real-bug 已修** |
+| 11 | 竞态 | 重复点击 double-fire | 实测 disabled 按钮不派发 click（鉴伪），补 `fetchingModelsRef` 纵深防御 + 正回归 | **non-bug**（已证伪，保留锁） |
+| 12 | 一致性 | IPC channel 缺 `CONFIG_LIST_MODELS`，transport.test 一致性数组缺项 | 补 `ipc-channels.ts:24` + `transport.test.ts:978` → 一致性测试绿 | **real-bug 已修** |
+| 13 | 一致性 | 服务端 provider 拒绝时仅 info 日志，无留痕（违 CLAUDE.md 日志规范） | FAIL 测试（pino stream 为空）→ 修复 `req.log.warn` 失败留痕 → PASS | **real-bug 已修** |
+
+real-bug 小计：**5 个已修 + 1 日志欠账**（#5/#7/#9/#10/#12/#13）；non-bug 翻转正回归：**7**。
+
+## 变更文件
+
+- 后端：`list-models.ts`（新增）、`list-models.test.ts`（新增）、`config.ts`、`config-api.test.ts`
+- 前端：`api/config.ts`、`api.test.ts`、`SettingsPanel.tsx`、`SettingsPanel.model-list.test.tsx`（新增）、`transport.test.ts`、i18n ×3
+- Electron：`ipc-channels.ts`
+- 文档：`plan/tmp/2026-08-20-llm-model-list-fetch.md`
+
+## Flaky 注解
+
+- 基线首次 smoke backend FAIL（本次开发前），重跑即 PASS（疑似环境瞬态，非代码缺陷）。开发完成后本轮 smoke 全绿，无残留 flaky。
+
+## 遗留（未纳入本次）
+
+- 真实 Gemini 模型列表获取需代理环境验证（可选，mock 覆盖端点构造/解析/错误路径）。

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>快速開始 - KnowledgeWorld 使用說明書</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目錄</a>
+
+    <h1><span class="h1-icon">🚀</span>快速開始</h1>
+    <p class="subtitle">從零開始，五分鐘上手 KnowledgeWorld</p>
+
+    <h2>第一步：設定 AI 模型</h2>
+    <p>KnowledgeWorld 需要 AI 大語言模型來運作。你只需要選一個服務商、填入 API Key（可以理解為 AI 服務的「鑰匙」），剩下的位址和協定都會自動填好。</p>
+
+    <ol class="step-list">
+      <li>
+        <strong>點選左側欄的 ⚙️ 設定圖示</strong>
+        開啟設定面板
+        <img src="../img/v2-sidebar-settings.png" alt="左側欄設定圖示位置" style="width:72px;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+      </li>
+      <li>
+        <strong>點選「新增 LLM 設定」，選擇服務商</strong>
+        在設定面板的 LLM 設定區點選「新增 LLM 設定」，然後點一個服務商卡片。
+        目前內建 5 家：DeepSeek、火山方舟、OpenCode Go、Command Go、Google Gemini；
+        其他相容 OpenAI / Anthropic 協定的服務商請選擇「自訂設定」。
+        <img src="../img/v2-preset-picker.png" alt="選擇 LLM 服務商" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+      </li>
+      <li>
+        <strong>填寫 API 金鑰，選擇模型</strong>
+        服務商的 API 位址、協定、Provider 都會自動預填。你只需要：
+        ① 貼上 API Key；② 在「模型」下拉選單裡選擇（點「獲取」可從服務商取得最新模型列表）。
+        <img src="../img/v2-preset-form.png" alt="預設設定表單（以 OpenCode Go 為例）" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+      </li>
+      <li>
+        <strong>測試連線</strong>
+        點選「測試連線」。顯示成功，表示 Key、位址、協定、模型都正確。
+      </li>
+      <li>
+        <strong>儲存並設為目前使用</strong>
+        點「儲存」，回到列表後點該設定的「設為目前」。之後的新對話都會用這個模型。
+      </li>
+    </ol>
+
+    <div class="info-box info">
+      <div class="box-title">🔑 如何取得 API Key？</div>
+      <ul>
+        <li><strong>DeepSeek</strong>：造訪 <a href="https://platform.deepseek.com" target="_blank">platform.deepseek.com</a> 註冊並建立 API Key（推薦模型：deepseek-v4-pro）</li>
+        <li><strong>火山方舟</strong>：造訪 <a href="https://volcengine.com/L/fKUMsM0kWyg/" target="_blank">volcengine.com</a> 註冊並建立 API Key（推薦模型：GLM-5.2）</li>
+        <li><strong>OpenCode Go</strong>：造訪 <a href="https://opencode.ai/go?ref=YZTBRADXNY" target="_blank">opencode.ai/go</a> 訂閱 Go（$10/月）並建立 API Key</li>
+        <li><strong>Command Go</strong>：在 CommandCode 旗下模型服務中填 Key 選模型即用</li>
+        <li><strong>Google Gemini</strong>：原生接入 Gemini，支援思維推理</li>
+      </ul>
+      <p>其他服務，只要相容 OpenAI API 或 Anthropic 協定，都可以用「自訂設定」接入。代理位址、無狀態模式、圖片輸入宣告等進階項目見<a data-page="settings-guide" style="cursor:pointer;color:var(--kw-primary)">設定說明</a>。</p>
+    </div>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 推薦模型</div>
+      <p>以下模型在 KnowledgeWorld 中表現優秀，推薦優先使用：</p>
+      <ul>
+        <li><strong>GLM-5.2</strong>（火山方舟） / <strong>GLM-5.1</strong></li>
+        <li><strong>DeepSeek Pro</strong>（deepseek-v4-pro）</li>
+      </ul>
+    </div>
+
+    <h2>第二步：開始對話</h2>
+    <ol class="step-list">
+      <li>
+        <strong>在右側對話框輸入你想學的內容</strong>
+        例如輸入：「我想學分數」或「幫我了解一下光合作用」。
+        一句話的簡單需求，AI 會直接用單個頁面解決；成體系的學習目標，AI 會為你制定學習計畫（見<a data-page="learning-plan" style="cursor:pointer;color:var(--kw-primary)">學習計畫</a>）。
+        <img src="../img/v2-chat-panel.png" alt="對話框與發送按鈕" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+      </li>
+      <li>
+        <strong>等待 AI 回覆</strong>
+        AI 會分析你的需求，在知識地圖中建立節點、生成學習內容。對話中會顯示 AI 執行的操作卡片（如「建立知識節點」「生成學習頁面」），以及本輪的用時和 token 統計。
+      </li>
+      <li>
+        <strong>回答 AI 的提問（如果有）</strong>
+        目標不明確時，AI 會彈出選項卡片向你確認。直接點選項，或輸入自己的想法傳送。
+        如果長時間不回答，AI 會按最優選項自動繼續，不會一直卡住。
+      </li>
+    </ol>
+
+    <h2>第三步：查看知識地圖</h2>
+    <ol class="step-list">
+      <li>
+        <strong>觀察左側地圖</strong>
+        AI 建立的知識節點會自動出現在地圖上，以樹狀結構展示
+      </li>
+      <li>
+        <strong>點選節點查看詳情</strong>
+        點選地圖上的節點選取它；如果節點旁出現 💡 圖示，點一下就能看到 AI 推薦的引導話題，點一條直接開聊
+      </li>
+      <li>
+        <strong>拖曳和縮放</strong>
+        用滑鼠拖曳地圖可以平移，滾輪可以縮放；也可以按 <kbd>Insert</kbd> 為選取的節點快速插入子節點，雙擊節點文字直接重新命名
+      </li>
+    </ol>
+
+    <h2>第四步：開啟學習頁面</h2>
+    <ol class="step-list">
+      <li>
+        <strong>點選節點右上角的 📄 圖示</strong>
+        地圖上帶有 📄 圖示的節點表示有學習內容，點選圖示即可在新分頁中開啟（也可以在節點上按右鍵 → 「點擊查看學習頁面」）
+      </li>
+      <li>
+        <strong>閱讀和互動</strong>
+        學習頁面包含文字講解、圖片、公式等。如果頁面包含考試，你可以直接答題；答題進度會自動儲存
+      </li>
+    </ol>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 小提示</div>
+      <p>如果 AI 更新了學習頁面，對應的分頁上會出現重新整理提示，點選即可查看最新內容，正在填寫的答案不會遺失。</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

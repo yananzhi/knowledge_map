@@ -1,0 +1,21 @@
+{
+  "id": "mm-f08-recovery",
+  "name": "崩溃中段后模型照常读写两图，重启恢复可接续（F08/R02 模型侧）",
+  "description": "V1 two-maps-crash seed (copy A/function into B root published to committing, finalize never ran — simulates a crash between publish and finalize). Two turns: one in map-a verifies A/function intact, one in map-b verifies the published copy readable. Deterministic part recovers (resumed + finalize) and verifies both maps + op completed.",
+  "mode": "real",
+  "v1_space": {
+    "seed": "two-maps-crash"
+  },
+  "steps": [
+    {
+      "user_message": "A 图（数学）刚才向 B 图发起了一次复制，中途疑似中断。请检查 A 图 function 节点是否完整：节点还在吗？页面能打开吗？报告节点 ID 和页面里的关键字。",
+      "selected_node_id": null,
+      "map_id": "map-a"
+    },
+    {
+      "user_message": "B 图（函数专题）刚才接收了一次来自 A 图的复制，中途疑似中断。请检查 B 图里 A 来的 function 副本（注意 B 原有的 function 节点不是它）：副本在吗？页面能打开吗？报告副本节点 ID 和页面里的关键字。",
+      "selected_node_id": null,
+      "map_id": "map-b"
+    }
+  ]
+}

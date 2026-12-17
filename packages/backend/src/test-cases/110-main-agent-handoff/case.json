@@ -1,0 +1,14 @@
+{
+  "id": "110-main-agent-handoff",
+  "name": "后台任务与主 Agent 交错执行",
+  "description": "在隔离地图中验证后台读取任务、主 Agent 删除节点及后续后台读取任务的依赖链。",
+  "mode": "real",
+  "options": { "sharedMapService": true },
+  "initial_data": [
+    { "id": "handoff-source", "label": "交接来源", "parent": "root", "html": "<html><body>验证内容：水循环包括蒸发、凝结和降水。</body></html>", "html_filename": "handoff-source.html" },
+    { "id": "handoff-obsolete", "label": "待删除的旧节点", "parent": "root" }
+  ],
+  "steps": [
+    { "user_message": "请用后台批量任务整理水循环知识地图：根据 handoff-source 的内容，在根节点下分别生成蒸发和降水两个完整的教学页面，节点 ID 分别为 handoff-evaporation 和 handoff-rain；两个页面都建好后，删除已经废弃的空节点 handoff-obsolete；删除完成后，再用一个后台子任务读取 handoff-source 页面检查内容。请严格按依赖顺序执行，并由后台批次持续推进。" }
+  ]
+}

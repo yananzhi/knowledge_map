@@ -1,0 +1,83 @@
+{
+  "id": "51-single-file-light-rectilinear",
+  "name": "单文件生成：光的直线传播介绍页",
+  "description": "Test single-file intro page generation for a physics topic (light rectilinear propagation). Verifies plan_intro_page + create_node + edit_html flow.",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "steps": [
+    {
+      "user_message": "你给我重新生成 光的直线传播 的学习页面",
+      "selected_node_id": "light-rectilinear-propagation"
+    }
+  ],
+  "initial_data": [
+    {
+      "id": "physics-optics",
+      "label": "光学",
+      "parent": "science",
+      "status": "unvisited",
+      "children": ["light-rectilinear-propagation"]
+    },
+    {
+      "id": "light-rectilinear-propagation",
+      "label": "光的直线传播",
+      "parent": "physics-optics",
+      "status": "unvisited",
+      "children": []
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {
+                "node_id": "light-rectilinear-propagation",
+                "knowledge_desc": "光的直线传播"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "update_node",
+              "args": {
+                "node_id": "light-rectilinear-propagation",
+                "node_type": "page:intro",
+                "html": "<h1>光的直线传播</h1><div class=\"animation-container\" id=\"anim-light\">加载中...</div><p>光在同种均匀介质中沿直线传播</p>"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "light-rectilinear-propagation",
+                "filename": "light-rectilinear-propagation.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-light\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-light\">\n  <style>#anim-light .ray { stroke: gold; }</style>\n  <div class=\"anim-scene\">光线动画内容</div>\n  <script>(function() { /* 光线动画逻辑 */ })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已生成光的直线传播介绍页！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "plan_intro_page", "result": "success" },
+      { "tool_name": "update_node", "result": "success" },
+      { "tool_name": "edit_html", "result": "success" }
+    ]
+  }
+}

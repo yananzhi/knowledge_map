@@ -1,0 +1,48 @@
+{
+  "id": "23-learn-grammar",
+  "name": "用户说帮我创建语法知识点 → Agent创建节点带HTML",
+  "description": "User wants to learn Chinese grammar",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "帮我创建语法知识点",
+      "selected_node_id": "chinese"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "chinese-grammar",
+                "node_label": "语法",
+                "parent_id": "chinese",
+                "html": "<h1>语法</h1><p>汉语语法基础知识...</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "语法节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/chinese-grammar/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "chinese",
+          "status": "unvisited"
+        }
+      },
+      "nodes/chinese-grammar/chinese-grammar.html": {
+        "exists": true
+      }
+    }
+  }
+}

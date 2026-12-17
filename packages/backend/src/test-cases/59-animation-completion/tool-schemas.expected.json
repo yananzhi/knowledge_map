@@ -1,0 +1,942 @@
+[
+  {
+    "name": "activate_skill",
+    "description": "当用户请求落入某个 Skill 的能力范围时调用，声明你要使用该 Skill。调用成功后 Runtime 会在下一 run 加载该 Skill 的工具与指令，当前 run 不直接可用。未知名称、缺理由时返回错误，按提示纠正后重试；不要重复激活已激活的 Skill（重复调用无害但浪费步骤）。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "string",
+            "description": "要激活的 Skill 名称，必须是 manifest 列表中的一项"
+          },
+          "reason": {
+            "type": "string",
+            "description": "激活理由（一句话），用于回放归因"
+          }
+        },
+        "required": [
+          "skill",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "add_intermediate_node",
+    "description": "在父节点下创建中间层级节点，将指定子节点移到其下。纯结构重组，不删除任何节点。当某节点下子节点过多时，用此工具分组。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": "string",
+            "description": "当前父节点ID"
+          },
+          "child_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要移到新中间节点下的子节点ID列表（2-10个）"
+          },
+          "intermediate_node_id": {
+            "type": "string",
+            "description": "新中间节点ID，只能小写字母和连字符，每段可含数字但必须字母开头"
+          },
+          "intermediate_node_label": {
+            "type": "string",
+            "description": "新中间节点中文名"
+          },
+          "html": {
+            "type": "string",
+            "description": "新中间节点的HTML body片段（可选）"
+          },
+          "html_filename": {
+            "type": "string",
+            "description": "HTML文件名（语义化），不要带 .html 后缀，系统会自动添加"
+          }
+        },
+        "required": [
+          "parent_id",
+          "child_ids",
+          "intermediate_node_id",
+          "intermediate_node_label"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "add_relation",
+    "description": "建立两个知识节点之间的关联关系。双向关联：调用一次，两边都会记录。当用户提到两个知识点相关时使用。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "description": "第一个节点ID"
+          },
+          "target_id": {
+            "type": "string",
+            "description": "第二个节点ID"
+          }
+        },
+        "required": [
+          "source_id",
+          "target_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "adopt_page",
+    "description": "认领节点的孤儿页面（A4 的**无损**修复工具）。只接受 A4 finding 里报出的孤儿文件名，把它们登记进 node.json 的 html_files；已登记页与不存在的文件会被拒绝。认领永不换页（仅当被认领文件就是当前展示页时把 primary_html_file 显式化）。修前自动留 Git 快照，修后重跑 A4 复检，回执含快照 hash 与复检结论。调用前必须经用户确认（含错位+方案+修复后效果）。拿不准这个文件是「该登记没登记」还是「废弃副本」时，优先认领（无损、可逆），确认是副本再改走 archive_page。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "节点 id（须合法 node-id）"
+          },
+          "filenames": {
+            "type": "array",
+            "description": "要认领的孤儿文件名（必须出自 A4 finding 的 filenames：磁盘顶层有但 html_files 没登记；已登记页与不存在的文件会被拒绝）",
+            "items": {
+              "type": "string"
+            }
+          },
+          "set_primary": {
+            "type": "boolean",
+            "description": "是否把 primary_html_file 显式写成被认领的展示页。缺省 auto（仅当当前没有有效绑定时写，用于修半迁移状态）。展示页不在认领清单里会被拒绝——认领永不换页"
+          }
+        },
+        "required": [
+          "node_id",
+          "filenames"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "archive_page",
+    "description": "归档节点的孤儿页面（A4 修复工具）。只接受 A4 finding 里报出的孤儿文件名，把磁盘顶层多余页面移入 archive/ 并从 html_files 摘除，主页面与已登记页会被拒绝。修前自动留 Git 快照，修后重跑 A4 复检，回执含快照 hash 与复检结论。调用前必须经用户确认（含错位+方案+修复后效果）。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "节点 id（须合法 node-id）"
+          },
+          "filenames": {
+            "type": "array",
+            "description": "要归档的孤儿文件名（必须出自 A4 finding 的 filenames，展示页会被拒绝）",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "node_id",
+          "filenames"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "ask_user",
+    "description": "需要用户做选择、确认风险操作、或缺少关键信息无法继续时，必须调用 ask_user，禁止在正文里列选项让人打字回复。 question 简洁明确，options 给 2-6 项互斥完备的选项，必要时 allow_free_text 让用户补充。 不要用 ask_user 问已有答案的问题；不要一次问多个独立主题（拆成多次调用）。 question 与 options 可含 LaTeX（用 $...$ / $$...$$）。 timeout_mode 由你按任务自主决定：short（默认，2 分钟无应答按 timed_out:true 自动继续）；none（永不超时，一直等用户作答，出题/练习/需用户思考时用）。 当工具结果含 timed_out:true，表示用户超时未答，你应基于上下文自动选择最优项继续推理，并在回复中说明选择及原因。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "提问标题，1-500 字符"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "选项列表，0-6 项，每项 1-80 字符；与 allow_free_text 至少其一为真"
+          },
+          "allow_free_text": {
+            "type": "boolean",
+            "description": "是否显示自由文本输入框（Other），默认 false"
+          },
+          "option_mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "multiple"
+            ],
+            "description": "单选或多选，默认 single"
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "自由文本框占位，1-100 字符"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "是否必答，默认 true；false 时用户可跳过"
+          },
+          "timeout_mode": {
+            "type": "string",
+            "enum": [
+              "short",
+              "none"
+            ],
+            "description": "超时档：short=2分钟无应答自动继续（默认）；none=永不超时一直等用户，考题/需思考场景用"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "backfill_binding",
+    "description": "修复节点的失效绑定（A1 修复工具）。把 node.json 的 primary_html_file 指回派生显示页（stale 绑定与 null 半迁移都处理；零页面节点不动）。读侧本来就会回落显示，这个工具是把回落显式化。修前自动留 Git 快照，修后重跑 A1 复检。想换绑到别的页不要调这个，转人工。调用前必须经用户确认（含错位+方案+修复后效果）。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "节点 id（A1 finding 的 nodeId）"
+          }
+        },
+        "required": [
+          "node_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "clear_concept_mastery",
+    "description": "清除知识点掌握度覆盖，回退到证据派生值：subject+path 必填。用于覆盖过期或误标的回退。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "学科名"
+          },
+          "path": {
+            "type": "string",
+            "description": "叶子路径，点分"
+          }
+        },
+        "required": [
+          "subject",
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "name": "combine_pages",
+    "description": "把内容整合成一页。两种形状（二选一）：① 多节点合并：node_ids + merged_node_id + merged_node_label + html，新建合并节点 + 写入整合正文 `{merged_node_id}.html`，源节点移入回收站（可恢复）；② 节点内多页合一：node_id + html，把该节点现有的 N 个页面合成为一页 `{node_id}.html`（规范名 ⇒ 成为显示页），旧页移入 archive/（可恢复）。用户说「把这两页合并」「内容合成一页」「整合一下」「内容不要分成两页」时用它；只是整理目录结构、要保留各源页面时用 merge_nodes。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "形状①：要整合的兄弟节点ID列表（2-5个），必须有相同父节点"
+          },
+          "merged_node_id": {
+            "type": "string",
+            "description": "形状①：整合后的新节点ID，只能小写字母和连字符，每段可含数字但必须字母开头"
+          },
+          "merged_node_label": {
+            "type": "string",
+            "description": "形状①：整合后的新节点中文名"
+          },
+          "node_id": {
+            "type": "string",
+            "description": "形状②：节点内多页合一的目标节点ID（该节点现有多页将合成为一页）"
+          },
+          "html": {
+            "type": "string",
+            "description": "**必填**：各源页内容真正整合后的 HTML body 片段（不是把两页原文拼在一起，要合成一页连贯内容）"
+          },
+          "html_filename": {
+            "type": "string",
+            "description": "整合页文件名（语义化），不要带 .html 后缀；缺省 = merged_node_id（形状①）/ node_id（形状②）"
+          }
+        },
+        "required": [
+          "html"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "create_node",
+    "description": "在知识地图中创建新的知识节点。当用户想学习新知识点、添加新科目、或需要生成练习/教程/测验时使用。若需生成HTML学习页面，同时传入html参数。html 叙述文本须遵守系统提示词语言守则：除英文学习内容/专业术语/数学变量/代码原文外禁用英文单词（如 where→哪里，case→例子），混用会被系统拦截。parent_id 学科归属（跨学科会被系统拒绝）：先判新节点学科再定父节点——用户选中节点且同属一学科可放其下；属不同学科禁止放其下并建议正确位置；归属不明或可跨学科（如概率/环保/光）必须先调 ask_user 让用户点选学科。学科归属：math数学（运算/方程/几何/概率/统计/代数/分数/小数）、chinese语文（字词/阅读/写作/古诗文/语法/拼音/汉字）、english英语（单词/语法/阅读/听力/口语）、science科学（物理/化学/生物/地理/天文）、general通识（生活常识/思维训练/时间管理）、profession专业（编程/设计/职业技能）。若本次传入html生成了学习页面，在最终回复末尾用`[页面标题](工具结果中的link)`给出可点击链接（link照抄工具结果，不要改写URL），每个页面一行。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "节点英文ID，只能小写字母和连字符，每段可含数字但必须字母开头。如 math-fraction、grade4-vocab、math2。禁止大写/下划线/纯数字开头"
+          },
+          "node_label": {
+            "type": "string",
+            "description": "节点中文名，如 分数、分数加减练习"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "父节点ID，如 math。根级学科用 'root'"
+          },
+          "node_type": {
+            "type": "string",
+            "enum": [
+              "knowledge",
+              "page:intro",
+              "page:exercise",
+              "page:review",
+              "page:quiz",
+              "page:wrongbook",
+              "page:reference",
+              "page:other"
+            ],
+            "description": "节点类型：knowledge=组织/概念(默认)，page:intro=介绍页，page:exercise=练习页，page:review=复习页，page:quiz=测验页，page:reference=参考资料页，page:other=其他页面。注意：page:wrongbook由系统自动创建，禁止通过此工具生成"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "middle",
+              "high",
+              "college",
+              "general"
+            ],
+            "description": "学段：primary=小学，middle=初中，high=高中，college=大学，general=通用。默认general"
+          },
+          "grade": {
+            "type": "string",
+            "description": "具体年级，如 '7'、'大一'"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "自由标签，如 ['加减法', '考试重点']"
+          },
+          "html": {
+            "type": "string",
+            "description": "HTML body片段（可选）。传入则创建页面型节点，框架自动包裹为完整HTML"
+          },
+          "html_filename": {
+            "type": "string",
+            "description": "HTML文件名（语义化），如 fraction-exercise。不要带 .html 后缀，系统会自动添加。仅当html非空时有效，新建节点可省略（默认 = node_id）"
+          }
+        },
+        "required": [
+          "node_id",
+          "node_label",
+          "parent_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "delete_node",
+    "description": "删除知识节点，移入回收站（30天内可恢复）。仅限叶子节点（无子节点），有子节点的删除需通过UI操作。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "要删除的节点ID（必须是叶子节点）"
+          }
+        },
+        "required": [
+          "node_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "get_learning_prerequisites",
+    "description": "查询「学某个知识点之前必须先掌握哪些知识」——前置关系由内置依赖树给出，是确定性事实。**只要用户的话里出现前置/基础/先学什么/从哪补/能不能学/学习顺序，你的第一个动作就是调用本工具**（在回复用户之前、在建页面之前）。**严禁先自己猜一套前置再去问用户**——你猜的可能不对，内置依赖树才是权威。返回分两类关系：**必须先学**（required，不会它学不会目标）与**建议一起学**（helpful，不必提前学完，但两者关系密切、同期理解效果更好，如「函数」与「平面直角坐标系」）；两类都要转达给学生，后者别当成可忽略。depth=1 是直接关系、depth≥2 是更基础的间接前置。回复用户时以本工具返回的清单为准，并说明依据是内置依赖树。若返回「无已登记前置」，说明它是内置依赖树里的基础节点（可直接教），不要因此编造前置。若查到的前置里还有学生没学过的概念，可对那个概念再次调用本工具递归展开。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "concept": {
+            "type": "string",
+            "description": "要学的知识点名称或 ID，如 分数除法、math.ms.fraction-div。名称不确定时先调 search_knowledge 消歧"
+          },
+          "depth": {
+            "type": "number",
+            "description": "递归层数（1=只查直接前置，默认 3，最大 10）。想知道「从哪开始补」用 3-5"
+          },
+          "include_helpful": {
+            "type": "boolean",
+            "description": "是否包含「有帮助但非必需」的前置（默认 false，只返回必须掌握的）"
+          }
+        },
+        "required": [
+          "concept"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "get_node",
+    "description": "查询知识节点的完整信息。当你需要了解某个节点的详情（学习程度、子节点、HTML页面等）时使用，结果供你内部决策，不展示给用户。设置 include_html=true 可返回主HTML文件的body内容（大文件超过20KB会自动替换为DOM骨架摘要，不返回截断HTML——此时用 search_html 定位代码）。设置 include_structure=true 可返回DOM骨架摘要（了解页面结构），与include_html互斥。修复页面时推荐：include_structure → search_html → edit_html",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "要查询的节点ID"
+          },
+          "include_html": {
+            "type": "boolean",
+            "description": "是否返回主HTML文件的body内容，默认false。大文件(>20KB)会自动替换为DOM骨架摘要，不返回截断HTML——此时用 search_html 定位代码"
+          },
+          "include_structure": {
+            "type": "boolean",
+            "description": "是否返回HTML的DOM骨架摘要（与include_html互斥）。大文件修复时先看骨架了解页面结构，再用search_html定位代码"
+          }
+        },
+        "required": [
+          "node_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "get_profile",
+    "description": "按需读取学习画像：depth=1 返回学生信息+学科统计（最小 token，默认上下文已含 L1，无需重复查）；depth=2 返回学科下主题名+掌握度徽标（去 evidence）；depth=3 需同时传 subject，聚焦单学科/主题的完整 evidence/override/source 详情（命中则单树展开，未命中回退 depth=2 形状）。subject/topic 未命中不报错，返回过滤后结果。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "depth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "投影深度：1=L1（默认） 2=L2 3=L3需 subject"
+          },
+          "subject": {
+            "type": "string",
+            "description": "学科名（depth=3 聚焦时必传）"
+          },
+          "topic": {
+            "type": "string",
+            "description": "主题名（depth=3 可选，命中则单树展开）"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "lookup_manual",
+    "description": "查找本软件的使用说明。当用户问\"怎么用\"、\"如何操作\"、\"XXX在哪\"、\"XX怎么做\"等关于本软件使用方法的问题时使用。返回匹配的使用说明内容和对应的帮助页面链接。\n\n典型触发场景：\n- 用户问\"怎么配置AI\"、\"如何添加模型\" → lookup_manual(query=\"配置AI\")\n- 用户问\"AI不回复怎么办\" → lookup_manual(query=\"AI不回复\")\n- 用户问\"怎么导出地图\" → lookup_manual(query=\"导出地图\")\n- 用户问\"手机端怎么用\" → lookup_manual(query=\"手机端使用\")\n- 用户问\"错题本在哪\" → lookup_manual(query=\"错题本\")\n- 用户问\"学习计划/摸底卷/批量建页\" → lookup_manual(query=\"学习计划\")\n- 用户问\"长任务卡住/后台进度在哪看\" → lookup_manual(query=\"长程任务\")\n- 用户问\"画像/薄弱点在哪看\" → lookup_manual(query=\"学习画像\")\n- 用户问\"Skill/技能怎么用\" → lookup_manual(query=\"Skill管理\")\n- 用户问\"依赖图/前置关系\" → lookup_manual(query=\"依赖图\")\n\n注意：只在用户问关于「本软件」的使用方法时调用。用户问知识内容本身（如\"什么是分数\"）时不要调用。回答时引用说明内容并附 [📖 查看详细说明：XXX](manual://page_id) 链接；需引导开设置面板时用 [前往设置](settings://) 链接。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "用户的使用问题关键词，如'配置AI'、'导出地图'、'AI不回复'、'手机端'"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "merge_nodes",
+    "description": "合并多个兄弟节点为一个节点（**纯结构整理**工具，不整合 HTML 内容）。源节点移入回收站（可恢复），子节点与各源页面原样归并到合并节点 —— 各源页**不会**被合成一页，会留下多个页面而**用户只能看到其中一个**，所以源页合计 ≥2 个时必须显式传 keep_pages=true 表态。若用户的意思是「把这两页内容合成一页」，请改用 combine_pages。当某节点下子节点过多时用它整理结构。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要合并的兄弟节点ID列表（2-5个），必须有相同父节点"
+          },
+          "merged_node_id": {
+            "type": "string",
+            "description": "合并后的新节点ID，只能小写字母和连字符，每段可含数字但必须字母开头"
+          },
+          "merged_node_label": {
+            "type": "string",
+            "description": "合并后的新节点中文名"
+          },
+          "keep_pages": {
+            "type": "boolean",
+            "description": "确认「只整理结构、保留各源页为多个页面」时传 true（源页 ≥2 个而没传会被拒绝）"
+          }
+        },
+        "required": [
+          "node_ids",
+          "merged_node_id",
+          "merged_node_label"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "move_node",
+    "description": "将知识节点移动到新的父节点下。当用户想重新组织知识结构时使用。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "要移动的节点ID"
+          },
+          "new_parent_id": {
+            "type": "string",
+            "description": "新的父节点ID"
+          }
+        },
+        "required": [
+          "node_id",
+          "new_parent_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "record_progress",
+    "description": "记录用户的学习动作和进度。当用户完成了某个学习步骤、做了练习、或应该记录时间点时使用。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "知识节点ID"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "start_learn",
+              "complete_page",
+              "quiz_result",
+              "review"
+            ],
+            "description": "动作类型"
+          },
+          "detail": {
+            "type": "string",
+            "description": "动作详情"
+          },
+          "score": {
+            "type": "number",
+            "description": "测验分数0-100"
+          }
+        },
+        "required": [
+          "node_id",
+          "action"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "search_knowledge",
+    "description": "在内置依赖树里按名称或 ID 找知识点（用于消歧、或确认某知识点是否有登记）。查到后用 get_learning_prerequisites 拿它的前置。只覆盖内置依赖树包含的学科（数学等）；查不到就说没有，不要编。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "知识点名称或 ID 片段，如 分数、division"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "search_nodes",
+    "description": "按条件搜索知识地图中的节点。可以按名称、状态、标签、学段、父节点等条件筛选，参数可自由组合。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "label_contains": {
+            "type": "string",
+            "description": "按名称模糊搜索"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unvisited",
+              "mastered",
+              "need_review"
+            ],
+            "description": "按状态筛选"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "按标签筛选（匹配任一）"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "middle",
+              "high",
+              "college",
+              "general"
+            ],
+            "description": "按学段筛选"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "按父节点筛选"
+          },
+          "has_html": {
+            "type": "boolean",
+            "description": "筛选有/无HTML页面的节点"
+          },
+          "node_type": {
+            "type": "string",
+            "description": "按节点类型筛选，如 knowledge、page:intro、page:exercise。传入 page: 匹配所有页面子类型"
+          },
+          "limit": {
+            "type": "number",
+            "description": "最大返回数量，默认20"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "selfcheck_run",
+    "description": "运行只读自检（A4 孤儿页 / A1 绑定失效 / D1 parent 悬空等），返回诊断报告。只查不修，不动盘。用户说自检、健康检查、查一下数据有没有问题时调；修必须另调 adopt_page/archive_page/backfill_binding 且先经用户确认。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "description": "只跑单个探针（如 A4），缺省全量"
+          },
+          "category": {
+            "type": "string",
+            "description": "按分类跑（如 绑定、树），缺省全量"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "set_concept_mastery",
+    "description": "设置知识点掌握度覆盖（弱覆盖，默认 30 天有效）：subject+path（如 数学.分数.通分）+ mastery(mastered/learning/weak) 必填，reason 一句话证据可选，ttlSeconds 自定义有效期可选。用户说“我已会 X”可直接标记 mastered；教学后发现薄弱可标记 weak。每有实质进展评估是否需调，无进展不调。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "学科名"
+          },
+          "path": {
+            "type": "string",
+            "description": "叶子路径，点分，如 分数.通分"
+          },
+          "mastery": {
+            "type": "string",
+            "enum": [
+              "mastered",
+              "learning",
+              "weak"
+            ],
+            "description": "目标掌握度"
+          },
+          "reason": {
+            "type": "string",
+            "description": "一句话证据/原因"
+          },
+          "ttlSeconds": {
+            "type": "number",
+            "description": "有效期秒数，缺省 30 天"
+          }
+        },
+        "required": [
+          "subject",
+          "path",
+          "mastery"
+        ]
+      }
+    }
+  },
+  {
+    "name": "update_mastery",
+    "description": "更新知识节点的学习描述。根据用户的考试、练习结果或学习行为，判断是否需要更新学到什么程度。不是每次对话都需要调用，只在有实质新进展时更新。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "知识节点ID"
+          },
+          "mastery": {
+            "type": "string",
+            "description": "自然语言描述学到什么程度，如 '能做简单分数加减，未学乘除'"
+          },
+          "last_topic": {
+            "type": "string",
+            "description": "最近学习的内容摘要，如 '分数通分与约分'"
+          }
+        },
+        "required": [
+          "node_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "update_node",
+    "description": "更新知识节点的元数据或HTML内容。可以修改名称、学段、年级、标签、节点类型，也可以为已有节点添加或更新HTML学习页面。不能修改状态（用update_status）、学习描述（用update_mastery）、关联（用add_relation）、父子关系（用move_node）。**更新已有页面时不要传 html_filename（留空即原地更新当前显示页面）；传另一个名字会新增页面**，除非你确实在新增第二页。html 叙述文本须遵守系统提示词语言守则：禁用误插英文单词，混用会被系统拦截。若本次传入html生成/更新了学习页面，在最终回复末尾用`[页面标题](工具结果中的link)`给出可点击链接（link照抄工具结果，不要改写URL），每个页面一行。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "知识节点ID"
+          },
+          "label": {
+            "type": "string",
+            "description": "新的中文显示名称"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "middle",
+              "high",
+              "college",
+              "general"
+            ],
+            "description": "学段"
+          },
+          "grade": {
+            "type": "string",
+            "description": "具体年级，传空字符串清除"
+          },
+          "add_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要添加的标签"
+          },
+          "remove_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要移除的标签"
+          },
+          "node_type": {
+            "type": "string",
+            "enum": [
+              "knowledge",
+              "page:intro",
+              "page:exercise",
+              "page:review",
+              "page:quiz",
+              "page:wrongbook",
+              "page:reference",
+              "page:other"
+            ],
+            "description": "修改节点类型，如将 knowledge 改为 page:intro"
+          },
+          "html": {
+            "type": "string",
+            "description": "HTML body片段。传入则为该节点创建/更新HTML文件"
+          },
+          "html_filename": {
+            "type": "string",
+            "description": "HTML文件名（语义化），不要带 .html 后缀，系统会自动添加。**更新已有页面时必须传该页面现有的文件名**（否则请留空）；留空 = 原地更新节点当前显示的那个页面，不会新增文件。传一个不同的名字会新增页面，且若新名字会成为显示页面（等于节点ID，或磁盘字母序排在当前显示页之前），操作会被拒绝——确实要切换显示页面时请传 switch_display_page=true"
+          },
+          "switch_display_page": {
+            "type": "boolean",
+            "description": "仅在确实要让本次写入的页面成为节点显示页面（会换掉用户当前看到的页面）时传 true，默认 false"
+          },
+          "viz_refs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "viz_id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "viz_id",
+                "title",
+                "url"
+              ]
+            },
+            "description": "可视化引用列表（多步生成时提供），提供则用 iframe 嵌入替换 animation-container"
+          }
+        },
+        "required": [
+          "node_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "update_status",
+    "description": "更新知识节点的学习状态。当学生掌握了知识点、需要复习、或重新开始学习时使用。合法转换：unvisited→mastered|need_review，mastered→need_review，need_review→mastered|unvisited；标 mastered 前应有测验依据。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "知识节点ID"
+          },
+          "new_status": {
+            "type": "string",
+            "enum": [
+              "unvisited",
+              "mastered",
+              "need_review"
+            ],
+            "description": "新状态"
+          }
+        },
+        "required": [
+          "node_id",
+          "new_status"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "name": "update_student_profile",
+    "description": "更新学生画像 L1（level/grade/preferred_difficulty/self_description/effective_explanations/struggle_topics/common_mistakes 任意组合）。每完成一次有实质进展的教学/练习/测验/对话后，评估学生年级/偏好/自我描述/卡点是否需更新，有则调，无进展不调；不要每轮都调，也不要重复写入同一结论。空 patch 不写盘。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "middle",
+              "high",
+              "college",
+              "general"
+            ],
+            "description": "学段"
+          },
+          "grade": {
+            "type": "string",
+            "description": "年级，如 四年级/初二"
+          },
+          "preferred_difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "description": "偏好难度"
+          },
+          "self_description": {
+            "type": "string",
+            "description": "自我描述 ≤500 字"
+          },
+          "effective_explanations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "有效解释方式"
+          },
+          "struggle_topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "卡点主题"
+          },
+          "common_mistakes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "常犯错误类型"
+          }
+        }
+      }
+    }
+  }
+]

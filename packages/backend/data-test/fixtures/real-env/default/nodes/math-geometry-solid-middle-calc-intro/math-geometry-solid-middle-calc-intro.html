@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>立体图形计算介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>立体图形计算 🧮📐</h1>
+
+<p>圆柱能装多少水？给圆锥刷漆需要多少油漆？这些问题都需要用<strong>体积</strong>和<strong>表面积</strong>的公式来解决！今天我们就来掌握这些公式，并理解它们的推导过程！</p>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦~</div>
+
+<h2>一、出发前的装备检查 🎒</h2>
+
+<ul class="prerequisites">
+  <li><strong>圆的面积</strong> = $\pi r^2$——圆柱圆锥的底面积就靠它！</li>
+  <li><strong>圆的周长</strong> = $2\pi r$——算侧面积需要用到！</li>
+  <li><strong>长方形面积</strong> = 长 $\times$ 宽——棱柱侧面积的基础！</li>
+  <li><strong>乘法运算</strong>——公式里有大量连乘，别怕！</li>
+</ul>
+
+<div class="tip">
+  <strong>那个神奇的 $\pi$：</strong>$\pi \approx 3.14$，是圆的周长与直径的比值。初中阶段算立体几何，$\pi$ 大显身手！做题时通常取 $\pi \approx 3.14$，或者保留 $\pi$ 不算。
+</div>
+
+<h2>二、柱体家族——棱柱与圆柱 📦🥫</h2>
+
+<p><strong>柱体的核心特征：</strong>上下底面全等且平行，侧面是长方形（棱柱）或曲面（圆柱）。</p>
+
+<h3>体积公式（所有柱体通用！）</h3>
+$$V_{\text{柱体}} = S_{\text{底}} \times h$$
+
+<p>棱柱：$V = S_{\text{底}} \times h$（底面积是底面多边形的面积）<br>
+圆柱：$V = \pi r^2 h$（底面积 = $\pi r^2$）</p>
+
+<div class="real-world">
+  <strong>理解柱体体积：</strong>想象把圆柱切成无数个极薄的圆片，每片面积 = $\pi r^2$，叠起来高度 = $h$，总体积 = $\pi r^2 \times h$。这就像一摞硬币——体积 = 每枚面积 $\times$ 总高度！
+</div>
+
+<h3>表面积公式</h3>
+<p><strong>棱柱：</strong>$S = 2S_{\text{底}} + S_{\text{侧}}$（底面积 + 侧面积）<br>
+<strong>圆柱：</strong>$S = 2\pi r^2 + 2\pi rh$</p>
+
+<p>圆柱侧面积 = $2\pi rh$，因为侧面展开是长方形（长 = 底面周长 $2\pi r$，宽 = 高 $h$）。</p>
+
+<div class="example">
+  <strong>例题：</strong>圆柱底面半径 $r = 3$ cm，高 $h = 5$ cm<br>
+  体积 = $\pi \times 3^2 \times 5 = 3.14 \times 9 \times 5 = 141.3$ cm$^3$<br>
+  表面积 = $2\pi \times 3^2 + 2\pi \times 3 \times 5 = 56.52 + 94.2 = 150.72$ cm$^2$
+</div>
+
+<p>拖动滑块，观察圆柱体积和表面积的变化！</p>
+
+<div class="animation-container" id="anim-cylinder-calc-m">
+  <style>
+    #anim-cylinder-calc-m { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-cylinder-calc-m .main { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+    #anim-cylinder-calc-m .cyl-vis { width: 160px; text-align: center; }
+    #anim-cylinder-calc-m .cyl-vis svg { width: 140px; height: 170px; }
+    #anim-cylinder-calc-m .ctrl { min-width: 200px; }
+    #anim-cylinder-calc-m .srow { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 6px; }
+    #anim-cylinder-calc-m .srow label { width: 50px; color: #90caf9; font-weight: bold; }
+    #anim-cylinder-calc-m .srow input { width: 110px; accent-color: #ffd54f; }
+    #anim-cylinder-calc-m .srow .val { color: #ffd54f; font-weight: bold; width: 30px; }
+    #anim-cylinder-calc-m .fbox { margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 8px; font-size: 13px; line-height: 1.8; }
+    #anim-cylinder-calc-m .fbox .lb { color: #90caf9; }
+    #anim-cylinder-calc-m .fbox .nm { color: #ffd54f; font-weight: bold; font-size: 16px; }
+    #anim-cylinder-calc-m .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+    #anim-cylinder-calc-m .abtn { padding: 6px 14px; border: 2px solid rgba(255,255,255,0.3); border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 12px; transition: all 0.3s; }
+    #anim-cylinder-calc-m .abtn:hover { background: rgba(255,255,255,0.2); }
+    #anim-cylinder-calc-m .abtn.active { border-color: #66bb6a; color: #66bb6a; }
+  </style>
+  <div class="main">
+    <div class="cyl-vis">
+      <svg viewBox="0 0 140 170" id="cm-cyl-svg">
+        <defs><linearGradient id="cmg" x1="0%" y1="0%" x2="100%"><stop offset="0%" style="stop-color:#42a5f5;stop-opacity:0.5"/><stop offset="100%" style="stop-color:#1565c0;stop-opacity:0.7"/></linearGradient></defs>
+        <g id="cm-cyl-body">
+          <ellipse cx="70" cy="25" rx="40" ry="10" fill="rgba(100,181,246,0.5)" stroke="#64b5f6" stroke-width="1.5"/>
+          <rect x="30" y="25" width="80" height="100" fill="url(#cmg)"/>
+          <line x1="30" y1="25" x2="30" y2="125" stroke="#64b5f6" stroke-width="1.5"/>
+          <line x1="110" y1="25" x2="110" y2="125" stroke="#64b5f6" stroke-width="1.5"/>
+          <ellipse cx="70" cy="125" rx="40" ry="10" fill="rgba(66,165,245,0.25)" stroke="#64b5f6" stroke-width="1.5"/>
+        </g>
+        <g id="cm-cyl-slices" style="display:none;"></g>
+      </svg>
+    </div>
+    <div class="ctrl">
+      <div class="srow"><label>半径 r</label><input type="range" min="1" max="5" step="1" value="3" id="cm-r"><span class="val" id="cm-rv">3</span></div>
+      <div class="srow"><label>高 h</label><input type="range" min="1" max="8" step="1" value="5" id="cm-h"><span class="val" id="cm-hv">5</span></div>
+      <div class="btn-row">
+        <button class="abtn" id="cm-slice-btn">切片叠叠</button>
+      </div>
+      <div class="fbox" id="cm-formula"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var rS = document.getElementById('cm-r'), hS = document.getElementById('cm-h');
+    var rv = document.getElementById('cm-rv'), hv = document.getElementById('cm-hv');
+    var formula = document.getElementById('cm-formula');
+    var body = document.getElementById('cm-cyl-body');
+    var slices = document.getElementById('cm-cyl-slices');
+    var sliceBtn = document.getElementById('cm-slice-btn');
+    var sliceMode = false;
+
+    function update() {
+      var r = parseInt(rS.value), h = parseInt(hS.value);
+      rv.textContent = r; hv.textContent = h;
+      var vol = (3.14 * r * r * h).toFixed(1);
+      var surf = (2 * 3.14 * r * r + 2 * 3.14 * r * h).toFixed(1);
+      formula.innerHTML =
+        '<div><span class="lb">体积</span> = &pi; &times; ' + r + '&sup2; &times; ' + h + ' = <span class="nm">' + vol + '</span> cm&sup3;</div>' +
+        '<div><span class="lb">表面积</span> = 2&pi; &times; ' + r + '&sup2; + 2&pi; &times; ' + r + ' &times; ' + h + ' = <span class="nm">' + surf + '</span> cm&sup2;</div>';
+      if (sliceMode) showSlices(r, h); else { body.style.display = ''; slices.style.display = 'none'; }
+    }
+
+    function showSlices(r, h) {
+      body.style.display = 'none';
+      slices.style.display = '';
+      slices.innerHTML = '';
+      var n = Math.min(h, 8), gap = 2, ry = 10, rx = r * 8;
+      for (var i = 0; i < n; i++) {
+        var cy = 25 + i * (10 + gap);
+        var el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        el.setAttribute('cx', '70'); el.setAttribute('cy', '' + cy);
+        el.setAttribute('rx', '' + rx); el.setAttribute('ry', '' + ry);
+        el.setAttribute('fill', 'rgba(100,181,246,' + (0.3 + i * 0.06) + ')');
+        el.setAttribute('stroke', '#64b5f6'); el.setAttribute('stroke-width', '1');
+        slices.appendChild(el);
+      }
+    }
+
+    sliceBtn.addEventListener('click', function() {
+      sliceMode = !sliceMode;
+      sliceBtn.classList.toggle('active', sliceMode);
+      update();
+    });
+
+    rS.addEventListener('input', update);
+    hS.addEventListener('input', update);
+    update();
+  })();
+  </script>
+</div>
+
+<h2>三、锥体家族——棱锥与圆锥 🔺🍦</h2>
+
+<p><strong>锥体的核心特征：</strong>一个底面 + 一个尖尖的顶点。侧面是三角形（棱锥）或曲面（圆锥）。</p>
+
+<h3>体积公式（所有锥体通用！）</h3>
+$$V_{\text{锥体}} = \frac{1}{3} \times S_{\text{底}} \times h$$
+
+<p>棱锥：$V = \frac{1}{3} S_{\text{底}} h$<br>
+圆锥：$V = \frac{1}{3}\pi r^2 h$</p>
+
+<div class="counter-intuitive">
+  <strong>等底等高的圆锥体积 = 圆柱体积的 $\frac{1}{3}$！</strong>直觉上圆锥好像只比圆柱"少了一个角"，体积应该差不了太多。但实验证明：用同一个圆锥装沙子倒进等底等高的圆柱，<strong>需要倒3次才能装满！</strong>差了整整2/3呢！
+</div>
+
+<h3>圆锥侧面积</h3>
+<p>圆锥侧面展开是<strong>扇形</strong>，侧面积 = $\pi r l$（$l$ = 母线长，即顶点到底面圆周的距离）</p>
+
+<p><strong>全面积</strong> = 底面积 + 侧面积 = $\pi r^2 + \pi rl = \pi r(r + l)$</p>
+
+<div class="example">
+  <strong>例题：</strong>圆锥底面半径 $r = 3$ cm，高 $h = 4$ cm，母线 $l = 5$ cm<br>
+  体积 = $\frac{1}{3}\pi \times 3^2 \times 4 = \frac{1}{3} \times 3.14 \times 9 \times 4 = 37.68$ cm$^3$<br>
+  侧面积 = $\pi \times 3 \times 5 = 47.1$ cm$^2$<br>
+  全面积 = $\pi \times 3^2 + 47.1 = 28.26 + 47.1 = 75.36$ cm$^2$
+</div>
+
+<p>点击按钮做"倒沙实验"，直观感受 $\frac{1}{3}$ 这个关系！</p>
+
+<div class="animation-container" id="anim-cone-pour-m">
+  <style>
+    #anim-cone-pour-m { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-cone-pour-m .scene { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; align-items: flex-end; }
+    #anim-cone-pour-m .vessel { text-align: center; }
+    #anim-cone-pour-m .vessel svg { width: 110px; height: 180px; }
+    #anim-cone-pour-m .vessel h4 { color: #90caf9; font-size: 13px; margin: 0 0 4px; }
+    #anim-cone-pour-m .pour-btn { display: block; margin: 10px auto; padding: 10px 22px; border: 2px solid #ff9800; border-radius: 16px; background: rgba(255,152,0,0.15); color: #ff9800; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.3s; }
+    #anim-cone-pour-m .pour-btn:hover { background: rgba(255,152,0,0.3); }
+    #anim-cone-pour-m .pour-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #anim-cone-pour-m .progress { margin-top: 8px; font-size: 16px; color: #ffd54f; text-align: center; }
+    #anim-cone-pour-m .bar { width: 100px; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin: 4px auto; overflow: hidden; }
+    #anim-cone-pour-m .bar-fill { height: 100%; background: #ff9800; border-radius: 4px; transition: width 0.8s; width: 0%; }
+    #anim-cone-pour-m .msg { margin-top: 6px; font-size: 13px; color: #ce93d8; min-height: 18px; text-align: center; }
+    #anim-cone-pour-m .reset-btn { display: block; margin: 6px auto; padding: 6px 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 12px; }
+  </style>
+  <div class="scene">
+    <div class="vessel">
+      <h4>圆锥</h4>
+      <svg viewBox="0 0 110 180">
+        <defs><clipPath id="cmc-clip"><path d="M55,15 L20,150 Q55,165 90,150 Z"/></clipPath></defs>
+        <path d="M55,15 L20,150 Q55,165 90,150 Z" fill="rgba(229,57,53,0.15)" stroke="#ef9a9a" stroke-width="1.5"/>
+        <rect id="cmc-sand" x="0" y="150" width="110" height="0" fill="rgba(255,193,7,0.6)" clip-path="url(#cmc-clip)"/>
+        <circle cx="55" cy="15" r="3" fill="#ffd54f"/>
+      </svg>
+    </div>
+    <div class="vessel">
+      <h4>圆柱（等底等高）</h4>
+      <svg viewBox="0 0 110 180">
+        <defs><clipPath id="cmcy-clip"><rect x="18" y="18" width="74" height="140"/></clipPath></defs>
+        <rect x="18" y="18" width="74" height="140" fill="rgba(66,165,245,0.1)" stroke="#64b5f6" stroke-width="1.5" rx="2"/>
+        <rect id="cmcy-sand" x="18" y="158" width="74" height="0" fill="rgba(255,193,7,0.6)" clip-path="url(#cmcy-clip)"/>
+        <ellipse cx="55" cy="18" rx="37" ry="7" fill="rgba(100,181,246,0.4)" stroke="#64b5f6" stroke-width="1"/>
+        <ellipse cx="55" cy="158" rx="37" ry="7" fill="rgba(66,165,245,0.2)" stroke="#64b5f6" stroke-width="1"/>
+      </svg>
+    </div>
+  </div>
+  <div class="progress"><span id="cmc-count">0</span> / 3 次</div>
+  <div class="bar"><div class="bar-fill" id="cmc-bar"></div></div>
+  <button class="pour-btn" id="cmc-pour">装沙并倒沙</button>
+  <div class="msg" id="cmc-msg"></div>
+  <button class="reset-btn" id="cmc-reset">重置实验</button>
+  <script>
+  (function() {
+    var count = 0;
+    var pourBtn = document.getElementById('cmc-pour');
+    var countEl = document.getElementById('cmc-count');
+    var bar = document.getElementById('cmc-bar');
+    var msg = document.getElementById('cmc-msg');
+    var cylSand = document.getElementById('cmcy-sand');
+    var resetBtn = document.getElementById('cmc-reset');
+
+    pourBtn.addEventListener('click', function() {
+      if (count >= 3) return;
+      count++;
+      countEl.textContent = count;
+      bar.style.width = (count * 33.3) + '%';
+      var targetH = count * 47;
+      cylSand.setAttribute('height', targetH);
+      cylSand.setAttribute('y', 158 - targetH);
+      if (count === 1) msg.textContent = '第1次倒沙，圆柱装了 1/3';
+      else if (count === 2) msg.textContent = '第2次倒沙，圆柱装了 2/3';
+      else { msg.textContent = '第3次倒沙，圆柱装满了！圆锥体积 = 1/3 圆柱体积！'; pourBtn.disabled = true; }
+    });
+
+    resetBtn.addEventListener('click', function() {
+      count = 0; countEl.textContent = '0'; bar.style.width = '0%'; msg.textContent = '';
+      cylSand.setAttribute('height', 0); cylSand.setAttribute('y', 158);
+      pourBtn.disabled = false;
+    });
+  })();
+  </script>
+</div>
+
+<h2>四、滚圆的球体 ⚽</h2>
+
+<p>球的表面积和体积公式是初中数学中最"优美"的公式之一！</p>
+
+$$S_{\text{球}} = 4\pi r^2$$
+$$V_{\text{球}} = \frac{4}{3}\pi r^3$$
+
+<div class="counter-intuitive">
+  <strong>球的表面积 = 4个同半径大圆面积！</strong>一个半径为 $r$ 的圆，面积 = $\pi r^2$。而同半径的球，表面积 = $4\pi r^2$，刚好是4倍！直觉上你可能觉得球的表面积比圆大不了多少，但实际是4倍！
+</div>
+
+<div class="real-world">
+  <strong>理解球体积：</strong>把球切成无数个极小的"锥体"（尖端朝球心，底面朝外），每个小锥体的体积 = $\frac{1}{3} \times$ 小底面积 $\times r$。所有小锥体加起来 = $\frac{1}{3} \times$ 总表面积 $\times r$ = $\frac{1}{3} \times 4\pi r^2 \times r$ = $\frac{4}{3}\pi r^3$！
+</div>
+
+<div class="example">
+  <strong>例题：</strong>球的半径 $r = 3$ cm<br>
+  表面积 = $4\pi \times 3^2 = 4 \times 3.14 \times 9 = 113.04$ cm$^2$<br>
+  体积 = $\frac{4}{3}\pi \times 3^3 = \frac{4}{3} \times 3.14 \times 27 = 113.04$ cm$^3$
+</div>
+
+<div class="animation-container" id="anim-sphere-peel-m">
+  <style>
+    #anim-sphere-peel-m { background: #0a1628; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-sphere-peel-m .main { display: flex; gap: 20px; justify-content: center; align-items: center; flex-wrap: wrap; }
+    #anim-sphere-peel-m .sphere-part { width: 200px; height: 200px; }
+    #anim-sphere-peel-m .sphere-part svg { width: 200px; height: 200px; }
+    #anim-sphere-peel-m .circles-part { text-align: center; }
+    #anim-sphere-peel-m .circles-part svg { width: 200px; height: 200px; }
+    #anim-sphere-peel-m .btn-row { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+    #anim-sphere-peel-m .abtn { padding: 8px 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 13px; transition: all 0.3s; }
+    #anim-sphere-peel-m .abtn:hover { background: rgba(255,255,255,0.2); }
+    #anim-sphere-peel-m .abtn.active { border-color: #66bb6a; color: #66bb6a; }
+    #anim-sphere-peel-m .info { text-align: center; margin-top: 10px; font-size: 14px; color: #ffd54f; min-height: 20px; }
+  </style>
+  <div class="main">
+    <div class="sphere-part">
+      <svg viewBox="0 0 200 200">
+        <defs><radialGradient id="spm-sg" cx="35%" cy="35%"><stop offset="0%" style="stop-color:#e0e0e0;stop-opacity:0.9"/><stop offset="60%" style="stop-color:#9e9e9e;stop-opacity:0.6"/><stop offset="100%" style="stop-color:#424242;stop-opacity:0.9"/></radialGradient></defs>
+        <circle cx="100" cy="100" r="70" fill="url(#spm-sg)" stroke="#78909c" stroke-width="1.5" id="spm-ball"/>
+        <ellipse cx="100" cy="100" rx="70" ry="10" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1" stroke-dasharray="4,3"/>
+      </svg>
+    </div>
+    <div class="circles-part" id="spm-circles" style="display:none;">
+      <svg viewBox="0 0 200 200">
+        <circle cx="60" cy="60" r="35" fill="rgba(100,181,246,0.3)" stroke="#64b5f6" stroke-width="1.5"/>
+        <circle cx="140" cy="60" r="35" fill="rgba(100,181,246,0.3)" stroke="#64b5f6" stroke-width="1.5"/>
+        <circle cx="60" cy="140" r="35" fill="rgba(100,181,246,0.3)" stroke="#64b5f6" stroke-width="1.5"/>
+        <circle cx="140" cy="140" r="35" fill="rgba(100,181,246,0.3)" stroke="#64b5f6" stroke-width="1.5"/>
+        <text x="100" y="105" text-anchor="middle" fill="#ffd54f" font-size="12" font-weight="bold">4 x pi r^2</text>
+      </svg>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="abtn" id="spm-peel-btn">剥球皮！</button>
+  </div>
+  <div class="info" id="spm-info">点击"剥球皮"看球的表面积奥秘！</div>
+  <script>
+  (function() {
+    var peelBtn = document.getElementById('spm-peel-btn');
+    var ball = document.getElementById('spm-ball');
+    var circles = document.getElementById('spm-circles');
+    var info = document.getElementById('spm-info');
+    var peeled = false;
+
+    peelBtn.addEventListener('click', function() {
+      peeled = !peeled;
+      peelBtn.classList.toggle('active', peeled);
+      if (peeled) {
+        ball.style.opacity = '0.15';
+        circles.style.display = '';
+        info.textContent = '球的表面积 = 4个大圆面积 = 4 pi r^2 !';
+      } else {
+        ball.style.opacity = '1';
+        circles.style.display = 'none';
+        info.textContent = '点击"剥球皮"看球的表面积奥秘！';
+      }
+    });
+  })();
+  </script>
+</div>
+
+<h2>五、面积家族怎么分？🏷️</h2>
+
+<p>计算立体图形时，经常搞混三个概念：</p>
+
+<p><strong>底面积 $S_{\text{底}}$：</strong>底面的面积。圆柱/圆锥 = $\pi r^2$，棱柱/棱锥 = 底面多边形面积。<br>
+<strong>侧面积 $S_{\text{侧}}$：</strong>所有侧面的面积之和。圆柱 = $2\pi rh$，圆锥 = $\pi rl$。<br>
+<strong>全面积 $S_{\text{全}}$：</strong>底面积 + 侧面积。$S_{\text{全}} = S_{\text{底}} + S_{\text{侧}}$（有盖）或 $S_{\text{全}} = S_{\text{侧}}$（无盖）。</p>
+
+<div class="tip">
+  <strong>做题必看关键词：</strong>"无盖" = 不算上底面，"通风管" = 只算侧面积，"里外都刷漆" = 面积 $\times$ 2！
+</div>
+
+<h2>六、生活中的几何魔法 ✨</h2>
+
+<p>做帐篷需要多少布料？蒙古包里能住多少人？这些问题都需要组合公式！</p>
+
+<div class="example">
+  <strong>帐篷问题：</strong>一个蒙古包 = 圆柱（下半部分）+ 圆锥（顶部）。<br>
+  求布料面积 = 圆柱侧面积 + 圆锥侧面积 = $2\pi rh + \pi rl$（地面不算！）<br>
+  求容积 = 圆柱体积 + 圆锥体积 = $\pi r^2 h_1 + \frac{1}{3}\pi r^2 h_2$
+</div>
+
+<div class="real-world">
+  <strong>常见判断：</strong><br>
+  "能装多少水/沙/粮食" → 求体积<br>
+  "需要多少油漆/布料/铁皮/瓷砖" → 求表面积（注意有没有盖！）<br>
+  "挖土/堆沙堆" → 求体积<br>
+  "贴瓷砖" → 注意有没有底面（游泳池内部贴砖一般没有顶面）
+</div></body>
+</html>

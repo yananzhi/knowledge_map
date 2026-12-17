@@ -1,0 +1,29 @@
+[
+  {
+    "file": "src/agents/agent-flow.test.ts",
+    "pkg": "backend",
+    "failedRounds": [3, 10],
+    "firstError": "Should have context_warning for long context (expected true, got false)",
+    "errorType": "test-isolation",
+    "rootCause": "createTestDir() uses module-scoped counter that resets per test file; concurrent test files in same process generate colliding data-test-agent-flow-{pid}-{n} directories, causing session/message data bleeding between tests",
+    "status": "pending"
+  },
+  {
+    "file": "src/services/chat-service-session-isolation.test.ts",
+    "pkg": "backend",
+    "failedRounds": [3, 10],
+    "firstError": "Session B should NOT have session A's messages (2 !== 0)",
+    "errorType": "test-isolation",
+    "rootCause": "Same createTestDir() counter collision — test 3 uses createTestDir() which collides with agent-flow.test.ts directories under concurrency",
+    "status": "pending"
+  },
+  {
+    "file": "src/components/ChatPanel/ChatPanel.sync.test.ts",
+    "pkg": "frontend",
+    "failedRounds": [8],
+    "firstError": "re-pulls the active session when chat revision changes (waitFor timeout)",
+    "errorType": "timing",
+    "rootCause": "TBD — investigate after backend fix",
+    "status": "pending"
+  }
+]

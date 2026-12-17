@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>依賴圖編輯器 - KnowledgeWorld 使用說明書</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目錄</a>
+
+    <h1><span class="h1-icon">🕸️</span>依賴圖編輯器</h1>
+    <p class="subtitle">內置知識依賴樹的檢視與維護</p>
+
+    <h2>什麼是依賴圖？</h2>
+    <p>依賴圖是系統內建的「知識前置關係庫」（數理化生四個學科，隨軟體一起發布）：學「浮力」之前要先懂「體積」，學「配平」之前要先會「最小公倍數」——這些前置關係都存在圖裡。</p>
+    <p>AI 制定學習計畫、補前置、做摸底時都會查這張圖，圖裡有的按圖來，保證不漏關鍵前置。</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ 誰需要看這裡？</div>
+      <p>一般使用者不需要動它；如果你是老師或想自己維護一套依賴關係，可以用編輯器檢視和修改。</p>
+    </div>
+
+    <h2>開啟編輯器</h2>
+    <p>點選左側欄的「內置依賴樹」圖示（手機端在「更多」選單裡），編輯器會在新分頁中開啟，預設載入內建的官方知識圖：</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>區域</th><th>功能</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>頂部工具列</td><td>文件切換（一個學科一個 YAML 文件）、搜尋節點、操作提示和儲存按鈕</td></tr>
+        <tr><td>畫布</td><td>展示依賴關係；支援滾輪/按鈕縮放、1:1 和適應視窗</td></tr>
+        <tr><td>右側面板</td><td>新增節點、編輯選中節點、新增依賴邊（見下文）</td></tr>
+      </tbody>
+    </table>
+
+    <img src="../img/v2-dep-graph.png" alt="依賴圖編輯器總覽" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>看懂畫布</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>元素</th><th>含義</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>節點</td><td>藍色是本學科知識點，綠色是實驗/經驗類節點；橙色虛線框是跨學科聚合（比如生物圖裡的「數學·6 個前置」），表示這些前置屬於別的學科</td></tr>
+        <tr><td>邊</td><td>實線 = 必須先學（不會它學不會目標）；虛線 = 建議一起學（不必提前學，同期理解更好）</td></tr>
+        <tr><td>搜尋節點</td><td>在頂部搜尋框輸入名字，命中的節點會置中並閃爍定位</td></tr>
+      </tbody>
+    </table>
+
+    <h2>編輯：節點與依賴邊</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>操作</th><th>方法</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>新增節點</td><td>在右側面板填節點 ID（如 <code>math.arithmetic.division</code>）、名稱、類型（概念/技能/經驗），點「新建」</td></tr>
+        <tr><td>快捷建節點</td><td>畫布中按 <kbd>Insert</kbd> 快速建節點；<kbd>Ctrl</kbd>+<kbd>C</kbd> 複製、<kbd>Del</kbd> 刪除選中</td></tr>
+        <tr><td>新增依賴邊</td><td>在「前置/後續」下拉選單裡選兩端，選依賴類型（必須/有幫助），點「新建依賴」</td></tr>
+        <tr><td>改邊</td><td>拖曳邊的錨點調整走向；右鍵點選節點可以切換類型；支援復原重做（<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd>）</td></tr>
+        <tr><td>聚焦閉包</td><td>選中節點後可聚焦它的前置閉包，只看與它相關的子圖</td></tr>
+      </tbody>
+    </table>
+
+    <img src="../img/v2-dep-panel.png" alt="右側編輯面板：新增節點與依賴邊" style="width:50%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>儲存與文件管理</h2>
+    <ul>
+      <li><strong>儲存</strong>：點右上角「儲存」，改動寫入 YAML 文件，並自動建立 Git 快照（可在歷史管理裡回復）</li>
+      <li><strong>上傳依賴文件</strong>：點工具欄「上傳依賴文件」，匯入別人分享的 YAML；重名文件會自動加學科前綴，不會覆蓋你的文件</li>
+      <li><strong>多文件目錄樹</strong>：左側文件樹管理多個依賴文件，可切換、開啟、聚焦</li>
+    </ul>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ 改動影響學習計畫</div>
+      <p>依賴圖是學習計畫查前置的依據，改錯會導致 AI 補錯前置。改之前建議先匯出備份，改完抽查幾個相關主題的計畫是否正常。</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

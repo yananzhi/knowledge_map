@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>展开图介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-geometry-solid-middle-expand-intro", htmlFile: "math-geometry-solid-middle-expand-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "math-geometry-solid-middle-expand-intro", htmlFile: "math-geometry-solid-middle-expand-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>展开图——立体的"身份证" 📄✂️</h1>
+
+<p>你拆过快递盒吗？把一个立体的纸箱沿着边剪开、铺平，它就变成了一张平面的硬纸板——这就是<strong>展开图</strong>！展开图是立体和平面之间的神奇桥梁！</p>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦~</div>
+
+<h2>一、出发前的准备 ✨</h2>
+
+<ul class="prerequisites">
+  <li><strong>认识基本平面图形</strong>——长方形、正方形、三角形、圆，展开图就是由这些拼成的！</li>
+  <li><strong>了解基本立体图形</strong>——棱柱、圆柱、棱锥、圆锥的形状特征</li>
+  <li><strong>面积公式</strong>——长方形面积 = 长 $\times$ 宽，圆面积 = $\pi r^2$</li>
+</ul>
+
+<div class="real-world">
+  <strong>生活中的展开图：</strong>工厂做纸箱时，先按照展开图裁剪纸板，再折起来粘上。你拆快递盒时沿胶带拆开铺平，就能看到它的展开图！做衣服的纸样、折纸手工的图纸，其实都是展开图！
+</div>
+
+<h2>二、柱体变身术——棱柱和圆柱的展开图 📦🥫</h2>
+
+<p><strong>棱柱</strong>的展开图 = 侧面展开的一排长方形 + 上下底面的多边形。<br>
+<strong>圆柱</strong>的展开图 = 侧面展开的长方形 + 上下两个圆形。</p>
+
+<div class="tip">
+  <strong>圆柱侧面长方形的长 = 底面圆的周长！</strong>圆柱侧面展开后是一个长方形，这个长方形的长刚好等于底面圆的周长 $2\pi r$，宽等于圆柱的高 $h$。所以侧面积 = $2\pi rh$。
+</div>
+
+<div class="example">
+  <strong>长方体展开图：</strong>6个长方形（对面相等）——3对大小不同的面。你把牙膏盒拆开铺平看看，就是长方体的展开图！<br>
+  <strong>圆柱展开图：</strong>1个长方形（侧面）+ 2个圆（底面）。注意：长方形的长必须等于圆的周长！
+</div>
+
+<p>点击按钮，看看棱柱和圆柱怎么拆包的！</p>
+
+<div class="animation-container" id="anim-prism-unfold">
+  <style>
+    #anim-prism-unfold { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-prism-unfold .cards { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+    #anim-prism-unfold .card { width: 280px; text-align: center; padding: 14px; background: rgba(255,255,255,0.04); border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); }
+    #anim-prism-unfold .card h4 { color: #90caf9; margin: 0 0 10px; font-size: 15px; }
+    #anim-prism-unfold .card svg { width: 250px; height: 180px; }
+    #anim-prism-unfold .card .btn { display: inline-block; margin-top: 8px; padding: 6px 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 13px; transition: all 0.3s; }
+    #anim-prism-unfold .card .btn:hover { background: rgba(255,255,255,0.2); }
+    #anim-prism-unfold .card .btn.done { border-color: #66bb6a; color: #66bb6a; }
+    #anim-prism-unfold .card .result { margin-top: 8px; font-size: 12px; color: #ffd54f; min-height: 16px; }
+  </style>
+  <div class="cards">
+    <div class="card">
+      <h4>📦 长方体展开</h4>
+      <svg viewBox="0 0 250 180" id="prism-svg">
+        <g id="prism-3d">
+          <!-- Front face (blue rectangle) -->
+          <polygon points="55,42 140,42 140,120 55,120" fill="rgba(66,165,245,0.4)" stroke="#64b5f6" stroke-width="1.5"/>
+          <!-- Top face (purple parallelogram - 4 vertices!) -->
+          <polygon points="55,42 140,42 180,17 95,17" fill="rgba(171,71,188,0.4)" stroke="#ce93d8" stroke-width="1.5"/>
+          <!-- Right face (yellow parallelogram - 4 vertices!) -->
+          <polygon points="140,42 180,17 180,95 140,120" fill="rgba(251,188,4,0.35)" stroke="#fdd835" stroke-width="1.5"/>
+          <!-- Hidden edges (dashed) -->
+          <line x1="55" y1="120" x2="95" y2="95" stroke="rgba(255,255,255,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+          <line x1="95" y1="95" x2="180" y2="95" stroke="rgba(255,255,255,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+          <line x1="95" y1="17" x2="95" y2="95" stroke="rgba(255,255,255,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+          <!-- Face labels -->
+          <text x="97" y="86" text-anchor="middle" fill="#fff" font-size="10" opacity="0.9">前面</text>
+          <text x="122" y="30" text-anchor="middle" fill="#fff" font-size="9" opacity="0.8">顶面</text>
+          <text x="162" y="74" text-anchor="middle" fill="#fff" font-size="9" opacity="0.8">右面</text>
+        </g>
+        <g id="prism-flat" style="display:none;">
+          <!-- Cross layout: 1-4-1 pattern with all 6 faces -->
+          <rect x="70" y="18" width="55" height="28" fill="rgba(239,83,80,0.3)" stroke="#ef9a9a" stroke-width="1.5" rx="2"/>
+          <rect x="45" y="46" width="25" height="52" fill="rgba(66,165,245,0.4)" stroke="#64b5f6" stroke-width="1.5" rx="2"/>
+          <rect x="70" y="46" width="55" height="52" fill="rgba(251,188,4,0.35)" stroke="#fdd835" stroke-width="1.5" rx="2"/>
+          <rect x="125" y="46" width="25" height="52" fill="rgba(171,71,188,0.4)" stroke="#ce93d8" stroke-width="1.5" rx="2"/>
+          <rect x="150" y="46" width="55" height="52" fill="rgba(102,187,106,0.3)" stroke="#66bb6a" stroke-width="1.5" rx="2"/>
+          <rect x="70" y="98" width="55" height="28" fill="rgba(0,172,193,0.3)" stroke="#4dd0e1" stroke-width="1.5" rx="2"/>
+          <text x="97" y="36" text-anchor="middle" fill="#fff" font-size="9">上</text>
+          <text x="57" y="76" text-anchor="middle" fill="#fff" font-size="9">左</text>
+          <text x="97" y="76" text-anchor="middle" fill="#fff" font-size="9">前</text>
+          <text x="137" y="76" text-anchor="middle" fill="#fff" font-size="9">右</text>
+          <text x="177" y="76" text-anchor="middle" fill="#fff" font-size="9">后</text>
+          <text x="97" y="116" text-anchor="middle" fill="#fff" font-size="9">下</text>
+        </g>
+      </svg>
+      <button class="btn" id="prism-btn">拆包！</button>
+      <div class="result" id="prism-result"></div>
+    </div>
+    <div class="card">
+      <h4>🥫 圆柱展开</h4>
+      <svg viewBox="0 0 250 180" id="cyl-svg2">
+        <g id="cyl-3d">
+          <ellipse cx="90" cy="40" rx="35" ry="10" fill="rgba(100,181,246,0.5)" stroke="#64b5f6" stroke-width="1.5"/>
+          <rect x="55" y="40" width="70" height="90" fill="rgba(66,165,245,0.35)"/>
+          <line x1="55" y1="40" x2="55" y2="130" stroke="#64b5f6" stroke-width="1.5"/>
+          <line x1="125" y1="40" x2="125" y2="130" stroke="#64b5f6" stroke-width="1.5"/>
+          <ellipse cx="90" cy="130" rx="35" ry="10" fill="rgba(66,165,245,0.25)" stroke="#64b5f6" stroke-width="1.5"/>
+        </g>
+        <g id="cyl-flat" style="display:none;">
+          <rect x="15" y="30" width="140" height="80" fill="rgba(66,165,245,0.35)" stroke="#64b5f6" stroke-width="1.5" rx="2"/>
+          <text x="85" y="75" text-anchor="middle" fill="#fff" font-size="10">侧面 = 长方形</text>
+          <text x="85" y="88" text-anchor="middle" fill="#ffd54f" font-size="9">长=2 pi r, 宽=h</text>
+          <ellipse cx="85" cy="20" rx="22" ry="8" fill="rgba(100,181,246,0.5)" stroke="#64b5f6" stroke-width="1.5"/>
+          <text x="85" y="23" text-anchor="middle" fill="#fff" font-size="8">上底面</text>
+          <ellipse cx="85" cy="128" rx="22" ry="8" fill="rgba(66,165,245,0.3)" stroke="#64b5f6" stroke-width="1.5"/>
+          <text x="85" y="131" text-anchor="middle" fill="#fff" font-size="8">下底面</text>
+        </g>
+      </svg>
+      <button class="btn" id="cyl-btn2">拆包！</button>
+      <div class="result" id="cyl-result2"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var prism3d = document.getElementById('prism-3d');
+    var prismFlat = document.getElementById('prism-flat');
+    var prismBtn = document.getElementById('prism-btn');
+    var prismResult = document.getElementById('prism-result');
+    var cyl3d = document.getElementById('cyl-3d');
+    var cylFlat = document.getElementById('cyl-flat');
+    var cylBtn = document.getElementById('cyl-btn2');
+    var cylResult = document.getElementById('cyl-result2');
+    var pOn = false, cOn = false;
+
+    prismBtn.addEventListener('click', function() {
+      pOn = !pOn;
+      prism3d.style.display = pOn ? 'none' : '';
+      prismFlat.style.display = pOn ? '' : 'none';
+      prismBtn.textContent = pOn ? '还原！' : '拆包！';
+      prismBtn.classList.toggle('done', pOn);
+      prismResult.textContent = pOn ? '6个长方形铺平了！对面相等哦~' : '';
+    });
+
+    cylBtn.addEventListener('click', function() {
+      cOn = !cOn;
+      cyl3d.style.display = cOn ? 'none' : '';
+      cylFlat.style.display = cOn ? '' : 'none';
+      cylBtn.textContent = cOn ? '还原！' : '拆包！';
+      cylBtn.classList.toggle('done', cOn);
+      cylResult.textContent = cOn ? '侧面长方形的长 = 底面圆的周长！' : '';
+    });
+  })();
+  </script>
+</div>
+
+<h2>三、锥体变身术——棱锥和圆锥的展开图 🔺🍦</h2>
+
+<p><strong>棱锥</strong>的展开图 = 底面的多边形 + 侧面展开的多个三角形。<br>
+<strong>圆锥</strong>的展开图 = 底面的圆 + 侧面展开的扇形。</p>
+
+<div class="counter-intuitive">
+  <strong>圆锥的侧面展开不是三角形，而是扇形！</strong>很多人觉得圆锥展开后侧面会变成三角形，但其实它像一把打开的扇子！因为圆锥的侧面是曲面，剪开后自然摊平成一个扇形（有弧边的形状）。
+</div>
+
+<div class="tip">
+  <strong>扇形弧长 = 底面周长：</strong>圆锥侧面展开的扇形，弧的长度刚好等于底面圆的周长 $2\pi r$。扇形的半径等于圆锥的<strong>母线长</strong> $l$（从顶点到底面圆周上任意一点的距离）。
+</div>
+
+<div class="example">
+  <strong>四棱锥展开图：</strong>1个正方形（底面）+ 4个三角形（侧面）。把金字塔拆开铺平就是！<br>
+  <strong>圆锥展开图：</strong>1个扇形（侧面）+ 1个圆（底面）。扇形的弧边刚好能包住底面圆！
+</div>
+
+<div class="animation-container" id="anim-cone-unfold">
+  <style>
+    #anim-cone-unfold { background: #0d1b2a; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-cone-unfold .stage { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; }
+    #anim-cone-unfold .card { width: 240px; text-align: center; padding: 14px; background: rgba(255,255,255,0.04); border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); }
+    #anim-cone-unfold .card h4 { color: #90caf9; margin: 0 0 8px; font-size: 15px; }
+    #anim-cone-unfold .card svg { width: 200px; height: 180px; }
+    #anim-cone-unfold .card .btn { display: inline-block; margin-top: 8px; padding: 6px 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 13px; transition: all 0.3s; }
+    #anim-cone-unfold .card .btn:hover { background: rgba(255,255,255,0.2); }
+    #anim-cone-unfold .card .btn.done { border-color: #66bb6a; color: #66bb6a; }
+    #anim-cone-unfold .card .result { margin-top: 8px; font-size: 12px; color: #ffd54f; min-height: 16px; }
+  </style>
+  <div class="stage">
+    <div class="card">
+      <h4>🔺 四棱锥展开</h4>
+      <svg viewBox="0 0 200 180" id="pyr-svg">
+        <g id="pyr-3d">
+          <polygon points="100,20 155,90 100,120" fill="rgba(239,83,80,0.4)" stroke="#ef9a9a" stroke-width="1.5"/>
+          <polygon points="100,20 45,90 100,120" fill="rgba(251,188,4,0.35)" stroke="#fdd835" stroke-width="1.5"/>
+          <polygon points="45,90 155,90 100,120" fill="rgba(229,115,115,0.2)" stroke="#ef9a9a" stroke-width="1.5"/>
+          <circle cx="100" cy="20" r="3" fill="#ffd54f"/>
+        </g>
+        <g id="pyr-flat" style="display:none;">
+          <!-- Base square (center) -->
+          <rect x="75" y="70" width="50" height="50" fill="rgba(66,165,245,0.3)" stroke="#64b5f6" stroke-width="1.5"/>
+          <!-- Top triangle - attached to top edge of square -->
+          <polygon points="75,70 100,22 125,70" fill="rgba(239,83,80,0.35)" stroke="#ef9a9a" stroke-width="1.5"/>
+          <!-- Bottom triangle - attached to bottom edge of square -->
+          <polygon points="75,120 100,168 125,120" fill="rgba(251,188,4,0.35)" stroke="#fdd835" stroke-width="1.5"/>
+          <!-- Left triangle - attached to left edge of square -->
+          <polygon points="75,70 27,95 75,120" fill="rgba(171,71,188,0.35)" stroke="#ce93d8" stroke-width="1.5"/>
+          <!-- Right triangle - attached to right edge of square -->
+          <polygon points="125,70 173,95 125,120" fill="rgba(0,172,193,0.35)" stroke="#4dd0e1" stroke-width="1.5"/>
+          <!-- Labels -->
+          <text x="100" y="99" text-anchor="middle" fill="#fff" font-size="9">底面</text>
+          <text x="100" y="52" text-anchor="middle" fill="#fff" font-size="8">侧面1</text>
+          <text x="100" y="148" text-anchor="middle" fill="#fff" font-size="8">侧面2</text>
+          <text x="47" y="99" text-anchor="middle" fill="#fff" font-size="8">侧面3</text>
+          <text x="153" y="99" text-anchor="middle" fill="#fff" font-size="8">侧面4</text>
+          <!-- Fold lines (dashed) along edges of square -->
+          <line x1="75" y1="70" x2="125" y2="70" stroke="#ffd54f" stroke-width="1" stroke-dasharray="4,3"/>
+          <line x1="75" y1="120" x2="125" y2="120" stroke="#ffd54f" stroke-width="1" stroke-dasharray="4,3"/>
+          <line x1="75" y1="70" x2="75" y2="120" stroke="#ffd54f" stroke-width="1" stroke-dasharray="4,3"/>
+          <line x1="125" y1="70" x2="125" y2="120" stroke="#ffd54f" stroke-width="1" stroke-dasharray="4,3"/>
+        </g>
+      </svg>
+      <button class="btn" id="pyr-btn">拆包！</button>
+      <div class="result" id="pyr-result"></div>
+    </div>
+    <div class="card">
+      <h4>🍦 圆锥展开</h4>
+      <svg viewBox="0 0 200 180" id="cone-svg2">
+        <g id="cone-3d">
+          <line x1="100" y1="20" x2="60" y2="140" stroke="#ef9a9a" stroke-width="1.5"/>
+          <line x1="100" y1="20" x2="140" y2="140" stroke="#ef9a9a" stroke-width="1.5"/>
+          <ellipse cx="100" cy="140" rx="40" ry="12" fill="rgba(229,57,53,0.25)" stroke="#ef9a9a" stroke-width="1.5"/>
+          <line x1="100" y1="20" x2="100" y2="140" stroke="#ffd54f" stroke-width="1" stroke-dasharray="4,3"/>
+          <circle cx="100" cy="20" r="3" fill="#ffd54f"/>
+        </g>
+        <g id="cone-flat" style="display:none;">
+          <path d="M100,30 L145,15 A50,50 0 1,1 55,15 Z" fill="rgba(229,57,53,0.3)" stroke="#ef9a9a" stroke-width="2"/>
+          <line x1="100" y1="30" x2="145" y2="15" stroke="#ffd54f" stroke-width="1" stroke-dasharray="3,2"/>
+          <line x1="100" y1="30" x2="55" y2="15" stroke="#ffd54f" stroke-width="1" stroke-dasharray="3,2"/>
+          <circle cx="100" cy="30" r="3" fill="#ffd54f"/>
+          <circle cx="100" cy="155" r="20" fill="rgba(229,57,53,0.2)" stroke="#ef9a9a" stroke-width="1.5"/>
+          <text x="100" y="159" text-anchor="middle" fill="#fff" font-size="8">底面</text>
+          <text x="155" y="10" fill="#ffd54f" font-size="9">弧=周长</text>
+          <text x="100" y="80" text-anchor="middle" fill="#ce93d8" font-size="9">侧面=扇形</text>
+        </g>
+      </svg>
+      <button class="btn" id="cone-btn2">拆包！</button>
+      <div class="result" id="cone-result2"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var pyr3d = document.getElementById('pyr-3d'), pyrFlat = document.getElementById('pyr-flat');
+    var pyrBtn = document.getElementById('pyr-btn'), pyrResult = document.getElementById('pyr-result');
+    var cone3d = document.getElementById('cone-3d'), coneFlat = document.getElementById('cone-flat');
+    var coneBtn = document.getElementById('cone-btn2'), coneResult = document.getElementById('cone-result2');
+    var pOn = false, cOn = false;
+
+    pyrBtn.addEventListener('click', function() {
+      pOn = !pOn;
+      pyr3d.style.display = pOn ? 'none' : '';
+      pyrFlat.style.display = pOn ? '' : 'none';
+      pyrBtn.textContent = pOn ? '还原！' : '拆包！';
+      pyrBtn.classList.toggle('done', pOn);
+      pyrResult.textContent = pOn ? '1个正方形底面 + 4个三角形侧面！' : '';
+    });
+
+    coneBtn.addEventListener('click', function() {
+      cOn = !cOn;
+      cone3d.style.display = cOn ? 'none' : '';
+      coneFlat.style.display = cOn ? '' : 'none';
+      coneBtn.textContent = cOn ? '还原！' : '拆包！';
+      coneBtn.classList.toggle('done', cOn);
+      coneResult.textContent = cOn ? '侧面是扇形，不是三角形！弧长=底面周长' : '';
+    });
+  })();
+  </script>
+</div>
+
+<h2>四、正方体的11种魔法阵——展开图分类大全 🎲</h2>
+
+<p>正方体是最特殊的立体图形，它的6个面全是相同的正方形。但把正方体剪开铺平的方式却有<strong>11种</strong>！记住分类口诀，就不会漏也不会错！</p>
+
+<div class="tip">
+  <strong>记忆口诀：</strong>"一四一，一三二，二二二，三三排，一共十一记心间！"<br>
+  1-4-1型 = 6种 | 1-3-2型 = 3种 | 2-2-2型 = 1种 | 3-3型 = 1种 | 合计 = 11种
+</div>
+
+<p>这些数字代表什么意思呢？"1-4-1"就是说：上下各1个正方形一排，中间4个正方形连成一排。"1-3-2"就是：1个 + 3个一排 + 2个一排，注意2个的行和3个的行必须错开1格，否则会出现田字格！点击下面的分类看看！</p>
+
+<div class="animation-container" id="anim-11-nets">
+  <style>
+    #anim-11-nets { background: #162447; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-11-nets .tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
+    #anim-11-nets .tab { padding: 8px 16px; border: 2px solid rgba(255,255,255,0.25); border-radius: 12px; background: rgba(255,255,255,0.05); color: #fff; cursor: pointer; font-size: 13px; transition: all 0.3s; }
+    #anim-11-nets .tab:hover { background: rgba(255,255,255,0.15); }
+    #anim-11-nets .tab.active { border-color: #ffd54f; background: rgba(255,213,79,0.15); color: #ffd54f; }
+    #anim-11-nets .gallery { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    #anim-11-nets .net-card { width: 110px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(255,255,255,0.03); border: 2px solid rgba(255,255,255,0.15); border-radius: 8px; cursor: pointer; transition: all 0.3s; }
+    #anim-11-nets .net-card:hover { background: rgba(255,255,255,0.1); transform: scale(1.08); border-color: #ffd54f; }
+    #anim-11-nets .net-card.selected { border-color: #66bb6a; background: rgba(102,187,106,0.08); }
+    #anim-11-nets .net-card svg { width: 90px; height: 90px; }
+    #anim-11-nets .net-card .card-label { margin-top: 4px; font-size: 11px; color: #90caf9; text-align: center; }
+    #anim-11-nets .count { text-align: center; margin-top: 10px; font-size: 14px; color: #90caf9; }
+    #anim-11-nets .detail { margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 8px; font-size: 13px; color: #ffd54f; min-height: 20px; text-align: center; }
+    #anim-11-nets .sq { fill: rgba(100,181,246,0.4); stroke: #64b5f6; stroke-width: 1.5; }
+    #anim-11-nets .bad-card { border-color: rgba(239,83,80,0.4); }
+    #anim-11-nets .bad-card:hover { border-color: #ef5350; }
+    #anim-11-nets .bad-card.selected { border-color: #ef5350; background: rgba(239,83,80,0.08); }
+    #anim-11-nets .warning-box { margin-top: 14px; padding: 12px 16px; background: rgba(239,83,80,0.1); border: 1px solid rgba(239,83,80,0.3); border-radius: 8px; text-align: center; }
+    #anim-11-nets .warning-box .title { color: #ef5350; font-size: 14px; font-weight: bold; margin-bottom: 6px; }
+    #anim-11-nets .warning-box .desc { color: #ef9a9a; font-size: 12px; line-height: 1.6; }
+    #anim-11-nets .highlight-sq { fill: rgba(239,83,80,0.5); stroke: #ef5350; stroke-width: 2; }
+  </style>
+  <div class="tabs">
+    <button class="tab active" data-cat="141">1-4-1 型 (6种)</button>
+    <button class="tab" data-cat="132">1-3-2 型 (3种)</button>
+    <button class="tab" data-cat="222">2-2-2 型 (1种)</button>
+    <button class="tab" data-cat="33">3-3 型 (1种)</button>
+    <button class="tab" data-cat="bad">不能折的!</button>
+  </div>
+  <div class="gallery" id="net-gallery"></div>
+  <div class="count" id="net-count">1-4-1 型：中间4个一排，上下各1个</div>
+  <div class="detail" id="net-detail">点击展开图查看详情</div>
+  <script>
+  (function() {
+    var tabs = document.querySelectorAll('#anim-11-nets .tab');
+    var gallery = document.getElementById('net-gallery');
+    var count = document.getElementById('net-count');
+    var detail = document.getElementById('net-detail');
+    var s = 18, g = 2;
+
+    var cats = {
+      '141': {
+        title: '1-4-1 型：中间4个一排，上下各1个（共6种）',
+        nets: [
+          { label: '经典十字', pos: [[1,2],[2,1],[2,2],[2,3],[2,4],[3,2]], desc: '最经典的展开图！上下都在正中间，像十字架。' },
+          { label: '上左移', pos: [[1,1],[2,1],[2,2],[2,3],[2,4],[3,2]], desc: '上面那个移到最左边，下面还在中间。' },
+          { label: '下左移', pos: [[1,2],[2,1],[2,2],[2,3],[2,4],[3,1]], desc: '下面那个移到最左边，上面还在中间。' },
+          { label: '上右移', pos: [[1,3],[2,1],[2,2],[2,3],[2,4],[3,2]], desc: '上面那个右移一格，下面还在中间。' },
+          { label: '下右移', pos: [[1,2],[2,1],[2,2],[2,3],[2,4],[3,3]], desc: '下面那个右移一格，上面还在中间。' },
+          { label: '上左+下右', pos: [[1,1],[2,1],[2,2],[2,3],[2,4],[3,3]], desc: '上面最左，下面右移，形成对角线！' }
+        ]
+      },
+      '132': {
+        title: '1-3-2 型：1个 + 3个一排 + 2个一排（共3种）',
+        nets: [
+          { label: '上1+中3+下2右', pos: [[1,2],[2,1],[2,2],[2,3],[3,3],[3,4]], desc: '下面2个在3个的右侧错开一格，无田字格！' },
+          { label: '上2左+中3+下1', pos: [[1,1],[1,2],[2,2],[2,3],[2,4],[3,3]], desc: '上面2个在3个的左侧错开一格，下面1个在右端。' },
+          { label: '上2右+中3+下1左', pos: [[1,3],[1,4],[2,1],[2,2],[2,3],[3,1]], desc: '上面2个在3个的右侧错开一格，下面1个在最左。' }
+        ]
+      },
+      '222': {
+        title: '2-2-2 型：每排2个，像阶梯（仅1种）',
+        nets: [
+          { label: '阶梯型', pos: [[1,1],[1,2],[2,2],[2,3],[3,3],[3,4]], desc: '三排各2个，每排错开一格，像楼梯！唯一一种！' }
+        ]
+      },
+      '33': {
+        title: '3-3 型：两排各3个，Z字形（仅1种）',
+        nets: [
+          { label: 'Z字型', pos: [[1,1],[1,2],[1,3],[2,3],[2,4],[2,5]], desc: '两排各3个，仅通过1个格子相连，形成Z字。唯一一种！' }
+        ]
+      },
+      'bad': {
+        title: '不能折的"骗子"展开图——记住判断口诀！',
+        nets: [
+          { label: '田字格', pos: [[1,1],[1,2],[2,1],[2,2],[1,3],[2,3]], desc: '出现田字格！4个格子组成2x2的田字，折叠时面会重叠！', bad: true, highlight: [[1,1],[1,2],[2,1],[2,2]] },
+          { label: '凹字型', pos: [[1,1],[1,2],[1,3],[2,1],[2,3],[3,1]], desc: '中间凹进去！折叠时两个面会撞在一起！', bad: true },
+          { label: '一字型', pos: [[1,1],[1,2],[1,3],[1,4],[1,5],[1,6]], desc: '6个排成一排！根本无法围成正方体！', bad: true }
+        ]
+      }
+    };
+
+    function makeNetSVG(pos, isBad, highlightPos) {
+      var minC = 10, minR = 10;
+      pos.forEach(function(p) { if (p[0] < minC) minC = p[0]; if (p[1] < minR) minR = p[1]; });
+      var maxC = 0, maxR = 0;
+      pos.forEach(function(p) {
+        var nc = p[1] - minR + 1;
+        var nr = p[0] - minC + 1;
+        if (nc > maxC) maxC = nc;
+        if (nr > maxR) maxR = nr;
+      });
+      var vw = maxC * (s + g) + g + 8;
+      var vh = maxR * (s + g) + g + 8;
+      var highlightSet = {};
+      if (highlightPos) {
+        highlightPos.forEach(function(hp) { highlightSet[hp[0]+','+hp[1]] = true; });
+      }
+      var rects = pos.map(function(p) {
+        var x = (p[1] - minR) * (s + g) + 4;
+        var y = (p[0] - minC) * (s + g) + 4;
+        var isHL = highlightSet[p[0]+','+p[1]];
+        var cls = isHL ? 'highlight-sq' : (isBad ? '' : 'sq');
+        var extra = isBad && !isHL ? ' fill="rgba(239,83,80,0.35)" stroke="#ef9a9a"' : '';
+        return '<rect class="' + cls + '" x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '"' + extra + '/>';
+      });
+      return '<svg viewBox="0 0 ' + vw + ' ' + vh + '">' + rects.join('') + '</svg>';
+    }
+
+    function loadCat(cat) {
+      var data = cats[cat];
+      count.textContent = data.title;
+      gallery.innerHTML = '';
+      detail.textContent = '点击展开图查看详情';
+
+      if (cat === 'bad') {
+        var warning = document.createElement('div');
+        warning.className = 'warning-box';
+        warning.innerHTML = '<div class="title">快速判断口诀</div><div class="desc"><strong>1. 有田字格 = 不能折！</strong>4个格子组成2x2的田字，折叠时面会重叠。<br><strong>2. 有凹字形 = 不能折！</strong>中间凹进去，面会撞在一起。<br><strong>3. 一排超过4个 = 不能折！</strong>最多只能4个一排。</div>';
+        gallery.appendChild(warning);
+      }
+
+      data.nets.forEach(function(net, i) {
+        var card = document.createElement('div');
+        card.className = 'net-card' + (net.bad ? ' bad-card' : '');
+        card.innerHTML = makeNetSVG(net.pos, net.bad, net.highlight) + '<div class="card-label">' + net.label + '</div>';
+        card.addEventListener('click', function() {
+          gallery.querySelectorAll('.net-card').forEach(function(c) { c.classList.remove('selected'); });
+          card.classList.add('selected');
+          if (net.bad) {
+            detail.innerHTML = '<span style="color:#ef5350">' + net.label + ' - ' + net.desc + '</span>';
+          } else {
+            detail.textContent = net.label + ' - ' + net.desc;
+          }
+        });
+        gallery.appendChild(card);
+      });
+    }
+
+    tabs.forEach(function(tab) {
+      tab.addEventListener('click', function() {
+        tabs.forEach(function(t) { t.classList.remove('active'); });
+        tab.classList.add('active');
+        loadCat(tab.getAttribute('data-cat'));
+      });
+    });
+
+    loadCat('141');
+  })();
+  </script>
+</div>
+
+<div class="counter-intuitive">
+  <strong>挨在一起的面绝对不是相对的面！</strong>在正方体中，两个相对的面永远不会共用一条棱。所以展开图里，紧挨着的两个正方形，折起来后一定不是对面！<strong>找对面的规律</strong>：同行隔一面，异行看Z字！
+</div>
+
+<h2>五、用展开图算表面积 📐</h2>
+
+<p>表面积 = 展开图中所有面的面积之和！把3D问题变成2D问题，简单多了！</p>
+
+<div class="real-world">
+  <strong>工厂做纸箱：</strong>需要多少硬纸板？就是算展开图的面积！把每个面的面积算出来加在一起就行。
+</div>
+
+<div class="example">
+  <strong>例题：</strong>长方体长=4cm，宽=3cm，高=2cm<br>
+  展开图面积 = 2个 $4 \times 3$ + 2个 $4 \times 2$ + 2个 $3 \times 2$<br>
+  = $2 \times 12 + 2 \times 8 + 2 \times 6 = 24 + 16 + 12 = 52$ cm$^2$
+</div>
+
+<div class="animation-container" id="anim-calc-net">
+  <style>
+    #anim-calc-net { background: #1b2838; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; overflow: hidden; }
+    #anim-calc-net .net-svg { width: 300px; height: 220px; margin: 0 auto; display: block; }
+    #anim-calc-net .info { text-align: center; margin-top: 12px; font-size: 14px; color: #ffd54f; line-height: 1.8; }
+    #anim-calc-net .btn-row { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
+    #anim-calc-net .abtn { padding: 8px 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 14px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 13px; transition: all 0.3s; }
+    #anim-calc-net .abtn:hover { background: rgba(255,255,255,0.2); }
+    #anim-calc-net .abtn.active { border-color: #66bb6a; color: #66bb6a; }
+  </style>
+  <svg class="net-svg" viewBox="0 0 300 220" id="calc-net-svg">
+    <rect id="cn-top" x="110" y="10" width="80" height="40" fill="rgba(171,71,188,0.4)" stroke="#ce93d8" stroke-width="2" rx="2" style="display:none;"/>
+    <rect id="cn-left" x="60" y="50" width="50" height="40" fill="rgba(251,188,4,0.4)" stroke="#fdd835" stroke-width="2" rx="2"/>
+    <rect id="cn-front" x="110" y="50" width="80" height="40" fill="rgba(66,165,245,0.4)" stroke="#64b5f6" stroke-width="2" rx="2"/>
+    <rect id="cn-right" x="190" y="50" width="50" height="40" fill="rgba(239,83,80,0.4)" stroke="#ef9a9a" stroke-width="2" rx="2"/>
+    <rect id="cn-back" x="240" y="50" width="80" height="40" fill="rgba(66,165,245,0.3)" stroke="#90caf9" stroke-width="2" rx="2" style="display:none;"/>
+    <rect id="cn-bottom" x="110" y="90" width="80" height="40" fill="rgba(0,172,193,0.4)" stroke="#4dd0e1" stroke-width="2" rx="2"/>
+    <text id="cn-l1" x="85" y="75" text-anchor="middle" fill="#ffd54f" font-size="11" style="display:none;">3x2</text>
+    <text id="cn-l2" x="150" y="75" text-anchor="middle" fill="#ffd54f" font-size="11" style="display:none;">4x2</text>
+    <text id="cn-l3" x="215" y="75" text-anchor="middle" fill="#ffd54f" font-size="11" style="display:none;">3x2</text>
+    <text id="cn-l4" x="150" y="115" text-anchor="middle" fill="#ffd54f" font-size="11" style="display:none;">4x3</text>
+    <text id="cn-l5" x="150" y="35" text-anchor="middle" fill="#ffd54f" font-size="11" style="display:none;">4x3</text>
+  </svg>
+  <div class="info" id="cn-info">展开图：长方体 (4x3x2)</div>
+  <div class="btn-row">
+    <button class="abtn" id="cn-label-btn">标注尺寸</button>
+    <button class="abtn" id="cn-calc-btn">计算面积</button>
+  </div>
+  <script>
+  (function() {
+    var labelBtn = document.getElementById('cn-label-btn');
+    var calcBtn = document.getElementById('cn-calc-btn');
+    var info = document.getElementById('cn-info');
+    var labels = ['cn-l1','cn-l2','cn-l3','cn-l4','cn-l5'].map(function(id) { return document.getElementById(id); });
+    var topR = document.getElementById('cn-top');
+    var labelled = false, calculated = false;
+
+    labelBtn.addEventListener('click', function() {
+      labelled = !labelled;
+      labelBtn.classList.toggle('active', labelled);
+      labels.forEach(function(l) { l.style.display = labelled ? '' : 'none'; });
+      topR.style.display = labelled ? '' : 'none';
+      if (!labelled) { calculated = false; calcBtn.classList.remove('active'); info.innerHTML = '展开图：长方体 (4x3x2)'; }
+    });
+
+    calcBtn.addEventListener('click', function() {
+      if (!labelled) { info.innerHTML = '请先点击"标注尺寸"！'; return; }
+      calculated = !calculated;
+      calcBtn.classList.toggle('active', calculated);
+      if (calculated) {
+        info.innerHTML = '表面积 = 2 x (4x3) + 2 x (4x2) + 2 x (3x2)<br>= 2x12 + 2x8 + 2x6<br>= 24 + 16 + 12 = <strong style="color:#66bb6a">52 cm&sup2;</strong>';
+      } else {
+        info.innerHTML = '展开图：长方体 (4x3x2)';
+      }
+    });
+  })();
+  </script>
+</div></body>
+</html>

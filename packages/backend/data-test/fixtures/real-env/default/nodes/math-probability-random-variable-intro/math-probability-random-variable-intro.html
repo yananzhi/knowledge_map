@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>随机变量与分布介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🎰 随机变量与分布 —— 给随机贴数字标签</h1>
+
+<p>概率论要用数学说话，而数学最擅长处理的就是数字。随机变量就是一座桥梁——把"抛硬币正面/反面"这样的文字结果，翻译成"1/0"这样的数字，让我们能计算、能画图、能发现规律！</p>
+
+<h2>🎒 出发前的准备</h2>
+<ul class="prerequisites">
+  <li><strong>随机事件</strong> —— 可能发生也可能不发生的事情</li>
+  <li><strong>变量</strong> —— 像一个能装数字的魔法盒子，可以取不同的值</li>
+  <li><strong>概率</strong> —— 每种结果发生的可能性大小</li>
+</ul>
+
+<h2>🏷️ 给随机结果贴数字标签</h2>
+<p>随机变量就像一个<strong>翻译官</strong>，把随机的结果翻译成数字。</p>
+
+<div class="example">
+  <strong>📌 例子：</strong><br>
+  抛硬币：正面 $\to$ 1，反面 $\to$ 0<br>
+  掷骰子：点数1~6直接就是数字<br>
+  抽盲盒：普通款 $\to$ 0，稀有款 $\to$ 1，隐藏款 $\to$ 2
+</div>
+
+<p>用字母 $X$ 表示随机变量，$X=1$ 就表示"正面朝上"这件事发生了。这样一来，我们就可以对 $X$ 做各种数学运算了！</p>
+
+<div class="animation-container" id="rv-translator">
+  <style>
+    #rv-translator { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #rv-translator h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 10px; }
+    #rv-translator .machine { display: flex; align-items: center; justify-content: center; gap: 15px; margin: 15px 0; flex-wrap: wrap; }
+    #rv-translator .input-balls { display: flex; gap: 8px; }
+    #rv-translator .input-ball { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+    #rv-translator .input-ball:hover { transform: scale(1.15); box-shadow: 0 0 12px rgba(255,255,255,0.3); }
+    #rv-translator .machine-box { width: 80px; height: 60px; background: linear-gradient(135deg, #4ECDC4, #2ecc71); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; animation: machineGlow 2s infinite; }
+    @keyframes machineGlow { 0%,100%{box-shadow:0 0 5px rgba(78,205,196,0.3)} 50%{box-shadow:0 0 15px rgba(78,205,196,0.6)} }
+    #rv-translator .output { display: flex; flex-direction: column; align-items: center; }
+    #rv-translator .output .num-card { width: 60px; height: 60px; background: linear-gradient(135deg, #FFD700, #f39c12); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; color: #333; transition: transform 0.3s; }
+    #rv-translator .output .num-card.pop { animation: popIn 0.4s ease; }
+    @keyframes popIn { 0%{transform:scale(0.5)} 50%{transform:scale(1.2)} 100%{transform:scale(1)} }
+    #rv-translator .arrow { font-size: 24px; color: #4ECDC4; }
+    #rv-translator .mapping { display: flex; gap: 20px; justify-content: center; margin-top: 10px; font-size: 13px; color: #aaa; }
+    #rv-translator .mapping span { background: rgba(255,255,255,0.06); padding: 4px 10px; border-radius: 6px; }
+  </style>
+  <h3>🔄 翻译机 — 随机结果变数字</h3>
+  <p style="text-align:center;font-size:13px;color:#aaa">点击左边的球，看它被翻译成什么数字：</p>
+  <div class="machine">
+    <div class="input-balls">
+      <div class="input-ball" style="background:#e74c3c" onclick="translate(this,1)">🔴</div>
+      <div class="input-ball" style="background:#3498db" onclick="translate(this,2)">🔵</div>
+      <div class="input-ball" style="background:#f1c40f" onclick="translate(this,3)">🟡</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="machine-box">🔮</div>
+    <div class="arrow">→</div>
+    <div class="output">
+      <div class="num-card" id="trans-output">?</div>
+    </div>
+  </div>
+  <div class="mapping">
+    <span>🔴 = 1</span><span>🔵 = 2</span><span>🟡 = 3</span>
+  </div>
+  <script>
+  (function() {
+    window.translate = function(el, num) {
+      var card = document.querySelector('#rv-translator #trans-output');
+      card.textContent = num;
+      card.classList.remove('pop');
+      void card.offsetWidth;
+      card.classList.add('pop');
+    };
+  })();
+  </script>
+</div>
+
+<h2>🪜 数台阶 vs 🛝 滑滑梯——离散与连续</h2>
+
+<p><strong>离散随机变量：</strong>像数台阶，只能踩在1、2、3这些<strong>整点</strong>上。比如掷骰子，只能掷出1、2、3、4、5、6。</p>
+
+<p><strong>连续随机变量：</strong>像滑滑梯，可以停在<strong>任意高度</strong>。比如量身高，可以是1.35米，也可以是1.352米，有无穷多种可能。</p>
+
+<div class="example">
+  <strong>📌 离散的例子：</strong>考试做对的题数（0, 1, 2, ..., 10）<br>
+  <strong>📌 连续的例子：</strong>你今天的体温（36.5, 36.52, 36.527...）
+</div>
+
+<div class="tip">
+  <strong>💡 区分技巧：</strong>问自己"能不能列出所有可能的值？"如果能列出来（哪怕很多），就是离散；如果两个值之间还能无限细分，就是连续。
+</div>
+
+<div class="animation-container" id="rv-disc-cont">
+  <style>
+    #rv-disc-cont { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #rv-disc-cont h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 8px; }
+    #rv-disc-cont .compare { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+    #rv-disc-cont .panel { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 14px; min-width: 200px; text-align: center; }
+    #rv-disc-cont .panel h4 { margin: 0 0 8px; font-size: 15px; }
+    #rv-disc-cont .panel.disc h4 { color: #FF6B6B; }
+    #rv-disc-cont .panel.cont h4 { color: #4ECDC4; }
+    #rv-disc-cont .panel canvas { display: block; margin: 0 auto; border: 1px solid #333; border-radius: 4px; }
+    #rv-disc-cont .panel .val-display { font-size: 18px; font-weight: bold; margin: 8px 0; min-height: 26px; }
+    #rv-disc-cont .panel.disc .val-display { color: #FF6B6B; }
+    #rv-disc-cont .panel.cont .val-display { color: #4ECDC4; }
+    #rv-disc-cont .panel button { padding: 6px 14px; border: none; border-radius: 14px; cursor: pointer; font-size: 12px; font-weight: bold; background: #555; color: #fff; margin-top: 6px; }
+    #rv-disc-cont .panel button:hover { background: #777; }
+  </style>
+  <h3>🪜 离散 vs 🛝 连续</h3>
+  <div class="compare">
+    <div class="panel disc">
+      <h4>🪜 离散 — 掷骰子</h4>
+      <canvas id="disc-canvas" width="180" height="120"></canvas>
+      <div class="val-display" id="disc-val">点击掷骰子</div>
+      <button onclick="rollDisc()">🎲 掷骰子</button>
+    </div>
+    <div class="panel cont">
+      <h4>🛝 连续 — 随机身高</h4>
+      <canvas id="cont-canvas" width="180" height="120"></canvas>
+      <div class="val-display" id="cont-val">点击生成</div>
+      <button onclick="genCont()">📏 量身高</button>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var dc = document.querySelector('#rv-disc-cont #disc-canvas');
+    var dctx = dc.getContext('2d');
+    var W = dc.width, H = dc.height;
+    function drawDisc(val) {
+      dctx.clearRect(0,0,W,H);
+      dctx.fillStyle = '#111';
+      dctx.fillRect(0,0,W,H);
+      for(var i=1;i<=6;i++) {
+        var x = (i-1)*28+12;
+        var h = i===val ? 80 : 20;
+        var c = i===val ? '#FF6B6B' : '#555';
+        dctx.fillStyle = c;
+        dctx.fillRect(x, H-h-10, 20, h);
+        dctx.fillStyle = '#ccc';
+        dctx.font = '11px sans-serif';
+        dctx.fillText(i, x+5, H-2);
+      }
+    }
+    drawDisc(0);
+    window.rollDisc = function() {
+      var v = Math.floor(Math.random()*6)+1;
+      drawDisc(v);
+      document.querySelector('#rv-disc-cont #disc-val').textContent = '结果: '+v+' (只能取整数！)';
+    };
+    var cc = document.querySelector('#rv-disc-cont #cont-canvas');
+    var cctx = cc.getContext('2d');
+    function drawCont(val) {
+      cctx.clearRect(0,0,W,H);
+      cctx.fillStyle = '#111';
+      cctx.fillRect(0,0,W,H);
+      cctx.fillStyle = '#333';
+      for(var i=0;i<30;i++) {
+        var x = 10+i*5.5;
+        cctx.fillRect(x, 10, 3, 90);
+      }
+      var px = 10 + (val-1.1)/0.8*160;
+      cctx.strokeStyle = '#4ECDC4';
+      cctx.lineWidth = 2;
+      cctx.beginPath();
+      cctx.moveTo(px, 10); cctx.lineTo(px, 100);
+      cctx.stroke();
+      cctx.fillStyle = '#4ECDC4';
+      cctx.beginPath();
+      cctx.arc(px, 8, 4, 0, Math.PI*2);
+      cctx.fill();
+    }
+    drawCont(1.5);
+    window.genCont = function() {
+      var v = 1.1 + Math.random()*0.8;
+      v = Math.round(v*1000)/1000;
+      drawCont(v);
+      document.querySelector('#rv-disc-cont #cont-val').textContent = '结果: '+v+'m (任意小数！)';
+    };
+  })();
+  </script>
+</div>
+
+<h2>🎭 四大经典出场阵型</h2>
+
+<p>不同的随机变量有不同的"性格"，我们把它们的性格称为<strong>分布</strong>。最常见的有四种：</p>
+
+<div class="example">
+  <strong>1. 伯努利分布 🪙</strong>—— 只有0和1两种结果（像抛硬币）<br>
+  $P(X=1)=p$，$P(X=0)=1-p$<br>
+  现实例子：抽奖中奖/不中奖
+</div>
+
+<div class="example">
+  <strong>2. 二项分布 🎯</strong>—— 做 $n$ 次实验，成功了 $k$ 次（像投 $n$ 次篮）<br>
+  $P(X=k) = \binom{n}{k} p^k (1-p)^{n-k}$<br>
+  现实例子：投10次篮命中3次的概率
+</div>
+
+<div class="example">
+  <strong>3. 均匀分布 🎲</strong>—— 每个值的机会一样（像公平的骰子）<br>
+  离散：每个整数概率相同；连续：区间内每个点概率密度相同<br>
+  现实例子：随机等可能抽一个学号
+</div>
+
+<div class="example">
+  <strong>4. 正态分布 🔔</strong>—— 钟形曲线，中间多两头少<br>
+  这是最重要的分布！身高、成绩、测量误差……都接近正态分布<br>
+  现实例子：全班考试成绩的分布
+</div>
+
+<div class="real-world">
+  <strong>🌍 现实联系：</strong>为什么身高、考试成绩、树叶长度都接近正态分布？因为它们都是无数个小因素（基因、营养、睡眠等）"加在一起"的结果——这就是中心极限定理！
+</div>
+
+<div class="animation-container" id="rv-distributions">
+  <style>
+    #rv-distributions { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #rv-distributions h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 8px; }
+    #rv-distributions canvas { display: block; margin: 0 auto; border: 1px solid #333; border-radius: 4px; }
+    #rv-distributions .btn-row { display: flex; gap: 8px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+    #rv-distributions .btn-row button { padding: 8px 16px; border: none; border-radius: 16px; cursor: pointer; font-size: 12px; font-weight: bold; transition: transform 0.15s; color: #fff; }
+    #rv-distributions .btn-row button:hover { transform: scale(1.08); }
+    #rv-distributions .btn-row button.active { box-shadow: 0 0 8px rgba(255,215,0,0.5); }
+    #rv-distributions .btn-bern { background: #e74c3c; }
+    #rv-distributions .btn-binom { background: #3498db; }
+    #rv-distributions .btn-unif { background: #2ecc71; }
+    #rv-distributions .btn-norm { background: #9b59b6; }
+    #rv-distributions .info { text-align: center; font-size: 13px; color: #ccc; margin: 8px 0; min-height: 20px; }
+  </style>
+  <h3>🎭 四大分布图鉴</h3>
+  <canvas id="dist-canvas" width="320" height="180"></canvas>
+  <div class="btn-row">
+    <button class="btn-bern active" onclick="showDist('bern')">🪙 伯努利</button>
+    <button class="btn-binom" onclick="showDist('binom')">🎯 二项</button>
+    <button class="btn-unif" onclick="showDist('unif')">🎲 均匀</button>
+    <button class="btn-norm" onclick="showDist('norm')">🔔 正态</button>
+  </div>
+  <div class="info" id="dist-info">伯努利分布：只有0和1，像抛硬币</div>
+  <script>
+  (function() {
+    var canvas = document.querySelector('#rv-distributions #dist-canvas');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    var descs = {
+      bern: '伯努利分布：只有0和1，像抛硬币 p=0.5',
+      binom: '二项分布：投10次篮，命中率p=0.5',
+      unif: '均匀分布：每个值机会一样，像公平骰子',
+      norm: '正态分布：钟形曲线，中间多两头少'
+    };
+    window.showDist = function(type) {
+      var btns = document.querySelectorAll('#rv-distributions .btn-row button');
+      btns.forEach(function(b){b.classList.remove('active');});
+      document.querySelector('#rv-distributions .btn-'+type).classList.add('active');
+      document.querySelector('#rv-distributions #dist-info').textContent = descs[type];
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle = '#111';
+      ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle = '#444';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(20,H-20); ctx.lineTo(W-10,H-20); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(20,10); ctx.lineTo(20,H-20); ctx.stroke();
+      if(type==='bern') {
+        var bw = 60;
+        ctx.fillStyle = '#e74c3c';
+        ctx.fillRect(60, H-20-0.5*120, bw, 0.5*120);
+        ctx.fillRect(200, H-20-0.5*120, bw, 0.5*120);
+        ctx.fillStyle = '#ccc'; ctx.font = '14px sans-serif';
+        ctx.fillText('0', 85, H-5);
+        ctx.fillText('1', 225, H-5);
+        ctx.fillText('0.5', 30, H-20-0.5*120+5);
+      } else if(type==='binom') {
+        var n=10, p=0.5;
+        for(var k=0;k<=n;k++) {
+          var prob = Math.pow(p,k)*Math.pow(1-p,n-k);
+          for(var f=Math.min(k,n-k),c=1,i=1;i<=f;i++) c=c*(n-f+i)/i;
+          prob *= (k<=n/2?c:Math.pow(p,k)*Math.pow(1-p,n-k)*c);
+          var x = 30+k*25;
+          var h = prob*150;
+          ctx.fillStyle = '#3498db';
+          ctx.fillRect(x, H-20-h, 16, h);
+          ctx.fillStyle = '#aaa'; ctx.font = '9px sans-serif';
+          ctx.fillText(k, x+3, H-8);
+        }
+      } else if(type==='unif') {
+        for(var i=1;i<=6;i++) {
+          var x = 40+(i-1)*44;
+          ctx.fillStyle = '#2ecc71';
+          ctx.fillRect(x, H-20-22, 28, 22);
+          ctx.fillStyle = '#aaa'; ctx.font = '12px sans-serif';
+          ctx.fillText(i, x+8, H-6);
+        }
+      } else if(type==='norm') {
+        ctx.beginPath();
+        ctx.strokeStyle = '#9b59b6'; ctx.lineWidth = 2;
+        for(var x=0;x<W-30;x++) {
+          var t = (x-150)/40;
+          var y = Math.exp(-t*t/2)/Math.sqrt(2*Math.PI)*130;
+          if(x===0) ctx.moveTo(30+x, H-20-y);
+          else ctx.lineTo(30+x, H-20-y);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#9b59b6'; ctx.globalAlpha = 0.2;
+        ctx.lineTo(W-10, H-20); ctx.lineTo(30, H-20); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#aaa'; ctx.font = '10px sans-serif';
+        ctx.fillText('μ', 180, H-6);
+      }
+    };
+    showDist('bern');
+  })();
+  </script>
+</div>
+
+<h2>✨ 神奇的魔法——中心极限定理</h2>
+
+<p>这是概率论中最惊人的定理：<strong>不管原来是什么奇怪的分布，只要把它加在一起次数足够多，最后都会变成正态分布（钟形曲线）！</strong></p>
+
+<div class="counter-intuitive">
+  <strong>⚠️ 反直觉：</strong>你以为大自然是乱糟糟的？其实无数个乱糟糟加起来，反而变成了最规矩的钟形！这就是为什么正态分布无处不在——不是因为世界故意安排，而是因为数学的必然规律！
+</div>
+
+<div class="animation-container" id="rv-clt">
+  <style>
+    #rv-clt { background: #1a1a2e; border-radius: 12px; padding: 20px; color: #fff; font-family: sans-serif; }
+    #rv-clt h3 { text-align: center; color: #FFD700; font-size: 16px; margin: 0 0 8px; }
+    #rv-clt canvas { display: block; margin: 0 auto; border: 1px solid #333; border-radius: 4px; }
+    #rv-clt .btn-row { display: flex; gap: 8px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+    #rv-clt .btn-row button { padding: 8px 18px; border: none; border-radius: 18px; cursor: pointer; font-size: 13px; font-weight: bold; transition: transform 0.15s; color: #fff; background: #555; }
+    #rv-clt .btn-row button:hover { transform: scale(1.08); background: #777; }
+    #rv-clt .btn-row button.active { background: #4ECDC4; }
+    #rv-clt .info { text-align: center; font-size: 13px; color: #ccc; margin: 8px 0; }
+  </style>
+  <h3>✨ 中心极限定理 — 从平坦到钟形</h3>
+  <p class="info" id="clt-info">选择同时掷几颗骰子，观察"总和"的分布变化</p>
+  <canvas id="clt-canvas" width="320" height="180"></canvas>
+  <div class="btn-row">
+    <button onclick="setDice(1)" id="clt-1" class="active">1 颗骰子</button>
+    <button onclick="setDice(2)" id="clt-2">2 颗骰子</button>
+    <button onclick="setDice(3)" id="clt-3">3 颗骰子</button>
+    <button onclick="setDice(5)" id="clt-5">5 颗骰子</button>
+  </div>
+  <div class="btn-row">
+    <button onclick="rollMany(100)">🎰 大量投掷 ×100</button>
+    <button onclick="rollMany(1000)">🎰 ×1000</button>
+    <button onclick="resetCLT()">重置</button>
+  </div>
+  <script>
+  (function() {
+    var canvas = document.querySelector('#rv-clt #clt-canvas');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    var nDice = 1, counts = {}, total = 0;
+    var labels = {
+      1: '1颗骰子 → 均匀分布（平平的）',
+      2: '2颗骰子 → 开始变尖',
+      3: '3颗骰子 → 越来越像钟形',
+      5: '5颗骰子 → 几乎完美的钟形！'
+    };
+    window.setDice = function(n) {
+      nDice = n; counts = {}; total = 0;
+      var btns = document.querySelectorAll('#rv-clt .btn-row button');
+      btns.forEach(function(b){b.classList.remove('active');});
+      document.querySelector('#rv-clt #clt-'+n).classList.add('active');
+      document.querySelector('#rv-clt #clt-info').textContent = labels[n];
+      drawCLT();
+    };
+    window.rollMany = function(m) {
+      for(var i=0;i<m;i++) {
+        var sum = 0;
+        for(var j=0;j<nDice;j++) sum += Math.floor(Math.random()*6)+1;
+        counts[sum] = (counts[sum]||0)+1;
+        total++;
+      }
+      drawCLT();
+    };
+    window.resetCLT = function() {
+      counts = {}; total = 0; drawCLT();
+    };
+    function drawCLT() {
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle = '#111';
+      ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle = '#444'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(20,H-20); ctx.lineTo(W-10,H-20); ctx.stroke();
+      if(total===0) {
+        ctx.fillStyle = '#555'; ctx.font = '13px sans-serif';
+        ctx.fillText('点击"大量投掷"开始实验', W/2-70, H/2);
+        return;
+      }
+      var keys = Object.keys(counts).map(Number).sort(function(a,b){return a-b;});
+      var maxC = Math.max.apply(null, keys.map(function(k){return counts[k];}));
+      var minK = keys[0], maxK = keys[keys.length-1];
+      var range = maxK - minK + 1;
+      var bw = Math.max(8, Math.min(30, (W-50)/range));
+      var startX = (W - range*bw)/2;
+      for(var k=minK;k<=maxK;k++) {
+        var c = counts[k]||0;
+        var h = (c/maxC)*(H-50);
+        var x = startX + (k-minK)*bw;
+        ctx.fillStyle = '#4ECDC4';
+        ctx.fillRect(x, H-20-h, bw-2, h);
+        if(range<=25) {
+          ctx.fillStyle = '#aaa'; ctx.font = '9px sans-serif';
+          ctx.fillText(k, x+bw/2-5, H-8);
+        }
+      }
+      var pct = total;
+      ctx.fillStyle = '#ccc'; ctx.font = '11px sans-serif';
+      ctx.fillText('投掷次数: '+total, W-120, 20);
+    }
+    drawCLT();
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</p></body>
+</html>

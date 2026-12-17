@@ -1,0 +1,155 @@
+{
+  "id": "65-animation-latex-rendering",
+  "name": "动画中数学公式渲染：LLM 必须正确处理 LaTeX 在动画 JS 中的渲染",
+  "description": "BUG: LLM 在动画 IIFE 中动态创建包含 $...$ LaTeX 的 DOM 元素后，不调用 renderMath() 重新渲染，导致数学公式显示为原始文本。此用例验证：(1) 动画中静态 LaTeX 被 KaTeX 自动渲染；(2) 动态 LaTeX 必须调用 renderMath()；(3) 最终 HTML 不应包含未渲染的 LaTeX。",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "initial_data": [
+    {
+      "id": "math",
+      "label": "数学",
+      "parent": "root",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": []
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "我想学习勾股定理",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "activate_skill",
+              "args": {
+                "skill": "html-authoring",
+                "reason": "要生成介绍页并在动画中渲染公式，先激活 HTML 创作能力"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已接单。"
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {
+                "node_id": "math-pythagorean-intro",
+                "knowledge_desc": "勾股定理：直角三角形两直角边的平方和等于斜边的平方，即 a²+b²=c²"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-pythagorean",
+                "node_label": "勾股定理",
+                "parent_id": "math",
+                "node_type": "knowledge"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-pythagorean-intro",
+                "node_label": "勾股定理介绍",
+                "parent_id": "math-pythagorean",
+                "node_type": "page:intro",
+                "html_filename": "math-pythagorean-intro",
+                "html": "<h1>勾股定理</h1><p>在直角三角形中，两直角边的平方和等于斜边的平方：</p><p>$$a^2 + b^2 = c^2$$</p><div class=\"real-world\">建筑工人用勾股定理检查墙角是否垂直</div><div class=\"animation-container\" id=\"anim-pythagorean\">加载中...</div><div class=\"counter-intuitive\">斜边不一定是最长的！等等，其实斜边一定是最长的边</div><div class=\"prerequisites\"><ul class=\"prerequisites\"><li>直角三角形：有一个90度角的三角形</li><li>平方运算：一个数乘以自身</li></ul></div>"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "search_html",
+              "args": {
+                "node_id": "math-pythagorean-intro",
+                "query": "animation-container",
+                "filename": "math-pythagorean-intro.html"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "math-pythagorean-intro",
+                "filename": "math-pythagorean-intro.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-pythagorean\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-pythagorean\">\n  <style>#anim-pythagorean .side-a { fill: #42a5f5; } #anim-pythagorean .side-b { fill: #66bb6a; } #anim-pythagorean .side-c { fill: #ef5350; } #anim-pythagorean .formula { font-size: 1.2em; text-align: center; margin-top: 10px; }</style>\n  <div class=\"anim-scene\">\n    <svg viewBox=\"0 0 300 200\"><!-- 直角三角形 SVG --></svg>\n    <p class=\"formula\" id=\"pyth-formula\">$a^2 + b^2 = c^2$</p>\n  </div>\n  <script>(function() { var formulaEl = document.querySelector('#anim-pythagorean .formula'); formulaEl.textContent = '$a^2 + b^2 = c^2$'; renderMath(formulaEl); })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已生成勾股定理介绍页，包含动态公式渲染动画！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      {
+        "tool_name": "activate_skill",
+        "result": "success"
+      },
+      {
+        "tool_name": "plan_intro_page",
+        "result": "success"
+      },
+      {
+        "tool_name": "create_node",
+        "result": "success"
+      },
+      {
+        "tool_name": "create_node",
+        "result": "success"
+      },
+      {
+        "tool_name": "search_html",
+        "result": "success"
+      },
+      {
+        "tool_name": "edit_html",
+        "result": "success"
+      }
+    ],
+    "data": {
+      "nodes/math-pythagorean-intro/math-pythagorean-intro.html": {
+        "contains": [
+          "animation-container",
+          "#anim-pythagorean",
+          "anim-scene",
+          "(function()",
+          "})();",
+          "renderMath"
+        ],
+        "not_contains": [
+          "加载中..."
+        ]
+      }
+    }
+  }
+}

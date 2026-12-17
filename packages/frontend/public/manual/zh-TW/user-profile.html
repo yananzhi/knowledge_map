@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>學習畫像 - KnowledgeWorld 使用說明書</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目錄</a>
+
+    <h1><span class="h1-icon">🧍</span>學習畫像</h1>
+    <p class="subtitle">AI 記住你學得怎麼樣，越用越懂你</p>
+
+    <h2>什麼是學習畫像？</h2>
+    <p>學習畫像，是 AI 為你維護的一份「學習檔案」：你在各知識點的掌握程度、薄弱點、最近的測驗表現。</p>
+    <p>每次提交測驗，AI 都會自動更新畫像；畫像又會反過來影響後續的學習：推薦更準、摸底更少、頁面內容更對你胃口。</p>
+
+    <h2>我的畫像面板</h2>
+    <p>點選左側欄的「我的畫像」圖示（手機端在「更多」選單裡），開啟畫像面板。面板分兩部分：</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>區域</th><th>內容</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>學生資訊</td>
+          <td>學段、AI 推斷的學習特徵（一句話點評）</td>
+          <td>點「編輯」寫一段自我描述（比如「國二學生，幾何弱」），AI 會把它作為個人化依據</td>
+        </tr>
+        <tr>
+          <td>各學科掌握情況</td>
+          <td>每個知識點標著 <span class="status-badge need-review">薄弱</span> / <span class="status-badge mastered">已掌握</span> / <span class="status-badge unvisited">未評估</span>，薄弱點排在前面</td>
+          <td>對照著針對性複習</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>面板右上角也有 📌 釘住按鈕，釘住後可以對照著學習。</p>
+
+    <img src="../img/v2-profile-panel.png" alt="學習畫像面板：學生資訊與薄弱點" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>畫像怎麼更新？</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>觸發</th><th>效果</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>考試提交</td><td>每次測驗交卷，AI 自動把成績回寫到畫像，薄弱點即時變化</td></tr>
+        <tr><td>AI 在對話中讀寫</td><td>AI 會主動引用畫像（「你上次集合學得不錯，這次直接上難度」），也會按你的進展更新它</td></tr>
+        <tr><td>你手動編輯</td><td>自我描述隨時改，改完立即生效</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 畫像充足的好處</div>
+      <p>當畫像裡已經有足夠的證據時，新開學習計畫會自動跳過摸底卷，直接開學，省時又省 token。</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

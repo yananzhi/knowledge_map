@@ -1,0 +1,101 @@
+================================================================================
+F07 跨图复制 / F08 跨图移入（含撤销）—— TDD 验证证据归档
+================================================================================
+日期：2026-12-08
+工作树：D:\work_dir\knowledge_map  分支 dev
+基线：7823f116（F06），本次提交：ed335421（已 push origin/dev）
+文档工作树提交：376891a5（fix/debug-page-slow）
+环境：测试进程统一带 CODEBUDDY_SAFE_DELETE_ENABLED=0（否则 safe-delete shim
+      会让 data-test-* teardown 假失败，见 AGENTS.md）
+
+--------------------------------------------------------------------------------
+完整输出
+--------------------------------------------------------------------------------
+plan/tmp/milestone-precommit-f07-f08.log  （9.0 MB，node scripts/test.mjs pre-commit 全量输出）
+
+--------------------------------------------------------------------------------
+Step 6 验证结果：node scripts/test.mjs pre-commit → EXIT=0，TOTAL PASS 2043.9s
+--------------------------------------------------------------------------------
+browser:preflight      PASS       333ms
+shared                 PASS       1.9s
+backend:mock           PASS       1855.0s
+frontend               PASS       177.4s
+electron               PASS       2.2s
+audit                  PASS       297ms
+scripts                PASS       6.8s
+顶层 `not ok` 计数：0；无 FAIL 套件；无 flaky 标注（本轮未出现偶发失败）。
+
+分功能组（node scripts/test-multi-map.mjs，均全绿）：
+  f07     18 tests / 18 pass
+  f08     18 tests / 18 pass
+  f06    144 tests / 144 pass（回归）
+  infra  167 tests / 167 pass（回归）
+  frontend:manifest   42 files / 536 tests PASS
+  shared / backend / frontend build  通过
+
+--------------------------------------------------------------------------------
+Step 5 隔离评审 + TDD 确认（6 类高风险）
+--------------------------------------------------------------------------------
+隔离评审 Agent 因 429 频率限制启动失败（重置时间 2026-12-09 11:12 UTC+8），
+改由主 Agent 按 skill 的 6 类高风险流程手工完成「先写红测 → 判定 → 最小修复
+→ 保留回归用例」。新增：
+  packages/backend/src/services/map-transfer/transfer-review-tdd.test.ts  6 例
+  packages/backend/src/routes/map-transfer-routes-review.test.ts          2 例
+  TransferModal.f07.test.tsx 追加前端并发回归                              2 例
+共 10 个评审用例，覆盖边界 / 异常 / 类型安全 / 状态机 / 并发 / 一致性。
+
+怀疑点与逐点结论：
+
+1. [边界] 预览 facts 未绑定 ID 分配：预览后目标图新增同名节点，确认会静默
+   改写 ID，操作记录 objects 与实际落盘不一致，撤销按旧 ID 删错对象。
+   → 真实 bug，已修：新增 target.id_map fact。
+   → 红测：路由层确认返回 completed / differences=[]（错误行为）。
+   → 修复后：409 PREVIEW_STALE，differences 命中 target.id_map。
+   → 临时回退验证：删掉该 fact 后红测复现 completed / differences=[]，
+     恢复后转绿，证明修复有效。
+
+2. [一致性] move 多根不同父：只摘除 roots[0] 的父索引，其他父残留悬空
+   children；move-undo 同理把所有根挂到第一个父下。
+   → 真实 bug，已修：groupRootsByParent() 按父分组逐组摘挂；
+     source_parent_id 改用合并 children 索引的 findParentId()。
+   → 红测：physics.children 残留 'mechanics'；修复后 []。
+
+3. [一致性] move-undo 直接把目标副本目录拷回源图，node.json 仍是新 ID /
+   目标父 / 改写过的引用，页面链接指向目标图。
+   → 真实 bug，已修：restoreCopiedNodeDir() 反向重写 node.json
+     (id/parent/children/relations/link_target)、HTML URL、个人记录 ID。
+   → 红测：恢复后 id='function-n2'（应为 'function'）；修复后正确。
+
+4. [状态机] 同一原操作可重复撤销，第二次可能误删后来新建的同名节点。
+   → 真实 bug，已修：撤销候选读取阶段 fail-closed 校验副本全部仍在目标图；
+     并把 REVERT_BLOCKED 检查提前，避免被「副本已不存在」掩盖。
+   → 红测：第二次 buildUndoPreview 未抛错（Missing expected rejection）；
+     修复后抛 OPERATION_CONFLICT。
+
+5. [类型安全] UndoInputSchema 拒绝缺字段 / 非字符串输入。
+   → 非 bug，翻转为回归用例（3 条断言，全部通过）。
+
+6. [异常] 撤销时副本目录缺失应明确拒绝。
+   → 非 bug，翻转为回归用例；同时强化 fail-closed 校验。
+
+7. [并发] 同一 operation 重复确认应幂等。
+   → 非 bug，翻转为回归用例（第二次 completed、副本不重复挂载）。
+
+8. [前端并发] nodeIds 内联数组导致内容不变的重渲染重复预览；busy 进 effect
+   依赖使慢响应被判 cancelled、界面卡在「处理中…」。
+   → 2 个真实 bug，已修：改用 nodeIdsKey 派生的稳定 roots；busy 移出依赖。
+   → 红测：重渲染后 previewCalls 由 1 变 2；慢响应预览不展示。
+     修复后 5/5 全绿。
+
+合计：6 个真实 bug 修复（边界 1 + 一致性 2 + 状态机 1 + 前端并发 2）
+      + 3 个非 bug 翻转为回归用例（类型安全 / 异常 / 路由并发）。
+      8 个怀疑点覆盖全部 6 类高风险维度。
+
+--------------------------------------------------------------------------------
+未覆盖 / 下一步
+--------------------------------------------------------------------------------
+- 撤销只覆盖「两图快照未变」；pending/unavailable 快照仅给 warning，无内容级比对。
+- move 的反向重写依赖 idMap；按策略丢弃的包外引用无法在撤销时还原。
+- 跨图操作未做 Playwright / 打包态 Electron 端到端验收；prepared 预览记录无自动清理。
+- 双图发布中断后的启动续做沿用 I03.4 通用恢复，未针对 transfer 暂存目录补专用用例。
+================================================================================

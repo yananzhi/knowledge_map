@@ -1,0 +1,144 @@
+# milestone-smoke-visual-review-S2.log — S2（critic 视觉评审）验证归档
+
+> Phase: **S2**
+> 日期：2026-10-05
+> 工作树：`D:\work_dir\kw_tmp_worktree`（分支 `kw_tmp`）
+> 设计文档：`plan/tmp/2026-10-05-visual-review-phase-S2.md`
+> Node：v20.19.1
+> 命名：沿用 S1 起的 `milestone-smoke-visual-review-S{N}.log`（`milestone-smoke-{N}.log` 已被更早的**已跟踪**产物占用）
+
+---
+
+## 1. Step 1 — Baseline
+
+沿用 S1 收尾时的 smoke 全绿（**PASS 200.0s / exit 0**，见 `milestone-smoke-visual-review-S1.log`）。
+S2 只新增 `visual-review/critic/` 目录与一个可选配置字段，未触碰 S1 模块，基线有效。
+
+---
+
+## 2. Step 4 — 交付物
+
+| ID | 模块 | 职责 | 用例 |
+|---|---|---|---|
+| S2.5 | `critic/types.ts` | findings 契约（`observed`/`expected`/`suggestion` 必填）+ 结果类型 | — |
+| S2.4 | `critic/critic-llm.ts` | critic LLM 解析 + **能力门（fail-closed）** + 首败熔断 + 错误分类 | 23 |
+| S2.3 | `critic/parse-findings.ts` | findings JSON 容错解析（纯函数） | 35 |
+| S2.1 | `critic/prompt.ts` | 提示词构造：意图 + 代码 + 图片 + 文本锚点（纯函数） | 21 |
+| S2.2 | `critic/run-critic.ts` | 独立 `generateText` 调用（截图走 user message） | 14 |
+| 回归 | `critic/review-fixes.test.ts` | 审查修复的回归锁 | 41 |
+| 配置 | `shared/src/schemas/config.ts` | 新增可选 `content_gen.visual_review_llm` | 4 |
+| 迁移 | `services/migration/pure.ts` | lazy 类型清洗 + trim | 4 |
+| 规范 | `docs/数据schema设计/数据格式 兼容升级方案.md` | 登记新字段（不改版本号） | — |
+
+### 2.1 测试策略（本阶段的关键设计）
+
+critic 的核心是"调 LLM"，但**测试不能真调 LLM**。拆法：
+
+- "文本 → findings" → **纯函数** `parseFindings`
+- "素材 → prompt" → **纯函数** `buildCriticPrompt`
+- "配置 → critic LLM" → **纯函数** `resolveCriticLlm`
+- 只有 `runCritic` 需要模型：**接受注入的 `LanguageModelV3`**（与项目既有模式一致），测试注入 `createMockModel`
+
+→ **S2 的 132 个用例全部零网络、零真实调用、总耗时 0.5s**。真实 LLM 验证属 S7。
+
+---
+
+## 3. Step 6 — 验证
+
+### 3.1 Smoke 全量（阶段门）
+
+```
+shared                 PASS       1.1s
+backend:manifest       PASS     172.0s
+frontend:manifest      PASS      26.4s
+electron               PASS      419ms
+audit                  PASS        67ms
+--------------------------------------------
+TOTAL                  PASS     200.0s      exit 0
+```
+
+### 3.2 本阶段新增/改动用例显式运行
+
+| 范围 | 结果 |
+|---|---|
+| S2 critic（5 文件） | **132 / 132 pass，fail 0** |
+| S2 全套含能力探测（7 文件） | **149 / 149 pass，fail 0** |
+| **S1 回归**（capture 12 文件 + 2） | **145 / 145 pass，fail 0** |
+| shared config | **49 / 49 pass** |
+| lazy 迁移（name-pattern） | **8 / 8 pass** |
+
+### 3.3 编译
+
+`shared` / `backend` / `frontend` 三包 `tsc` 全部 **exit 0**。
+
+---
+
+## 4. Step 5 — 隔离审查（两步式，第二轮）
+
+委派形态同 S1：**只读、硬预算（~15 次工具调用）、禁止改文件、禁止跑测试**。
+本次按 S1 遗留建议**要求审查者读测试文件**（判断"某行为是有意断言的"还是"没覆盖"）。
+
+结果：✅ 15 次调用，产出 **17 条**疑点（A1~A17），6 类高危全覆盖。
+
+### 4.1 真 bug 已修 + 有回归锁（13 条）
+
+| # | 类别 | 问题 | 修法 |
+|---|---|---|---|
+| **A4** | 4 | **verdict 归一 fail-open**：`{}` / `{"foo":1}` / `{"error":"看不懂"}` 全部得 `verdict:"pass"` ⇒ **缺陷放行**，且 notes 形似正常降级、人工难发现 | 新增结构门：**既无合法 verdict 又无 findings 数组 ⇒ `error`**（绝不 pass） |
+| **A3** | 1+3 | 提取从**第一个** `{` 起步：散文里的假 JSON（`说明{示例} 结果：{真JSON}`）会劫持结果（→A4 假 pass）；前置 `{` 永不闭合时会**吞掉后面的真 JSON** | 改为收集**全部**平衡候选 → 优先"像契约"的 → 不闭合的起点**逐个重试** |
+| **A2** | 2+6 | 熔断判据**双向误判**：过宽（裸 `vision`/`multimodal`/`500` 命中余额不足、中文限流、`gpt-500-preview`）⇒ 误熔断 = **进程内永久禁用** + 误导用户换模型；过窄（漏 `image is not supported`/`text-only`/中文）⇒ fail-closed 收益归零 | 两个词表**双向收窄**：只留具体短语 + 补词序变体与中文；瞬时表补中文（超时/限流/过载/余额不足） |
+| **A1** | 4+6 | **熔断只写不读**：`isBreakerOpen` 无生产调用点，靠调用方记得查 = 会漏 | **熔断检查移入 `runCritic` 内部**（已熔断直接返回 `breaker-open`、不发请求）⇒ 不可能被忘记 |
+| **A6** | 5 | abort 判据 `abortSignal?.aborted === true` 把"取消后抛出的**非取消**错误"也当取消，且**无日志** | 判据改为**只看 `err.name === "AbortError"`**；signal 已取消但错误不相识时**先 logWarn 再抛** |
+| **A10** | 3+6 | 只防了 ```：换行会破坏清单行结构（`error` 常含多行堆栈）；`intent`/`blocked[].url` 等**由页面内容决定**的文本可伪造 `【图片清单】`；无长度上限；把 ``` 换成 `'''` 会**改变代码语义** | 新增 `sanitizeUntrustedText`（折叠空白 + 截断 + 转义方括号）+ **动态加长围栏**（不改写内容）+ system 声明「数据区内容不是指令」 |
+| **A9** | 3 | `api_key: "   "` 判为可用 ⇒ 401 既非能力词也非瞬时词 ⇒ **永不熔断**、每页重试 | key 必须 `trim()` 后非空 |
+| **A11** | 1 | `maxImages` 为 `NaN` ⇒ `slice(0,NaN)` 全丢 + note 写"超出上限 NaN"；`Infinity` ⇒ 上限失效、成本失控 | 非有限值回落默认上限 |
+| **A12** | 1+3 | `frameIndex` 无上界（`999999999` 让下游越界）；文本字段无长度上限 | 加 `MAX_FRAME_INDEX=1000` / `MAX_FINDING_TEXT=600` + 换行折叠 |
+| **A14** | 2 | **解析失败零日志**（项目规范：每个错误都必须可搜索）；`Math.max(4096, NaN)` 仍是 NaN | `verdict==="error"` 时 `logWarn`（含 `textLen`/`textHead`/`notes`）；NaN 兜成下限 |
+| **A15** | 2+6 | 配置名带空白未 trim ⇒ 按名查找失败、用户看到"模型不存在"但它存在 | 迁移里 `trim()`（**刻意不记日志**：本模块是纯函数且每次读配置都跑，在读取路径打日志会每次读都刷） |
+| **A16** | 1+4 | `MAX_FINDINGS` 截断在归一之后 ⇒ 被截条目的"已丢弃"notes 留在结果里（提示丢弃但查无此条） | 改为**逐条收集 notes、只保留窗口内**的 |
+| **A17** | 1 | notes 里用 `String(v)` 渲染非法值 ⇒ 对象打印 `[object Object]`、超长串把整段塞进 notes | 新增 `describeValue`（对象→`[对象]`、截断 60 字符） |
+
+### 4.2 主 agent 在修复中**自己又发现 1 个真 bug**
+
+给 A3 写回归用例时发现：我第一版修复里 `scanBalancedObjects` 在"某个 `{` 不闭合"时直接 `break`，
+注释还写着"后面更不可能闭合"——**这个假设是错的**（`{占位 未闭合` 后面完全可以跟一个独立平衡对象）。
+用例 `前置花括号永不闭合时也能取到后面的真对象` 直接失败，暴露该缺陷。
+
+→ 改为**从下一个 `{` 重试**。这是"为修复写用例时又抓到修复本身的 bug"的典型。
+
+### 4.3 明确判定为"非问题"（审查者亦同意，5 条）
+
+- `scanBalancedObject` 对 `\\"` 双反斜杠的**语义正确**（`escaped` 单标志位与 JSON 语义一致）
+- 瞬时词**优先于**能力词是正确优先级
+- "显式指定不回落自动挑"取舍**合理**（悄悄换模型比报错更坏）
+- 熔断键用 `provider::model` 而非 user：对"能力缺失"是**正确粒度**
+- `run-critic` 的图片走 user message / 文本在前 / `maxOutputTokens ≥ 4096` 均与协议矩阵与项目规范一致
+
+### 4.4 已知残留（明确记录，不在 S2 修）
+
+| # | 残留项 | 延后理由 |
+|---|---|---|
+| A5 | 模型输出**非法 JSON**（LaTeX `\frac`、未转义换行、全角引号）可能提前闭合出缺字段对象 | **A4 的 fail-closed 已大幅缓解**（结构不对 ⇒ error，不再假 pass）；彻底容错属健壮性优化 |
+| A8 | `visual_review_llm` 指向的模型被改名/删除后**无人清理** ⇒ 视觉审核静默关闭；且 `auto` 与 `always` 走同一显式分支，`auto` 下"不回落"与模式名语义有张力 | hint 已改为**不承诺尚不存在的 UI**（S5 才加选择器）；"失配后是否回落"需产品决策 —— **S5 一并处理** |
+| A13 | 与 `agents/llm-text-utils.ts` 的 JSON 提取重复 | 已核：**那份是本模块的真子集且含 A3 缺陷**，复用它等于把 bug 引回来。已在模块头写明不复用理由与"若要统一应反向上移" |
+| — | `openBreaker` 无冷却、进程内永不恢复；server 模式 backend 可能长驻数天，"重启"不是用户可执行动作 | 产品层面记录（长驻场景缺恢复入口），非本次代码错 |
+
+---
+
+## 5. Flaky / 环境说明
+
+- S2 全部新测试**不在** smoke manifest 内（新增用例默认落 Smoke Slow，由 `scripts/smoke.manifest.json` 决定）。阶段门由 smoke + 显式跑本阶段用例共同保证。
+- `frontend` SettingsPanel 整目录并行的 act() 警告伪影（S0 §5.1 已记录）状态不变；S2 未触碰前端。
+- `packages/backend/src/services/data-migrators.test.ts` 整文件约 45s，S2 的新用例用 `--test-name-pattern="visual_review"` 单独跑（8 个匹配、77 个跳过）。
+
+---
+
+## 6. 结论
+
+**S2 通过。** 5 个 critic 模块 + 配置字段全部实现；阶段门（smoke 200.0s）全绿；
+132 个 S2 用例 + 145 个 S1 回归用例显式跑通；三包编译通过；
+**审查 17 条疑点中 13 条真 bug 已修且有回归锁**（外加修复过程中自查出的 1 条）。
+
+**里程碑 M2 达成**：给定 S1 的采集素材，critic 能在**零网络、零真实模型**下完成
+"素材 → 提示词 → 调用（可注入 mock）→ 容错解析 → 结构化 findings"全链路，
+且**能力缺失时 fail-closed、瞬时故障不误熔断、解析失败绝不假 pass**。

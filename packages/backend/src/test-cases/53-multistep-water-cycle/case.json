@@ -1,0 +1,83 @@
+{
+  "id": "53-single-file-water-cycle",
+  "name": "单文件生成：水循环介绍页",
+  "description": "Test single-file intro page generation for a geography/science topic (water cycle). Verifies plan_intro_page + update_node + edit_html flow.",
+  "mode": "mock",
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "steps": [
+    {
+      "user_message": "帮我生成水循环的介绍页面",
+      "selected_node_id": "water-cycle"
+    }
+  ],
+  "initial_data": [
+    {
+      "id": "earth-science",
+      "label": "地球科学",
+      "parent": "science",
+      "status": "unvisited",
+      "children": ["water-cycle"]
+    },
+    {
+      "id": "water-cycle",
+      "label": "水循环",
+      "parent": "earth-science",
+      "status": "unvisited",
+      "children": []
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {
+                "node_id": "water-cycle",
+                "knowledge_desc": "水循环：蒸发、凝结、降水"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "update_node",
+              "args": {
+                "node_id": "water-cycle",
+                "node_type": "page:intro",
+                "html": "<h1>水循环</h1><div class=\"animation-container\" id=\"anim-cycle\">加载中...</div><p>水通过蒸发、凝结和降水不断循环</p>"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "edit_html",
+              "args": {
+                "node_id": "water-cycle",
+                "filename": "water-cycle.html",
+                "old_string": "<div class=\"animation-container\" id=\"anim-cycle\">加载中...</div>",
+                "new_string": "<div class=\"animation-container\" id=\"anim-cycle\">\n  <style>#anim-cycle .rain { fill: blue; }</style>\n  <div class=\"anim-scene\">水循环动画内容</div>\n  <script>(function() { /* 水循环动画逻辑 */ })();</script>\n</div>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已生成水循环介绍页！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "plan_intro_page", "result": "success" },
+      { "tool_name": "update_node", "result": "success" },
+      { "tool_name": "edit_html", "result": "success" }
+    ]
+  }
+}

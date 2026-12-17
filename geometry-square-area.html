@@ -1,0 +1,57 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>正方形中的面积关系</title>
+<style>
+:root{--ink:#20334a;--muted:#63758a;--blue:#285f9e;--mint:#70dfb8;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;padding:32px 16px 48px;background:linear-gradient(140deg,#edf4fc,#f8fbff 55%,#eaf7f3);font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);line-height:1.75}main{max-width:1000px;margin:auto}.panel{background:var(--paper);border:1px solid #e1eaf3;border-radius:22px;box-shadow:0 15px 38px #31577d1c,0 3px 9px #31577d0d;padding:26px;margin-bottom:20px}.tag{font-size:13px;letter-spacing:.12em;color:var(--blue);font-weight:700}h1{font-size:clamp(27px,4vw,39px);line-height:1.3;margin:6px 0 8px}h2{font-size:21px;margin:0 0 14px}p{margin:8px 0}.intro{color:var(--muted);font-size:17px}.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;align-items:start}.drawing{background:#f7fbff;border-radius:17px;padding:12px;box-shadow:inset 0 0 0 1px #e5edf6}.drawing svg{width:100%;height:auto;display:block}.steps{display:grid;gap:12px}.step{padding:15px 16px;border-radius:15px;background:#f8fbff;border:1px solid #e5edf6}.step b{display:block;color:var(--blue);font-size:14px;margin-bottom:3px}.step p{margin:0}.eq{font:19px Cambria,"Times New Roman",serif;color:#173e6b}.answer{margin-top:15px;padding:17px;border-radius:15px;background:linear-gradient(120deg,#e7faf2,#f1f8ff);border:1px solid #cceee0}.answer strong{font-size:27px;color:#11785e}.shade-note{font-size:14px;color:var(--muted);margin-top:12px}.calc{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;background:#f7fbff;border-radius:15px;padding:16px;font:19px Cambria,"Times New Roman",serif}.chip{background:#e8f2ff;color:#285b91;border-radius:99px;padding:5px 12px;font-weight:700}.muted{color:var(--muted)}
+@media(max-width:740px){body{padding:16px 11px 30px}.panel{padding:20px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header class="panel">
+<div class="tag">五年级几何 · 三角形面积关系</div>
+<h1>涂色部分面积是 45，求正方形面积</h1>
+<p class="intro">先比较相似三角形的面积，再利用面积关系求出涂色部分，最后计算正方形面积。</p>
+</header>
+<div class="grid">
+<section class="panel">
+<h2>图形与面积标记</h2>
+<div class="drawing">
+<svg viewBox="0 0 520 500" role="img" aria-label="正方形 ABCD，M 是底边中点，X 是线段 AC 与 BM 的交点。图中标出 S1、S2、S3。">
+<defs><filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#148364" flood-opacity=".26"/></filter></defs>
+<!-- A top-left, B top-right, C bottom-right, D bottom-left, M bottom midpoint, X=AC intersection BM -->
+<polygon points="70,55 250,415 310,295" fill="#70dfb8" fill-opacity=".9" filter="url(#shadow)"/>
+<polygon points="250,415 430,415 310,295" fill="#70dfb8" fill-opacity=".9" filter="url(#shadow)"/>
+<polygon points="430,55 430,415 310,295" fill="#70dfb8" fill-opacity=".9" filter="url(#shadow)"/>
+<path d="M70 55H430V415H70Z" fill="none" stroke="#203954" stroke-width="4" stroke-linejoin="round"/>
+<g stroke="#203954" stroke-width="3.5" stroke-linecap="round"><path d="M70 55L430 415"/><path d="M70 55L250 415"/><path d="M430 55L250 415"/></g>
+<g fill="#203954"><circle cx="70" cy="55" r="5"/><circle cx="430" cy="55" r="5"/><circle cx="430" cy="415" r="5"/><circle cx="250" cy="415" r="5"/><circle cx="310" cy="295" r="5"/></g>
+<g font-family="Segoe UI,Microsoft YaHei,sans-serif" font-weight="700" font-size="19" fill="#203954"><text x="42" y="43">A</text><text x="438" y="45">B</text><text x="440" y="436">C</text><text x="45" y="436">D</text><text x="235" y="449">M</text><text x="317" y="290">X</text><text x="265" y="192" fill="#52718b">S₂</text><text x="298" y="370" fill="#075e49">S₁</text><text x="205" y="260" fill="#075e49">S₃</text><text x="380" y="250" fill="#075e49">S₃</text></g>
+<path d="M250 429v14m0 0h180" stroke="#b28837" stroke-width="2" fill="none"/><text x="302" y="468" font-size="16" fill="#8a6a2c" font-family="Segoe UI,Microsoft YaHei,sans-serif">M 是底边中点</text>
+</svg>
+</div>
+<p class="shade-note">S₁=[△XMC]，S₂=[△XAB]；S₃=[△MXA]=[△BXC]。</p>
+</section>
+<section class="panel">
+<h2>求出各部分面积</h2>
+<div class="steps">
+<div class="step"><b>① 先比较相似三角形的边长</b><p>△XMC 与 △XAB 相似。对应边长比为 <span class="eq">MC:AB=1:2</span>，所以 <span class="eq">S₁:S₂=1²:2²=1:4</span>，即 <span class="eq">S₂=4S₁</span>。</p></div>
+<div class="step"><b>② 利用面积关系求 S₃</b><p><span class="eq">S₁·S₂=S₃²</span>。代入 <span class="eq">S₂=4S₁</span>：<span class="eq">S₁·(4S₁)=S₃²</span>，因此 <span class="eq">S₃=2S₁</span>。</p></div>
+<div class="step"><b>③ 把三块涂色面积相加</b><p>图中的涂色部分是 <span class="eq">S₁+S₃+S₃=45</span>。代入 <span class="eq">S₃=2S₁</span>，得到 <span class="eq">S₁+2S₁+2S₁=45</span>。</p></div>
+<div class="step"><b>④ 解出 S₁</b><p><span class="eq">5S₁=45</span>，所以 <span class="eq">S₁=9</span>。</p></div>
+</div>
+<div class="answer"><p>正方形 ABCD 可分为 △ADM、△AMX、△AXB、△XMC 和 △BXC，因此：</p><div class="calc"><span class="eq">[ABCD]</span><span>=</span><span class="eq">[ADM]+[AMX]+[AXB]+[XMC]+[BXC]</span></div><p>把各三角形面积换算成 S₁：</p><div class="calc"><span class="eq">[ABCD]</span><span>=</span><span class="eq">3S₁+2S₁+4S₁+S₁+2S₁</span><span>=</span><span class="eq">12S₁</span></div><p>已知 S₁=9，所以正方形面积为：</p><div class="calc"><span class="eq">12×9=</span><strong>108</strong></div></div>
+</section>
+</div>
+<section class="panel">
+<h2>面积关系汇总</h2>
+<div class="calc"><span class="chip">S₁:S₂=1:4</span><span>→</span><span class="chip">S₂=4S₁</span><span>→</span><span class="chip">S₁·S₂=S₃²</span><span>→</span><span class="chip">S₃=2S₁</span></div>
+<p class="muted" style="text-align:center;margin-top:14px">因此涂色面积 <span class="eq">S₁+S₃+S₃=5S₁=45</span>，得到 <span class="eq">S₁=9</span>；正方形面积 <span class="eq">=12S₁=108</span>。</p>
+</section>
+</main>
+</body>
+</html>

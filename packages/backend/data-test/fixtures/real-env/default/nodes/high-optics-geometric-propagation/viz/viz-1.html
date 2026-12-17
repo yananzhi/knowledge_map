@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光从哪里来？——寻找发光小能手</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+</head>
+<body><style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+
+:root {
+  --bg: #0b0f1e;
+  --fg: #f2e8d5;
+  --accent: #f5a623;
+  --card: #141c36;
+  --card-border: #253058;
+  --glow: #ffd700;
+  --muted: #8794b0;
+  --ok: #4ade80;
+  --err: #f87171;
+  --roof: #2a1850;
+  --wall: #16102c;
+  --wall-border: #2e1f55;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Noto Sans SC', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* === 星空背景 === */
+.stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.star {
+  position: absolute; border-radius: 50%; background: #fff;
+  animation: twinkle var(--d, 3s) ease-in-out infinite alternate;
+  animation-delay: var(--dl, 0s);
+}
+@keyframes twinkle { from { opacity: .12; } to { opacity: .85; } }
+
+/* === 容器 === */
+.container {
+  position: relative; z-index: 1;
+  max-width: 1020px; margin: 0 auto;
+  padding: 26px 18px 50px;
+}
+
+/* === 标题 === */
+.header { text-align: center; margin-bottom: 28px; }
+.header h1 {
+  font-size: 2rem; font-weight: 900; letter-spacing: 3px;
+  background: linear-gradient(135deg, #f5a623 0%, #ffd700 45%, #ff8c00 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.header p {
+  color: var(--muted); font-size: .92rem; margin-top: 10px; line-height: 1.7;
+}
+.header p strong { color: var(--accent); font-weight: 700; }
+
+/* === 主体两栏 === */
+.main {
+  display: flex; gap: 32px; justify-content: center;
+  align-items: flex-start; flex-wrap: wrap;
+}
+
+/* === 物品面板 === */
+.items-panel { width: 350px; }
+.items-panel h2 {
+  font-size: 1rem; color: var(--accent); margin-bottom: 14px; font-weight: 700;
+}
+.items-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+/* 物品卡片 */
+.item-card {
+  aspect-ratio: 1 / 1.2;
+  background: var(--card); border: 1.5px solid var(--card-border);
+  border-radius: 14px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px;
+  cursor: grab; touch-action: none;
+  transition: transform .25s ease, box-shadow .25s ease, opacity .3s ease;
+  position: relative;
+}
+.item-card:hover:not(.placed) {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 6px 24px rgba(245,166,35,.1);
+}
+.item-card .ico {
+  width: 52px; height: 52px;
+  display: flex; align-items: center; justify-content: center;
+}
+.item-card .ico svg { width: 48px; height: 48px; }
+.item-card .nam {
+  font-size: .82rem; font-weight: 600; color: var(--fg);
+}
+.item-card.placed {
+  opacity: .12; pointer-events: none; cursor: default;
+  transform: scale(.92);
+}
+
+/* === 小屋面板 === */
+.house-panel { width: 400px; }
+.house-panel h2 {
+  font-size: 1rem; color: var(--accent); margin-bottom: 14px; font-weight: 700;
+}
+
+/* 小屋整体 */
+.house { position: relative; width: 380px; margin: 0 auto; }
+
+/* 屋顶 */
+.roof {
+  position: relative; width: 380px; height: 78px;
+  background: linear-gradient(180deg, #35206a, var(--roof));
+  clip-path: polygon(50% 0%, 2% 100%, 98% 100%);
+}
+.chimney {
+  position: absolute; top: -18px; right: 28%;
+  width: 18px; height: 28px;
+  background: linear-gradient(180deg, #4a2e80, #35206a);
+  border-radius: 2px 2px 0 0;
+}
+.chimney::after {
+  content: ''; position: absolute;
+  top: -4px; left: -3px; width: 24px; height: 5px;
+  background: #5a3890; border-radius: 2px;
+}
+
+/* 房体 */
+.house-body {
+  width: 348px; height: 300px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, var(--wall), #0e0818);
+  border: 1.5px solid var(--wall-border);
+  border-top: none;
+  border-radius: 0 0 14px 14px;
+  position: relative; overflow: hidden;
+  transition: border-color .35s, box-shadow .35s;
+}
+
+/* 光晕层 */
+.house-glow {
+  position: absolute; inset: 0;
+  border-radius: 0 0 14px 14px;
+  pointer-events: none;
+  transition: background .7s ease;
+}
+
+/* 窗户 */
+.win {
+  position: absolute; top: 18px;
+  width: 48px; height: 48px;
+  border: 1.5px solid #3a2a60; border-radius: 6px;
+  background: #0a0620;
+  overflow: hidden;
+  transition: background .5s, box-shadow .5s;
+}
+.win.l { left: 26px; }
+.win.r { right: 26px; }
+.win-h, .win-v { position: absolute; background: #3a2a60; }
+.win-h { width: 100%; height: 1.5px; top: 50%; transform: translateY(-50%); }
+.win-v { height: 100%; width: 1.5px; left: 50%; transform: translateX(-50%); }
+.win.lit {
+  background: rgba(255,200,60,.18);
+  box-shadow: 0 0 28px rgba(255,200,50,.2), 0 0 60px rgba(255,180,50,.08);
+}
+
+/* 窗外光线 */
+.win.lit::after {
+  content: ''; position: absolute;
+  inset: -30px;
+  background: radial-gradient(ellipse, rgba(255,210,60,.12), transparent 65%);
+  pointer-events: none; z-index: -1;
+}
+
+/* 门 */
+.door {
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 62px; height: 80px;
+  background: #0a0618; border: 1.5px solid #3a2a60;
+  border-bottom: none; border-radius: 8px 8px 0 0;
+}
+.door-knob {
+  position: absolute; right: 9px; top: 46%;
+  width: 7px; height: 7px;
+  background: var(--accent); border-radius: 50%;
+  box-shadow: 0 0 6px rgba(245,166,35,.5);
+}
+
+/* 物品容器 */
+.house-items {
+  position: absolute;
+  top: 72px; left: 16px; right: 16px; bottom: 86px;
+  display: flex; flex-wrap: wrap; gap: 8px;
+  align-content: center; justify-content: center;
+  padding: 6px; z-index: 2;
+}
+
+/* 小屋提示 */
+.house-hint {
+  color: #4a3e70; font-size: .82rem;
+  text-align: center; pointer-events: none;
+  animation: hintPulse 2.5s ease-in-out infinite;
+}
+@keyframes hintPulse {
+  0%, 100% { opacity: .5; } 50% { opacity: 1; }
+}
+
+/* 已放入的物品 */
+.placed-item {
+  width: 66px; height: 78px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px;
+  background: rgba(255,200,50,.06);
+  border: 1px solid rgba(255,200,50,.12);
+  border-radius: 10px;
+  animation: itemAppear .5s ease forwards;
+}
+.placed-item .ico {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  filter: drop-shadow(0 0 12px rgba(255,200,50,.75)) drop-shadow(0 0 4px rgba(255,220,80,.9));
+}
+.placed-item .ico svg { width: 34px; height: 34px; }
+.placed-item .nam { font-size: .72rem; color: var(--glow); font-weight: 600; }
+@keyframes itemAppear {
+  0% { opacity: 0; transform: scale(.3) rotate(-8deg); }
+  55% { transform: scale(1.1) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+/* 完成态小屋 */
+.house.done .house-body {
+  box-shadow:
+    0 0 50px rgba(255,200,50,.2),
+    0 0 100px rgba(255,180,50,.08),
+    inset 0 0 40px rgba(255,200,50,.05);
+}
+
+/* === 提示气泡 === */
+.tip-bubble {
+  position: fixed; z-index: 9000;
+  background: rgba(14,8,28,.94);
+  border: 1px solid rgba(248,113,113,.4);
+  color: #fca5a5;
+  padding: 10px 16px; border-radius: 10px;
+  font-size: .82rem; max-width: 230px;
+  text-align: center; line-height: 1.55;
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  animation: tipIn .3s ease, tipOut .35s ease 2.2s forwards;
+}
+.tip-bubble::after {
+  content: ''; position: absolute;
+  bottom: -6px; left: 50%; transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: rgba(248,113,113,.4);
+}
+@keyframes tipIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes tipOut { to { opacity: 0; transform: translateY(-10px); } }
+
+/* === 成功提示 === */
+.toast-ok {
+  position: fixed; top: 18px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 9000;
+  background: rgba(14,8,28,.94);
+  border: 1px solid rgba(74,222,128,.35);
+  color: var(--ok);
+  padding: 10px 24px; border-radius: 12px;
+  font-size: .9rem; font-weight: 600;
+  backdrop-filter: blur(10px);
+  animation: toastIn .3s ease, toastOut .35s ease 1.6s forwards;
+  white-space: nowrap;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+@keyframes toastOut {
+  to { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+}
+
+/* === 进度 === */
+.progress {
+  margin-top: 18px; text-align: center;
+}
+.progress-label {
+  font-size: .85rem; color: var(--muted); margin-bottom: 8px;
+}
+.progress-label span { color: var(--accent); font-weight: 700; }
+.dots { display: flex; gap: 8px; justify-content: center; }
+.dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--card); border: 2px solid var(--card-border);
+  transition: all .35s ease;
+}
+.dot.on {
+  background: var(--glow); border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(255,215,0,.45);
+}
+
+/* === 知识总结 === */
+.summary {
+  margin-top: 24px;
+  background: var(--card); border: 1.5px solid var(--card-border);
+  border-radius: 16px; padding: 22px 30px;
+  display: none;
+}
+.summary.show { display: block; animation: fadeUp .5s ease; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.summary h3 {
+  font-size: 1.05rem; color: var(--accent); margin-bottom: 14px; font-weight: 800;
+}
+.srow {
+  display: flex; gap: 10px; margin-bottom: 10px;
+  font-size: .88rem; line-height: 1.6;
+}
+.slbl { font-weight: 700; min-width: 78px; }
+.sval { color: var(--muted); }
+.srow.natural .slbl { color: #4ade80; }
+.srow.artificial .slbl { color: #60a5fa; }
+.srow.non .slbl { color: var(--err); }
+
+/* === 摇晃 === */
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  15% { transform: translateX(-8px); }
+  30% { transform: translateX(8px); }
+  45% { transform: translateX(-5px); }
+  60% { transform: translateX(5px); }
+  75% { transform: translateX(-2px); }
+}
+
+/* === 响应式 === */
+@media (max-width: 820px) {
+  .main { flex-direction: column; align-items: center; }
+  .items-panel, .house-panel { width: 100%; max-width: 400px; }
+  .house { width: 100%; max-width: 380px; }
+}
+
+/* === 减弱动画偏好 === */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+
+<div class="stars" id="stars"></div>
+
+<div class="container">
+  <header class="header">
+    <h1>光源探索 · 发光小屋</h1>
+    <p>光源是能<strong>自行发光</strong>的物体。请把会自己发光的物品拖入发光小屋，不发光的留在原处吧！</p>
+  </header>
+
+  <main class="main">
+    <!-- 左侧：待分类物品 -->
+    <section class="items-panel">
+      <h2>待分类物品</h2>
+      <div class="items-grid" id="itemsGrid"></div>
+      <div class="progress">
+        <div class="progress-label">已找到光源：<span id="cntLabel">0</span> / 4</div>
+        <div class="dots" id="dots"></div>
+      </div>
+    </section>
+
+    <!-- 右侧：发光小屋 -->
+    <section class="house-panel">
+      <h2>发光小屋</h2>
+      <div class="house" id="house">
+        <div class="roof">
+          <div class="chimney"></div>
+        </div>
+        <div class="house-body" id="houseBody">
+          <div class="house-glow" id="houseGlow"></div>
+          <div class="win l" id="winL">
+            <div class="win-h"></div><div class="win-v"></div>
+          </div>
+          <div class="win r" id="winR">
+            <div class="win-h"></div><div class="win-v"></div>
+          </div>
+          <div class="house-items" id="houseItems">
+            <div class="house-hint" id="houseHint">拖入会发光的物品</div>
+          </div>
+          <div class="door"><div class="door-knob"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 知识总结 -->
+  <div class="summary" id="summary">
+    <h3>知识总结</h3>
+    <div class="srow natural">
+      <span class="slbl">自然光源</span>
+      <span class="sval">太阳、萤火虫 — 自然界中本身会发光的物体</span>
+    </div>
+    <div class="srow artificial">
+      <span class="slbl">人工光源</span>
+      <span class="sval">台灯、电视 — 人类制造出来的发光物体</span>
+    </div>
+    <div class="srow non">
+      <span class="slbl">非光源</span>
+      <span class="sval">月亮、镜子 — 不能自行发光，只能反射其他光源的光</span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========== 数据 ========== */
+const ITEMS = [
+  { id: 'sun',     name: '太阳',   light: true,  type: 'natural',    tip: '' },
+  { id: 'moon',    name: '月亮',   light: false, type: 'non',        tip: '月亮自己不会发光，它只是反射了太阳的光！' },
+  { id: 'firefly', name: '萤火虫', light: true,  type: 'natural',    tip: '' },
+  { id: 'lamp',    name: '台灯',   light: true,  type: 'artificial', tip: '' },
+  { id: 'mirror',  name: '镜子',   light: false, type: 'non',        tip: '镜子只能反射光，自己并不会发光！' },
+  { id: 'tv',      name: '电视',   light: true,  type: 'artificial', tip: '' },
+];
+
+/* ========== SVG 图标 ========== */
+const SVG = {
+  sun: `<svg viewBox="0 0 48 48"><defs><radialGradient id="sg"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#f5a623"/></radialGradient></defs><circle cx="24" cy="24" r="11" fill="url(#sg)"><animate attributeName="r" values="11;12.5;11" dur="2.5s" repeatCount="indefinite"/></circle><g stroke="#ffa500" stroke-width="2.5" stroke-linecap="round"><line x1="24" y1="3" x2="24" y2="9"/><line x1="24" y1="39" x2="24" y2="45"/><line x1="3" y1="24" x2="9" y2="24"/><line x1="39" y1="24" x2="45" y2="24"/><line x1="8.8" y1="8.8" x2="13.4" y2="13.4"/><line x1="34.6" y1="34.6" x2="39.2" y2="39.2"/><line x1="8.8" y1="39.2" x2="13.4" y2="34.6"/><line x1="34.6" y1="13.4" x2="39.2" y2="8.8"/></g></svg>`,
+
+  moon: `<svg viewBox="0 0 48 48"><defs><radialGradient id="mg" cx="35%" cy="35%"><stop offset="0%" stop-color="#f0e8d8"/><stop offset="100%" stop-color="#c8bc9e"/></radialGradient></defs><path d="M30 5a18 18 0 1 0 0 38 14 14 0 0 1 0-38z" fill="url(#mg)"/><circle cx="20" cy="20" r="1.5" fill="#b8a880" opacity=".35"/><circle cx="26" cy="30" r="1.2" fill="#b8a880" opacity=".25"/><circle cx="17" cy="32" r="1" fill="#b8a880" opacity=".2"/></svg>`,
+
+  firefly: `<svg viewBox="0 0 48 48"><circle cx="24" cy="36" r="7" fill="rgba(160,255,50,.25)"><animate attributeName="r" values="7;10;7" dur="1.6s" repeatCount="indefinite"/></circle><circle cx="24" cy="36" r="4" fill="#aaff44"><animate attributeName="opacity" values="1;.55;1" dur="1.6s" repeatCount="indefinite"/></circle><ellipse cx="24" cy="24" rx="4" ry="7" fill="#3a6020"/><circle cx="24" cy="15.5" r="3.2" fill="#3a6020"/><ellipse cx="18" cy="19" rx="5.5" ry="3.2" fill="rgba(140,200,130,.22)" transform="rotate(-22 18 19)"/><ellipse cx="30" cy="19" rx="5.5" ry="3.2" fill="rgba(140,200,130,.22)" transform="rotate(22 30 19)"/></svg>`,
+
+  lamp: `<svg viewBox="0 0 48 48"><rect x="17" y="42" width="14" height="3.5" rx="1.8" fill="#9a9a9a"/><rect x="22.5" y="20" width="3" height="22" rx="1.5" fill="#888"/><path d="M12 7L24 20 36 7Z" fill="#f5a623" stroke="#e0d0b0" stroke-width=".8"/><path d="M12 7L8 20 40 20 36 7Z" fill="rgba(255,210,80,.1)"/><circle cx="24" cy="13" r="2.5" fill="#ffe880" opacity=".7"><animate attributeName="opacity" values=".7;1;.7" dur="2s" repeatCount="indefinite"/></circle></svg>`,
+
+  mirror: `<svg viewBox="0 0 48 48"><rect x="12" y="8" width="24" height="32" rx="5" fill="none" stroke="#c8a050" stroke-width="2.5"/><rect x="14" y="10" width="20" height="28" rx="4" fill="rgba(190,210,240,.15)"/><path d="M17 14L21 14 17 20Z" fill="rgba(255,255,255,.12)"/><rect x="21" y="38" width="6" height="5.5" rx="1" fill="#c8a050"/></svg>`,
+
+  tv: `<svg viewBox="0 0 48 48"><rect x="6" y="15" width="36" height="23" rx="3" fill="#181828" stroke="#606080" stroke-width="1.5"/><rect x="9" y="18" width="30" height="17" rx="2" fill="rgba(40,90,170,.35)"><animate attributeName="fill" values="rgba(40,90,170,.35);rgba(50,110,200,.4);rgba(40,90,170,.35)" dur="3s" repeatCount="indefinite"/></rect><rect x="18" y="40" width="12" height="3.5" rx="1" fill="#505060"/><rect x="22" y="43.5" width="4" height="3" rx="1" fill="#505060"/></svg>`
+};
+
+/* ========== 状态 ========== */
+let placedCount = 0;
+let ghostEl = null;
+let drag = null;    // { el, data, ox, oy }
+const TOTAL_LIGHTS = 4;
+
+/* ========== 初始化 ========== */
+function init() {
+  makeStars();
+  makeCards();
+  makeDots();
+}
+
+/* 星空 */
+function makeStars() {
+  const box = document.getElementById('stars');
+  for (let i = 0; i < 90; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = 1 + Math.random() * 2;
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${sz}px;height:${sz}px;--d:${2+Math.random()*4}s;--dl:${Math.random()*3}s;`;
+    box.appendChild(s);
+  }
+}
+
+/* 物品卡片 */
+function makeCards() {
+  const grid = document.getElementById('itemsGrid');
+  ITEMS.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'item-card';
+    card.dataset.id = item.id;
+    card.innerHTML = `<div class="ico">${SVG[item.id]}</div><div class="nam">${item.name}</div>`;
+    card.addEventListener('pointerdown', e => startDrag(e, card, item));
+    grid.appendChild(card);
+  });
+}
+
+/* 进度点 */
+function makeDots() {
+  const box = document.getElementById('dots');
+  for (let i = 0; i < TOTAL_LIGHTS; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    box.appendChild(d);
+  }
+}
+
+/* ========== 拖拽逻辑 ========== */
+function startDrag(e, card, data) {
+  if (card.classList.contains('placed')) return;
+  e.preventDefault();
+  card.setPointerCapture(e.pointerId);
+
+  const rect = card.getBoundingClientRect();
+  drag = { el: card, data, ox: e.clientX - rect.left, oy: e.clientY - rect.top };
+
+  /* 创建跟随指针的幽灵 */
+  ghostEl = card.cloneNode(true);
+  Object.assign(ghostEl.style, {
+    position: 'fixed',
+    left: rect.left + 'px', top: rect.top + 'px',
+    width: rect.width + 'px', height: rect.height + 'px',
+    zIndex: 10000, pointerEvents: 'none',
+    transition: 'none', opacity: '.88',
+    transform: 'scale(1.08)', borderRadius: '14px',
+    background: '#1c2848',
+    border: '1.5px solid var(--accent)',
+    boxShadow: '0 10px 40px rgba(245,166,35,.22)'
+  });
+  document.body.appendChild(ghostEl);
+
+  /* 原卡片变暗 */
+  card.style.opacity = '.18';
+  card.style.transform = 'scale(.92)';
+
+  /* 绑定移动/释放 */
+  card.addEventListener('pointermove', onMove);
+  card.addEventListener('pointerup', onUp);
+  card.addEventListener('pointercancel', onUp);
+}
+
+function onMove(e) {
+  if (!ghostEl || !drag) return;
+  e.preventDefault();
+  ghostEl.style.left = (e.clientX - drag.ox) + 'px';
+  ghostEl.style.top  = (e.clientY - drag.oy) + 'px';
+
+  /* 检测是否悬停在小屋上，给出视觉反馈 */
+  const hb = document.getElementById('houseBody');
+  const hr = hb.getBoundingClientRect();
+  const over = hitTest(e.clientX, e.clientY, hr);
+
+  if (over) {
+    if (drag.data.light) {
+      hb.style.borderColor = 'var(--accent)';
+      hb.style.boxShadow = '0 0 44px rgba(245,166,35,.14), inset 0 0 24px rgba(245,166,35,.04)';
+    } else {
+      hb.style.borderColor = 'var(--err)';
+      hb.style.boxShadow = '0 0 44px rgba(248,113,113,.1), inset 0 0 20px rgba(248,113,113,.03)';
+    }
+  } else {
+    hb.style.borderColor = 'var(--wall-border)';
+    hb.style.boxShadow = 'none';
+  }
+}
+
+function onUp(e) {
+  if (!drag) return;
+  const { el: card, data } = drag;
+
+  card.removeEventListener('pointermove', onMove);
+  card.removeEventListener('pointerup', onUp);
+  card.removeEventListener('pointercancel', onUp);
+
+  /* 清理幽灵 */
+  if (ghostEl) { ghostEl.remove(); ghostEl = null; }
+
+  /* 重置小屋外观 */
+  const hb = document.getElementById('houseBody');
+  hb.style.borderColor = 'var(--wall-border)';
+  hb.style.boxShadow = 'none';
+
+  const hr = hb.getBoundingClientRect();
+  const over = hitTest(e.clientX, e.clientY, hr);
+
+  if (over) {
+    if (data.light) {
+      /* ===== 正确放入 ===== */
+      card.classList.add('placed');
+      card.style.opacity = ''; card.style.transform = '';
+      placeInHouse(data);
+      placedCount++;
+      updateProgress();
+      toast(data.name + ' 是光源，放入成功！');
+      if (placedCount >= TOTAL_LIGHTS) {
+        setTimeout(onComplete, 600);
+      }
+    } else {
+      /* ===== 拖错了 ===== */
+      card.style.opacity = ''; card.style.transform = '';
+      card.style.animation = 'shake .4s ease';
+      setTimeout(() => { card.style.animation = ''; }, 420);
+      showTip(card, data.tip);
+    }
+  } else {
+    /* 不在小屋区域，恢复 */
+    card.style.opacity = ''; card.style.transform = '';
+  }
+  drag = null;
+}
+
+function hitTest(x, y, r) {
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
+
+/* ========== 放入小屋 ========== */
+function placeInHouse(data) {
+  /* 移除提示文字 */
+  const hint = document.getElementById('houseHint');
+  if (hint) hint.remove();
+
+  const box = document.getElementById('houseItems');
+  const el = document.createElement('div');
+  el.className = 'placed-item';
+  el.innerHTML = `<div class="ico">${SVG[data.id]}</div><div class="nam">${data.name}</div>`;
+  box.appendChild(el);
+
+  updateGlow();
+}
+
+/* 更新小屋光晕 */
+function updateGlow() {
+  const t = placedCount / TOTAL_LIGHTS;
+  const glow = document.getElementById('houseGlow');
+  const a = (.06 + .22 * t).toFixed(3);
+  const s = Math.round(55 + 28 * t);
+  glow.style.background = `radial-gradient(ellipse at 50% 48%, rgba(255,185,50,${a}), transparent ${s}%)`;
+
+  /* 窗户亮灯 */
+  const wins = [document.getElementById('winL'), document.getElementById('winR')];
+  if (placedCount >= 1) wins[0].classList.add('lit');
+  if (placedCount >= 3) wins[1].classList.add('lit');
+}
+
+/* 更新进度 */
+function updateProgress() {
+  document.getElementById('cntLabel').textContent = placedCount;
+  document.querySelectorAll('.dot').forEach((d, i) => {
+    if (i < placedCount) d.classList.add('on');
+  });
+}
+
+/* ========== 全部完成 ========== */
+function onComplete() {
+  document.getElementById('house').classList.add('done');
+  document.getElementById('summary').classList.add('show');
+  toast('太棒了，所有光源都找到啦！');
+}
+
+/* ========== 提示气泡 ========== */
+function showTip(card, text) {
+  const rect = card.getBoundingClientRect();
+  const bubble = document.createElement('div');
+  bubble.className = 'tip-bubble';
+  bubble.textContent = text;
+  const cx = rect.left + rect.width / 2;
+  bubble.style.left = Math.max(8, cx - 110) + 'px';
+  bubble.style.top  = (rect.top - 72) + 'px';
+  document.body.appendChild(bubble);
+  setTimeout(() => { if (bubble.parentNode) bubble.remove(); }, 2700);
+}
+
+/* ========== 顶部提示 ========== */
+function toast(msg) {
+  const old = document.querySelector('.toast-ok');
+  if (old) old.remove();
+  const t = document.createElement('div');
+  t.className = 'toast-ok';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { if (t.parentNode) t.remove(); }, 2200);
+}
+
+/* 启动 */
+init();
+</script></body>
+</html>

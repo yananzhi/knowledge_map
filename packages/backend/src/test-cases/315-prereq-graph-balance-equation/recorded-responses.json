@@ -1,0 +1,267 @@
+{
+  "version": 2,
+  "recorded_at": "2026-10-30T14:21:06.404Z",
+  "llm_model": "muse-spark-1.3-contributor",
+  "prompt_hash": "sha256:d481675d8c9cc53ed32587001cd039986cc661984d7bd4766f385a06ed0cc796",
+  "header_hash": "sha256:2cecf68e3c3ea39c530ba84169a32f8ff4161cd4eb7ac518dbbc292d515be742",
+  "prompt_text_hash": "sha256:8bbc904639c0d431720f80842b27c85754c2da868bfb611798c5ec17f7974c10",
+  "steps": [
+    {
+      "user_message": "我想系统的学习配平化学方程式。",
+      "selected_node_id": "science",
+      "rounds": [
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "activate_skill",
+                "args": {
+                  "reason": "用户要求系统地学习配平化学方程式，属于系统学习成体系主题，需进入learning Skill进行目标确认、摸底与计划",
+                  "skill": "learning"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "list_learning_plans",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            },
+            {
+              "toolName": "get_learning_prerequisites",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "text": "好的，我已接到你想系统学习配平化学方程式的需求，接下来就为你安排学习规划。"
+          },
+          "toolResults": [
+            {
+              "toolName": "decompose_learning_goal",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "list_learning_plans",
+                "args": {}
+              },
+              {
+                "toolName": "get_learning_prerequisites",
+                "args": {
+                  "concept": "配平化学方程式",
+                  "depth": 3,
+                  "include_helpful": true
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "create_learning_plan",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "decompose_learning_goal",
+                "args": {
+                  "goal": "学习配平化学方程式"
+                }
+              }
+            ]
+          },
+          "toolResults": [
+            {
+              "toolName": "probe_concept_mastery",
+              "args": {},
+              "accepted": true,
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "create_learning_plan",
+                "args": {
+                  "applications": [
+                    {
+                      "involves": [
+                        "元素符号",
+                        "化学式",
+                        "化学方程式的含义",
+                        "原子个数计数",
+                        "质量守恒定律",
+                        "配平化学方程式"
+                      ],
+                      "title": "氢气燃烧方程式的配平"
+                    },
+                    {
+                      "involves": [
+                        "化学式",
+                        "原子个数计数",
+                        "最小公倍数",
+                        "质量守恒定律",
+                        "配平化学方程式"
+                      ],
+                      "title": "甲烷燃烧等含多原子方程式的配平"
+                    }
+                  ],
+                  "concepts": [
+                    {
+                      "concept": "元素符号"
+                    },
+                    {
+                      "concept": "最小公倍数"
+                    },
+                    {
+                      "concept": "化合价"
+                    },
+                    {
+                      "concept": "化学式"
+                    },
+                    {
+                      "concept": "化学方程式的含义"
+                    },
+                    {
+                      "concept": "原子个数计数"
+                    },
+                    {
+                      "concept": "质量守恒定律"
+                    },
+                    {
+                      "concept": "配平化学方程式"
+                    }
+                  ],
+                  "extensions": [
+                    {
+                      "kind": "variant",
+                      "outside": [
+                        "待定系数法",
+                        "一元一次方程"
+                      ],
+                      "relates_to": [
+                        "配平化学方程式",
+                        "原子个数计数"
+                      ],
+                      "title": "用待定系数法配平复杂方程式",
+                      "why": "把系数设为未知数列原子守恒方程，本质是用数学方程解配平。"
+                    },
+                    {
+                      "kind": "combine",
+                      "outside": [
+                        "化学计算",
+                        "摩尔质量"
+                      ],
+                      "relates_to": [
+                        "配平化学方程式",
+                        "质量守恒定律"
+                      ],
+                      "title": "配平后计算需要多少反应物",
+                      "why": "配平得到的系数比就是粒子个数比，可进一步算出质量和用量。"
+                    },
+                    {
+                      "kind": "realworld",
+                      "outside": [
+                        "燃烧",
+                        "铁生锈"
+                      ],
+                      "relates_to": [
+                        "化学方程式的含义",
+                        "质量守恒定律"
+                      ],
+                      "title": "生活中的燃烧和铁生锈",
+                      "why": "木材燃烧和铁生锈都遵循原子守恒，可用配平方程式来描述。"
+                    }
+                  ],
+                  "goal": "学习配平化学方程式",
+                  "goal_concept": "配平化学方程式",
+                  "overview": {
+                    "purpose": "配平化学方程式能让反应前后每种原子个数相等，是准确描述化学反应和进行定量计算的基础。"
+                  },
+                  "prerequisites": [
+                    {
+                      "concept": "元素符号"
+                    },
+                    {
+                      "concept": "最小公倍数"
+                    },
+                    {
+                      "concept": "化合价"
+                    },
+                    {
+                      "concept": "化学式"
+                    },
+                    {
+                      "concept": "化学方程式的含义"
+                    },
+                    {
+                      "concept": "原子个数计数"
+                    },
+                    {
+                      "concept": "质量守恒定律"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "toolResults": []
+        },
+        {
+          "response": {
+            "toolCalls": [
+              {
+                "toolName": "probe_concept_mastery",
+                "args": {
+                  "concepts": [
+                    "元素符号",
+                    "最小公倍数",
+                    "化学式",
+                    "化学方程式的含义",
+                    "原子个数计数",
+                    "质量守恒定律"
+                  ],
+                  "plan_id": "plan-muzs4hum-f2ox95"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "response": {
+            "text": "太棒了，要系统学会**配平化学方程式**，我已经帮你搭好学习路线啦！\n\n**依据内置依赖树**，想学会配平，必须先会：\n- 直接需要的：会写**化学方程式**\n- 更基础的：**质量守恒定律、会书写化学式**，再往下是化学式、化合价、原子这些\n- 一起学效果更好的：**最小公倍数**（配平时找公倍数特别好用）\n\n所以我给你拆了 **8 步**，从易到难：\n`元素符号 → 最小公倍数 → 化合价 → 化学式 → 化学方程式的含义 → 原子个数计数 → 质量守恒定律 → 配平化学方程式`\n\n还会带你做 2 个真实例子：氢气燃烧怎么配平，甲烷燃烧这种难一点的怎么配平。学完还能去看：待定系数法、配平后算用量、生活里的燃烧和生锈。\n\n在正式开学前，我们先花 2 分钟摸个底，看看哪几步你已经会了，这样就不用从头学：\n\n👉 [点击打开摸底小测验（6道选择题）](/api/pages/case-315-prereq-graph-balance-equation/science-probe-pmuzs4vb3g3/science-probe-pmuzs4vb3g3.html)\n\n做完点**提交答案**，然后回到这里告诉我你选了什么，比如“第1题选A，第2题不会...”，我就帮你分析缺口，从你最合适的地方开始教！\n"
+          }
+        },
+        {
+          "response": {
+            "text": "系统学习配平化学方程式"
+          }
+        },
+        {
+          "response": {
+            "text": "[{\"text\":\"配平有啥用？\",\"message\":\"配平化学方程式在生活中哪里用得到呀？给我讲个我能感觉到的例子吧！\"},{\"text\":\"我得先会啥？\",\"message\":\"想学会配平，我得先会什么呀？化学式和质量守恒跟配平是啥关系？\"},{\"text\":\"直接开始学吧\",\"message\":\"计划我看到了，直接带我从第一步开始学吧！\"}]"
+          }
+        }
+      ]
+    }
+  ]
+}

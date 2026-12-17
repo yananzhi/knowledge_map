@@ -1,0 +1,85 @@
+F07/F08 验收用例补齐 · 证据归档
+工作树: D:\work_dir\knowledge_map @ dev, 基线 ed335421
+Node: v20.19.1 (C:\Users\HONOR\AppData\Local\nvm\v20.19.1)
+环境: CODEBUDDY_SAFE_DELETE_ENABLED=0
+      PLAYWRIGHT_BROWSERS_PATH=D:/work_dir/knowledge_map/vendor/ms-playwright
+      BACKEND_PORT=3001 (packages/backend npm run dev)
+      frontend 5173 (playwright webServer)
+
+================================================================
+1. Playwright 真机验收 (multi-map-f07-f08-transfer.spec.ts)
+================================================================
+命令:
+  playwright test e2e/multi-map-f07-f08-transfer.spec.ts \
+    --retries=0 --workers=1 --reporter=line
+
+结果: 5 passed (29.5s)
+  E03 桌面跨图复制：预览 → 确认 → B 独立副本，A 不变，学习记录从初始开始
+  E04 取消后源仍可用；移入后学习记录随迁、源节点与父索引移除
+  E05 通过操作记录撤销：copy-undo 删除副本 / move-undo 恢复原 ID 与目录
+  E08 预览后目标图发生变化：确认被拒并提示重新预览
+  手机布局：更多菜单提供跨图入口并能打开预览弹窗
+
+首次运行 (仅 E03) 失败一次:
+  browserType.launch: Executable doesn't exist at
+  %LOCALAPPDATA%\ms-playwright\chromium_headless_shell-1223\...
+  原因: 手动跑 Playwright 未设 PLAYWRIGHT_BROWSERS_PATH，
+        浏览器实际在工程内 vendor/ms-playwright。
+  修复: 显式设置环境变量后 1 passed (11.5s)。
+
+全量首轮: 3 passed / 2 failed
+  E04: mastery.json 不在 B 副本
+  E05: no completed move operation found
+  同一个根因: 切换 copy→move 后只等 transfer-preview 可见，
+  读到的是 250ms debounce 之前的旧 copy 预览，点确认提交了旧 copy 操作。
+  修复: 新增 switchToMove()，等预览文本出现
+        「移入」+「源图摘除」+「个人学习记录文件」再确认。
+  修复后: 5 passed。
+
+================================================================
+2. R02 双图发布恢复 (transfer-release.test.ts)
+================================================================
+命令:
+  node --import tsx --test --test-reporter=spec \
+    src/services/map-transfer/transfer-release.test.ts
+结果: 5 tests / pass 5 (2.4s)
+  发布决定前中断：恢复回滚，两图保持预览前状态，操作 cancelled
+  目标写失败：源不被提前删除，操作保持 committing 且 journal 可续做
+  发布决定后中断：排除冲突后续做，两图一致并可 finalize 接续操作
+  committing 但 journal 丢失：标记 failed 而不是误判 completed
+  完整双图发布 + 重复确认幂等 + Git 失败降级为待补快照
+
+首次运行失败:
+  ERR_MODULE_NOT_FOUND: src/services/_test-utils.js
+  修复: 相对路径应为 ../../_test-utils.js（从 src/services/map-transfer/）。
+
+================================================================
+3. 组合与回归
+================================================================
+node scripts/test-multi-map.mjs release -> 53 tests / pass 53 (20.4s) [组 release 通过]
+node scripts/test-multi-map.mjs f07     -> 18 tests / pass 18
+node scripts/test-multi-map.mjs f08     -> 18 tests / pass 18
+npx tsc --noEmit (backend)               -> EXIT=0
+playwright test --list                    -> 46 tests in 20 files (新增 5 例已被发现)
+
+================================================================
+4. 提交
+================================================================
+主工作树 0ec01cb5 test(multi-map): 补 F07/F08 真机验收与 R02 双图发布恢复用例
+  rebase origin/dev: before == after (up to date) -> 按 AGENTS.md 跳过 smoke/amend
+  push origin dev: ed335421..0ec01cb5
+文档工作树 bf222d51 docs(multi-map): 回填 F07/F08 真机验收与 R02 恢复用例结果
+  (分支 fix/debug-page-slow，无 upstream，仅本地提交)
+
+================================================================
+5. 诚实边界
+================================================================
++ 验: 真实 Fastify 后端 + 真实前端 + 真实磁盘、UI 右键/预览/确认/取消、
+  父子去重、同名 ID 分配、页面指纹浏览器渲染、学习记录随迁与否、
+  撤销后两图回归、目标变化 409 PREVIEW_STALE、操作记录状态机、
+  双图发布协议的 4 个断点与恢复、Git 失败降级。
+- 不验: 真实 LLM 生成/读取页面（本机无凭据，发布前须补跑）；
+  复制→切图→粘贴第二入口、操作详情撤销按钮（当前实现无 UI）；
+  R04 真实后台任务归属；打包态 Electron 专项；进程级崩溃注入；
+  e2e/multi-map-release.spec.ts 组合旅程。
+详见 .claude/worktrees/doc/plan/多知识地图/04-验证与发布.md §4。

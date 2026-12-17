@@ -1,0 +1,70 @@
+{
+  "id": "27-relate-nodes",
+  "name": "用户说分数和小数有关系 → Agent建立关联",
+  "description": "User says fractions and decimals are related",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited"
+    },
+    {
+      "id": "math-decimal",
+      "label": "小数",
+      "parent": "math",
+      "status": "unvisited"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "分数和小数是有关系的",
+      "selected_node_id": "math-fraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "add_relation",
+              "args": {
+                "source_id": "math-fraction",
+                "target_id": "math-decimal"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已建立分数和小数之间的关联！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": [
+      "tool_call_start",
+      "tool_call_end",
+      "text",
+      "done"
+    ],
+    "data": {
+      "nodes/math-fraction/node.json": {
+        "fields": {
+          "relations": {
+            "contains": "math-decimal"
+          }
+        }
+      },
+      "nodes/math-decimal/node.json": {
+        "fields": {
+          "relations": {
+            "contains": "math-fraction"
+          }
+        }
+      }
+    }
+  }
+}

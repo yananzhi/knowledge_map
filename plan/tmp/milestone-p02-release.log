@@ -1,0 +1,46 @@
+P0-2 完整 release 套件 · 证据归档
+日期：2026-12-09 00:27–01:3x（GMT+8），TOTAL PASS 4140.1s（≈69min）
+命令：node scripts/test.mjs release（job pwsh-924274705f454d7d，exit 0）
+环境：PATH 首位 %LOCALAPPDATA%\nvm\v20.19.1（node v20.19.1 + npm 10），
+  CODEBUDDY_SAFE_DELETE_ENABLED=0，DEV 后端 3001 存活（e2e 复用），前端 5173 由 webServer 拉起。
+基线：主树 dev@8b5f3300 + 未提交改动（P0-1：run-case V1、fixtures、_helpers、mm×3 case/测试/录制）。
+日志：plan/tmp/release-round3.log（全量inned output；本文件为摘要）。
+
+[1] 阶段结果（runSuites 全跑，无早停）
+  browser:preflight  PASS  258ms
+  shared             PASS  3.6s（984 passed | 2 skipped）
+  backend（全量 mock） PASS  1788.4s（≈29.8min；96 files——含 run-case 改动覆盖的全部 mock 用例，零回归）
+  frontend           PASS  150.4s（60 files / 714 tests）
+  electron           PASS  915ms
+  audit              PASS  219ms
+  scripts            PASS  3.0s
+  e2e                PASS  1746.6s（≈29.1min；46 tests using 1 worker）
+  packaged-e2e       PASS  446.8s（≈7.4min；--build --linger=0，含重打包 + 混淆校验）
+  TOTAL              PASS  4140.1s
+
+[2] e2e 明细（46 = 41 passed + 3 flaky + 2 skipped，0 failed）
+  · 多图 6 例全部一次通过（P0-2 核心问题：无排队型假红）：
+      ok 30 multi-map-f05-directory（2.5s）
+      ok 31 E03 桌面跨图复制（4.2s）
+      ok 32 E04 取消/移入（5.4s）
+      ok 33 E05 撤销（8.8s）
+      ok 34 E08 重预览（2.4s）
+      ok 35 手机布局入口（2.3s）
+  · 3 flaky（首跑失败、retry #1 通过；均为既有 spec 的已知抖动类，与多图无关）：
+      x7→ok8  insert-node-flows#1（poller 竞态，配置注释已载明此类）
+      x28→ok29 mobile-guidance-word（加载抖动）
+      x44→ok45 skill-system-page E2E-3（首跑 9.4m 超时，重跑 4.5m 通过；长尾页生成+审核）
+  · 2 skipped（既有条件跳过）：electron-navigate-back postMessage origin、physics-deep-teaching。
+
+[3] packaged-e2e 明细
+  · build_exe.bat --ci 从干净状态重打 dist-electron 成功；[check-obfuscation] 全过；
+    真打包 exe UI 用例 ALL PASSED（含 debug token×2、export、import、skill-batch 卡片等；Total 4m29s）。
+  · 注：本次无打包相关代码改动（P0-1 只动测试层），packaged 绿=基线健康，非本次改动验证。
+
+[4] 过程记录
+  · backend 阶段出现 10 分钟级零增长：核查为 visual-review 真 Chromium 长尾（单测 49s 级），
+    worker CPU 正常累积，非卡死。e2e 阶段 ok39→40 间隔 30min：skill-batch-inherit 真批量
+    （60min 预算），批次 3/3 completed 后测试通过。两次长静默均一对一核查过存活。
+  · 全程零代码改动（backend mock / vite dev / 打包均从源码读，改动会污染结果）；
+    并行只做只读研读（R04 详细设计、P1-2 范围、P2 分诊、E01/R01 种子、P1-3 旅程）。
+  · P0-2 关单。下一步按交接 §6：P1-1（R04 真实后台任务归属，设计见 plan/tmp/2026-12-09-r04-research.md）。

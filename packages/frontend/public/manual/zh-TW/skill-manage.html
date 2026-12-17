@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skill 管理 - KnowledgeWorld 使用說明書</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目錄</a>
+
+    <h1><span class="h1-icon">🧩</span>Skill 管理</h1>
+    <p class="subtitle">給 AI 加「技能包」，讓它按你的規矩辦事</p>
+
+    <h2>什麼是 Skill？</h2>
+    <p>Skill 是一份教 AI 怎麼辦事的說明。系統內建了一些 Skill，你也可以建立自己的：建立後 AI 會在合適的場景自動呼叫，不用每次重複交代。</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ 舉兩個例子</div>
+      <ul>
+        <li>「出題必須配解析」——以後 AI 出的每道題都會帶上詳細解析</li>
+        <li>「講物理必須先畫受力圖」——以後講物理題，AI 都會先畫圖再講</li>
+      </ul>
+    </div>
+
+    <h2>Skill 面板</h2>
+    <p>點選左側欄的「Skill 管理」圖示（手機端在「更多」選單裡），開啟 Skill 面板。在這裡可以查看所有 Skill、啟用/停用、改展示名：</p>
+
+    <table class="manual-table">
+      <thead>
+        <tr><th>項目</th><th>說明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ID</td><td>唯一標識，建立後不變，用來區分不同的 Skill</td></tr>
+        <tr><td>展示名</td><td>顯示用的名字，可以隨便改，只影響顯示</td></tr>
+        <tr><td>啟用 / 停用</td><td>開關一個 Skill。停用後 AI 在本輪及之後不再呼叫它</td></tr>
+      </tbody>
+    </table>
+
+    <img src="../img/v2-skill-panel.png" alt="Skill 管理面板" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>用對話建立 Skill</h2>
+    <ol class="step-list">
+      <li><strong>點「用對話建立」</strong>面板裡的這個按鈕會往聊天框預填一句建立請求</li>
+      <li><strong>在聊天裡說清楚規則</strong>比如「以後出數學題，每道題都要有詳細解析和易錯提醒」</li>
+      <li><strong>確認生效</strong>AI 建好後，下一輪對話開始自動使用。同名的 Skill 會判重提醒，不會悄悄覆蓋</li>
+    </ol>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 生效時機</div>
+      <p>Skill 的新建、修改、啟用/停用都是「下一輪生效」：目前這輪對話不受影響，下一輪自動用上。啟用後如果發現 AI 行為沒變，先確認面板裡是啟用狀態，再開一輪新的對話試試。</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

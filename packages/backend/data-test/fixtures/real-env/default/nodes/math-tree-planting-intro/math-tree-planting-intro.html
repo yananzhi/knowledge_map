@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>植树问题·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-tree-planting-intro", htmlFile: "math-tree-planting-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "{NODE_ID}", htmlFile: "{HTML_FILE}" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🌱 植树问题——间隔魔法世界</h1>
+
+<p>嗨，小数学家！你有没有注意到，路边一棵棵整齐的树之间，藏着神奇的数学秘密？今天，我们化身<strong>"魔法园丁"</strong>，去发现树与树之间的<strong>"间隔"</strong>规律！</p>
+
+<p>植树问题的核心只有一个问题：<strong>在一段路上种树，到底要种几棵？</strong>答案取决于一个关键——<em>两端要不要种</em>。听起来简单，但里面的学问可大了！</p>
+
+<div class="tip">
+<p>💡 <strong>小贴士</strong>：在你身边到处都有"间隔"——公交站之间的距离、钟表上的刻度、排队时人和人之间的空隙……学会植树问题，你就能一眼看穿它们！</p>
+</div>
+
+<h2>📋 探险前的准备</h2>
+
+<p>学习植树问题前，你需要先掌握这些小技能：</p>
+
+<ul class="prerequisites">
+<li><strong>线段和端点</strong>——知道一条线段有两个端点，植树问题的"两端"指的就是这两个端点</li>
+<li><strong>基本除法和加减法</strong>——会用总长除以间距算出间隔数，再做加减</li>
+<li><strong>封闭图形</strong>——知道圆、正方形这样的图形是"首尾相连"的，没有开口</li>
+</ul>
+
+<p>准备好了吗？出发！🚀</p>
+
+<h2>🌿 挑战一：两端都种</h2>
+
+<p>想象学校门口有一条<strong>100米</strong>长的小路，校长要求每隔<strong>10米</strong>种一棵树，<em>路的两头都要种</em>。要种几棵树呢？</p>
+
+<p>先算间隔数：$100 \div 10 = 10$（个间隔）</p>
+
+<p>因为<strong>两端都种</strong>，所以：</p>
+
+<p style="font-size:1.3em;text-align:center;font-weight:bold;color:#2e7d32;">棵数 = 间隔数 + 1 = 10 + 1 = <strong>11棵</strong></p>
+
+<div class="example">
+<p>📐 <strong>为什么+1？</strong> 想一想：第一个间隔前面有一棵树，最后一个间隔后面也有一棵树，所以树比间隔<strong>多1棵</strong>。就像你伸出5根手指，手指之间只有4个缝隙——手指（树）比缝隙（间隔）多1！</p>
+</div>
+
+<div class="tip">
+<p>🗣️ <strong>口诀</strong>：两端都种，树比间隔多一个！</p>
+</div>
+
+<div class="animation-container" id="anim-both-ends">
+  <style>
+    #anim-both-ends { background: #e8f5e9; border-radius: 12px; padding: 16px; text-align: center; position: relative; overflow: hidden; }
+    #anim-both-ends .road { position: relative; width: 90%; max-width: 600px; height: 120px; margin: 12px auto; background: #d7ccc8; border-radius: 8px; border: 2px solid #8d6e63; }
+    #anim-both-ends .tree { position: absolute; width: 36px; height: 48px; cursor: default; transition: all 0.4s cubic-bezier(.34,1.56,.64,1); }
+    #anim-both-ends .tree-trunk { width: 8px; height: 20px; background: #5d4037; margin: 0 auto; border-radius: 2px; }
+    #anim-both-ends .tree-crown { width: 32px; height: 28px; background: #43a047; border-radius: 50%; margin: 0 auto; position: relative; top: -2px; }
+    #anim-both-ends .tree-crown::before { content:''; position:absolute; width:24px; height:22px; background:#388e3c; border-radius:50%; top:-6px; left:4px; }
+    #anim-both-ends .tree.fixed { opacity: 1; }
+    #anim-both-ends .gap-label { position: absolute; top: 10px; font-size: 11px; color: #5d4037; font-weight: bold; width: 20px; text-align: center; }
+    #anim-both-ends .gap-line { position: absolute; top: 30px; height: 2px; background: #ff7043; }
+    #anim-both-ends .counter { display: flex; justify-content: center; gap: 32px; margin-top: 10px; }
+    #anim-both-ends .counter-box { background: #fff; border-radius: 10px; padding: 10px 20px; box-shadow: 0 2px 8px rgba(0,0,0,.12); min-width: 100px; }
+    #anim-both-ends .counter-label { font-size: 14px; color: #666; }
+    #anim-both-ends .counter-num { font-size: 32px; font-weight: bold; transition: all 0.3s; }
+    #anim-both-ends .counter-num.gap-color { color: #ff7043; }
+    #anim-both-ends .counter-num.tree-color { color: #2e7d32; }
+    #anim-both-ends .plus-one { font-size: 20px; color: #2e7d32; font-weight: bold; animation: #anim-both-ends-pulse 1s ease infinite; }
+    #anim-both-ends .slider-row { margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    #anim-both-ends .slider-row label { font-size: 13px; color: #555; }
+    #anim-both-ends input[type=range] { width: 200px; accent-color: #43a047; }
+    #anim-both-ends .end-mark { position: absolute; top: 30px; width: 6px; height: 60px; background: #8d6e63; border-radius: 3px; }
+    @keyframes #anim-both-ends-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+    #anim-both-ends .fs-btn { position:absolute; top:6px; right:6px; background:rgba(0,0,0,.3); color:#fff; border:none; border-radius:4px; width:24px; height:24px; cursor:pointer; font-size:12px; }
+  </style>
+  <button class="fs-btn" onclick="goFullscreen('anim-both-ends')">⛶</button>
+  <p style="font-size:14px; color:#2e7d32; margin:0 0 6px;"><strong>🌳 拖动滑块，看看两端都种时树和间隔的关系！</strong></p>
+  <div class="road" id="anim-both-ends-road"></div>
+  <div class="counter">
+    <div class="counter-box">
+      <div class="counter-label">间隔数</div>
+      <div class="counter-num gap-color" id="anim-both-ends-gap-count">3</div>
+    </div>
+    <div class="counter-box" style="position:relative;">
+      <div class="counter-label">棵数</div>
+      <div class="counter-num tree-color" id="anim-both-ends-tree-count">4</div>
+      <div class="plus-one" style="position:absolute; top:4px; right:8px;">+1</div>
+    </div>
+  </div>
+  <div class="slider-row">
+    <label>间隔数：</label>
+    <input type="range" id="anim-both-ends-slider" min="1" max="8" value="3">
+    <span id="anim-both-ends-slider-val" style="font-weight:bold;color:#ff7043;">3</span>
+  </div>
+  <script>
+  (function() {
+    var slider = document.getElementById('anim-both-ends-slider');
+    var road = document.getElementById('anim-both-ends-road');
+    var gapEl = document.getElementById('anim-both-ends-gap-count');
+    var treeEl = document.getElementById('anim-both-ends-tree-count');
+    var valEl = document.getElementById('anim-both-ends-slider-val');
+
+    function render(n) {
+      road.innerHTML = '';
+      var roadW = road.offsetWidth || 500;
+      var treeW = 36;
+      var endW = 6;
+      var usable = roadW - endW * 2 - treeW;
+      var gapWidth = Math.max(20, usable / n);
+
+      // end marks
+      var el = document.createElement('div');
+      el.className = 'end-mark';
+      el.style.left = '0px';
+      road.appendChild(el);
+      el = document.createElement('div');
+      el.className = 'end-mark';
+      el.style.right = '0px';
+      road.appendChild(el);
+
+      var totalW = endW + treeW / 2;
+      for (var i = 0; i <= n; i++) {
+        // tree
+        var t = document.createElement('div');
+        t.className = 'tree fixed';
+        t.style.left = (totalW - treeW / 2) + 'px';
+        t.style.top = '38px';
+        t.innerHTML = '<div class="tree-crown"></div><div class="tree-trunk"></div>';
+        road.appendChild(t);
+        totalW += treeW / 2;
+
+        if (i < n) {
+          // gap label
+          var g = document.createElement('div');
+          g.className = 'gap-label';
+          g.style.left = (totalW + gapWidth / 2 - 10) + 'px';
+          g.textContent = (i + 1);
+          road.appendChild(g);
+          // gap line
+          var gl = document.createElement('div');
+          gl.className = 'gap-line';
+          gl.style.left = totalW + 'px';
+          gl.style.width = gapWidth + 'px';
+          road.appendChild(gl);
+          totalW += gapWidth;
+        }
+      }
+
+      gapEl.textContent = n;
+      treeEl.textContent = n + 1;
+      valEl.textContent = n;
+    }
+
+    slider.addEventListener('input', function() { render(parseInt(this.value)); });
+    setTimeout(function() { render(3); }, 100);
+    window.addEventListener('resize', function() { render(parseInt(slider.value)); });
+  })();
+  </script>
+</div>
+
+<h2>🧱 挑战二：只种一端</h2>
+
+<p>这次换一种情况：还是100米的小路，每隔10米种树，但<strong>一端有堵墙，墙那边不能种</strong>。那要种几棵呢？</p>
+
+<p>间隔数还是：$100 \div 10 = 10$（个间隔）</p>
+
+<p>因为<strong>只种一端</strong>，所以：</p>
+
+<p style="font-size:1.3em;text-align:center;font-weight:bold;color:#1565c0;">棵数 = 间隔数 = <strong>10棵</strong></p>
+
+<div class="counter-intuitive">
+<p>🤔 <strong>反直觉</strong>：很多同学觉得"少了一端，树应该变少吧？"没错，比两端都种少了1棵！但有趣的是——棵数和间隔数<strong>竟然一样多</strong>！</p>
+<p>为什么？因为每一棵树刚好"负责"一个间隔：从种树的那一端出发，走一个间隔到下一棵树，再走一个间隔到再下一棵……最后一棵树正好对应最后一个间隔。<strong>一一配对，不多不少！</strong></p>
+</div>
+
+<div class="tip">
+<p>🗣️ <strong>口诀</strong>：只种一端，树和间隔一样多！</p>
+</div>
+
+<div class="animation-container" id="anim-one-end">
+  <style>
+    #anim-one-end { background: #e3f2fd; border-radius: 12px; padding: 16px; text-align: center; position: relative; overflow: hidden; }
+    #anim-one-end .road { position: relative; width: 90%; max-width: 600px; height: 120px; margin: 12px auto; background: #d7ccc8; border-radius: 8px; border: 2px solid #8d6e63; }
+    #anim-one-end .wall { position: absolute; top: 8px; width: 18px; height: 90px; background: linear-gradient(to bottom, #78909c, #546e7a); border-radius: 3px; z-index: 2; }
+    #anim-one-end .wall::after { content: ''; position: absolute; top: 20px; left: 4px; width: 10px; height: 10px; background: #b0bec5; border-radius: 2px; }
+    #anim-one-end .wall::before { content: '墙'; position: absolute; bottom: 4px; left: 1px; font-size: 9px; color: #cfd8dc; }
+    #anim-one-end .tree { position: absolute; width: 36px; height: 48px; }
+    #anim-one-end .tree-trunk { width: 8px; height: 20px; background: #5d4037; margin: 0 auto; border-radius: 2px; }
+    #anim-one-end .tree-crown { width: 32px; height: 28px; background: #1976d2; border-radius: 50%; margin: 0 auto; position: relative; top: -2px; }
+    #anim-one-end .tree-crown::before { content:''; position:absolute; width:24px; height:22px; background:#1565c0; border-radius:50%; top:-6px; left:4px; }
+    #anim-one-end .gap-line { position: absolute; top: 30px; height: 3px; border-radius: 2px; }
+    #anim-one-end .gap-label { position: absolute; top: 10px; font-size: 11px; font-weight: bold; width: 20px; text-align: center; }
+    #anim-one-end .counter { display: flex; justify-content: center; gap: 32px; margin-top: 10px; }
+    #anim-one-end .counter-box { background: #fff; border-radius: 10px; padding: 10px 20px; box-shadow: 0 2px 8px rgba(0,0,0,.12); min-width: 100px; }
+    #anim-one-end .counter-label { font-size: 14px; color: #666; }
+    #anim-one-end .counter-num { font-size: 32px; font-weight: bold; }
+    #anim-one-end .counter-num.gap-color { color: #e65100; }
+    #anim-one-end .counter-num.tree-color { color: #1565c0; }
+    #anim-one-end .equal-sign { font-size: 28px; font-weight: bold; color: #1565c0; animation: #anim-one-end-blink 1s ease infinite; }
+    #anim-one-end .slider-row { margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    #anim-one-end input[type=range] { width: 200px; accent-color: #1976d2; }
+    @keyframes #anim-one-end-blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    #anim-one-end .pair-tag { position: absolute; bottom: 2px; font-size: 8px; padding: 1px 4px; border-radius: 3px; color: #fff; font-weight: bold; }
+    #anim-one-end .fs-btn { position:absolute; top:6px; right:6px; background:rgba(0,0,0,.3); color:#fff; border:none; border-radius:4px; width:24px; height:24px; cursor:pointer; font-size:12px; }
+  </style>
+  <button class="fs-btn" onclick="goFullscreen('anim-one-end')">⛶</button>
+  <p style="font-size:14px; color:#1565c0; margin:0 0 6px;"><strong>🧱 一端有墙，树和间隔会怎样？</strong></p>
+  <div class="road" id="anim-one-end-road"></div>
+  <div class="counter">
+    <div class="counter-box">
+      <div class="counter-label">间隔数</div>
+      <div class="counter-num gap-color" id="anim-one-end-gap-count">3</div>
+    </div>
+    <div style="display:flex;align-items:center;padding:0 4px;">
+      <span class="equal-sign">=</span>
+    </div>
+    <div class="counter-box">
+      <div class="counter-label">棵数</div>
+      <div class="counter-num tree-color" id="anim-one-end-tree-count">3</div>
+    </div>
+  </div>
+  <div class="slider-row">
+    <label>间隔数：</label>
+    <input type="range" id="anim-one-end-slider" min="1" max="8" value="3">
+    <span id="anim-one-end-slider-val" style="font-weight:bold;color:#e65100;">3</span>
+  </div>
+  <script>
+  (function() {
+    var slider = document.getElementById('anim-one-end-slider');
+    var road = document.getElementById('anim-one-end-road');
+    var gapEl = document.getElementById('anim-one-end-gap-count');
+    var treeEl = document.getElementById('anim-one-end-tree-count');
+    var valEl = document.getElementById('anim-one-end-slider-val');
+    var colors = ['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1','#f4511e','#3949ab'];
+
+    function render(n) {
+      road.innerHTML = '';
+      var roadW = road.offsetWidth || 500;
+      var wallW = 18;
+      var treeW = 36;
+      var usable = roadW - wallW - treeW;
+      var gapWidth = Math.max(20, usable / n);
+
+      // wall on left
+      var w = document.createElement('div');
+      w.className = 'wall';
+      w.style.left = '0px';
+      road.appendChild(w);
+
+      var totalX = wallW;
+      for (var i = 0; i < n; i++) {
+        var c = colors[i % colors.length];
+        // gap line with color
+        var gl = document.createElement('div');
+        gl.className = 'gap-line';
+        gl.style.left = totalX + 'px';
+        gl.style.width = gapWidth + 'px';
+        gl.style.background = c;
+        road.appendChild(gl);
+        // gap label
+        var g = document.createElement('div');
+        g.className = 'gap-label';
+        g.style.left = (totalX + gapWidth / 2 - 10) + 'px';
+        g.style.color = c;
+        g.textContent = (i + 1);
+        road.appendChild(g);
+
+        totalX += gapWidth;
+
+        // tree
+        var t = document.createElement('div');
+        t.className = 'tree';
+        t.style.left = (totalX - treeW / 2) + 'px';
+        t.style.top = '38px';
+        t.innerHTML = '<div class="tree-crown" style="background:' + c + '"></div><div class="tree-trunk"></div>';
+        road.appendChild(t);
+
+        // pair tag
+        var pt = document.createElement('div');
+        pt.className = 'pair-tag';
+        pt.style.left = (totalX - treeW / 2 + 8) + 'px';
+        pt.style.bottom = '-2px';
+        pt.style.top = '88px';
+        pt.style.background = c;
+        pt.textContent = '#' + (i + 1);
+        road.appendChild(pt);
+
+        totalX += treeW;
+      }
+
+      gapEl.textContent = n;
+      treeEl.textContent = n;
+      valEl.textContent = n;
+    }
+
+    slider.addEventListener('input', function() { render(parseInt(this.value)); });
+    setTimeout(function() { render(3); }, 100);
+    window.addEventListener('resize', function() { render(parseInt(slider.value)); });
+  })();
+  </script>
+</div>
+
+<h2>🏢 挑战三：两端都不种</h2>
+
+<p>最难的情况来了！小路<strong>两端都是墙</strong>，中间才能种树。100米路，每隔10米，要种几棵？</p>
+
+<p>间隔数依然是：$100 \div 10 = 10$（个间隔）</p>
+
+<p>因为<strong>两端都不种</strong>，所以：</p>
+
+<p style="font-size:1.3em;text-align:center;font-weight:bold;color:#c62828;">棵数 = 间隔数 $- 1$ = 10 $- 1$ = <strong>9棵</strong></p>
+
+<div class="example">
+<p>📐 <strong>为什么减1？</strong> 想想看：第一个间隔前面没有树，最后一个间隔后面也没有树，所以间隔比树<strong>多1个</strong>。就像你握紧拳头——手指之间的缝隙（间隔）比露出的手指（树）多1个！</p>
+</div>
+
+<div class="tip">
+<p>🗣️ <strong>口诀</strong>：两头空空，树比间隔少一个！</p>
+</div>
+
+<div class="animation-container" id="anim-no-ends">
+  <style>
+    #anim-no-ends { background: #ffebee; border-radius: 12px; padding: 16px; text-align: center; position: relative; overflow: hidden; }
+    #anim-no-ends .road { position: relative; width: 90%; max-width: 600px; height: 120px; margin: 12px auto; background: #d7ccc8; border-radius: 8px; border: 2px solid #8d6e63; }
+    #anim-no-ends .wall { position: absolute; top: 8px; width: 18px; height: 90px; background: linear-gradient(to bottom, #78909c, #546e7a); border-radius: 3px; z-index: 2; }
+    #anim-no-ends .wall::before { content: '墙'; position: absolute; bottom: 4px; left: 1px; font-size: 9px; color: #cfd8dc; }
+    #anim-no-ends .tree { position: absolute; width: 36px; height: 48px; }
+    #anim-no-ends .tree-trunk { width: 8px; height: 20px; background: #5d4037; margin: 0 auto; border-radius: 2px; }
+    #anim-no-ends .tree-crown { width: 32px; height: 28px; background: #c62828; border-radius: 50%; margin: 0 auto; position: relative; top: -2px; }
+    #anim-no-ends .tree-crown::before { content:''; position:absolute; width:24px; height:22px; background:#b71c1c; border-radius:50%; top:-6px; left:4px; }
+    #anim-no-ends .gap-line { position: absolute; top: 30px; height: 3px; background: #ff8a65; border-radius: 2px; }
+    #anim-no-ends .gap-line.lonely { opacity: 0.4; background: #bdbdbd; border: 1px dashed #9e9e9e; }
+    #anim-no-ends .gap-label { position: absolute; top: 10px; font-size: 11px; color: #bf360c; font-weight: bold; width: 20px; text-align: center; }
+    #anim-no-ends .gap-label.lonely { color: #bdbdbd; }
+    #anim-no-ends .counter { display: flex; justify-content: center; gap: 32px; margin-top: 10px; }
+    #anim-no-ends .counter-box { background: #fff; border-radius: 10px; padding: 10px 20px; box-shadow: 0 2px 8px rgba(0,0,0,.12); min-width: 100px; }
+    #anim-no-ends .counter-label { font-size: 14px; color: #666; }
+    #anim-no-ends .counter-num { font-size: 32px; font-weight: bold; }
+    #anim-no-ends .counter-num.gap-color { color: #bf360c; }
+    #anim-no-ends .counter-num.tree-color { color: #c62828; }
+    #anim-no-ends .minus-one { font-size: 20px; color: #c62828; font-weight: bold; animation: #anim-no-ends-pulse 1s ease infinite; }
+    #anim-no-ends .slider-row { margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    #anim-no-ends input[type=range] { width: 200px; accent-color: #c62828; }
+    @keyframes #anim-no-ends-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+    #anim-no-ends .lonely-label { font-size: 10px; color: #bdbdbd; font-style: italic; position: absolute; top: 50px; white-space: nowrap; }
+    #anim-no-ends .fs-btn { position:absolute; top:6px; right:6px; background:rgba(0,0,0,.3); color:#fff; border:none; border-radius:4px; width:24px; height:24px; cursor:pointer; font-size:12px; }
+  </style>
+  <button class="fs-btn" onclick="goFullscreen('anim-no-ends')">⛶</button>
+  <p style="font-size:14px; color:#c62828; margin:0 0 6px;"><strong>🏢 两端都是墙，树比间隔少一个！</strong></p>
+  <div class="road" id="anim-no-ends-road"></div>
+  <div class="counter">
+    <div class="counter-box">
+      <div class="counter-label">间隔数</div>
+      <div class="counter-num gap-color" id="anim-no-ends-gap-count">4</div>
+    </div>
+    <div class="counter-box" style="position:relative;">
+      <div class="counter-label">棵数</div>
+      <div class="counter-num tree-color" id="anim-no-ends-tree-count">3</div>
+      <div class="minus-one" style="position:absolute; top:4px; right:8px;">$-1$</div>
+    </div>
+  </div>
+  <div class="slider-row">
+    <label>间隔数：</label>
+    <input type="range" id="anim-no-ends-slider" min="2" max="8" value="4">
+    <span id="anim-no-ends-slider-val" style="font-weight:bold;color:#bf360c;">4</span>
+  </div>
+  <p style="font-size:11px;color:#9e9e9e;margin-top:6px;">灰色虚线间隔 = 没有树陪伴的"孤单间隔"</p>
+  <script>
+  (function() {
+    var slider = document.getElementById('anim-no-ends-slider');
+    var road = document.getElementById('anim-no-ends-road');
+    var gapEl = document.getElementById('anim-no-ends-gap-count');
+    var treeEl = document.getElementById('anim-no-ends-tree-count');
+    var valEl = document.getElementById('anim-no-ends-slider-val');
+
+    function render(n) {
+      road.innerHTML = '';
+      var roadW = road.offsetWidth || 500;
+      var wallW = 18;
+      var treeW = 36;
+      var usable = roadW - wallW * 2 - treeW * (n - 1);
+      var gapWidth = Math.max(20, usable / n);
+
+      // left wall
+      var w = document.createElement('div');
+      w.className = 'wall';
+      w.style.left = '0px';
+      road.appendChild(w);
+      // right wall
+      w = document.createElement('div');
+      w.className = 'wall';
+      w.style.right = '0px';
+      road.appendChild(w);
+
+      var totalX = wallW;
+      // lonely gap on left
+      var gl = document.createElement('div');
+      gl.className = 'gap-line lonely';
+      gl.style.left = totalX + 'px';
+      gl.style.width = gapWidth + 'px';
+      road.appendChild(gl);
+      var lb = document.createElement('div');
+      lb.className = 'lonely-label';
+      lb.style.left = totalX + 'px';
+      lb.textContent = '没有树';
+      road.appendChild(lb);
+      totalX += gapWidth;
+
+      for (var i = 0; i < n - 1; i++) {
+        // tree
+        var t = document.createElement('div');
+        t.className = 'tree';
+        t.style.left = (totalX - treeW / 2) + 'px';
+        t.style.top = '38px';
+        t.innerHTML = '<div class="tree-crown"></div><div class="tree-trunk"></div>';
+        road.appendChild(t);
+        totalX += treeW / 2;
+
+        // gap
+        var gLabel = document.createElement('div');
+        gLabel.className = 'gap-label';
+        gLabel.style.left = (totalX + gapWidth / 2 - 10) + 'px';
+        gLabel.textContent = (i + 1);
+        road.appendChild(gLabel);
+
+        var gLine = document.createElement('div');
+        gLine.className = 'gap-line';
+        gLine.style.left = totalX + 'px';
+        gLine.style.width = gapWidth + 'px';
+        road.appendChild(gLine);
+        totalX += gapWidth;
+      }
+
+      // last lonely gap
+      var gl2 = document.createElement('div');
+      gl2.className = 'gap-line lonely';
+      gl2.style.left = (totalX - gapWidth) + 'px';
+      gl2.style.width = gapWidth + 'px';
+      road.appendChild(gl2);
+      var lb2 = document.createElement('div');
+      lb2.className = 'lonely-label';
+      lb2.style.left = (totalX - gapWidth) + 'px';
+      lb2.textContent = '没有树';
+      road.appendChild(lb2);
+
+      gapEl.textContent = n;
+      treeEl.textContent = n - 1;
+      valEl.textContent = n;
+    }
+
+    slider.addEventListener('input', function() { render(parseInt(this.value)); });
+    setTimeout(function() { render(4); }, 100);
+    window.addEventListener('resize', function() { render(parseInt(slider.value)); });
+  })();
+  </script>
+</div>
+
+<h2>⭕ 奇妙的魔法圈：封闭图形种树</h2>
+
+<p>如果在<strong>圆形花坛</strong>周围种树呢？花坛周长60米，每隔10米种一棵，要种几棵？</p>
+
+<p>先算间隔数：$60 \div 10 = 6$（个间隔）</p>
+
+<p>在圆形上种树：</p>
+
+<p style="font-size:1.3em;text-align:center;font-weight:bold;color:#7b1fa2;">棵数 = 间隔数 = <strong>6棵</strong></p>
+
+<div class="counter-intuitive">
+<p>🤯 <strong>这是最反直觉的！</strong>很多同学以为圆是"两端都种"，应该+1。但实际上，<strong>圆没有"两端"！</strong></p>
+<p>秘密在于：如果你把一条"两端都种"的线段弯成圆，<strong>第一棵树和最后一棵树在连接点融合成了同一棵</strong>！所以从"间隔数+1"变成了"间隔数"，棵数反而少了1。</p>
+</div>
+
+<div class="example">
+<p>📐 <strong>记住</strong>：正方形、三角形、六边形……只要是<strong>封闭图形</strong>，种树公式都一样：<strong>棵数=间隔数</strong>。和"只种一端"的情况一模一样！</p>
+</div>
+
+<div class="animation-container" id="anim-circle">
+  <style>
+    #anim-circle { background: #f3e5f5; border-radius: 12px; padding: 16px; text-align: center; position: relative; overflow: hidden; }
+    #anim-circle .scene { position: relative; width: 100%; max-width: 500px; height: 280px; margin: 10px auto; }
+    #anim-circle svg { width: 100%; height: 100%; }
+    #anim-circle .tree-dot { fill: #7b1fa2; stroke: #4a148c; stroke-width: 2; cursor: pointer; transition: r 0.3s; }
+    #anim-circle .tree-dot:hover { r: 14; }
+    #anim-circle .tree-label { fill: #4a148c; font-size: 11px; font-weight: bold; text-anchor: middle; }
+    #anim-circle .gap-arc { fill: none; stroke: #ce93d8; stroke-width: 4; stroke-dasharray: 8 4; cursor: pointer; }
+    #anim-circle .btn-row { margin-top: 8px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    #anim-circle .magic-btn { background: linear-gradient(135deg, #9c27b0, #7b1fa2); color: #fff; border: none; border-radius: 20px; padding: 8px 22px; font-size: 14px; cursor: pointer; box-shadow: 0 2px 8px rgba(156,39,176,.3); transition: transform 0.2s; }
+    #anim-circle .magic-btn:hover { transform: scale(1.05); }
+    #anim-circle .counter { display: flex; justify-content: center; gap: 24px; margin-top: 8px; }
+    #anim-circle .counter-box { background: #fff; border-radius: 10px; padding: 8px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.12); min-width: 80px; }
+    #anim-circle .counter-label { font-size: 13px; color: #666; }
+    #anim-circle .counter-num { font-size: 28px; font-weight: bold; }
+    #anim-circle .sparkle { position: absolute; pointer-events: none; animation: #anim-circle-fade 0.6s ease forwards; }
+    @keyframes #anim-circle-fade { 0%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(2) translateY(-20px)} }
+    #anim-circle .state-label { font-size: 14px; color: #7b1fa2; font-weight: bold; margin-bottom: 4px; }
+    #anim-circle .fs-btn { position:absolute; top:6px; right:6px; background:rgba(0,0,0,.3); color:#fff; border:none; border-radius:4px; width:24px; height:24px; cursor:pointer; font-size:12px; }
+  </style>
+  <button class="fs-btn" onclick="goFullscreen('anim-circle')">⛶</button>
+  <p style="font-size:14px; color:#7b1fa2; margin:0 0 6px;"><strong>⭕ 点击"弯曲魔法"，看线段变成圆！</strong></p>
+  <div class="state-label" id="anim-circle-state">线段状态（两端都种）</div>
+  <div class="scene" id="anim-circle-scene"></div>
+  <div class="counter">
+    <div class="counter-box">
+      <div class="counter-label">间隔数</div>
+      <div class="counter-num" style="color:#ce93d8;" id="anim-circle-gap-count">4</div>
+    </div>
+    <div class="counter-box">
+      <div class="counter-label">棵数</div>
+      <div class="counter-num" style="color:#7b1fa2;" id="anim-circle-tree-count">5</div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="magic-btn" id="anim-circle-bend-btn">✨ 施展弯曲魔法</button>
+    <button class="magic-btn" id="anim-circle-unbend-btn" style="display:none; background:linear-gradient(135deg,#666,#444);">↩ 变回线段</button>
+    <button class="magic-btn" id="anim-circle-add-btn" style="background:linear-gradient(135deg,#43a047,#2e7d32);">+ 加一棵树</button>
+    <button class="magic-btn" id="anim-circle-del-btn" style="background:linear-gradient(135deg,#e53935,#c62828);">- 减一棵树</button>
+  </div>
+  <script>
+  (function() {
+    var scene = document.getElementById('anim-circle-scene');
+    var stateEl = document.getElementById('anim-circle-state');
+    var gapEl = document.getElementById('anim-circle-gap-count');
+    var treeEl = document.getElementById('anim-circle-tree-count');
+    var bendBtn = document.getElementById('anim-circle-bend-btn');
+    var unbendBtn = document.getElementById('anim-circle-unbend-btn');
+    var addBtn = document.getElementById('anim-circle-add-btn');
+    var delBtn = document.getElementById('anim-circle-del-btn');
+    var treeCount = 5;
+    var isCircle = false;
+    var bendProgress = 0; // 0=line, 1=circle
+
+    function getTreePositions(n, progress) {
+      var cx = 250, cy = 140, R = 100;
+      var lineY = 180;
+      var startX = 80;
+      var totalW = 340;
+      var step = totalW / (n - 1);
+      var pts = [];
+      for (var i = 0; i < n; i++) {
+        var lineX = startX + i * step;
+        var linePt = { x: lineX, y: lineY };
+        var angle = -Math.PI / 2 + (2 * Math.PI * i / n);
+        var circPt = { x: cx + R * Math.cos(angle), y: cy + R * Math.sin(angle) };
+        pts.push({
+          x: linePt.x + (circPt.x - linePt.x) * progress,
+          y: linePt.y + (circPt.y - linePt.y) * progress
+        });
+      }
+      return pts;
+    }
+
+    function draw() {
+      var pts = getTreePositions(treeCount, bendProgress);
+      var svg = '<svg viewBox="0 0 500 280">';
+      // path through trees
+      if (bendProgress > 0.5) {
+        // circle path
+        var cx = 250, cy = 140, R = 100;
+        svg += '<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="#ce93d8" stroke-width="3" stroke-dasharray="8 4"/>';
+      } else {
+        // line path
+        var pts2 = getTreePositions(treeCount, 0);
+        svg += '<line x1="'+pts2[0].x+'" y1="'+pts2[0].y+'" x2="'+pts2[treeCount-1].x+'" y2="'+pts2[treeCount-1].y+'" stroke="#ce93d8" stroke-width="3" stroke-dasharray="8 4"/>';
+      }
+
+      // trees
+      for (var i = 0; i < pts.length; i++) {
+        svg += '<circle class="tree-dot" cx="'+pts[i].x+'" cy="'+pts[i].y+'" r="12"/>';
+        svg += '<text class="tree-label" x="'+pts[i].x+'" y="'+(pts[i].y - 18)+'">树'+(i+1)+'</text>';
+      }
+      svg += '</svg>';
+      scene.innerHTML = svg;
+
+      // update counters
+      gapEl.textContent = treeCount - 1;
+      if (isCircle) {
+        treeEl.textContent = treeCount - 1; // first and last merge
+        stateEl.textContent = '圆形状态（封闭图形）';
+      } else {
+        treeEl.textContent = treeCount;
+        stateEl.textContent = '线段状态（两端都种）';
+      }
+    }
+
+    function animateBend(toCircle) {
+      var start = toCircle ? 0 : 1;
+      var end = toCircle ? 1 : 0;
+      var duration = 800;
+      var startTime = null;
+      function step(ts) {
+        if (!startTime) startTime = ts;
+        var p = Math.min(1, (ts - startTime) / duration);
+        p = p * (2 - p); // ease out
+        bendProgress = start + (end - start) * p;
+        if (p >= 1) {
+          isCircle = toCircle;
+          bendProgress = end;
+          if (toCircle) {
+            bendBtn.style.display = 'none';
+            unbendBtn.style.display = '';
+            spawnSparkles();
+          } else {
+            bendBtn.style.display = '';
+            unbendBtn.style.display = 'none';
+          }
+          draw();
+          return;
+        }
+        draw();
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function spawnSparkles() {
+      var sceneEl = document.getElementById('anim-circle-scene');
+      for (var i = 0; i < 6; i++) {
+        var sp = document.createElement('div');
+        sp.className = 'sparkle';
+        sp.textContent = '✨';
+        sp.style.left = (120 + Math.random() * 260) + 'px';
+        sp.style.top = (40 + Math.random() * 160) + 'px';
+        sp.style.fontSize = (14 + Math.random() * 14) + 'px';
+        sceneEl.appendChild(sp);
+        setTimeout(function(el) { el.remove(); }, 700, sp);
+      }
+    }
+
+    bendBtn.addEventListener('click', function() { animateBend(true); });
+    unbendBtn.addEventListener('click', function() { animateBend(false); });
+    addBtn.addEventListener('click', function() {
+      if (treeCount < 10) { treeCount++; draw(); }
+    });
+    delBtn.addEventListener('click', function() {
+      if (treeCount > 3) { treeCount--; draw(); }
+    });
+    draw();
+  })();
+  </script>
+</div>
+
+<h2>⚠️ 小心陷阱！变式题大揭秘</h2>
+
+<p>植树问题最厉害的地方是——它不只是"种树"！考试常常<strong>换个马甲</strong>来考你。关键是搞清楚：<strong>什么是"树"？什么是"间隔"？两端有没有？</strong></p>
+
+<div class="counter-intuitive">
+<p><strong>🪚 锯木头 = 两端都不种！</strong></p>
+<p>一根木头锯成5段，要锯几次？</p>
+<p>把<strong>每一刀</strong>想象成一棵"树"，<strong>每一段木头</strong>想象成一个"间隔"——木头两端不能锯，所以"两端都不种"！</p>
+<p>锯的次数 = 段数 $- 1$ = 5 $- 1$ = <strong>4次</strong></p>
+</div>
+
+<div class="counter-intuitive">
+<p><strong>🪜 爬楼梯 = 两端都种！</strong></p>
+<p>从1楼走到5楼，要走几层楼梯？</p>
+<p>每一<strong>层楼</strong>是一棵"树"，<strong>楼梯</strong>是"间隔"——1楼和5楼都要到，两端都"种"！</p>
+<p>楼梯层数 = 楼层数 $- 1$ = 5 $- 1$ = <strong>4层楼梯</strong></p>
+</div>
+
+<div class="counter-intuitive">
+<p><strong>⏰ 敲钟问题 = 两端都种！</strong></p>
+<p>时钟6点敲6下，中间有5个间隔。如果每个间隔2秒，敲完需要 $5 \times 2 = 10$ 秒。注意：是5个间隔而不是6个！</p>
+</div>
+
+<h2>🌍 生活中的间隔魔法</h2>
+
+<p>学会植树问题，你会发现生活中到处都是"间隔"：</p>
+
+<div class="real-world">
+<p>🏮 <strong>挂灯笼</strong>：一条街挂灯笼，两头都挂 → 两端都种，灯笼数 = 间隔数 + 1</p>
+<p>🚌 <strong>公交站</strong>：一条路上设公交站 → 要看首尾站是否都设（两端都种 or 只种一端）</p>
+<p>🏃 <strong>跑道插旗</strong>：环形跑道上插旗 → 封闭图形，旗数 = 间隔数</p>
+<p>🪑 <strong>排队</strong>：10个人站一排，人和人之间有9个空隙 → 人是"树"，空隙是"间隔"，两端都"种"！</p>
+</div>
+
+<div class="animation-container" id="anim-life">
+  <style>
+    #anim-life { background: #fff8e1; border-radius: 12px; padding: 16px; text-align: center; position: relative; overflow: hidden; }
+    #anim-life .cards { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; margin: 10px 0; }
+    #anim-life .card { background: #fff; border-radius: 12px; padding: 16px 12px; width: 150px; box-shadow: 0 3px 12px rgba(0,0,0,.1); cursor: pointer; transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), box-shadow 0.3s; }
+    #anim-life .card:hover { transform: scale(1.08); box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+    #anim-life .card-icon { font-size: 36px; margin-bottom: 6px; }
+    #anim-life .card-title { font-size: 15px; font-weight: bold; color: #333; margin-bottom: 4px; }
+    #anim-life .card-desc { font-size: 11px; color: #888; line-height: 1.4; }
+    #anim-life .detail-panel { background: #fff; border-radius: 12px; padding: 18px; margin-top: 10px; box-shadow: 0 3px 12px rgba(0,0,0,.1); display: none; animation: #anim-life-pop 0.4s cubic-bezier(.34,1.56,.64,1); }
+    @keyframes #anim-life-pop { 0%{opacity:0;transform:scale(0.8)} 100%{opacity:1;transform:scale(1)} }
+    #anim-life .detail-title { font-size: 18px; font-weight: bold; margin-bottom: 8px; }
+    #anim-life .detail-body { font-size: 13px; line-height: 1.8; color: #444; text-align: left; }
+    #anim-life .formula-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 14px; border-radius: 4px; margin: 10px 0; font-weight: bold; font-size: 14px; }
+    #anim-life .close-btn { margin-top: 10px; background: #eee; border: none; border-radius: 8px; padding: 6px 16px; cursor: pointer; font-size: 13px; }
+    #anim-life .interactive-demo { min-height: 60px; margin: 10px 0; position: relative; }
+    #anim-life .saw-btn, #anim-life .step-btn, #anim-life .light-btn { background: linear-gradient(135deg, #43a047, #2e7d32); color: #fff; border: none; border-radius: 16px; padding: 8px 18px; cursor: pointer; font-size: 13px; margin: 4px; transition: transform 0.2s; }
+    #anim-life .saw-btn:hover, #anim-life .step-btn:hover, #anim-life .light-btn:hover { transform: scale(1.05); }
+    #anim-life .saw-btn { background: linear-gradient(135deg, #e65100, #bf360c); }
+    #anim-life .light-btn { background: linear-gradient(135deg, #1565c0, #0d47a1); }
+    #anim-life .demo-items { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
+    #anim-life .wood-piece { background: #8d6e63; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 11px; }
+    #anim-life .saw-mark { color: #e53935; font-size: 16px; }
+    #anim-life .floor-circle { width: 32px; height: 32px; border-radius: 50%; background: #78909c; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+    #anim-life .stair-line { width: 24px; height: 3px; background: #ff8a65; display: inline-block; vertical-align: middle; margin: 0 2px; }
+    #anim-life .pole-icon { font-size: 20px; }
+    #anim-life .pole-gap { width: 28px; height: 3px; background: #ffcc80; display: inline-block; vertical-align: middle; margin: 0 2px; }
+    #anim-life .fs-btn { position:absolute; top:6px; right:6px; background:rgba(0,0,0,.3); color:#fff; border:none; border-radius:4px; width:24px; height:24px; cursor:pointer; font-size:12px; }
+  </style>
+  <button class="fs-btn" onclick="goFullscreen('anim-life')">⛶</button>
+  <p style="font-size:14px; color:#e65100; margin:0 0 6px;"><strong>🌍 点击卡片，看看生活中的植树问题！</strong></p>
+  <div class="cards" id="anim-life-cards">
+    <div class="card interactive" data-scene="saw">
+      <div class="card-icon">🪚</div>
+      <div class="card-title">锯木头</div>
+      <div class="card-desc">锯几次 = 段数 $- 1$</div>
+    </div>
+    <div class="card interactive" data-scene="stairs">
+      <div class="card-icon">🪜</div>
+      <div class="card-title">爬楼梯</div>
+      <div class="card-desc">楼梯数 = 楼层数 $- 1$</div>
+    </div>
+    <div class="card interactive" data-scene="lamp">
+      <div class="card-icon">🏮</div>
+      <div class="card-title">路灯安装</div>
+      <div class="card-desc">灯数 = 间隔数 + 1</div>
+    </div>
+  </div>
+  <div class="detail-panel" id="anim-life-detail">
+    <div class="detail-title" id="anim-life-detail-title"></div>
+    <div class="detail-body" id="anim-life-detail-body"></div>
+    <div class="interactive-demo" id="anim-life-demo"></div>
+    <div class="formula-box" id="anim-life-formula"></div>
+    <button class="close-btn" id="anim-life-close">收起</button>
+  </div>
+  <script>
+  (function() {
+    var cards = document.querySelectorAll('#anim-life-cards .card');
+    var panel = document.getElementById('anim-life-detail');
+    var titleEl = document.getElementById('anim-life-detail-title');
+    var bodyEl = document.getElementById('anim-life-detail-body');
+    var demoEl = document.getElementById('anim-life-demo');
+    var formulaEl = document.getElementById('anim-life-formula');
+    var closeBtn = document.getElementById('anim-life-close');
+
+    var sawCount = 0, stairCount = 0, lampCount = 0;
+
+    function showScene(scene) {
+      panel.style.display = 'block';
+      panel.style.animation = 'none';
+      panel.offsetHeight;
+      panel.style.animation = '';
+
+      if (scene === 'saw') {
+        sawCount = 0;
+        titleEl.textContent = '🪚 锯木头';
+        bodyEl.innerHTML = '<p>把一根木头锯成几段，<strong>每锯一刀</strong>就像种一棵"树"，<strong>每一段木头</strong>就像一个"间隔"。</p><p>木头两端不需要锯——所以是<strong>两端都不种</strong>！</p>';
+        formulaEl.innerHTML = '锯的次数 = 段数 $- 1$';
+        demoEl.innerHTML = '<button class="saw-btn" id="anim-life-saw-btn">锯一刀 🔪</button><div class="demo-items" id="anim-life-saw-items"></div>';
+        document.getElementById('anim-life-saw-btn').addEventListener('click', function() {
+          sawCount++;
+          var items = document.getElementById('anim-life-saw-items');
+          items.innerHTML = '';
+          for (var i = 0; i <= sawCount; i++) {
+            if (i < sawCount) items.innerHTML += '<span class="saw-mark">✂</span>';
+            items.innerHTML += '<span class="wood-piece">段' + (i+1) + '</span>';
+          }
+        });
+      } else if (scene === 'stairs') {
+        stairCount = 1;
+        titleEl.textContent = '🪜 爬楼梯';
+        bodyEl.innerHTML = '<p>从1楼爬到5楼，<strong>每一层楼</strong>就像一棵"树"，<strong>每一层楼梯</strong>就是一个"间隔"。</p><p>1楼和5楼都要到——所以是<strong>两端都种</strong>！</p>';
+        formulaEl.innerHTML = '楼梯层数 = 到达楼层数 $-$ 出发楼层数';
+        demoEl.innerHTML = '<button class="step-btn" id="anim-life-step-btn">往上爬一层 ⬆</button><div class="demo-items" id="anim-life-stair-items"></div>';
+        drawStairs();
+        document.getElementById('anim-life-step-btn').addEventListener('click', function() {
+          if (stairCount < 8) stairCount++;
+          drawStairs();
+        });
+        function drawStairs() {
+          var items = document.getElementById('anim-life-stair-items');
+          items.innerHTML = '';
+          for (var i = 1; i <= stairCount; i++) {
+            items.innerHTML += '<span class="floor-circle">' + i + '楼</span>';
+            if (i < stairCount) items.innerHTML += '<span class="stair-line"></span>';
+          }
+        }
+      } else if (scene === 'lamp') {
+        lampCount = 2;
+        titleEl.textContent = '🏮 路灯安装';
+        bodyEl.innerHTML = '<p>一条路上装路灯，<strong>每盏灯</strong>就像一棵"树"，<strong>灯与灯之间的距离</strong>就是一个"间隔"。</p><p>路的两头都要照亮——所以是<strong>两端都种</strong>！</p>';
+        formulaEl.innerHTML = '灯数 = 间隔数 + 1';
+        demoEl.innerHTML = '<button class="light-btn" id="anim-life-light-btn">加一盏灯 💡</button><div class="demo-items" id="anim-life-lamp-items"></div>';
+        drawLamps();
+        document.getElementById('anim-life-light-btn').addEventListener('click', function() {
+          if (lampCount < 8) lampCount++;
+          drawLamps();
+        });
+        function drawLamps() {
+          var items = document.getElementById('anim-life-lamp-items');
+          items.innerHTML = '';
+          for (var i = 0; i < lampCount; i++) {
+            items.innerHTML += '<span class="pole-icon">💡</span>';
+            if (i < lampCount - 1) items.innerHTML += '<span class="pole-gap"></span>';
+          }
+        }
+      }
+    }
+
+    cards.forEach(function(c) {
+      c.addEventListener('click', function() { showScene(this.dataset.scene); });
+    });
+    closeBtn.addEventListener('click', function() { panel.style.display = 'none'; });
+  })();
+  </script>
+</div>
+
+<h2>🏆 魔法师大闯关</h2>
+
+<p>来检验一下你的学习成果吧！选出正确答案：</p>
+
+<div class="question" data-q-id="Q1" data-answer="B" data-explanation="两端都种，棵数=间隔数+1。间隔数=100除以5=20，所以棵数=20+1=21。" data-concepts="两端都种">
+<h3>Q1. 一条100米的小路，每隔5米种一棵树，两端都种，共种几棵？</h3>
+<p class="interactive" style="cursor:pointer;">
+<label><input type="radio" name="Q1" value="A"> A. 20棵</label><br>
+<label><input type="radio" name="Q1" value="B"> B. 21棵</label><br>
+<label><input type="radio" name="Q1" value="C"> C. 19棵</label><br>
+<label><input type="radio" name="Q1" value="D"> D. 22棵</label>
+</p>
+</div>
+
+<div class="question" data-q-id="Q2" data-answer="C" data-explanation="锯木头=两端都不种，次数=段数减1=6-1=5次。" data-concepts="变式题,两端都不种">
+<h3>Q2. 一根木头锯成6段，需要锯几次？</h3>
+<p class="interactive" style="cursor:pointer;">
+<label><input type="radio" name="Q2" value="A"> A. 6次</label><br>
+<label><input type="radio" name="Q2" value="B"> B. 4次</label><br>
+<label><input type="radio" name="Q2" value="C"> C. 5次</label><br>
+<label><input type="radio" name="Q2" value="D"> D. 7次</label>
+</p>
+</div>
+
+<div class="question" data-q-id="Q3" data-answer="B" data-explanation="封闭图形，棵数=间隔数。周长60除以间隔10=6个间隔，所以种6棵。" data-concepts="封闭图形植树">
+<h3>Q3. 圆形花坛周长60米，每隔10米种一棵树，共种几棵？</h3>
+<p class="interactive" style="cursor:pointer;">
+<label><input type="radio" name="Q3" value="A"> A. 7棵</label><br>
+<label><input type="radio" name="Q3" value="B"> B. 6棵</label><br>
+<label><input type="radio" name="Q3" value="C"> C. 5棵</label><br>
+<label><input type="radio" name="Q3" value="D"> D. 8棵</label>
+</p>
+</div>
+
+<button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+<button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()">评估答案</button></body>
+</html>

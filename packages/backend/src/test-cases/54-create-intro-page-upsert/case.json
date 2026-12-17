@@ -1,0 +1,87 @@
+{
+  "id": "54-create-intro-page-upsert",
+  "name": "update_node upsert：节点已存在时更新类型为 page:intro",
+  "description": "When update_node is called with node_type=page:intro on an existing node, it should update the node type instead of erroring. Verifies the node becomes page:intro with HTML content.",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "physics",
+      "label": "物理",
+      "parent": "root",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": ["physics-optics"]
+    },
+    {
+      "id": "physics-optics",
+      "label": "光学",
+      "parent": "physics",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": ["physics-refraction"]
+    },
+    {
+      "id": "physics-refraction",
+      "label": "折射",
+      "parent": "physics-optics",
+      "status": "unvisited",
+      "node_type": "knowledge",
+      "children": []
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "重新生成折射的介绍页",
+      "selected_node_id": "physics-refraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "plan_intro_page",
+              "args": {
+                "node_id": "physics-refraction",
+                "knowledge_desc": "光的折射现象"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "toolName": "update_node",
+              "args": {
+                "node_id": "physics-refraction",
+                "node_type": "page:intro",
+                "html": "<h1>光的折射</h1><div class=\"animation-container\" id=\"anim-refraction\">加载中...</div><p>光从空气进入水中会折射</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已更新折射的介绍页！"
+        }
+      ]
+    }
+  ],
+  "options": {
+    "introGenerationMode": "single-file"
+  },
+  "expected": {
+    "tool_calls": [
+      { "tool_name": "plan_intro_page", "result": "success" },
+      { "tool_name": "update_node", "result": "success" }
+    ],
+    "data": {
+      "nodes/physics-refraction/node.json": {
+        "node_type": "page:intro"
+      },
+      "nodes/physics-refraction/physics-refraction.html": {
+        "contains": ["animation-container", "光的折射"]
+      }
+    }
+  }
+}

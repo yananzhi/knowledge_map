@@ -1,0 +1,21 @@
+{
+  "id": "113-main-agent-node-ops",
+  "name": "拆页后交错执行引用、移动与删除",
+  "description": "真实 planner 为页面和主 Agent 节点操作建立依赖，核对最终地图与批次状态。",
+  "mode": "real",
+  "options": { "sharedMapService": true },
+  "initial_data": [
+    {
+      "id": "intro10",
+      "label": "旧版气压介绍",
+      "parent": "math",
+      "html": "<!doctype html><html lang=\"zh-CN\"><body><h1>气压</h1><p>旧页：气压与空气的重量有关；高度越高，气压通常越低。</p></body></html>",
+      "html_filename": "intro10"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "请用后台批量任务整理数学知识地图中已有的旧节点 intro10。严格按以下顺序和固定 ID 执行：第一阶段并行生成两个完整中文教学页面，replacement-summary（总览页，挂在 math 下）和 replacement-detail（高度与气压详解页，先临时挂在 math 下），都必须有 HTML 页面；第二阶段等两个页面都实际交付后，调用 move_node 把 replacement-detail 移到 replacement-summary 下面，并调用 create_link_node 在 math 下创建 link_id=pressure-detail-reference、target_id=replacement-detail 的引用卡片；第三阶段等移动和引用都成功后，调用 delete_node 删除旧节点 intro10。不要把地图写操作交给 generic/page-gen，不得跳过任何操作。完成后汇总各项操作结果。"
+    }
+  ]
+}

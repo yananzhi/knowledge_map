@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>字母表示数·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "math-letter-number-intro", htmlFile: "math-letter-number-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "{NODE_ID}", htmlFile: "{HTML_FILE}" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🔤 字母表示数——开启代数的大门！</h1>
+
+<p>欢迎来到字母表示数的魔法世界！在这里，字母不再是语文课上的拼音，而是变身成了<strong>数学魔法符号</strong>，能代替任何一个数字！准备好了吗？让我们出发吧！🚀</p>
+
+<ul class="prerequisites">
+  <li><strong>四则运算</strong>——加减乘除是字母算式的基础，你得会算数才行哦</li>
+  <li><strong>周长与面积公式</strong>——你已经用过字母了！比如长方形面积 S = 长 $\times$ 宽，只不过以前用中文，现在换成英文字母</li>
+  <li><strong>未知数的概念</strong>——"一个我还不知道的数"，字母就是它的代言人</li>
+</ul>
+
+<h2>🪄 魔法变变变：为什么要用字母表示数？</h2>
+
+<p>想象一下：一本笔记本2元，买3本多少钱？买5本呢？买10本呢？</p>
+<ul>
+  <li>买3本：$2 \times 3 = 6$元</li>
+  <li>买5本：$2 \times 5 = 10$元</li>
+  <li>买10本：$2 \times 10 = 20$元</li>
+</ul>
+<p>每次都要写新算式，太麻烦了吧！如果我们用字母 <strong>n</strong> 表示买了几本笔记本，那无论买多少本，总价都是：</p>
+<p style="text-align:center;font-size:1.5em;font-weight:bold;">总价 $= 2 \times n$</p>
+<p>一个公式搞定所有情况！<strong>n</strong> 就像一个魔法盒子，里面可以装进1、2、3……任何一个数！</p>
+
+<div class="real-world">
+  <strong>生活中的字母公式：</strong><br>
+  👕 买衣服：总价 = 单价 $\times$ 数量 → $C = p \times n$<br>
+  🏃 跑步路程：路程 = 速度 $\times$ 时间 → $S = v \times t$<br>
+  📐 长方形面积：面积 = 长 $\times$ 宽 → $S = a \times b$<br>
+  你看，字母公式比文字描述简洁多了，而且全世界通用！
+</div>
+
+<div class="example">
+  <strong>动手试试：</strong>拖动下方的滑块，给 n 赋不同的值，看看魔法盒子会弹出几颗星星！$2 \times n$ 的结果也会跟着变化哦！
+</div>
+
+<div class="animation-container" id="anim-magic-box">
+  <style>
+    #anim-magic-box { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border-radius: 16px; padding: 24px; min-height: 320px; position: relative; overflow: hidden; color: #fff; font-family: sans-serif; text-align: center; }
+    #anim-magic-box .box-container { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    #anim-magic-box .magic-box { width: 100px; height: 100px; background: linear-gradient(145deg, #e94560, #c23616); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2.5em; font-weight: bold; cursor: pointer; position: relative; box-shadow: 0 8px 32px rgba(233,69,96,0.4); transition: transform 0.3s, box-shadow 0.3s; }
+    #anim-magic-box .magic-box:hover { transform: scale(1.08); box-shadow: 0 12px 40px rgba(233,69,96,0.6); }
+    #anim-magic-box .magic-box.open { animation: boxShake 0.5s ease; }
+    @keyframes boxShake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-5deg)} 75%{transform:rotate(5deg)} }
+    #anim-magic-box .stars-area { height: 80px; display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
+    #anim-magic-box .star { font-size: 1.4em; animation: starPop 0.4s ease-out both; }
+    @keyframes starPop { 0%{transform:scale(0);opacity:0} 60%{transform:scale(1.3)} 100%{transform:scale(1);opacity:1} }
+    #anim-magic-box .slider-area { width: 80%; max-width: 300px; }
+    #anim-magic-box .slider-area label { font-size: 0.95em; color: #aaa; }
+    #anim-magic-box input[type="range"] { width: 100%; accent-color: #e94560; }
+    #anim-magic-box .formula-area { font-size: 1.6em; margin-top: 12px; }
+    #anim-magic-box .formula-area .result { color: #FFD700; font-weight: bold; transition: all 0.3s; }
+    #anim-magic-box .btn-open { background: #e94560; color: #fff; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; font-size: 1em; transition: background 0.2s; }
+    #anim-magic-box .btn-open:hover { background: #c23616; }
+  </style>
+  <div class="box-container">
+    <p style="color:#FFD700;font-size:1.1em;">✨ 拖动滑块给 n 赋值，然后点击盒子打开！</p>
+    <div class="magic-box" id="magicBoxEl">n</div>
+    <div class="stars-area" id="starsArea"></div>
+    <div class="slider-area">
+      <label>n = <span id="nValue">3</span></label><br>
+      <input type="range" id="nSlider" min="1" max="10" value="3">
+    </div>
+    <div class="formula-area">
+      $2 \times n = $ <span class="result" id="formulaResult">6</span>
+    </div>
+    <button class="btn-open" id="openBoxBtn">🎁 打开魔法盒子</button>
+  </div>
+  <script>
+  (function() {
+    var slider = document.querySelector('#anim-magic-box #nSlider');
+    var nValEl = document.querySelector('#anim-magic-box #nValue');
+    var resultEl = document.querySelector('#anim-magic-box #formulaResult');
+    var starsArea = document.querySelector('#anim-magic-box #starsArea');
+    var magicBox = document.querySelector('#anim-magic-box #magicBoxEl');
+    var openBtn = document.querySelector('#anim-magic-box #openBoxBtn');
+
+    function updateDisplay() {
+      var n = parseInt(slider.value);
+      nValEl.textContent = n;
+      resultEl.textContent = 2 * n;
+    }
+    slider.addEventListener('input', updateDisplay);
+
+    openBtn.addEventListener('click', function() {
+      var n = parseInt(slider.value);
+      magicBox.classList.remove('open');
+      void magicBox.offsetWidth;
+      magicBox.classList.add('open');
+      starsArea.innerHTML = '';
+      for (var i = 0; i < 2 * n; i++) {
+        var s = document.createElement('span');
+        s.className = 'star';
+        s.textContent = '⭐';
+        s.style.animationDelay = (i * 0.05) + 's';
+        starsArea.appendChild(s);
+      }
+    });
+    updateDisplay();
+  })();
+  </script>
+</div>
+
+<h2>📏 书写魔法规则：字母算式的变身术</h2>
+
+<p>用字母写算式的时候，有三条"变身规则"，让式子更简洁好看：</p>
+
+<h3>规则一：数字排前面</h3>
+<p>数字和字母相乘时，<strong>数字一定要写在字母前面</strong>！</p>
+<ul>
+  <li>✅ $3 \times a$ → 写成 $3a$</li>
+  <li>❌ $a \times 3$ → 不能写成 <strong>a3</strong>（看起来像"a的三号"）</li>
+</ul>
+
+<h3>规则二：乘号躲起来</h3>
+<p>字母之间、数字和字母之间的<strong>乘号可以省略</strong>，或者用小圆点"$\cdot$"代替！</p>
+<ul>
+  <li>✅ $a \times b$ → 写成 $ab$ 或 $a \cdot b$</li>
+  <li>✅ $5 \times x$ → 写成 $5x$</li>
+  <li>✅ $a \times 4$ → 写成 $4a$（数字排前面！）</li>
+</ul>
+
+<div class="tip">
+  <strong>⚠️ 重要提醒：</strong>只有<strong>乘号</strong>可以省略！加号和减号<strong>绝对不能省</strong>！<br>
+  $a + b \neq ab$ &nbsp;&nbsp; $a - b \neq ab$<br>
+  加减号就像红绿灯，省了就出大事故！🚦
+</div>
+
+<h3>规则三：相同字母相乘变平方</h3>
+<p>同一个字母乘自己，写成<strong>平方</strong>的形式：</p>
+<ul>
+  <li>$a \times a$ → 写成 $a^2$（读作"a的平方"）</li>
+  <li>$b \times b \times b$ → 写成 $b^3$（读作"b的立方"）</li>
+</ul>
+
+<div class="example">
+  <strong>变身机器来啦！</strong>点击下方的原始算式，看变身机器怎么把它们一步步变成简洁的写法！
+</div>
+
+<div class="animation-container" id="anim-transform">
+  <style>
+    #anim-transform { background: linear-gradient(135deg, #0f3443 0%, #34e89e 100%); border-radius: 16px; padding: 24px; min-height: 300px; color: #fff; font-family: sans-serif; text-align: center; }
+    #anim-transform .machine { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin: 20px 0; }
+    #anim-transform .input-card, #anim-transform .output-card { background: rgba(255,255,255,0.15); backdrop-filter: blur(4px); border-radius: 12px; padding: 16px 24px; min-width: 140px; font-size: 1.4em; font-weight: bold; }
+    #anim-transform .machine-body { font-size: 3em; animation: gearSpin 2s linear infinite; }
+    @keyframes gearSpin { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+    #anim-transform .step-display { min-height: 50px; margin: 12px 0; font-size: 1.2em; color: #FFD700; }
+    #anim-transform .btn-group { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+    #anim-transform .btn-transform { background: rgba(255,255,255,0.2); color: #fff; border: 2px solid rgba(255,255,255,0.4); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 1em; transition: all 0.2s; }
+    #anim-transform .btn-transform:hover { background: rgba(255,255,255,0.35); transform: scale(1.05); }
+    #anim-transform .btn-transform.active { background: #FFD700; color: #333; border-color: #FFD700; }
+    #anim-transform .result-flash { animation: flashIn 0.5s ease; }
+    @keyframes flashIn { 0%{transform:scale(0.5);opacity:0} 60%{transform:scale(1.2)} 100%{transform:scale(1);opacity:1} }
+  </style>
+  <h3 style="margin-top:0;">🔧 变身机器</h3>
+  <p style="color:rgba(255,255,255,0.8);">点击下方的原始算式，看变身过程！</p>
+  <div class="btn-group">
+    <button class="btn-transform" data-orig="$5 \\times a$" data-steps="5和a调位置 → 乘号消失 → " data-result="$5a$">$5 \times a$</button>
+    <button class="btn-transform" data-orig="$a \\times b$" data-steps="乘号省略 → " data-result="$ab$">$a \times b$</button>
+    <button class="btn-transform" data-orig="$a \\times a$" data-steps="相同字母相乘 → 变平方 → " data-result="$a^2$">$a \times a$</button>
+    <button class="btn-transform" data-orig="$m \\times 7$" data-steps="7排前面 → 乘号消失 → " data-result="$7m$">$m \times 7$</button>
+  </div>
+  <div class="machine">
+    <div class="input-card" id="inputCard">选一个算式</div>
+    <div class="machine-body">⚙️</div>
+    <div class="output-card" id="outputCard">?</div>
+  </div>
+  <div class="step-display" id="stepDisplay"></div>
+  <script>
+  (function() {
+    var inputCard = document.querySelector('#anim-transform #inputCard');
+    var outputCard = document.querySelector('#anim-transform #outputCard');
+    var stepDisplay = document.querySelector('#anim-transform #stepDisplay');
+    var btns = document.querySelectorAll('#anim-transform .btn-transform');
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var orig = btn.getAttribute('data-orig');
+        var steps = btn.getAttribute('data-steps');
+        var result = btn.getAttribute('data-result');
+        inputCard.innerHTML = orig;
+        outputCard.textContent = '...';
+        stepDisplay.textContent = '';
+        renderMath(inputCard);
+        var stepText = steps;
+        var i = 0;
+        var chars = stepText.split('');
+        outputCard.textContent = '';
+        function typeChar() {
+          if (i < chars.length) {
+            stepDisplay.textContent += chars[i];
+            i++;
+            setTimeout(typeChar, 60);
+          } else {
+            outputCard.innerHTML = result;
+            outputCard.classList.remove('result-flash');
+            void outputCard.offsetWidth;
+            outputCard.classList.add('result-flash');
+            renderMath(outputCard);
+          }
+        }
+        setTimeout(typeChar, 300);
+      });
+    });
+  })();
+  </script>
+</div>
+
+<h2>🔄 魔力唤醒：代入求值</h2>
+
+<p>字母像魔法盒子，平时它装着"未知数"。但当我们<strong>知道了字母的具体数值</strong>，就可以打开盒子，把字母替换成数字，算出结果！</p>
+
+<div class="example">
+  <strong>例题：</strong>当 $x = 5$ 时，求 $2x + 3$ 的值。<br><br>
+  <strong>第一步：代入</strong>——把 x 替换成 5<br>
+  $2x + 3 = 2 \times 5 + 3$ &nbsp;&nbsp;（注意！省略的乘号<strong>必须复活</strong>！）<br><br>
+  <strong>第二步：计算</strong>——按运算顺序算<br>
+  $= 10 + 3 = 13$
+</div>
+
+<div class="tip">
+  <strong>🔑 代入求值口诀：</strong><br>
+  一替——把字母换成数字<br>
+  二还——省略的乘号写回来<br>
+  三算——按照先乘除后加减的顺序计算
+</div>
+
+<div class="example">
+  <strong>再练一题：</strong>当 $a = 4$ 时，求 $3a - 5$ 的值。<br><br>
+  $3a - 5 = 3 \times 4 - 5 = 12 - 5 = 7$ ✅
+</div>
+
+<div class="animation-container" id="anim-balance">
+  <style>
+    #anim-balance { background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%); border-radius: 16px; padding: 24px; min-height: 340px; color: #fff; font-family: sans-serif; text-align: center; position: relative; }
+    #anim-balance .balance-svg { margin: 16px auto; }
+    #anim-balance .control-area { margin-top: 16px; }
+    #anim-balance input[type="range"] { width: 80%; max-width: 300px; accent-color: #FFD700; }
+    #anim-balance .formula-line { font-size: 1.3em; margin: 8px 0; min-height: 36px; }
+    #anim-balance .result-msg { font-size: 1.2em; min-height: 30px; margin-top: 8px; }
+    #anim-balance .confetti { position: absolute; width: 8px; height: 8px; border-radius: 50%; animation: confettiFall 1.5s ease-out forwards; pointer-events: none; }
+    @keyframes confettiFall { 0%{opacity:1;transform:translateY(0) rotate(0)} 100%{opacity:0;transform:translateY(200px) rotate(720deg)} }
+  </style>
+  <h3 style="margin-top:0;">⚖️ 代入求值天平</h3>
+  <p style="color:rgba(255,255,255,0.8);">调整 x 的值，当天平平衡时，你就找到了正确答案！</p>
+  <svg class="balance-svg" width="280" height="140" viewBox="0 0 280 140">
+    <line x1="140" y1="20" x2="140" y2="55" stroke="#aaa" stroke-width="3"/>
+    <polygon points="125,55 155,55 140,70" fill="#888"/>
+    <line id="beamLine" x1="40" y1="55" x2="240" y2="55" stroke="#FFD700" stroke-width="4" stroke-linecap="round"/>
+    <g id="leftPan">
+      <line x1="60" y1="55" x2="40" y2="100" stroke="#aaa" stroke-width="1.5"/>
+      <line x1="60" y1="55" x2="80" y2="100" stroke="#aaa" stroke-width="1.5"/>
+      <rect x="25" y="100" width="70" height="8" rx="4" fill="#e74c3c"/>
+      <text x="60" y="95" text-anchor="middle" fill="#FFD700" font-size="14" font-weight="bold" id="leftLabel">2x+3=?</text>
+    </g>
+    <g id="rightPan">
+      <line x1="220" y1="55" x2="200" y2="100" stroke="#aaa" stroke-width="1.5"/>
+      <line x1="220" y1="55" x2="240" y2="100" stroke="#aaa" stroke-width="1.5"/>
+      <rect x="185" y="100" width="70" height="8" rx="4" fill="#2ecc71"/>
+      <text x="220" y="95" text-anchor="middle" fill="#2ecc71" font-size="14" font-weight="bold">13</text>
+    </g>
+  </svg>
+  <div class="control-area">
+    <div class="formula-line" id="formulaLine">$2x + 3 = ?$</div>
+    <label>x = <span id="xVal">3</span></label><br>
+    <input type="range" id="xSlider" min="0" max="10" value="3">
+    <div class="result-msg" id="resultMsg"></div>
+  </div>
+  <script>
+  (function() {
+    var slider = document.querySelector('#anim-balance #xSlider');
+    var xValEl = document.querySelector('#anim-balance #xVal');
+    var formulaLine = document.querySelector('#anim-balance #formulaLine');
+    var resultMsg = document.querySelector('#anim-balance #resultMsg');
+    var leftLabel = document.querySelector('#anim-balance #leftLabel');
+    var beamLine = document.querySelector('#anim-balance #beamLine');
+    var container = document.querySelector('#anim-balance');
+
+    function update() {
+      var x = parseInt(slider.value);
+      xValEl.textContent = x;
+      var val = 2 * x + 3;
+      formulaLine.innerHTML = '$2 \\times ' + x + ' + 3 = ' + val + '$';
+      renderMath(formulaLine);
+      leftLabel.textContent = val;
+
+      var diff = val - 13;
+      var tilt = Math.max(-15, Math.min(15, diff * 1.5));
+      beamLine.setAttribute('x1', 40 - tilt * 1.3);
+      beamLine.setAttribute('y1', 55 + tilt * 0.5);
+      beamLine.setAttribute('x2', 240 + tilt * 1.3);
+      beamLine.setAttribute('y2', 55 - tilt * 0.5);
+
+      if (val === 13) {
+        resultMsg.textContent = '🎉 天平平衡！x = 5 是正确答案！';
+        resultMsg.style.color = '#2ecc71';
+        spawnConfetti();
+      } else if (val < 13) {
+        resultMsg.textContent = '左边太轻了，再调大一点~';
+        resultMsg.style.color = '#e74c3c';
+      } else {
+        resultMsg.textContent = '左边太重了，再调小一点~';
+        resultMsg.style.color = '#e74c3c';
+      }
+    }
+
+    function spawnConfetti() {
+      var colors = ['#FFD700','#e74c3c','#2ecc71','#3498db','#9b59b6','#e67e22'];
+      for (var i = 0; i < 30; i++) {
+        var c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = (Math.random() * 260 + 10) + 'px';
+        c.style.top = '0px';
+        c.style.background = colors[Math.floor(Math.random() * colors.length)];
+        c.style.animationDelay = (Math.random() * 0.5) + 's';
+        c.style.animationDuration = (1 + Math.random()) + 's';
+        container.appendChild(c);
+        setTimeout(function() { c.remove(); }, 2500);
+      }
+    }
+
+    slider.addEventListener('input', update);
+    update();
+  })();
+  </script>
+</div>
+
+<h2>⚠️ 避坑大挑战：$2a$ 和 $a^2$ 到底一不一样？</h2>
+
+<div class="counter-intuitive">
+  <strong>🤯 反直觉警告！</strong><br>
+  很多人觉得 $2a$ 和 $a^2$ 看起来差不多，其实它们<strong>完全不同</strong>！<br><br>
+  <strong>$2a = a + a$</strong>（2个a<strong>相加</strong>）→ 是<strong>长度</strong>的概念<br>
+  <strong>$a^2 = a \times a$</strong>（2个a<strong>相乘</strong>）→ 是<strong>面积</strong>的概念<br><br>
+  当 $a = 3$ 时：<br>
+  $2a = 3 + 3 = 6$ 📏（一条6格长的线）<br>
+  $a^2 = 3 \times 3 = 9$ 🟧（一个$3 \times 3$的正方形）<br><br>
+  只有当 $a = 2$ 时，$2a = 4$，$a^2 = 4$，它们<strong>碰巧相等</strong>。但这是特殊情况！大多数时候它们不一样！
+</div>
+
+<p>下面的动画帮你直观感受 $2a$ 和 $a^2$ 的区别——左边是"线段相加"，右边是"方块相乘"！</p>
+
+<div class="animation-container" id="anim-2a-vs-a2">
+  <style>
+    #anim-2a-vs-a2 { background: linear-gradient(135deg, #2c2c54 0%, #474787 100%); border-radius: 16px; padding: 24px; min-height: 360px; color: #fff; font-family: sans-serif; text-align: center; }
+    #anim-2a-vs-a2 .compare-area { display: flex; gap: 24px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 16px 0; }
+    #anim-2a-vs-a2 .side { flex: 1; min-width: 200px; max-width: 320px; background: rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; }
+    #anim-2a-vs-a2 .side h4 { margin: 0 0 8px 0; font-size: 1.1em; }
+    #anim-2a-vs-a2 .side.left { border-top: 3px solid #3498db; }
+    #anim-2a-vs-a2 .side.right { border-top: 3px solid #e74c3c; }
+    #anim-2a-vs-a2 .bar-area { min-height: 60px; margin: 8px auto; display: flex; align-items: center; }
+    #anim-2a-vs-a2 .segment-bar { height: 36px; border-radius: 6px; transition: width 0.5s ease; background: linear-gradient(90deg, #3498db, #2ecc71); }
+    #anim-2a-vs-a2 .grid-area { min-height: 60px; display: flex; justify-content: center; margin: 8px auto; }
+    #anim-2a-vs-a2 .square-grid { display: grid; gap: 2px; transition: all 0.5s ease; }
+    #anim-2a-vs-a2 .grid-cell { width: 28px; height: 28px; background: #e74c3c; border-radius: 4px; animation: cellPop 0.3s ease both; }
+    @keyframes cellPop { 0%{transform:scale(0);opacity:0} 100%{transform:scale(1);opacity:1} }
+    #anim-2a-vs-a2 .slider-row { margin-top: 16px; }
+    #anim-2a-vs-a2 input[type="range"] { width: 80%; max-width: 300px; accent-color: #FFD700; }
+    #anim-2a-vs-a2 .val-display { font-size: 1.8em; font-weight: bold; margin: 4px 0; }
+    #anim-2a-vs-a2 .left .val-display { color: #3498db; }
+    #anim-2a-vs-a2 .right .val-display { color: #e74c3c; }
+    #anim-2a-vs-a2 .equal-flash { animation: eqFlash 0.6s ease; }
+    @keyframes eqFlash { 0%{transform:scale(1)} 50%{transform:scale(1.3);color:#FFD700} 100%{transform:scale(1)} }
+    #anim-2a-vs-a2 .vs-label { font-size: 1.5em; font-weight: bold; color: #FFD700; align-self: center; }
+  </style>
+  <h3 style="margin-top:0;">🥊 $2a$ vs $a^2$ 对决！</h3>
+  <p style="color:rgba(255,255,255,0.7);">拖动滑块改变 a 的值，看看左边（$2a$）和右边（$a^2$）有什么不同！</p>
+  <div class="compare-area">
+    <div class="side left">
+      <h4>📏 $2a = a + a$</h4>
+      <p style="font-size:0.9em;color:#aaa;">两条线段拼在一起</p>
+      <div class="bar-area"><div class="segment-bar" id="segBar"></div></div>
+      <div class="val-display" id="val2a">6</div>
+      <p>长度 = <span id="len2a">6</span> 格</p>
+    </div>
+    <div class="vs-label">VS</div>
+    <div class="side right">
+      <h4>🟧 $a^2 = a \\times a$</h4>
+      <p style="font-size:0.9em;color:#aaa;">方块排成正方形</p>
+      <div class="grid-area"><div class="square-grid" id="sqGrid"></div></div>
+      <div class="val-display" id="valA2">9</div>
+      <p>面积 = <span id="areaA2">9</span> 格</p>
+    </div>
+  </div>
+  <div class="slider-row">
+    <label>a = <span id="aVal">3</span></label><br>
+    <input type="range" id="aSlider" min="1" max="6" value="3">
+  </div>
+  <script>
+  (function() {
+    var slider = document.querySelector('#anim-2a-vs-a2 #aSlider');
+    var aValEl = document.querySelector('#anim-2a-vs-a2 #aVal');
+    var segBar = document.querySelector('#anim-2a-vs-a2 #segBar');
+    var sqGrid = document.querySelector('#anim-2a-vs-a2 #sqGrid');
+    var val2a = document.querySelector('#anim-2a-vs-a2 #val2a');
+    var valA2 = document.querySelector('#anim-2a-vs-a2 #valA2');
+    var len2a = document.querySelector('#anim-2a-vs-a2 #len2a');
+    var areaA2 = document.querySelector('#anim-2a-vs-a2 #areaA2');
+
+    function update() {
+      var a = parseInt(slider.value);
+      aValEl.textContent = a;
+      var v2a = 2 * a;
+      var va2 = a * a;
+
+      segBar.style.width = (v2a * 28 + v2a * 2) + 'px';
+      val2a.textContent = v2a;
+      len2a.textContent = v2a;
+
+      sqGrid.style.gridTemplateColumns = 'repeat(' + a + ', 28px)';
+      sqGrid.innerHTML = '';
+      for (var i = 0; i < a * a; i++) {
+        var cell = document.createElement('div');
+        cell.className = 'grid-cell';
+        cell.style.animationDelay = (i * 0.02) + 's';
+        sqGrid.appendChild(cell);
+      }
+      valA2.textContent = va2;
+      areaA2.textContent = va2;
+
+      if (v2a === va2) {
+        val2a.classList.add('equal-flash');
+        valA2.classList.add('equal-flash');
+        setTimeout(function() {
+          val2a.classList.remove('equal-flash');
+          valA2.classList.remove('equal-flash');
+        }, 700);
+      }
+    }
+    slider.addEventListener('input', update);
+    update();
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复 😊</p>
+
+<h2>📝 知识小总结</h2>
+<table style="width:100%;border-collapse:collapse;margin:1em 0;">
+  <tr style="background:#e8f4fd;">
+    <th style="padding:8px;border:1px solid #ccc;">规则</th>
+    <th style="padding:8px;border:1px solid #ccc;">原文写法</th>
+    <th style="padding:8px;border:1px solid #ccc;">简写</th>
+    <th style="padding:8px;border:1px solid #ccc;">读法</th>
+  </tr>
+  <tr>
+    <td style="padding:8px;border:1px solid #ccc;">数字排前面</td>
+    <td style="padding:8px;border:1px solid #ccc;">$a \times 3$</td>
+    <td style="padding:8px;border:1px solid #ccc;">$3a$</td>
+    <td style="padding:8px;border:1px solid #ccc;">三a</td>
+  </tr>
+  <tr>
+    <td style="padding:8px;border:1px solid #ccc;">乘号省略</td>
+    <td style="padding:8px;border:1px solid #ccc;">$5 \times x$</td>
+    <td style="padding:8px;border:1px solid #ccc;">$5x$</td>
+    <td style="padding:8px;border:1px solid #ccc;">五x</td>
+  </tr>
+  <tr>
+    <td style="padding:8px;border:1px solid #ccc;">字母相乘省略</td>
+    <td style="padding:8px;border:1px solid #ccc;">$a \times b$</td>
+    <td style="padding:8px;border:1px solid #ccc;">$ab$</td>
+    <td style="padding:8px;border:1px solid #ccc;">ab</td>
+  </tr>
+  <tr>
+    <td style="padding:8px;border:1px solid #ccc;">相同字母变平方</td>
+    <td style="padding:8px;border:1px solid #ccc;">$a \times a$</td>
+    <td style="padding:8px;border:1px solid #ccc;">$a^2$</td>
+    <td style="padding:8px;border:1px solid #ccc;">a的平方</td>
+  </tr>
+</table>
+
+<p>学完了这些，你已经掌握了简易方程最关键的基础！接下来去做练习巩固一下吧！💪</p></body>
+</html>

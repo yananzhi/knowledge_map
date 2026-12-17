@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>匯入與匯出 - KnowledgeWorld 使用說明書</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目錄</a>
+
+    <h1><span class="h1-icon">📥</span>匯入與匯出</h1>
+    <p class="subtitle">分享知識、計畫與設定，協同學習</p>
+
+    <h2>匯出知識</h2>
+    <p>你可以將知識地圖中的內容匯出為檔案，分享給其他 KnowledgeWorld 使用者。</p>
+
+    <h3>匯出子樹</h3>
+    <ol class="step-list">
+      <li><strong>右鍵點選要匯出的節點</strong></li>
+      <li><strong>選擇「匯出子樹」</strong></li>
+      <li><strong>儲存檔案</strong>瀏覽器會自動下載一個 ZIP 檔案</li>
+    </ol>
+
+    <p>匯出的內容包含：</p>
+    <ul>
+      <li>該節點的所有資訊（名稱、狀態、類型等）</li>
+      <li>所有子節點</li>
+      <li>關聯的學習頁面（HTML）</li>
+      <li>掌握度資訊</li>
+    </ul>
+
+    <h3>匯出全部</h3>
+    <ol class="step-list">
+      <li><strong>右鍵點選根節點（最頂層的節點）</strong></li>
+      <li><strong>選擇「匯出全部」</strong></li>
+      <li><strong>儲存檔案</strong>瀏覽器會下載包含整張地圖的 ZIP 檔案</li>
+    </ol>
+
+    <img src="../img/v2-root-menu.png" alt="根節點右鍵選單：匯出全部" style="width:100%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>匯入知識</h2>
+    <p>你可以匯入其他人分享的知識節點檔案。有兩個入口：</p>
+    <ul>
+      <li><strong>左側欄匯入圖示</strong>：通用匯入，匯入時再選位置</li>
+      <li><strong>在節點上按右鍵 → 「匯入子樹」</strong>：直接匯入到該節點下，省去選位置的步驟</li>
+    </ul>
+
+    <ol class="step-list">
+      <li>
+        <strong>開啟匯入對話框</strong>
+        點左側欄匯入圖示，或在目標節點上按右鍵選「匯入子樹」
+      </li>
+      <li>
+        <strong>選擇檔案</strong>
+        點選「選擇檔案」，選擇別人分享的 ZIP 檔案（也可以匯入單個 HTML 頁面，匯入後地圖上立即顯示 📄）
+      </li>
+      <li>
+        <strong>預覽匯入內容</strong>
+        系統會顯示即將匯入的知識節點列表，你可以查看包含哪些內容；匯入過程有進度條
+      </li>
+      <li>
+        <strong>選擇匯入位置</strong>
+        選擇將這些節點放到地圖的哪個位置（作為哪個節點的子節點；右鍵匯入可跳過這步）
+      </li>
+      <li>
+        <strong>確認匯入</strong>
+        點選「匯入」按鈕，完成匯入
+      </li>
+    </ol>
+
+    <img src="../img/v2-import-modal.png" alt="匯入對話框" style="width:55%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <div class="info-box tip">
+      <div class="box-title">💡 使用情境</div>
+      <ul>
+        <li><strong>老師分享知識</strong>：老師建構好知識地圖後匯出，學生匯入即可使用</li>
+        <li><strong>同學間分享</strong>：把自己學得好的部分分享給同學</li>
+        <li><strong>備份</strong>：匯出作為備份，防止資料遺失</li>
+      </ul>
+    </div>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ 匯入注意事項</div>
+      <ul>
+        <li>匯入的節點會獲得新的 ID，不會覆蓋已有節點</li>
+        <li>如果匯入的內容與已有知識有重疊，可能需要手動整理</li>
+        <li>匯入操作會建立 Git 快照，可以透過歷史管理回復</li>
+      </ul>
+    </div>
+
+    <h2>學習計畫的匯入與匯出</h2>
+    <p>在<a data-page="learning-plan" style="cursor:pointer;color:var(--kw-primary)">學習計畫</a>面板裡，可以把整個計畫匯出成檔案分享；匯入時如果與現有計畫衝突，會彈窗讓你選擇處理方式（保留兩者/覆蓋/跳過）。</p>
+
+    <h2>LLM 設定的匯入與匯出</h2>
+    <p>在設定面板的 LLM 列表裡，點「匯出」可把單個設定存為 <code>.kw-llm.json</code> 檔案，點「透過設定檔匯入」可匯入。注意：<strong>匯出的檔案永遠不含真實 API Key</strong>，匯入後需要重新填寫 Key 再儲存。</p>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

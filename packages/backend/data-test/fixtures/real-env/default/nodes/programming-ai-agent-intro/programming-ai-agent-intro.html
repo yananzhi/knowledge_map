@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Agent 介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🤖 AI Agent 运行模式 — 以 Claude Code 为例</h1>
+
+<p>你有没有担心过：<strong>换了 API Key，我的聊天记录会不会全没了？</strong>别怕！今天我们就来弄明白 AI Agent 是怎么跑的，你就知道为什么换钥匙不会丢日记了！</p>
+
+<div class="real-world">
+<strong>🌍 现实联系：</strong>AI Agent 就像一家神奇的"AI餐厅"！你是顾客，你点"编程菜"，远方的AI厨师就给你做出来。我们用这家餐厅来理解整个运行过程！
+</div>
+
+<ul class="prerequisites">
+<li><strong>电脑文件夹</strong> — 知道电脑里有文件夹，文件存在本地磁盘上</li>
+<li><strong>AI 聊天</strong> — 用过AI聊天工具，知道AI可以回答问题</li>
+<li><strong>钥匙的概念</strong> — 知道钥匙是用来开门的，换一把钥匙不代表房间里的东西会变</li>
+</ul>
+
+<h2>一、开饭啦！欢迎来到 AI 餐厅 🍽️</h2>
+
+<p>想象你走进了一家特别的餐厅，这家餐厅有4个角色，每个角色都对应着 AI Agent 里的一个东西：</p>
+
+<div class="example">
+<strong>📋 角色对照表：</strong>
+<ul>
+<li><strong>你（顾客）</strong> = 使用 AI 的人（写代码的你）</li>
+<li><strong>订单本（在桌上）</strong> = 聊天记录（存在你电脑本地）</li>
+<li><strong>外卖员（跑腿的）</strong> = API Key（你的身份凭证）</li>
+<li><strong>厨师（在远方的厨房）</strong> = LLM 大模型（在云端）</li>
+</ul>
+</div>
+
+<div class="animation-container" id="anim-ai-restaurant">
+  <style>
+    #anim-ai-restaurant { background: linear-gradient(135deg, #fff8e1 0%, #ffe0b2 100%); border-radius: 12px; padding: 24px; position: relative; min-height: 340px; font-family: 'Segoe UI', sans-serif; }
+    #anim-ai-restaurant .scene { display: flex; justify-content: space-around; align-items: flex-end; flex-wrap: wrap; gap: 16px; min-height: 220px; padding-bottom: 10px; }
+    #anim-ai-restaurant .role { text-align: center; cursor: pointer; transition: all 0.3s ease; position: relative; }
+    #anim-ai-restaurant .role:hover { transform: scale(1.15); }
+    #anim-ai-restaurant .role:hover .role-emoji { filter: brightness(1.2) drop-shadow(0 0 12px rgba(255,193,7,0.7)); }
+    #anim-ai-restaurant .role:hover .mapping { opacity: 1; transform: translateY(0); }
+    #anim-ai-restaurant .role-emoji { font-size: 56px; display: block; margin-bottom: 6px; transition: all 0.3s ease; }
+    #anim-ai-restaurant .role-name { font-size: 14px; color: #5d4037; font-weight: bold; }
+    #anim-ai-restaurant .mapping { opacity: 0; transform: translateY(8px); transition: all 0.4s ease; background: #1a237e; color: #fff; padding: 8px 14px; border-radius: 20px; font-size: 13px; white-space: nowrap; margin-top: 6px; font-weight: bold; box-shadow: 0 2px 8px rgba(26,35,126,0.3); }
+    #anim-ai-restaurant .title-bar { text-align: center; font-size: 18px; font-weight: bold; color: #4e342e; margin-bottom: 12px; }
+    #anim-ai-restaurant .connector { position: absolute; pointer-events: none; }
+    #anim-ai-restaurant .hint { text-align: center; font-size: 13px; color: #8d6e63; margin-top: 10px; font-style: italic; }
+  </style>
+  <div class="title-bar">🍽️ AI 餐厅 — 把鼠标悬停在角色上看看！</div>
+  <div class="scene">
+    <div class="role interactive">
+      <span class="role-emoji">🧑</span>
+      <div class="role-name">顾客（你）</div>
+      <div class="mapping">= 使用 AI 的人</div>
+    </div>
+    <div class="role interactive">
+      <span class="role-emoji">📒</span>
+      <div class="role-name">订单本</div>
+      <div class="mapping">= 聊天记录（本地）</div>
+    </div>
+    <div class="role interactive">
+      <span class="role-emoji">🏍️</span>
+      <div class="role-name">外卖员</div>
+      <div class="mapping">= API Key（钥匙）</div>
+    </div>
+    <div class="role interactive">
+      <span class="role-emoji">👨‍🍳</span>
+      <div class="role-name">厨师</div>
+      <div class="mapping">= LLM 大模型（云端）</div>
+    </div>
+  </div>
+  <div class="hint">💡 悬停看看每个角色对应什么——订单本一直在你桌上哦！</div>
+</div>
+
+<p>把鼠标悬停在上面的角色上，看看它们分别对应什么！你会发现——<strong>订单本就在你的桌子上，不在厨房里</strong>！</p>
+
+<h2>二、你的订单本和远方的厨房 📒☁️</h2>
+
+<p>这是最重要的一个概念：</p>
+
+<div class="counter-intuitive">
+<strong>🤯 反直觉：</strong>很多人以为聊天记录存在云端（AI那边），但<strong>实际上聊天记录存在你的电脑本地！</strong>就像订单本一直在你的餐桌上，厨师从来不会拿走它。厨师只需要外卖员报菜名，然后做菜就行了！
+</div>
+
+<p>为什么这样设计？因为：</p>
+<ul>
+<li><strong>本地存储 = 安全</strong>：你的聊天记录就在你自己电脑上，别人拿不走</li>
+<li><strong>云端只处理 = 高效</strong>：LLM 在远方的大服务器上思考，你的电脑不需要超级强大</li>
+<li><strong>分离存储 = 灵活</strong>：你可以换不同的厨师（不同的LLM），但订单本（聊天记录）始终在你手上</li>
+</ul>
+
+<div class="animation-container" id="anim-local-cloud">
+  <style>
+    #anim-local-cloud { background: linear-gradient(90deg, #e3f2fd 0%, #e8eaf6 48%, #e8eaf6 52%, #fce4ec 100%); border-radius: 12px; padding: 20px; position: relative; min-height: 320px; font-family: 'Segoe UI', sans-serif; }
+    #anim-local-cloud .zone { display: inline-block; width: 45%; vertical-align: top; padding: 10px; text-align: center; }
+    #anim-local-cloud .zone-left { border-right: 3px dashed #42a5f5; }
+    #anim-local-cloud .zone-right { }
+    #anim-local-cloud .zone-title { font-size: 16px; font-weight: bold; margin-bottom: 12px; }
+    #anim-local-cloud .zone-left .zone-title { color: #1565c0; }
+    #anim-local-cloud .zone-right .zone-title { color: #c62828; }
+    #anim-local-cloud .notebook { font-size: 60px; cursor: grab; user-select: none; transition: transform 0.2s; display: inline-block; }
+    #anim-local-cloud .notebook:active { cursor: grabbing; }
+    #anim-local-cloud .notebook.dragging { transform: scale(1.1); }
+    #anim-local-cloud .cloud-chef { font-size: 50px; }
+    #anim-local-cloud .barrier { position: absolute; left: 50%; top: 60px; bottom: 60px; width: 4px; background: #78909c; transform: translateX(-50%); border-radius: 4px; transition: all 0.3s; opacity: 0.3; }
+    #anim-local-cloud .barrier.active { background: #f44336; width: 8px; opacity: 1; box-shadow: 0 0 20px rgba(244,67,54,0.5); }
+    #anim-local-cloud .msg-box { position: absolute; left: 50%; top: 80px; transform: translateX(-50%); background: #fff3e0; border: 2px solid #ff9800; border-radius: 12px; padding: 10px 16px; font-size: 13px; color: #e65100; font-weight: bold; opacity: 0; transition: opacity 0.4s; white-space: nowrap; z-index: 10; }
+    #anim-local-cloud .msg-box.show { opacity: 1; }
+    #anim-local-cloud .shield { position: absolute; left: 25%; top: 120px; font-size: 40px; opacity: 0; transition: all 0.4s; transform: scale(0); z-index: 10; }
+    #anim-local-cloud .shield.show { opacity: 1; transform: scale(1); }
+    #anim-local-cloud .desc { text-align: center; font-size: 13px; color: #546e7a; margin-top: 10px; }
+  </style>
+  <div style="text-align:center;font-size:16px;font-weight:bold;color:#37474f;margin-bottom:8px;">📦 试试把订单本拖到云端那边！</div>
+  <div class="zone zone-left" id="anim-local-cloud-left">
+    <div class="zone-title">💻 你的电脑（餐厅大堂）</div>
+    <div class="notebook" id="anim-local-cloud-notebook" draggable="true">📒</div>
+    <div style="font-size:13px;color:#1565c0;margin-top:4px;">聊天记录在这！</div>
+  </div>
+  <div class="zone zone-right">
+    <div class="zone-title">☁️ 云端（遥远的厨房）</div>
+    <div class="cloud-chef">👨‍🍳🧠</div>
+    <div style="font-size:13px;color:#c62828;margin-top:4px;">LLM 在这里思考</div>
+  </div>
+  <div class="barrier" id="anim-local-cloud-barrier"></div>
+  <div class="msg-box" id="anim-local-cloud-msg">🚫 订单本只能留在本地！<br>厨师只需要外卖员报菜名！</div>
+  <div class="shield" id="anim-local-cloud-shield">🛡️</div>
+  <div class="desc">拖拽订单本试试——你会发现它弹回来了！</div>
+  <script>
+  (function() {
+    var nb = document.querySelector('#anim-local-cloud-notebook');
+    var barrier = document.querySelector('#anim-local-cloud-barrier');
+    var msg = document.querySelector('#anim-local-cloud-msg');
+    var shield = document.querySelector('#anim-local-cloud-shield');
+    var container = document.querySelector('#anim-local-cloud');
+    var startX = 0, startY = 0, isDragging = false;
+    nb.addEventListener('mousedown', function(e) {
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      nb.classList.add('dragging');
+      e.preventDefault();
+    });
+    document.addEventListener('mousemove', function(e) {
+      if (!isDragging) return;
+      var dx = e.clientX - startX;
+      var dy = e.clientY - startY;
+      nb.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      var rect = nb.getBoundingClientRect();
+      var cRect = container.getBoundingClientRect();
+      var mid = cRect.left + cRect.width / 2;
+      if (rect.left + rect.width / 2 > mid) {
+        barrier.classList.add('active');
+      } else {
+        barrier.classList.remove('active');
+      }
+    });
+    document.addEventListener('mouseup', function(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      nb.classList.remove('dragging');
+      var rect = nb.getBoundingClientRect();
+      var cRect = container.getBoundingClientRect();
+      var mid = cRect.left + cRect.width / 2;
+      if (rect.left + rect.width / 2 > mid) {
+        nb.style.transition = 'transform 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55)';
+        nb.style.transform = 'translate(0,0)';
+        msg.classList.add('show');
+        shield.classList.add('show');
+        setTimeout(function() { msg.classList.remove('show'); }, 2500);
+        setTimeout(function() { shield.classList.remove('show'); }, 3000);
+        barrier.classList.remove('active');
+        setTimeout(function() { nb.style.transition = ''; }, 600);
+      } else {
+        nb.style.transform = 'translate(0,0)';
+      }
+    });
+    nb.addEventListener('dragstart', function(e) { e.preventDefault(); });
+  })();
+  </script>
+</div>
+
+<p>试试拖拽那个订单本——你会发现，它<strong>弹回来了</strong>！订单本只能留在本地，过不去云端那边！</p>
+
+<h2>三、一次点餐的五个神奇步骤 ✨</h2>
+
+<p>每次你和 Claude Code 对话，其实背后发生了5个步骤，就像在餐厅点餐一样：</p>
+
+<div class="example">
+<strong>📝 举个例子：</strong>你输入了"帮我写一个循环"，接下来发生了什么？
+
+<ol>
+<li><strong>🗣️ 你说话</strong> — 你在输入框打了"帮我写一个循环"</li>
+<li><strong>📖 外卖员读订单本</strong> — Claude Code 读取本地的聊天记录，知道之前聊了什么</li>
+<li><strong>🏍️ 外卖员跑去厨房</strong> — 拿着 API Key（身份证），把你的问题+之前的聊天一起发给云端</li>
+<li><strong>👨‍🍳 厨师做菜</strong> — 云端的 LLM 读完所有内容，思考后生成一段代码回答</li>
+<li><strong>📦 外卖员端回来+记在本子上</strong> — 回答传回你的电脑，同时保存到本地聊天记录</li>
+</ol>
+</div>
+
+<div class="animation-container" id="anim-five-steps">
+  <style>
+    #anim-five-steps { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-radius: 12px; padding: 20px; min-height: 380px; font-family: 'Segoe UI', sans-serif; position: relative; }
+    #anim-five-steps .title { text-align: center; font-size: 17px; font-weight: bold; color: #2e7d32; margin-bottom: 8px; }
+    #anim-five-steps .stage { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 180px; }
+    #anim-five-steps .person { font-size: 52px; transition: all 0.5s ease; }
+    #anim-five-steps .person.speaking { animation: anim-bounce 0.6s ease infinite; }
+    #anim-five-steps .person.delivery { animation: anim-drive 0.8s ease infinite; }
+    #anim-five-steps .person.cooking { animation: anim-cook 0.6s ease infinite; }
+    #anim-five-steps .bubble { background: #fff; border: 2px solid #43a047; border-radius: 16px; padding: 8px 14px; font-size: 14px; color: #1b5e20; font-weight: bold; max-width: 200px; opacity: 0; transition: all 0.5s ease; transform: scale(0.8); }
+    #anim-five-steps .bubble.show { opacity: 1; transform: scale(1); }
+    #anim-five-steps .notebook-mini { font-size: 36px; transition: all 0.4s; }
+    #anim-five-steps .notebook-mini.glow { filter: drop-shadow(0 0 12px rgba(255,193,7,0.8)); animation: anim-glow 1s ease infinite; }
+    #anim-five-steps .notebook-mini.new-line::after { content: ' ➕ 新内容'; font-size: 12px; color: #e65100; font-weight: bold; }
+    #anim-five-steps .step-desc { text-align: center; font-size: 15px; color: #33691e; font-weight: bold; margin: 12px 0 8px; min-height: 24px; }
+    #anim-five-steps .controls { text-align: center; margin-top: 8px; }
+    #anim-five-steps .btn-step { background: #43a047; color: #fff; border: none; padding: 10px 28px; border-radius: 20px; font-size: 15px; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+    #anim-five-steps .btn-step:hover { background: #2e7d32; transform: scale(1.05); }
+    #anim-five-steps .btn-step:disabled { background: #a5d6a7; cursor: not-allowed; }
+    #anim-five-steps .progress { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+    #anim-five-steps .dot { width: 12px; height: 12px; border-radius: 50%; background: #c8e6c9; transition: all 0.3s; }
+    #anim-five-steps .dot.active { background: #43a047; transform: scale(1.3); }
+    #anim-five-steps .dot.done { background: #81c784; }
+    @keyframes anim-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @keyframes anim-drive { 0%,100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+    @keyframes anim-cook { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(5deg); } }
+    @keyframes anim-glow { 0%,100% { filter: drop-shadow(0 0 8px rgba(255,193,7,0.5)); } 50% { filter: drop-shadow(0 0 18px rgba(255,193,7,1)); } }
+  </style>
+  <div class="title">✨ 一次点餐的五步旅程</div>
+  <div class="stage" id="anim-five-stage">
+    <span class="person" id="anim-five-person">🧑</span>
+    <span class="notebook-mini" id="anim-five-nb">📒</span>
+    <span class="bubble" id="anim-five-bubble"></span>
+  </div>
+  <div class="step-desc" id="anim-five-desc">点击"下一步"开始！</div>
+  <div class="controls">
+    <button class="btn-step interactive" id="anim-five-btn" onclick="void(0)">下一步 →</button>
+  </div>
+  <div class="progress" id="anim-five-dots">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+  <script>
+  (function() {
+    var step = 0;
+    var steps = [
+      { person: '🧑', cls: 'speaking', bubble: '帮我写一个循环！', nbCls: '', desc: '🗣️ 第1步：你说话了！' },
+      { person: '🏍️', cls: '', bubble: '让我看看订单本上之前聊了什么...', nbCls: 'glow', desc: '📖 第2步：外卖员读取本地聊天记录' },
+      { person: '🏍️', cls: 'delivery', bubble: '带着问题+聊天记录，飞奔去云端厨房！', nbCls: '', desc: '🏍️ 第3步：API Key 把请求发到云端' },
+      { person: '👨‍🍳', cls: 'cooking', bubble: '收到！让我想想...循环是这样写的！', nbCls: '', desc: '👨‍🍳 第4步：LLM 在云端思考，生成回答' },
+      { person: '🧑', cls: '', bubble: '太好了！我收到代码了！', nbCls: 'new-line', desc: '📦 第5步：回答返回，保存到本地聊天记录' }
+    ];
+    var btn = document.querySelector('#anim-five-steps #anim-five-btn');
+    var personEl = document.querySelector('#anim-five-steps #anim-five-person');
+    var nbEl = document.querySelector('#anim-five-steps #anim-five-nb');
+    var bubbleEl = document.querySelector('#anim-five-steps #anim-five-bubble');
+    var descEl = document.querySelector('#anim-five-steps #anim-five-desc');
+    var dots = document.querySelectorAll('#anim-five-steps .dot');
+    btn.addEventListener('click', function() {
+      if (step >= steps.length) { step = 0; }
+      var s = steps[step];
+      personEl.textContent = s.person;
+      personEl.className = 'person ' + s.cls;
+      nbEl.className = 'notebook-mini ' + s.nbCls;
+      bubbleEl.textContent = s.bubble;
+      bubbleEl.className = 'bubble show';
+      descEl.textContent = s.desc;
+      for (var i = 0; i < dots.length; i++) {
+        if (i === step) dots[i].className = 'dot active';
+        else if (i < step) dots[i].className = 'dot done';
+        else dots[i].className = 'dot';
+      }
+      step++;
+      if (step >= steps.length) btn.textContent = '🔄 重新演示';
+      else btn.textContent = '下一步 →';
+    });
+  })();
+  </script>
+</div>
+
+<p>点击"下一步"按钮，一步一步看这个神奇的过程！注意看第5步——回答回来后，<strong>订单本上自动多了一行</strong>！</p>
+
+<h2>四、换个外卖员，订单本会丢吗？🔑</h2>
+
+<p>现在回答你最关心的问题：<strong>换 API Key 会不会丢聊天记录？</strong></p>
+
+<div class="counter-intuitive">
+<strong>🤯 反直觉：</strong>很多人以为 API Key 是存储钥匙，换了一把就打不开"聊天记录的箱子"了。但 API Key 其实只是<strong>"跑腿通行证"</strong>——换了外卖员，你的订单本还在桌上好好的！厨师也还是那个厨师！
+</div>
+
+<div class="animation-container" id="anim-change-key">
+  <style>
+    #anim-change-key { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border-radius: 12px; padding: 20px; min-height: 360px; font-family: 'Segoe UI', sans-serif; }
+    #anim-change-key .title { text-align: center; font-size: 17px; font-weight: bold; color: #e65100; margin-bottom: 12px; }
+    #anim-change-key .scene { display: flex; justify-content: space-around; align-items: flex-end; min-height: 180px; position: relative; }
+    #anim-change-key .actor { text-align: center; transition: all 0.5s ease; font-size: 14px; }
+    #anim-change-key .actor .emoji { font-size: 52px; display: block; margin-bottom: 4px; transition: all 0.5s ease; }
+    #anim-change-key .actor .label { color: #4e342e; font-weight: bold; }
+    #anim-change-key .btn-row { display: flex; justify-content: center; gap: 16px; margin-top: 16px; flex-wrap: wrap; }
+    #anim-change-key .action-btn { padding: 10px 22px; border-radius: 20px; border: 2px solid; font-size: 14px; cursor: pointer; font-weight: bold; transition: all 0.3s; }
+    #anim-change-key .action-btn:hover { transform: scale(1.05); }
+    #anim-change-key .btn-key { background: #e3f2fd; border-color: #1e88e5; color: #1565c0; }
+    #anim-change-key .btn-delete { background: #ffebee; border-color: #e53935; color: #c62828; }
+    #anim-change-key .result-msg { text-align: center; margin-top: 14px; font-size: 15px; font-weight: bold; min-height: 24px; transition: all 0.4s; }
+    #anim-change-key .result-msg.safe { color: #2e7d32; }
+    #anim-change-key .result-msg.danger { color: #c62828; }
+    #anim-change-key .shield-badge { display: inline-block; font-size: 28px; opacity: 0; transition: all 0.5s ease; transform: scale(0); }
+    #anim-change-key .shield-badge.show { opacity: 1; transform: scale(1); }
+    #anim-change-key .trash { font-size: 36px; opacity: 0; transition: all 0.5s; }
+    #anim-change-key .trash.show { opacity: 1; }
+    #anim-change-key .nb-area { text-align: center; }
+    #anim-change-key .notebook { font-size: 52px; display: inline-block; transition: all 0.5s ease; }
+    #anim-change-key .notebook.shake { animation: anim-shake 0.5s ease; }
+    #anim-change-key .notebook.gone { opacity: 0; transform: scale(0) rotate(20deg); }
+    @keyframes anim-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+  </style>
+  <div class="title">🔑 换外卖员 vs 弄丢订单本</div>
+  <div class="scene">
+    <div class="actor" id="anim-ck-delivery">
+      <span class="emoji" id="anim-ck-delivery-emoji">🏍️</span>
+      <div class="label">外卖员<br><span style="font-size:12px;color:#1565c0;">(API Key)</span></div>
+    </div>
+    <div class="actor nb-area">
+      <span class="notebook" id="anim-ck-nb">📒</span>
+      <span class="shield-badge" id="anim-ck-shield">🛡️</span>
+      <span class="trash" id="anim-ck-trash">🗑️</span>
+      <div class="label">订单本<br><span style="font-size:12px;color:#e65100;">(聊天记录)</span></div>
+    </div>
+    <div class="actor">
+      <span class="emoji">👨‍🍳</span>
+      <div class="label">厨师<br><span style="font-size:12px;color:#c62828;">(LLM)</span></div>
+    </div>
+  </div>
+  <div class="result-msg" id="anim-ck-msg">&nbsp;</div>
+  <div class="btn-row">
+    <button class="action-btn btn-key interactive" id="anim-ck-btn-key" onclick="void(0)">🔑 更换外卖员（换API Key）</button>
+    <button class="action-btn btn-delete interactive" id="anim-ck-btn-del" onclick="void(0)">🗑️ 弄丢订单本（删本地文件）</button>
+  </div>
+  <p class="feedback-hint" style="text-align:center;margin-top:8px;">试试看，哪种情况会让你找不到聊天记录？</p>
+  <script>
+  (function() {
+    var msgEl = document.querySelector('#anim-change-key #anim-ck-msg');
+    var nbEl = document.querySelector('#anim-change-key #anim-ck-nb');
+    var shieldEl = document.querySelector('#anim-change-key #anim-ck-shield');
+    var trashEl = document.querySelector('#anim-change-key #anim-ck-trash');
+    var deliveryEmoji = document.querySelector('#anim-change-key #anim-ck-delivery-emoji');
+    var btnKey = document.querySelector('#anim-change-key #anim-ck-btn-key');
+    var btnDel = document.querySelector('#anim-change-key #anim-ck-btn-del');
+    var isKeyMode = true;
+    btnKey.addEventListener('click', function() {
+      nbEl.className = 'notebook';
+      shieldEl.className = 'shield-badge';
+      trashEl.className = 'trash';
+      deliveryEmoji.style.transition = 'all 0.4s';
+      deliveryEmoji.style.opacity = '0';
+      deliveryEmoji.style.transform = 'translateX(-30px)';
+      setTimeout(function() {
+        deliveryEmoji.textContent = '🛵';
+        deliveryEmoji.style.opacity = '1';
+        deliveryEmoji.style.transform = 'translateX(0)';
+      }, 400);
+      shieldEl.className = 'shield-badge show';
+      msgEl.className = 'result-msg safe';
+      msgEl.innerHTML = '✅ 外卖员换了，但订单本好好的！聊天记录一点没丢！';
+    });
+    btnDel.addEventListener('click', function() {
+      deliveryEmoji.textContent = '🏍️';
+      deliveryEmoji.style.opacity = '1';
+      deliveryEmoji.style.transform = 'translateX(0)';
+      shieldEl.className = 'shield-badge';
+      trashEl.className = 'trash show';
+      nbEl.className = 'notebook shake';
+      setTimeout(function() {
+        nbEl.className = 'notebook gone';
+        msgEl.className = 'result-msg danger';
+        msgEl.innerHTML = '❌ 订单本没了！聊天记录全丢了！外卖员和厨师还在也没用！';
+      }, 600);
+    });
+  })();
+  </script>
+</div>
+
+<p>试试两个按钮：</p>
+<ul>
+<li>点<strong>"更换外卖员"</strong> → 旧外卖员离开，新外卖员来，但<strong>订单本完好无损</strong>！上面还出现了绿色护盾🛡️</li>
+<li>点<strong>"弄丢订单本"</strong> → 订单本掉进垃圾桶，<strong>记录全没了</strong>！即使外卖员和厨师都在</li>
+</ul>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复</p>
+
+<h2>五、守护你的聊天记录 🛡️</h2>
+
+<p>搞清楚了原理，你就知道什么情况下记录会丢、什么情况不会：</p>
+
+<div class="example">
+<strong>✅ 不会丢记录的情况：</strong>
+<ul>
+<li>🔑 <strong>换 API Key</strong> — 只是换了个外卖员，订单本还在</li>
+<li>🧠 <strong>换不同的 LLM</strong>（Claude → GPT）— 换了个厨师，订单本还在</li>
+<li>⏰ <strong>API Key 过期了</strong> — 外卖员暂时过不去，但订单本还在桌上</li>
+<li>📵 <strong>网络断了</strong> — 外卖员暂时出不了门，但订单本好好的</li>
+<li>🔄 <strong>升级软件版本</strong> — 只是餐厅装修了，订单本没动</li>
+</ul>
+</div>
+
+<div class="counter-intuitive">
+<strong>❌ 会丢记录的情况：</strong>
+<ul>
+<li>🗑️ <strong>删除了项目文件夹</strong> — 订单本被扔了，全没了！</li>
+<li>🧹 <strong>执行了 /clear 命令</strong> — 主动清空订单本</li>
+<li>💻 <strong>换了另一台电脑</strong> — 除非把项目文件夹一起搬过去</li>
+<li>unistall <strong>卸载软件并清除了数据</strong> — 连桌子都搬走了</li>
+</ul>
+</div>
+
+<div class="tip">
+<strong>💡 保护记录小贴士：</strong>
+<ul>
+<li>重要的聊天记录，记得把项目文件夹备份到U盘或网盘</li>
+<li>换 API Key 之前不用担心，大胆换！记录很安全</li>
+<li>就像你的作业本放在书包里——换个笔不会丢作业，但把书包扔了就真没了！</li>
+</ul>
+</div>
+
+<div class="real-world">
+<strong>🌍 联系生活：</strong>想想你平时写作业——换一支新笔，作业本上的字还在吗？当然在！因为字写在作业本上，不在笔上。API Key 就是那支笔，聊天记录就是作业本。换笔不丢字，换 Key 不丢记录！
+</div>
+
+<h2>🎯 一句话总结</h2>
+
+<p style="font-size:1.3em;text-align:center;padding:20px;background:#e8f5e9;border-radius:12px;border:3px solid #4caf50;">
+<strong>API Key 是钥匙，聊天记录是日记本。<br>换钥匙不影响日记本！<br>日记本在你自己家里（电脑本地），不在锁匠那里（云端）。</strong>
+</p></body>
+</html>

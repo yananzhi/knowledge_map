@@ -1,0 +1,49 @@
+{
+  "id": "16-update-fraction-page",
+  "name": "用户要求补充分数内容 → Agent更新HTML页面",
+  "description": "User says the fraction intro is too simple, wants more content",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "math-fraction",
+      "label": "分数",
+      "parent": "math",
+      "status": "unvisited",
+      "html": "<h1>分数</h1><p>简单的分数介绍</p>"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "分数的介绍太简单了，能补充内容吗",
+      "selected_node_id": "math-fraction"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "update_node",
+              "args": {
+                "node_id": "math-fraction",
+                "html": "<h1>分数详解</h1><p>分数的加减乘除...</p>",
+                "html_filename": "fraction-detail"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已补充分数内容！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/math-fraction/fraction-detail.html": {
+        "exists": true
+      }
+    }
+  }
+}

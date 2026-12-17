@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光学与生活</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; position: relative; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .evaluate-btn[title]:hover::after { content: attr(title); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 100; pointer-events: none; margin-bottom: 4px; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "high-optics-real-life", htmlFile: "optics-real-life-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; evalBtn.removeAttribute('title'); }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "high-optics-real-life", htmlFile: "optics-real-life-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>👓 光学就在你身边——从眼镜到彩虹</h1>
+
+<p>你每天戴的眼镜、雨后看到的彩虹、手机拍照的镜头……这些看起来毫不相干的东西，其实都跟<strong>光学</strong>有关！今天我们就来揭开光学的秘密，看看它怎么悄悄改变了我们的生活。</p>
+
+<h2>一、你的眼睛就是一台超级照相机 📷</h2>
+
+<ul class="prerequisites">
+  <li><strong>光沿直线传播</strong>——光在均匀的空气里走直线，就像你用手电筒照远处，光柱是直的</li>
+  <li><strong>光会拐弯</strong>——当光从空气进入水或玻璃时，方向会改变，这就是折射</li>
+</ul>
+
+<p>你知道吗？你的眼睛其实跟照相机特别像！照相机的镜头把光汇聚到感光底片上，形成照片；而你的眼睛里有一个叫<strong>晶状体</strong>的东西，就像相机的镜头，把光汇聚到<strong>视网膜</strong>上（就像底片），你就看到东西了！</p>
+
+<div class="real-world">
+  <strong>眼睛 vs 照相机</strong><br>
+  🔹 晶状体 = 镜头（负责汇聚光线）<br>
+  🔹 视网膜 = 底片（负责接收画面）<br>
+  🔹 瞳孔 = 光圈（控制进光量，亮时缩小，暗时放大）<br>
+  🔹 角膜 = 最外层镜片（承担大部分折光工作）
+</div>
+
+<p>最厉害的是，你的眼睛还能<strong>自动对焦</strong>！看远处时晶状体变薄，看近处时晶状体变厚，就像相机自动调焦一样。拖动下面的物体，看看晶状体是怎么变化的吧！</p>
+
+<div class="animation-container" id="anim-eye-camera">
+  <style>
+    #anim-eye-camera { background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 100%); border-radius: 12px; padding: 20px; color: #fff; font-size: 14px; position: relative; }
+    #anim-eye-camera .eye-diagram { position: relative; width: 100%; height: 280px; margin: 10px auto; }
+    #anim-eye-camera svg { width: 100%; height: 100%; }
+    #anim-eye-camera .controls { text-align: center; margin: 10px 0; }
+    #anim-eye-camera .slider-wrap { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
+    #anim-eye-camera .slider-wrap label { font-size: 13px; min-width: 60px; }
+    #anim-eye-camera input[type="range"] { width: 200px; accent-color: #4fc3f7; }
+    #anim-eye-camera .status { text-align: center; font-size: 15px; font-weight: bold; padding: 8px; border-radius: 8px; margin-top: 8px; }
+    #anim-eye-camera .status.focused { background: rgba(76,175,80,0.2); color: #81c784; }
+    #anim-eye-camera .hint { text-align: center; font-size: 12px; color: #aaa; margin-top: 5px; }
+    #anim-eye-camera .btn-fullscreen { position: absolute; top: 5px; right: 5px; background: rgba(255,255,255,0.15); border: none; color: #fff; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    #anim-eye-camera .btn-fullscreen:hover { background: rgba(255,255,255,0.3); }
+  </style>
+  <button class="btn-fullscreen" onclick="goFullscreen('anim-eye-camera')">⛶ 全屏</button>
+  <div class="eye-diagram">
+    <svg viewBox="0 0 700 280" id="eye-camera-svg">
+      <!-- 物体 -->
+      <g id="ac-object">
+        <text x="30" y="140" fill="#FFD54F" font-size="28">🌳</text>
+      </g>
+      <!-- 光线 -->
+      <line id="ac-ray1" x1="60" y1="130" x2="320" y2="130" stroke="#FFE082" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <line id="ac-ray2" x1="60" y1="150" x2="320" y2="150" stroke="#FFE082" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <!-- 眼球轮廓 -->
+      <ellipse cx="400" cy="140" rx="130" ry="90" fill="none" stroke="#90CAF9" stroke-width="2"/>
+      <!-- 角膜 -->
+      <path d="M 270 100 Q 260 140 270 180" fill="none" stroke="#64B5F6" stroke-width="3"/>
+      <!-- 晶状体 -->
+      <ellipse id="ac-lens" cx="320" cy="140" rx="12" ry="35" fill="rgba(100,181,246,0.4)" stroke="#42A5F5" stroke-width="2"/>
+      <!-- 折射后光线 -->
+      <line id="ac-ray1b" x1="320" y1="130" x2="500" y2="138" stroke="#FFE082" stroke-width="1.5"/>
+      <line id="ac-ray2b" x1="320" y1="150" x2="500" y2="142" stroke="#FFE082" stroke-width="1.5"/>
+      <!-- 汇聚点 -->
+      <circle id="ac-focal" cx="500" cy="140" r="5" fill="#FF5252"/>
+      <!-- 视网膜 -->
+      <path d="M 490 75 Q 530 140 490 205" fill="none" stroke="#E57373" stroke-width="3"/>
+      <text x="545" y="145" fill="#E57373" font-size="11">视网膜</text>
+      <!-- 标签 -->
+      <text x="300" y="70" fill="#90CAF9" font-size="11" text-anchor="middle">晶状体</text>
+      <text x="265" y="195" fill="#64B5F6" font-size="11">角膜</text>
+    </svg>
+  </div>
+  <div class="controls">
+    <div class="slider-wrap">
+      <label>🌲 物体距离：</label>
+      <input type="range" id="ac-dist" min="0" max="100" value="80">
+      <span id="ac-dist-label">远处</span>
+    </div>
+  </div>
+  <div id="ac-status" class="status focused">✅ 清晰！晶状体自动变薄，光线正好聚在视网膜上</div>
+  <div class="hint">← 拖动滑块改变物体距离，观察晶状体的自动对焦 →</div>
+
+  <script>
+  (function() {
+    var slider = document.getElementById('ac-dist');
+    var lens = document.getElementById('ac-lens');
+    var obj = document.getElementById('ac-object');
+    var ray1 = document.getElementById('ac-ray1');
+    var ray2 = document.getElementById('ac-ray2');
+    var ray1b = document.getElementById('ac-ray1b');
+    var ray2b = document.getElementById('ac-ray2b');
+    var focal = document.getElementById('ac-focal');
+    var statusEl = document.getElementById('ac-status');
+    var distLabel = document.getElementById('ac-dist-label');
+
+    function update() {
+      var v = parseInt(slider.value);
+      // 物体位置：v=0近(左), v=100远(右)
+      var objX = 30 + v * 0.5;
+      var objY = 140;
+      obj.setAttribute('transform', 'translate(' + (objX - 30) + ',0)');
+
+      // 晶状体厚度：近处厚，远处薄
+      var lensRx = 8 + (100 - v) * 0.12;
+      var lensRy = 35 + (100 - v) * 0.15;
+      lens.setAttribute('rx', lensRx);
+      lens.setAttribute('ry', lensRy);
+
+      // 光线从物体到晶状体
+      var lensX = 320;
+      ray1.setAttribute('x1', objX + 30); ray1.setAttribute('y1', 125);
+      ray2.setAttribute('x1', objX + 30); ray2.setAttribute('y1', 155);
+      ray1.setAttribute('x2', lensX - lensRx); ray1.setAttribute('y2', 125);
+      ray2.setAttribute('x2', lensX - lensRx); ray2.setAttribute('y2', 155);
+
+      // 折射后汇聚点（自动对焦，始终在视网膜上）
+      var retinaX = 495;
+      ray1b.setAttribute('x1', lensX + lensRx); ray1b.setAttribute('y1', 125);
+      ray2b.setAttribute('x1', lensX + lensRx); ray2b.setAttribute('y1', 155);
+      ray1b.setAttribute('x2', retinaX); ray1b.setAttribute('y2', 138);
+      ray2b.setAttribute('x2', retinaX); ray2b.setAttribute('y2', 142);
+      focal.setAttribute('cx', retinaX); focal.setAttribute('cy', 140);
+
+      // 状态文字
+      if (v > 60) {
+        distLabel.textContent = '远处';
+        statusEl.className = 'status focused';
+        statusEl.textContent = '✅ 清晰！晶状体自动变薄，光线正好聚在视网膜上';
+      } else if (v > 30) {
+        distLabel.textContent = '中等距离';
+        statusEl.className = 'status focused';
+        statusEl.textContent = '✅ 清晰！晶状体自动变厚，光线聚在视网膜上';
+      } else {
+        distLabel.textContent = '很近';
+        statusEl.className = 'status focused';
+        statusEl.textContent = '✅ 清晰！晶状体变得最厚，努力对焦近处物体';
+      }
+    }
+
+    slider.addEventListener('input', update);
+    update();
+  })();
+  </script>
+</div>
+
+<h2>二、为什么我看不清了？——近视与远视 👀</h2>
+
+<p>正常情况下，光线经过晶状体后，刚好汇聚在视网膜上，我们看得清清楚楚。但有时候，眼睛的"尺寸"出了问题：</p>
+
+<p><strong>近视眼</strong>：眼球太长了（或者晶状体太厚），光线还没到视网膜就提前汇聚了。结果远处的物体在视网膜上变成了一个模糊的散斑——所以近视眼看远处是模糊的，但看近处反而很清楚！</p>
+
+<p><strong>远视眼</strong>：眼球太短了（或者晶状体太薄），光线到了视网膜还没来得及汇聚。结果近处的物体看不清，远处的也不一定清楚。</p>
+
+<div class="counter-intuitive">
+  <strong>🤔 反直觉！</strong><br>
+  很多人以为"近视=看不清，远视=看得远"，其实不对！<br>
+  • 近视眼看<strong>近处</strong>反而很清楚，只是看远处模糊<br>
+  • 远视眼看<strong>远处</strong>也不一定清楚，因为光线根本没聚好！<br>
+  所以"远视"这个名字其实有点误导人，更准确的说法是"近处看不清"。
+</div>
+
+<p>点击下面的按钮，看看三种眼睛有什么不同：</p>
+
+<div class="animation-container" id="anim-myopia-hyperopia">
+  <style>
+    #anim-myopia-hyperopia { background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 100%); border-radius: 12px; padding: 20px; color: #fff; font-size: 14px; }
+    #anim-myopia-hyperopia .btn-group { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+    #anim-myopia-hyperopia .btn-group button { padding: 8px 18px; border: 2px solid #5c6bc0; background: transparent; color: #c5cae9; border-radius: 20px; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+    #anim-myopia-hyperopia .btn-group button.active { background: #5c6bc0; color: #fff; }
+    #anim-myopia-hyperopia .btn-group button:hover { background: rgba(92,107,192,0.3); }
+    #anim-myopia-hyperopia svg { width: 100%; height: 260px; }
+    #anim-myopia-hyperopia .desc { text-align: center; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 14px; line-height: 1.6; }
+    #anim-myopia-hyperopia .desc.normal { background: rgba(76,175,80,0.15); color: #81c784; }
+    #anim-myopia-hyperopia .desc.myopia { background: rgba(255,82,82,0.15); color: #ef9a9a; }
+    #anim-myopia-hyperopia .desc.hyperopia { background: rgba(255,183,77,0.15); color: #ffe082; }
+    #anim-myopia-hyperopia .btn-fullscreen { position: absolute; top: 5px; right: 5px; background: rgba(255,255,255,0.15); border: none; color: #fff; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    #anim-myopia-hyperopia .btn-fullscreen:hover { background: rgba(255,255,255,0.3); }
+  </style>
+  <button class="btn-fullscreen" onclick="goFullscreen('anim-myopia-hyperopia')">⛶ 全屏</button>
+  <div class="btn-group">
+    <button id="mh-btn-normal" class="active" onclick="setEyeType('normal')">👁 正常眼</button>
+    <button id="mh-btn-myopia" onclick="setEyeType('myopia')">👓 近视眼</button>
+    <button id="mh-btn-hyperopia" onclick="setEyeType('hyperopia')">🔍 远视眼</button>
+  </div>
+  <svg viewBox="0 0 700 260" id="mh-svg">
+    <!-- 光线 -->
+    <line id="mh-ray1" x1="50" y1="110" x2="350" y2="110" stroke="#FFE082" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <line id="mh-ray2" x1="50" y1="150" x2="350" y2="150" stroke="#FFE082" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <!-- 眼球轮廓 -->
+    <ellipse id="mh-eyeball" cx="420" cy="130" rx="140" ry="95" fill="none" stroke="#90CAF9" stroke-width="2"/>
+    <!-- 晶状体 -->
+    <ellipse id="mh-lens" cx="310" cy="130" rx="14" ry="38" fill="rgba(100,181,246,0.4)" stroke="#42A5F5" stroke-width="2"/>
+    <!-- 折射后光线 -->
+    <line id="mh-ray1b" x1="310" y1="110" x2="530" y2="128" stroke="#FFE082" stroke-width="1.5"/>
+    <line id="mh-ray2b" x1="310" y1="150" x2="530" y2="132" stroke="#FFE082" stroke-width="1.5"/>
+    <!-- 汇聚点 -->
+    <circle id="mh-focal" cx="530" cy="130" r="6" fill="#FF5252"/>
+    <!-- 视网膜位置（固定） -->
+    <path d="M 530 55 Q 570 130 530 205" fill="none" stroke="#E57373" stroke-width="3" stroke-dasharray="6,3"/>
+    <text x="580" y="135" fill="#E57373" font-size="12">视网膜</text>
+    <!-- 焦点标注 -->
+    <text id="mh-focal-label" x="530" y="30" fill="#FF5252" font-size="12" text-anchor="middle">✓ 汇聚在视网膜上</text>
+  </svg>
+  <div id="mh-desc" class="desc normal">✅ 正常眼：光线刚好汇聚在视网膜上，看得清清楚楚！</div>
+
+  <script>
+  (function() {
+    var currentType = 'normal';
+    var eyeball = document.getElementById('mh-eyeball');
+    var lens = document.getElementById('mh-lens');
+    var ray1b = document.getElementById('mh-ray1b');
+    var ray2b = document.getElementById('mh-ray2b');
+    var focal = document.getElementById('mh-focal');
+    var focalLabel = document.getElementById('mh-focal-label');
+    var desc = document.getElementById('mh-desc');
+    var btns = { normal: document.getElementById('mh-btn-normal'), myopia: document.getElementById('mh-btn-myopia'), hyperopia: document.getElementById('mh-btn-hyperopia') };
+
+    window.setEyeType = function(type) {
+      currentType = type;
+      Object.keys(btns).forEach(function(k) { btns[k].className = k === type ? 'active' : ''; });
+
+      if (type === 'normal') {
+        eyeball.setAttribute('rx', 140); eyeball.setAttribute('ry', 95);
+        lens.setAttribute('rx', 14); lens.setAttribute('ry', 38);
+        ray1b.setAttribute('x2', 530); ray1b.setAttribute('y2', 128);
+        ray2b.setAttribute('x2', 530); ray2b.setAttribute('y2', 132);
+        focal.setAttribute('cx', 530); focal.setAttribute('cy', 130);
+        focalLabel.textContent = '✓ 汇聚在视网膜上';
+        desc.className = 'desc normal';
+        desc.textContent = '✅ 正常眼：光线刚好汇聚在视网膜上，看得清清楚楚！';
+      } else if (type === 'myopia') {
+        eyeball.setAttribute('rx', 155); eyeball.setAttribute('ry', 95);
+        lens.setAttribute('rx', 18); lens.setAttribute('ry', 42);
+        ray1b.setAttribute('x2', 480); ray1b.setAttribute('y2', 128);
+        ray2b.setAttribute('x2', 480); ray2b.setAttribute('y2', 132);
+        focal.setAttribute('cx', 480); focal.setAttribute('cy', 130);
+        focalLabel.textContent = '✗ 汇聚在视网膜前面！';
+        desc.className = 'desc myopia';
+        desc.textContent = '❌ 近视眼：眼球太长，光线还没到视网膜就提前汇聚了 → 远处模糊！';
+      } else {
+        eyeball.setAttribute('rx', 125); eyeball.setAttribute('ry', 90);
+        lens.setAttribute('rx', 10); lens.setAttribute('ry', 34);
+        ray1b.setAttribute('x2', 590); ray1b.setAttribute('y2', 128);
+        ray2b.setAttribute('x2', 590); ray2b.setAttribute('y2', 132);
+        focal.setAttribute('cx', 590); focal.setAttribute('cy', 130);
+        focalLabel.textContent = '✗ 汇聚在视网膜后面！';
+        desc.className = 'desc hyperopia';
+        desc.textContent = '❌ 远视眼：眼球太短，光线到了视网膜还没汇聚 → 近处模糊！';
+      }
+    };
+  })();
+  </script>
+</div>
+
+<h2>三、魔法镜片——眼镜如何拯救视力 🪄</h2>
+
+<p>既然近视是光线聚得太前，远视是光线聚得太后，那我们能不能把光线"推回去"或"拉回来"呢？当然可以！这就是<strong>眼镜</strong>的原理：</p>
+
+<p><strong>凹透镜</strong>（中间薄、边缘厚）：对光有<strong>发散</strong>作用。近视眼镜就是凹透镜，它先把光线稍微散开，这样光线经过晶状体后，汇聚点就往后退，刚好落在视网膜上！</p>
+
+<p><strong>凸透镜</strong>（中间厚、边缘薄）：对光有<strong>汇聚</strong>作用。老花镜/远视眼镜就是凸透镜，它先把光线收拢一些，这样汇聚点就往前移，刚好落在视网膜上！</p>
+
+<div class="example">
+  <strong>🔍 怎么区分两种镜片？</strong><br>
+  拿起一副眼镜，从侧面看：<br>
+  • 中间比边缘<strong>薄</strong> → 凹透镜 → 近视眼镜<br>
+  • 中间比边缘<strong>厚</strong> → 凸透镜 → 老花镜/远视眼镜<br><br>
+  更简单的方法：摸一摸镜片中间，薄的就是近视镜，厚的就是老花镜！
+</div>
+
+<div class="tip">
+  💡 <strong>小知识</strong>：眼镜的度数其实就是透镜焦距的倒数乘100。比如400度的近视镜，焦距是 $1/4 = 0.25$ 米 = 25厘米。度数越高，焦距越短，镜片弯曲得越厉害！
+</div>
+
+<p>来试试下面的互动，看看眼镜是怎么让模糊的世界变清晰的：</p>
+
+<div class="animation-container" id="anim-glasses-fix">
+  <style>
+    #anim-glasses-fix { background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 100%); border-radius: 12px; padding: 20px; color: #fff; font-size: 14px; position: relative; }
+    #anim-glasses-fix .btn-group { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+    #anim-glasses-fix .btn-group button { padding: 8px 16px; border: 2px solid #5c6bc0; background: transparent; color: #c5cae9; border-radius: 20px; cursor: pointer; font-size: 13px; transition: all 0.3s; }
+    #anim-glasses-fix .btn-group button.active { background: #5c6bc0; color: #fff; }
+    #anim-glasses-fix .btn-group button:hover { background: rgba(92,107,192,0.3); }
+    #anim-glasses-fix svg { width: 100%; height: 240px; }
+    #anim-glasses-fix .result { text-align: center; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 14px; line-height: 1.6; }
+    #anim-glasses-fix .result.blur { background: rgba(255,82,82,0.15); color: #ef9a9a; }
+    #anim-glasses-fix .result.clear { background: rgba(76,175,80,0.15); color: #81c784; }
+    #anim-glasses-fix .btn-fullscreen { position: absolute; top: 5px; right: 5px; background: rgba(255,255,255,0.15); border: none; color: #fff; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    #anim-glasses-fix .btn-fullscreen:hover { background: rgba(255,255,255,0.3); }
+  </style>
+  <button class="btn-fullscreen" onclick="goFullscreen('anim-glasses-fix')">⛶ 全屏</button>
+  <div class="btn-group">
+    <button id="gf-btn-none" class="active" onclick="setGlasses('none')">🚫 不戴眼镜</button>
+    <button id="gf-btn-concave" onclick="setGlasses('concave')">👓 凹透镜(近视镜)</button>
+    <button id="gf-btn-convex" onclick="setGlasses('convex')">🔍 凸透镜(老花镜)</button>
+  </div>
+  <svg viewBox="0 0 700 240" id="gf-svg">
+    <!-- 物体 -->
+    <text x="20" y="125" fill="#FFD54F" font-size="24">🌳</text>
+    <!-- 入射光线 -->
+    <line x1="50" y1="110" x2="200" y2="110" stroke="#FFE082" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <line x1="50" y1="140" x2="200" y2="140" stroke="#FFE082" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <!-- 眼镜镜片区域 -->
+    <g id="gf-glasses-lens">
+      <rect x="195" y="85" width="10" height="80" fill="rgba(100,181,246,0.1)" stroke="rgba(100,181,246,0.3)" stroke-width="1" stroke-dasharray="3,3" rx="5"/>
+      <text x="200" y="80" fill="#64B5F6" font-size="10" text-anchor="middle">镜片位置</text>
+    </g>
+    <!-- 镜片后光线 -->
+    <line id="gf-ray1a" x1="205" y1="110" x2="340" y2="110" stroke="#FFE082" stroke-width="1.5"/>
+    <line id="gf-ray2a" x1="205" y1="140" x2="340" y2="140" stroke="#FFE082" stroke-width="1.5"/>
+    <!-- 晶状体 -->
+    <ellipse id="gf-lens" cx="340" cy="125" rx="16" ry="40" fill="rgba(100,181,246,0.4)" stroke="#42A5F5" stroke-width="2"/>
+    <text x="340" y="70" fill="#90CAF9" font-size="11" text-anchor="middle">晶状体</text>
+    <!-- 晶状体后光线 -->
+    <line id="gf-ray1b" x1="340" y1="110" x2="540" y2="123" stroke="#FFE082" stroke-width="1.5"/>
+    <line id="gf-ray2b" x1="340" y1="140" x2="540" y2="127" stroke="#FFE082" stroke-width="1.5"/>
+    <!-- 汇聚点 -->
+    <circle id="gf-focal" cx="490" cy="125" r="6" fill="#FF5252"/>
+    <!-- 视网膜 -->
+    <path d="M 540 50 Q 580 125 540 200" fill="none" stroke="#E57373" stroke-width="3"/>
+    <text x="590" y="130" fill="#E57373" font-size="12">视网膜</text>
+    <!-- 眼球轮廓 -->
+    <ellipse cx="440" cy="125" rx="140" ry="90" fill="none" stroke="#90CAF9" stroke-width="2" opacity="0.5"/>
+  </svg>
+  <div id="gf-result" class="result blur">❌ 近视眼不戴眼镜：光线聚在视网膜前面，远处模糊！</div>
+
+  <script>
+  (function() {
+    var ray1a = document.getElementById('gf-ray1a');
+    var ray2a = document.getElementById('gf-ray2a');
+    var ray1b = document.getElementById('gf-ray1b');
+    var ray2b = document.getElementById('gf-ray2b');
+    var focal = document.getElementById('gf-focal');
+    var result = document.getElementById('gf-result');
+    var glassesLens = document.getElementById('gf-glasses-lens');
+    var btns = { none: document.getElementById('gf-btn-none'), concave: document.getElementById('gf-btn-concave'), convex: document.getElementById('gf-btn-convex') };
+
+    window.setGlasses = function(type) {
+      Object.keys(btns).forEach(function(k) { btns[k].className = k === type ? 'active' : ''; });
+
+      if (type === 'none') {
+        // 近视眼，不戴眼镜，光线聚在视网膜前
+        ray1a.setAttribute('y1', '110'); ray1a.setAttribute('y2', '110');
+        ray2a.setAttribute('y1', '140'); ray2a.setAttribute('y2', '140');
+        ray1b.setAttribute('x2', '490'); ray1b.setAttribute('y2', '123');
+        ray2b.setAttribute('x2', '490'); ray2b.setAttribute('y2', '127');
+        focal.setAttribute('cx', '490'); focal.setAttribute('cy', '125');
+        glassesLens.querySelector('rect').setAttribute('fill', 'rgba(100,181,246,0.1)');
+        result.className = 'result blur';
+        result.textContent = '❌ 近视眼不戴眼镜：光线聚在视网膜前面，远处模糊！';
+      } else if (type === 'concave') {
+        // 凹透镜发散光线，汇聚点退后到视网膜
+        ray1a.setAttribute('y1', '110'); ray1a.setAttribute('y2', '115');
+        ray2a.setAttribute('y1', '140'); ray2a.setAttribute('y2', '135');
+        ray1b.setAttribute('x2', '540'); ray1b.setAttribute('y2', '123');
+        ray2b.setAttribute('x2', '540'); ray2b.setAttribute('y2', '127');
+        focal.setAttribute('cx', '540'); focal.setAttribute('cy', '125');
+        glassesLens.querySelector('rect').setAttribute('fill', 'rgba(33,150,243,0.3)');
+        result.className = 'result clear';
+        result.textContent = '✅ 戴上近视镜（凹透镜）：光线被发散，汇聚点退到视网膜上，看清了！';
+      } else {
+        // 凸透镜汇聚光线，但近视眼戴凸透镜会更糟
+        ray1a.setAttribute('y1', '110'); ray1a.setAttribute('y2', '105');
+        ray2a.setAttribute('y1', '140'); ray2a.setAttribute('y2', '145');
+        ray1b.setAttribute('x2', '440'); ray1b.setAttribute('y2', '123');
+        ray2b.setAttribute('x2', '440'); ray2b.setAttribute('y2', '127');
+        focal.setAttribute('cx', '440'); focal.setAttribute('cy', '125');
+        glassesLens.querySelector('rect').setAttribute('fill', 'rgba(255,152,0,0.3)');
+        result.className = 'result blur';
+        result.textContent = '❌ 近视眼戴凸透镜：光线被进一步汇聚，焦点更靠前了，更模糊！';
+      }
+    };
+  })();
+  </script>
+</div>
+
+<h2>四、折射的魔法——光为什么会拐弯？ 🌊</h2>
+
+<p>眼镜能矫正视力，靠的就是<strong>折射</strong>。那光为什么会折射呢？</p>
+
+<p>想象你在沙滩上跑步，突然跑进了海水中。你在沙滩上跑得快，在水里跑得慢。如果你是斜着跑进水里，一只脚先碰到水、先变慢，另一只脚还在沙滩上、还是快——结果你的身体就会不由自主地<strong>拐弯</strong>！光也是一样的道理。</p>
+
+<p>光在空气中跑得快（约30万公里/秒），进入水或玻璃后变慢了。如果光是斜着射入的，一边先变慢、另一边还快着，光路就拐弯了。这就是<strong>折射</strong>！</p>
+
+<div class="real-world">
+  <strong>🌊 生活中的折射</strong><br>
+  • 游泳池里看起来水比实际浅——因为光从水出来进入空气时拐弯了，你的大脑以为光走的是直线，所以觉得水很浅<br>
+  • 水里的筷子看起来像"断"了——上半段在空气中，下半段在水中，光拐弯让你看到错位<br>
+  • 鱼缸里的鱼看起来比实际位置高——钓鱼时得往低处瞄准才能钓到！
+</div>
+
+<p>拖动光源，改变入射角度，再切换不同物质，看看折射有多厉害：</p>
+
+<div class="animation-container" id="anim-refraction">
+  <style>
+    #anim-refraction { background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 100%); border-radius: 12px; padding: 20px; color: #fff; font-size: 14px; position: relative; }
+    #anim-refraction svg { width: 100%; height: 280px; }
+    #anim-refraction .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-top: 10px; }
+    #anim-refraction .slider-wrap { display: flex; align-items: center; gap: 8px; }
+    #anim-refraction .slider-wrap label { font-size: 13px; }
+    #anim-refraction input[type="range"] { width: 150px; accent-color: #4fc3f7; }
+    #anim-refraction .medium-btns { display: flex; gap: 6px; }
+    #anim-refraction .medium-btns button { padding: 5px 12px; border: 1px solid #5c6bc0; background: transparent; color: #c5cae9; border-radius: 15px; cursor: pointer; font-size: 12px; transition: all 0.3s; }
+    #anim-refraction .medium-btns button.active { background: #5c6bc0; color: #fff; }
+    #anim-refraction .info { text-align: center; margin-top: 8px; font-size: 13px; color: #b0bec5; }
+    #anim-refraction .btn-fullscreen { position: absolute; top: 5px; right: 5px; background: rgba(255,255,255,0.15); border: none; color: #fff; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    #anim-refraction .btn-fullscreen:hover { background: rgba(255,255,255,0.3); }
+  </style>
+  <button class="btn-fullscreen" onclick="goFullscreen('anim-refraction')">⛶ 全屏</button>
+  <svg viewBox="0 0 600 280" id="refr-svg">
+    <!-- 空气区域 -->
+    <rect x="0" y="0" width="600" height="140" fill="rgba(200,230,255,0.05)"/>
+    <text x="30" y="25" fill="#90CAF9" font-size="13">空气 (n=1.0)</text>
+    <!-- 水面分界线 -->
+    <line x1="0" y1="140" x2="600" y2="140" stroke="#64B5F6" stroke-width="2" stroke-dasharray="8,4"/>
+    <!-- 介质区域 -->
+    <rect id="refr-medium" x="0" y="140" width="600" height="140" fill="rgba(33,150,243,0.15)"/>
+    <text id="refr-medium-label" x="30" y="165" fill="#64B5F6" font-size="13">水 (n=1.33)</text>
+    <!-- 法线 -->
+    <line id="refr-normal" x1="300" y1="60" x2="300" y2="220" stroke="#aaa" stroke-width="1" stroke-dasharray="3,3"/>
+    <text x="310" y="75" fill="#aaa" font-size="10">法线</text>
+    <!-- 入射光线 -->
+    <line id="refr-incident" x1="150" y1="30" x2="300" y2="140" stroke="#FFE082" stroke-width="2.5"/>
+    <circle id="refr-source" cx="150" cy="30" r="6" fill="#FFD54F"/>
+    <!-- 折射光线 -->
+    <line id="refr-refracted" x1="300" y1="140" x2="400" y2="250" stroke="#FF8A65" stroke-width="2.5"/>
+    <!-- 角度标注 -->
+    <text id="refr-angle-i" x="260" y="110" fill="#FFE082" font-size="12">入射角</text>
+    <text id="refr-angle-r" x="310" y="175" fill="#FF8A65" font-size="12">折射角</text>
+    <!-- 速度指示 -->
+    <text id="refr-speed" x="450" y="200" fill="#b0bec5" font-size="12">光速变慢！</text>
+  </svg>
+  <div class="controls">
+    <div class="slider-wrap">
+      <label>📐 入射角度：</label>
+      <input type="range" id="refr-angle" min="10" max="80" value="45">
+      <span id="refr-angle-val">45°</span>
+    </div>
+    <div class="medium-btns">
+      <button id="refr-btn-water" class="active" onclick="setMedium('water')">💧 水</button>
+      <button id="refr-btn-glass" onclick="setMedium('glass')">🪟 玻璃</button>
+      <button id="refr-btn-diamond" onclick="setMedium('diamond')">💎 钻石</button>
+    </div>
+  </div>
+  <div id="refr-info" class="info">入射角 45° → 折射角 32° | 光在水中速度约为空气中的 75%</div>
+
+  <script>
+  (function() {
+    var angleSlider = document.getElementById('refr-angle');
+    var angleVal = document.getElementById('refr-angle-val');
+    var incident = document.getElementById('refr-incident');
+    var source = document.getElementById('refr-source');
+    var refracted = document.getElementById('refr-refracted');
+    var mediumRect = document.getElementById('refr-medium');
+    var mediumLabel = document.getElementById('refr-medium-label');
+    var info = document.getElementById('refr-info');
+    var speedText = document.getElementById('refr-speed');
+    var btns = { water: document.getElementById('refr-btn-water'), glass: document.getElementById('refr-btn-glass'), diamond: document.getElementById('refr-btn-diamond') };
+
+    var media = { water: { n: 1.33, color: 'rgba(33,150,243,0.15)', label: '水 (n=1.33)', speed: '75%' }, glass: { n: 1.5, color: 'rgba(156,204,101,0.15)', label: '玻璃 (n=1.5)', speed: '67%' }, diamond: { n: 2.42, color: 'rgba(244,143,177,0.2)', label: '钻石 (n=2.42)', speed: '41%' } };
+    var currentMedium = 'water';
+
+    function deg2rad(d) { return d * Math.PI / 180; }
+
+    function update() {
+      var angleI = parseInt(angleSlider.value);
+      angleVal.textContent = angleI + '°';
+      var n = media[currentMedium].n;
+      // Snell's law: sin(i) = n * sin(r) => r = asin(sin(i)/n)
+      var sinR = Math.sin(deg2rad(angleI)) / n;
+      var angleR = Math.round(Math.asin(sinR) * 180 / Math.PI);
+
+      // 入射光线：从左上方射到(300,140)
+      var srcX = 300 - 150 * Math.sin(deg2rad(angleI));
+      var srcY = 140 - 150 * Math.cos(deg2rad(angleI));
+      incident.setAttribute('x1', srcX); incident.setAttribute('y1', srcY);
+      source.setAttribute('cx', srcX); source.setAttribute('cy', srcY);
+
+      // 折射光线：从(300,140)向右下方
+      var endX = 300 + 120 * Math.sin(deg2rad(angleR));
+      var endY = 140 + 120 * Math.cos(deg2rad(angleR));
+      refracted.setAttribute('x2', endX); refracted.setAttribute('y2', endY);
+
+      info.textContent = '入射角 ' + angleI + '° → 折射角 ' + angleR + '° | 光在' + media[currentMedium].label.split(' ')[0] + '中速度约为空气中的 ' + media[currentMedium].speed;
+    }
+
+    window.setMedium = function(m) {
+      currentMedium = m;
+      Object.keys(btns).forEach(function(k) { btns[k].className = k === m ? 'active' : ''; });
+      mediumRect.setAttribute('fill', media[m].color);
+      mediumLabel.textContent = media[m].label;
+      update();
+    };
+
+    angleSlider.addEventListener('input', update);
+    update();
+  })();
+  </script>
+</div>
+
+<h2>五、留住光的色彩——彩虹与色散 🌈</h2>
+
+<p>你见过彩虹吧？雨后天晴，天空中出现一道七彩的弧。这美丽的彩虹，其实也是折射的杰作！</p>
+
+<p>白光（太阳光看起来是白色的）其实是由<strong>红、橙、黄、绿、蓝、靛、紫</strong>七种颜色的光混合而成的。当白光进入水滴时，不同颜色的光折射程度不一样——<strong>紫色</strong>偏折最多，<strong>红色</strong>偏折最少。于是原本混在一起的白光就被"拆开"了，变成了七彩光带，这就是<strong>色散</strong>。</p>
+
+<div class="counter-intuitive">
+  <strong>🤔 反直觉！</strong><br>
+  很多人觉得白光是最"纯净"的光，其实恰恰相反！白光是七种颜色<strong>混在一起</strong>的光，反而是最"杂"的。每一种单色光（比如纯红光）才是更"纯净"的。<br><br>
+  牛顿在1666年用三棱镜第一次证明了这一点，当时很多人都不相信白光能被"拆开"，直到牛顿又用第二个棱镜把七彩光重新合成了白光！
+</div>
+
+<div class="example">
+  <strong>🌈 彩虹是怎么形成的？</strong><br>
+  1. 太阳光照射到空中的小水滴<br>
+  2. 光进入水滴时发生折射，开始分散<br>
+  3. 光在水滴内壁反射一次<br>
+  4. 光从水滴出来时再次折射，七种颜色彻底分开<br>
+  5. 无数水滴一起工作，你就看到了彩虹！<br><br>
+  所以彩虹是<strong>折射+反射+再折射</strong>三步合力的结果！
+</div>
+
+<p>拖动棱镜，看看白光是怎么变成彩虹的：</p>
+
+<div class="animation-container" id="anim-dispersion">
+  <style>
+    #anim-dispersion { background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 100%); border-radius: 12px; padding: 20px; color: #fff; font-size: 14px; position: relative; }
+    #anim-dispersion svg { width: 100%; height: 260px; }
+    #anim-dispersion .controls { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 10px; }
+    #anim-dispersion .slider-wrap { display: flex; align-items: center; gap: 8px; }
+    #anim-dispersion input[type="range"] { width: 180px; accent-color: #4fc3f7; }
+    #anim-dispersion .info { text-align: center; margin-top: 8px; font-size: 13px; color: #b0bec5; }
+    #anim-dispersion .btn-fullscreen { position: absolute; top: 5px; right: 5px; background: rgba(255,255,255,0.15); border: none; color: #fff; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    #anim-dispersion .btn-fullscreen:hover { background: rgba(255,255,255,0.3); }
+  </style>
+  <button class="btn-fullscreen" onclick="goFullscreen('anim-dispersion')">⛶ 全屏</button>
+  <svg viewBox="0 0 700 260" id="disp-svg">
+    <!-- 白光 -->
+    <line x1="30" y1="120" x2="220" y2="120" stroke="#fff" stroke-width="6" opacity="0.9"/>
+    <text x="30" y="105" fill="#fff" font-size="12">白光</text>
+    <!-- 三棱镜 -->
+    <polygon id="disp-prism" points="260,60 340,180 180,180" fill="rgba(200,220,255,0.2)" stroke="#90CAF9" stroke-width="2"/>
+    <text x="250" y="140" fill="#90CAF9" font-size="11">三棱镜</text>
+    <!-- 色散光线 -->
+    <line id="disp-r1" x1="310" y1="150" x2="650" y2="60" stroke="#FF0000" stroke-width="2.5" opacity="0.85"/>
+    <line id="disp-r2" x1="310" y1="150" x2="650" y2="82" stroke="#FF8C00" stroke-width="2.5" opacity="0.85"/>
+    <line id="disp-r3" x1="310" y1="150" x2="650" y2="104" stroke="#FFD700" stroke-width="2.5" opacity="0.85"/>
+    <line id="disp-r4" x1="310" y1="150" x2="650" y2="126" stroke="#00CC00" stroke-width="2.5" opacity="0.85"/>
+    <line id="disp-r5" x1="310" y1="150" x2="650" y2="148" stroke="#0088FF" stroke-width="2.5" opacity="0.85"/>
+    <line id="disp-r6" x1="310" y1="150" x2="650" y2="170" stroke="#4400CC" stroke-width="2.5" opacity="0.85"/>
+    <line id="disp-r7" x1="310" y1="150" x2="650" y2="192" stroke="#8800AA" stroke-width="2.5" opacity="0.85"/>
+    <!-- 颜色标签 -->
+    <text x="660" y="65" fill="#FF4444" font-size="11">红</text>
+    <text x="660" y="87" fill="#FF8C00" font-size="11">橙</text>
+    <text x="660" y="109" fill="#FFD700" font-size="11">黄</text>
+    <text x="660" y="131" fill="#00CC00" font-size="11">绿</text>
+    <text x="660" y="153" fill="#4488FF" font-size="11">蓝</text>
+    <text x="660" y="175" fill="#8844CC" font-size="11">靛</text>
+    <text x="660" y="197" fill="#AA44CC" font-size="11">紫</text>
+    <!-- 屏幕 -->
+    <rect x="648" y="50" width="4" height="155" fill="#555" rx="2"/>
+  </svg>
+  <div class="controls">
+    <div class="slider-wrap">
+      <label>🔺 棱镜角度：</label>
+      <input type="range" id="disp-angle" min="10" max="60" value="30">
+      <span id="disp-angle-val">30°</span>
+    </div>
+  </div>
+  <div class="info">白光通过棱镜后，不同颜色的光偏折程度不同 → 红色偏折最少，紫色偏折最多</div>
+
+  <script>
+  (function() {
+    var slider = document.getElementById('disp-angle');
+    var angleVal = document.getElementById('disp-angle-val');
+    var rays = [];
+    for (var i = 1; i <= 7; i++) rays.push(document.getElementById('disp-r' + i));
+    var baseSpread = [60, 82, 104, 126, 148, 170, 192];
+
+    function update() {
+      var v = parseInt(slider.value);
+      angleVal.textContent = v + '°';
+      var spread = v / 30;
+      for (var i = 0; i < 7; i++) {
+        var y = 120 + (baseSpread[i] - 126) * spread;
+        rays[i].setAttribute('y2', y);
+      }
+    }
+
+    slider.addEventListener('input', update);
+    update();
+  })();
+  </script>
+</div>
+
+<h2>六、光在光纤里跑酷——全反射 🏃</h2>
+
+<p>折射有一个特别酷的"升级版"叫<strong>全反射</strong>。当光从水（或玻璃）里想跑到空气中时，如果角度足够倾斜，光就<strong>完全出不去</strong>，100%被反射回来！就像光撞到了一面隐形的墙，被弹了回去。</p>
+
+<p>这有什么用？太有用了！<strong>光纤</strong>就是利用全反射，让光在一根细细的玻璃管里不断弹射前进，从一端传到另一端，中间几乎不损失任何光。这就是你家<strong>光纤宽带</strong>网速那么快的原因——光信号在光纤里全速前进，比电信号快得多！</p>
+
+<div class="real-world">
+  <strong>🏥 全反射在生活中的应用</strong><br>
+  • <strong>光纤宽带</strong>——你家里上网用的光纤，网速可达千兆！<br>
+  • <strong>胃镜/内窥镜</strong>——医生把一根细细的光纤管伸进胃里，光在里面全反射传回图像，不用开刀就能检查<br>
+  • <strong>光纤装饰灯</strong>——那些会变色的细丝灯，每根细丝都是一根光纤<br>
+  • <strong>交通信号灯</strong>——有些用光纤把一个光源的光分配到多个信号灯上
+</div>
+
+<p>拖动光源改变角度，看看光什么时候能"逃出去"，什么时候被全反射困住：</p>
+
+<div class="animation-container" id="anim-total-reflection">
+  <style>
+    #anim-total-reflection { background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 100%); border-radius: 12px; padding: 20px; color: #fff; font-size: 14px; position: relative; }
+    #anim-total-reflection svg { width: 100%; height: 260px; }
+    #anim-total-reflection .controls { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 10px; }
+    #anim-total-reflection .slider-wrap { display: flex; align-items: center; gap: 8px; }
+    #anim-total-reflection input[type="range"] { width: 200px; accent-color: #4fc3f7; }
+    #anim-total-reflection .info { text-align: center; margin-top: 8px; font-size: 13px; padding: 8px; border-radius: 8px; }
+    #anim-total-reflection .info.leak { background: rgba(255,82,82,0.15); color: #ef9a9a; }
+    #anim-total-reflection .info.total { background: rgba(76,175,80,0.15); color: #81c784; }
+    #anim-total-reflection .btn-fullscreen { position: absolute; top: 5px; right: 5px; background: rgba(255,255,255,0.15); border: none; color: #fff; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    #anim-total-reflection .btn-fullscreen:hover { background: rgba(255,255,255,0.3); }
+  </style>
+  <button class="btn-fullscreen" onclick="goFullscreen('anim-total-reflection')">⛶ 全屏</button>
+  <svg viewBox="0 0 700 260" id="tr-svg">
+    <!-- 光纤管道 -->
+    <rect x="50" y="80" width="600" height="100" rx="20" ry="20" fill="rgba(100,181,246,0.1)" stroke="#64B5F6" stroke-width="2"/>
+    <text x="350" y="70" fill="#64B5F6" font-size="12" text-anchor="middle">玻璃纤维（光纤内部）</text>
+    <text x="350" y="200" fill="#455A64" font-size="11" text-anchor="middle">空气（光纤外部）</text>
+
+    <!-- 光线：从左侧光源出发，在光纤内弹射 -->
+    <g id="tr-light-path">
+      <!-- 光线段会由JS动态生成 -->
+    </g>
+
+    <!-- 光源 -->
+    <circle cx="70" cy="130" r="10" fill="#FFD54F"/>
+    <text x="55" y="155" fill="#FFD54F" font-size="10">光源</text>
+
+    <!-- 出射光 -->
+    <circle id="tr-output" cx="630" cy="130" r="8" fill="#4CAF50" opacity="0"/>
+    <text id="tr-output-label" x="640" y="135" fill="#4CAF50" font-size="10" opacity="0">出射!</text>
+  </svg>
+  <div class="controls">
+    <div class="slider-wrap">
+      <label>📐 光线射向管壁的角度：</label>
+      <input type="range" id="tr-angle" min="10" max="85" value="30">
+      <span id="tr-angle-val">30°</span>
+    </div>
+  </div>
+  <div id="tr-info" class="info leak">⚠️ 角度较小：部分光透出管壁跑掉了（光线变弱）</div>
+
+  <script>
+  (function() {
+    var slider = document.getElementById('tr-angle');
+    var angleVal = document.getElementById('tr-angle-val');
+    var info = document.getElementById('tr-info');
+    var output = document.getElementById('tr-output');
+    var outputLabel = document.getElementById('tr-output-label');
+    var pathGroup = document.getElementById('tr-light-path');
+    var criticalAngle = 42;
+
+    function update() {
+      var angle = parseInt(slider.value);
+      angleVal.textContent = angle + '\u00B0';
+      while (pathGroup.firstChild) pathGroup.removeChild(pathGroup.firstChild);
+
+      var isTotal = angle >= criticalAngle;
+      var fiberTop = 80, fiberBot = 180, fiberMid = 130;
+      var fiberLeft = 60, fiberRight = 640;
+
+      var x = 70, y = fiberMid;
+      var dx = 8;
+      var dy = -Math.tan(angle * Math.PI / 180) * dx;
+      var segments = [];
+      var leakRays = [];
+
+      for (var i = 0; i < 100; i++) {
+        var nx = x + dx;
+        var ny = y + dy;
+
+        if (ny <= fiberTop) {
+          var t = (fiberTop - y) / dy;
+          var hitX = x + dx * t;
+          if (hitX > fiberRight) break;
+          segments.push({ x1: x, y1: y, x2: hitX, y2: fiberTop });
+          if (!isTotal) { leakRays.push({ x: hitX, y: fiberTop, dir: -1 }); }
+          x = hitX; y = fiberTop;
+          dy = Math.abs(dy);
+        } else if (ny >= fiberBot) {
+          var t = (fiberBot - y) / dy;
+          var hitX = x + dx * t;
+          if (hitX > fiberRight) break;
+          segments.push({ x1: x, y1: y, x2: hitX, y2: fiberBot });
+          if (!isTotal) { leakRays.push({ x: hitX, y: fiberBot, dir: 1 }); }
+          x = hitX; y = fiberBot;
+          dy = -Math.abs(dy);
+        } else if (nx >= fiberRight) {
+          segments.push({ x1: x, y1: y, x2: fiberRight, y2: ny });
+          break;
+        } else {
+          segments.push({ x1: x, y1: y, x2: nx, y2: ny });
+          x = nx; y = ny;
+        }
+      }
+
+      for (var i = 0; i < segments.length; i++) {
+        var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', segments[i].x1);
+        line.setAttribute('y1', segments[i].y1);
+        line.setAttribute('x2', segments[i].x2);
+        line.setAttribute('y2', segments[i].y2);
+        line.setAttribute('stroke', isTotal ? '#4CAF50' : '#FFE082');
+        line.setAttribute('stroke-width', '2.5');
+        line.setAttribute('opacity', isTotal ? '1' : Math.max(0.3, 1 - i * 0.04).toFixed(2));
+        pathGroup.appendChild(line);
+      }
+
+      if (!isTotal) {
+        for (var i = 0; i < leakRays.length; i++) {
+          var lr = leakRays[i];
+          var leakLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          leakLine.setAttribute('x1', lr.x);
+          leakLine.setAttribute('y1', lr.y);
+          leakLine.setAttribute('x2', lr.x + 5);
+          leakLine.setAttribute('y2', lr.y + lr.dir * 25);
+          leakLine.setAttribute('stroke', '#FF8A65');
+          leakLine.setAttribute('stroke-width', '1.5');
+          leakLine.setAttribute('opacity', '0.5');
+          leakLine.setAttribute('stroke-dasharray', '3,3');
+          pathGroup.appendChild(leakLine);
+        }
+      }
+
+      output.setAttribute('opacity', isTotal ? '1' : '0.2');
+      outputLabel.setAttribute('opacity', isTotal ? '1' : '0.2');
+
+      if (isTotal) {
+        info.className = 'info total';
+        info.textContent = '\u2705 \u89D2\u5EA6 ' + angle + '\u00B0 \u2265 \u4E34\u754C\u89D2(' + criticalAngle + '\u00B0)\uFF1A\u5168\u53CD\u5C04\uFF01\u5149\u5728\u7BA1\u58C1\u4E0A\u5B8C\u7F8E\u5F39\u5C04\uFF0C\u4ECE\u53E6\u4E00\u7AEF\u660E\u4EAE\u5C04\u51FA\uFF01';
+      } else {
+        info.className = 'info leak';
+        info.textContent = '\u26A0\uFE0F \u89D2\u5EA6 ' + angle + '\u00B0 < \u4E34\u754C\u89D2(' + criticalAngle + '\u00B0)\uFF1A\u90E8\u5206\u5149\u900F\u51FA\u7BA1\u58C1\u8DD1\u6389\u4E86\uFF0C\u5149\u7EBF\u8D8A\u6765\u8D8A\u5F31';
+      }
+    }
+
+    slider.addEventListener('input', update);
+    update();
+  })();
+  </script>
+</div>
+
+<h2>七、光学的超能力装备 🔬🔭📸</h2>
+
+<p>单个透镜已经很厉害了，但把多个透镜组合起来，就能做出更强大的装备：</p>
+
+<div class="interactive" style="padding: 15px; margin: 10px 0; border-radius: 10px; background: #f0f8ff; cursor: pointer;">
+  <strong>🔬 显微镜</strong>——两个凸透镜组合。物镜（靠近物体的）把微小物体放大成一个大虚像，目镜（靠近眼睛的）再把这个虚像进一步放大。这样就能看到细胞、细菌这些肉眼看不见的东西！
+</div>
+
+<div class="interactive" style="padding: 15px; margin: 10px 0; border-radius: 10px; background: #fff0f5; cursor: pointer;">
+  <strong>🔭 望远镜</strong>——也是两个透镜组合，但用法相反。物镜口径很大，收集远处微弱的光；目镜把收集到的像再放大。天文望远镜让我们看到了几十亿光年外的星系！
+</div>
+
+<div class="interactive" style="padding: 15px; margin: 10px 0; border-radius: 10px; background: #f5fff0; cursor: pointer;">
+  <strong>📸 相机镜头</strong>——不是一块透镜，而是多块透镜精密组合！每块透镜负责纠正不同的问题（色差、畸变等），最终拍出清晰锐利的照片。你的手机镜头里通常有5-8片透镜！
+</div>
+
+<div class="tip">
+  💡 <strong>有趣的事实</strong>：人眼大约相当于一台500万像素的相机，但它的动态范围（同时看清亮处和暗处的能力）远超任何相机！而且人眼能分辨约1000万种不同的颜色，比任何显示器都强。
+</div>
+
+<h2>八、挑战你的光学大师！🏆</h2>
+
+<p>学完上面的内容，来测试一下你掌握了多少吧！</p>
+
+<div class="question" data-q-id="Q1" data-answer="B" data-explanation="爷爷看报纸拿很远，说明近处看不清，这是远视眼的特征。远视需要凸透镜（老花镜）来汇聚光线，帮助光线在视网膜上正确聚焦。" data-concepts="远视,凸透镜">
+  <h3>Q1. 爷爷看报纸时拿得很远才能看清，他需要戴哪种镜片？</h3>
+  <label><input type="radio" name="Q1" value="A"> A. 凹透镜（近视镜）</label><br>
+  <label><input type="radio" name="Q1" value="B"> B. 凸透镜（老花镜）</label><br>
+  <label><input type="radio" name="Q1" value="C"> C. 平光镜（没有度数）</label><br>
+  <label><input type="radio" name="Q1" value="D"> D. 不需要戴眼镜</label>
+</div>
+
+<div class="question" data-q-id="Q2" data-answer="C" data-explanation="彩虹是白光进入水滴后，经过折射→反射→再折射，不同颜色的光偏折程度不同，被分开了。这个过程叫色散。" data-concepts="色散,折射,彩虹">
+  <h3>Q2. 雨后彩虹是因为光发生了什么现象？</h3>
+  <label><input type="radio" name="Q2" value="A"> A. 只有反射</label><br>
+  <label><input type="radio" name="Q2" value="B"> B. 只有折射</label><br>
+  <label><input type="radio" name="Q2" value="C"> C. 折射+反射+色散</label><br>
+  <label><input type="radio" name="Q2" value="D"> D. 光被水滴吸收了</label>
+</div>
+
+<div class="question" data-q-id="Q3" data-answer="A" data-explanation="近视眼的眼球太长，光线在视网膜前面就汇聚了。凹透镜对光有发散作用，先把光线散开，这样经过晶状体后汇聚点就退回到视网膜上了。" data-concepts="近视,凹透镜,发散">
+  <h3>Q3. 近视眼镜用凹透镜，是因为凹透镜能？</h3>
+  <label><input type="radio" name="Q3" value="A"> A. 发散光线，让汇聚点退后到视网膜上</label><br>
+  <label><input type="radio" name="Q3" value="B"> B. 汇聚光线，让汇聚点前进到视网膜上</label><br>
+  <label><input type="radio" name="Q3" value="C"> C. 阻挡光线，减少进光量</label><br>
+  <label><input type="radio" name="Q3" value="D"> D. 让光线拐弯绕过眼球</label>
+</div>
+
+<div class="question" data-q-id="Q4" data-answer="全反射" data-explanation="光纤利用全反射原理，光在玻璃纤维内部以大角度射向管壁时，发生100%反射，不会透出去，从而在弯曲的光纤中不断弹射前进。" data-concepts="全反射,光纤">
+  <h3>Q4. 光纤宽带利用了光的什么现象来传输信号？</h3>
+  <input type="text" name="Q4" placeholder="填写两个字的物理现象">
+</div>
+
+<div class="question" data-q-id="Q5" data-answer="B" data-explanation="白光不是最纯净的光，而是由红橙黄绿蓝靛紫七种颜色的光混合而成的。牛顿用三棱镜证明了这一点。" data-concepts="色散,白光">
+  <h3>Q5. 关于白光，下面哪个说法是对的？</h3>
+  <label><input type="radio" name="Q5" value="A"> A. 白光是最纯净的光，只有一种颜色</label><br>
+  <label><input type="radio" name="Q5" value="B"> B. 白光是七种颜色混合在一起的光</label><br>
+  <label><input type="radio" name="Q5" value="C"> C. 白光只包含白色和黑色</label><br>
+  <label><input type="radio" name="Q5" value="D"> D. 白光无法被分解</label>
+</div>
+
+<button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+<button id="evaluate-btn" class="evaluate-btn" style="display:none" onclick="evaluateAnswers()" title="将答案提交给 AI 评估，自动录入错题本并更新知识掌握度">评估并录入错题本</button>
+
+<div class="feedback-hint">答错也没关系，往上翻一翻再想一想哦！如果动画显示异常，可以在聊天框告诉我，我会修复。</div></body>
+</html>

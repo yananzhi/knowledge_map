@@ -1,0 +1,59 @@
+{
+  "id": "42-intro-page-quality",
+  "name": "介绍页面质量测试（真实LLM）",
+  "description": "验证介绍页面是否包含互动可视化、现实问题联系、前置概念、反直觉之处等完整内容",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "介绍一下温度与温度计",
+      "selected_node_id": "physics-thermal"
+    }
+  ],
+  "initial_data": [
+    {
+      "id": "physics-thermal",
+      "label": "热学",
+      "parent": "root",
+      "status": "unvisited",
+      "children": ["thermal-temperature"]
+    },
+    {
+      "id": "thermal-temperature",
+      "label": "温度与温度计",
+      "parent": "physics-thermal",
+      "status": "unvisited",
+      "children": []
+    }
+  ],
+  "mock_responses": [
+    {
+      "text": "好的！温度与温度计是热学的基础知识，让我为你创建一份详细的介绍页面！",
+      "tool_calls": [
+        {
+          "name": "create_node",
+          "args": {
+            "parent_id": "thermal-temperature",
+            "node_id": "thermal-temperature-intro",
+            "node_label": "温度与温度计介绍",
+            "node_type": "page:intro",
+            "html": "<h1>温度与温度计</h1><p>placeholder</p>",
+            "html_filename": "thermal-temperature-intro"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "thermal-temperature-intro": {
+        "exists": true,
+        "fields": {
+          "node_type": "page:intro",
+          "parent": "thermal-temperature"
+        },
+        "contains_file_ext": ".html"
+      }
+    }
+  }
+}

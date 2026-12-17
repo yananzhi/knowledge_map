@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小孔成像演示</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+</head>
+<body><style>
+  .pw{position:relative;width:100%;height:100%;min-height:360px;background:#0a0a1a;border-radius:10px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+  .pw canvas{display:block;width:100%;height:calc(100% - 42px)}
+  .fb{height:42px;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,.45));color:#999;font-size:12px;padding:0 10px;flex-wrap:wrap}
+  .fb .v{color:#ffd700;font-weight:600}
+  .fb .f{color:#ddd;font-weight:500;letter-spacing:.5px;padding:2px 8px;background:rgba(255,215,0,.08);border-radius:4px}
+</style>
+
+<div class="pw">
+  <canvas id="c"></canvas>
+  <div class="fb">
+    <span>物距 u = <b class="v" id="vu">—</b></span>
+    <span>像距 v = <b class="v" id="vv">—</b></span>
+    <span>放大倍数 = <b class="v" id="vm">—</b></span>
+    <span class="f">像高 / 物高 = 像距 / 物距</span>
+  </div>
+</div>
+
+<script>
+const C=document.getElementById('c'),X=C.getContext('2d');
+let W,H,hx,sx,cy,cx,drag=false,dsx,dcx,t=0,lt=0,hoverCandle=false;
+
+const BH=48,FH=28,TH=BH+FH,HH=TH/2,BW=14;
+
+function resize(){
+  const r=C.parentElement.getBoundingClientRect();
+  W=r.width;H=r.height-42;
+  const d=devicePixelRatio||1;
+  C.width=W*d;C.height=H*d;
+  C.style.width=W+'px';C.style.height=H+'px';
+  X.setTransform(d,0,0,d,0,0);
+  hx=W*.50;sx=W*.80;cy=H*.46;
+  if(cx==null)cx=W*.17;
+  cx=cl(45,hx-55,cx);
+}
+function cl(a,b,v){return Math.max(a,Math.min(b,v))}
+function od(){return hx-cx}
+function id(){return sx-hx}
+function mg(){return id()/od()}
+
+/* 圆角矩形 */
+function rr(x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  X.beginPath();X.moveTo(x+r,y);
+  X.arcTo(x+w,y,x+w,y+h,r);X.arcTo(x+w,y+h,x,y+h,r);
+  X.arcTo(x,y+h,x,y,r);X.arcTo(x,y,x+w,y,r);X.closePath();
+}
+
+/* 火焰绘制 - 本地坐标系，从 (0,0) 尖端到 (0,h) 底部 */
+function drawFlame(h,alp,flip){
+  const w=h*.3;
+  const f1=Math.sin(t*5.3)*1.5+Math.sin(t*8.7)*1+Math.sin(t*13.1)*.5;
+  const fx=Math.sin(t*4.1)*1.2+Math.sin(t*6.9)*.5;
+
+  X.save();
+  X.globalAlpha=alp!=null?alp:1;
+  if(flip){X.scale(1,-1)}
+
+  /* 光晕 */
+  X.shadowColor='rgba(255,120,0,0.35)';
+  X.shadowBlur=flip?8:16;
+
+  /* 外焰渐变 */
+  const g=X.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'rgba(255,50,0,0.35)');
+  g.addColorStop(.2,'rgba(255,120,0,0.95)');
+  g.addColorStop(.6,'rgba(255,195,30,0.95)');
+  g.addColorStop(1,'rgba(255,248,170,0.85)');
+
+  X.beginPath();X.moveTo(fx,0);
+  X.bezierCurveTo(fx-w*(1+f1*.02),h*.36,fx-w*.6,h*.78,0,h);
+  X.bezierCurveTo(fx+w*.6,h*.78,fx+w*(1-f1*.02),h*.36,fx,0);
+  X.fillStyle=g;X.fill();
+
+  /* 内焰 */
+  const iw=w*.38,ig=X.createLinearGradient(0,h*.36,0,h);
+  ig.addColorStop(0,'rgba(255,255,255,0.65)');
+  ig.addColorStop(.4,'rgba(255,238,110,0.8)');
+  ig.addColorStop(1,'rgba(255,195,50,0.65)');
+  X.beginPath();X.moveTo(fx*.25,h*.36);
+  X.bezierCurveTo(fx*.25-iw,h*.54,fx*.25-iw*.45,h*.82,0,h);
+  X.bezierCurveTo(fx*.25+iw*.45,h*.82,fx*.25+iw,h*.54,fx*.25,h*.36);
+  X.fillStyle=ig;X.fill();
+
+  X.shadowBlur=0;X.restore();
+}
+
+/* 蜡烛（物体） */
+function drawCandleObj(){
+  const tipY=cy-HH,bodyTopY=cy-HH+FH,botY=cy+HH;
+
+  /* 底座 */
+  X.fillStyle='#b08848';
+  rr(cx-BW/2-5,botY,BW+10,5,2);X.fill();
+
+  /* 蜡烛体 */
+  const bodyGrad=X.createLinearGradient(cx-BW/2,0,cx+BW/2,0);
+  bodyGrad.addColorStop(0,'#f0d8a0');bodyGrad.addColorStop(.5,'#ffe8c0');bodyGrad.addColorStop(1,'#f0d8a0');
+  X.fillStyle=bodyGrad;
+  rr(cx-BW/2,bodyTopY,BW,botY-bodyTopY,3);X.fill();
+  X.strokeStyle='#d0b070';X.lineWidth=.8;
+  rr(cx-BW/2,bodyTopY,BW,botY-bodyTopY,3);X.stroke();
+
+  /* 烛芯 */
+  X.beginPath();X.moveTo(cx,bodyTopY);X.lineTo(cx,bodyTopY-5);
+  X.strokeStyle='#444';X.lineWidth=1.5;X.stroke();
+
+  /* 火焰 */
+  X.save();X.translate(cx,tipY);
+  drawFlame(FH,1,false);
+  X.restore();
+
+  /* 拖动提示高亮 */
+  if(hoverCandle||drag){
+    X.strokeStyle='rgba(255,215,0,0.25)';X.lineWidth=2;
+    rr(cx-BW/2-8,tipY-6,BW+16,TH+18,6);X.stroke();
+  }
+
+  /* 标注 */
+  X.fillStyle='rgba(255,255,255,0.55)';X.font='12px sans-serif';X.textAlign='center';
+  X.fillText('蜡烛（物体）',cx,botY+22);
+}
+
+/* 倒立的像 */
+function drawImage(){
+  const r=mg();
+  const imgFlameTipY=cy+HH*r;
+  const imgBodyTopY=cy+(HH-FH)*r;
+  const imgBodyBotY=cy-HH*r;
+  const imgFlameH=FH*r;
+  const bw=BW*r;
+
+  X.save();X.globalAlpha=.72;
+
+  /* 像的底座（顶部，倒立） */
+  X.fillStyle='rgba(176,136,72,0.45)';
+  rr(sx-bw/2-3*r,imgBodyBotY-3.5*r,bw+6*r,3.5*r,Math.max(1,1.5*r));X.fill();
+
+  /* 像的蜡烛体 */
+  X.fillStyle='rgba(255,232,192,0.55)';
+  rr(sx-bw/2,imgBodyBotY,bw,imgBodyTopY-imgBodyBotY,Math.max(1,2*r));X.fill();
+
+  /* 倒立火焰 */
+  X.save();X.translate(sx,imgBodyTopY);
+  drawFlame(imgFlameH,.5,true);
+  X.restore();
+
+  X.restore();
+
+  /* 标注 */
+  X.fillStyle='rgba(255,255,255,0.55)';X.font='12px sans-serif';X.textAlign='center';
+  const labelY=imgBodyBotY-10*r-6;
+  X.fillText('倒立的像',sx,Math.max(24,labelY));
+}
+
+/* 光线 */
+function drawRays(){
+  const r=mg();
+  const tipY=cy-HH,botY=cy+HH;
+  const imgTipY=cy+HH*r,imgBotY=cy-HH*r;
+
+  /* 发光底层 */
+  [[tipY,imgTipY],[botY,imgBotY]].forEach(([y,iy])=>{
+    X.strokeStyle='rgba(255,200,50,0.1)';X.lineWidth=10;X.lineCap='round';
+    X.beginPath();X.moveTo(cx,y);X.lineTo(hx,cy);X.lineTo(sx,iy);X.stroke();
+  });
+
+  /* 光线本体 */
+  const cols=['#ffcc00','#ffa822'];
+  [[tipY,imgTipY,0],[botY,imgBotY,1]].forEach(([y,iy,ci])=>{
+    const col=cols[ci];
+    X.strokeStyle=col;X.lineWidth=2;X.setLineDash([]);
+
+    /* 物体→小孔 */
+    X.beginPath();X.moveTo(cx,y);X.lineTo(hx,cy);X.stroke();
+
+    /* 小孔→屏幕 */
+    X.beginPath();X.moveTo(hx,cy);X.lineTo(sx,iy);X.stroke();
+
+    /* 箭头（光线方向） */
+    const mx=(hx+sx)/2,my=(cy+iy)/2;
+    const dx=sx-hx,dy=iy-cy;
+    const len=Math.sqrt(dx*dx+dy*dy);
+    const ux=dx/len,uy=dy/len;
+    X.fillStyle=col;X.beginPath();
+    X.moveTo(mx+ux*7,my+uy*7);
+    X.lineTo(mx-uy*3.5-ux*1.5,my+ux*3.5-uy*1.5);
+    X.lineTo(mx+uy*3.5-ux*1.5,my-ux*3.5-uy*1.5);
+    X.closePath();X.fill();
+  });
+
+  /* 动态光粒子 */
+  const pc=5;
+  for(let i=0;i<pc;i++){
+    const phase=((t*.45+i/pc)%1);
+    [[tipY,imgTipY],[botY,imgBotY]].forEach(([y,iy])=>{
+      let px2,py2;
+      if(phase<.5){
+        const p=phase/.5;
+        px2=cx+(hx-cx)*p;py2=y+(cy-y)*p;
+      }else{
+        const p=(phase-.5)/.5;
+        px2=hx+(sx-hx)*p;py2=cy+(iy-cy)*p;
+      }
+      X.beginPath();X.arc(px2,py2,2.5,0,Math.PI*2);
+      X.fillStyle='rgba(255,225,80,0.65)';X.fill();
+      X.beginPath();X.arc(px2,py2,1,0,Math.PI*2);
+      X.fillStyle='rgba(255,255,210,0.9)';X.fill();
+    });
+  }
+}
+
+/* 挡板+小孔 */
+function drawBarrier(){
+  const bw=8,gap=7;
+
+  X.fillStyle='#252535';
+  X.fillRect(hx-bw/2,0,bw,cy-gap/2);
+  X.fillRect(hx-bw/2,cy+gap/2,bw,H-cy-gap/2);
+
+  /* 边缘高光 */
+  X.fillStyle='rgba(80,80,110,0.25)';
+  X.fillRect(hx-bw/2,0,1,cy-gap/2);
+  X.fillRect(hx-bw/2,cy+gap/2,1,H-cy-gap/2);
+
+  /* 小孔发光 */
+  const pg=X.createRadialGradient(hx,cy,0,hx,cy,22);
+  pg.addColorStop(0,'rgba(255,220,100,0.28)');pg.addColorStop(1,'rgba(255,220,100,0)');
+  X.fillStyle=pg;X.beginPath();X.arc(hx,cy,22,0,Math.PI*2);X.fill();
+
+  X.fillStyle='rgba(255,240,180,0.75)';X.beginPath();X.arc(hx,cy,2.5,0,Math.PI*2);X.fill();
+
+  /* 标注 */
+  X.fillStyle='rgba(255,255,255,0.5)';X.font='12px sans-serif';X.textAlign='center';
+  X.fillText('小孔（挡板）',hx,15);
+}
+
+/* 屏幕 */
+function drawScreen(){
+  const sh=TH*2;
+  X.fillStyle='rgba(200,210,230,0.06)';
+  X.fillRect(sx-32,cy-sh/2,64,sh);
+  X.strokeStyle='rgba(200,210,230,0.18)';X.lineWidth=1;
+  X.strokeRect(sx-32,cy-sh/2,64,sh);
+  X.fillStyle='rgba(180,195,220,0.2)';
+  X.fillRect(sx-1.5,cy-sh/2,3,sh);
+
+  X.fillStyle='rgba(255,255,255,0.5)';X.font='12px sans-serif';X.textAlign='center';
+  X.fillText('屏幕',sx,15);
+}
+
+/* 光轴 */
+function drawAxis(){
+  X.strokeStyle='rgba(255,255,255,0.06)';X.lineWidth=1;X.setLineDash([6,6]);
+  X.beginPath();X.moveTo(20,cy);X.lineTo(W-20,cy);X.stroke();X.setLineDash([]);
+}
+
+/* 距离标注 */
+function drawLabels(){
+  const ly=cy+HH+36;
+
+  /* 物距 */
+  X.strokeStyle='rgba(70,170,255,0.4)';X.lineWidth=1;X.setLineDash([4,3]);
+  X.beginPath();X.moveTo(cx,ly);X.lineTo(hx,ly);X.stroke();X.setLineDash([]);
+  dimArr(cx,ly,hx,ly,'rgba(70,170,255,0.5)');
+  X.fillStyle='rgba(70,170,255,0.7)';X.font='bold 12px sans-serif';X.textAlign='center';
+  X.fillText('物距 (u)',(cx+hx)/2,ly-7);
+
+  /* 像距 */
+  X.strokeStyle='rgba(255,155,70,0.4)';X.lineWidth=1;X.setLineDash([4,3]);
+  X.beginPath();X.moveTo(hx,ly);X.lineTo(sx,ly);X.stroke();X.setLineDash([]);
+  dimArr(hx,ly,sx,ly,'rgba(255,155,70,0.5)');
+  X.fillStyle='rgba(255,155,70,0.7)';X.font='bold 12px sans-serif';X.textAlign='center';
+  X.fillText('像距 (v)',(hx+sx)/2,ly-7);
+
+  /* 交叉标注 */
+  X.fillStyle='rgba(255,230,100,0.4)';X.font='11px sans-serif';X.textAlign='center';
+  X.fillText('光线在此交叉',hx,cy+gapL()+14);
+}
+function gapL(){return 20}
+
+function dimArr(x1,y,x2,y2,col){
+  X.fillStyle=col;const s=5;
+  X.beginPath();X.moveTo(x1,y);X.lineTo(x1+s,y-s);X.lineTo(x1+s,y+s);X.closePath();X.fill();
+  X.beginPath();X.moveTo(x2,y);X.lineTo(x2-s,y-s);X.lineTo(x2-s,y+s);X.closePath();X.fill();
+}
+
+/* 提示文字 */
+function drawHint(){
+  X.fillStyle='rgba(255,255,255,0.3)';X.font='11px sans-serif';X.textAlign='center';
+  X.fillText('← 拖动蜡烛改变物距 →',cx,cy+HH+56);
+}
+
+/* 更新数值 */
+function updateInfo(){
+  document.getElementById('vu').textContent=od().toFixed(0);
+  document.getElementById('vv').textContent=id().toFixed(0);
+  document.getElementById('vm').textContent=mg().toFixed(2);
+}
+
+/* ====== 动画循环 ====== */
+function frame(ts){
+  const dt=Math.min((ts-lt)/1000,.05);lt=ts;t+=dt;
+  X.clearRect(0,0,W,H);
+
+  /* 背景 */
+  const bg=X.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#0c0c1c');bg.addColorStop(.5,'#12122a');bg.addColorStop(1,'#0c0c1c');
+  X.fillStyle=bg;X.fillRect(0,0,W,H);
+
+  /* 微粒背景 */
+  X.fillStyle='rgba(255,255,255,0.015)';
+  for(let i=0;i<40;i++){const s=i*7919;X.beginPath();X.arc(s%W,(s*13)%H,.8,0,Math.PI*2);X.fill()}
+
+  drawAxis();
+  drawScreen();
+  drawRays();
+  drawBarrier();
+  drawCandleObj();
+  drawImage();
+  drawLabels();
+  drawHint();
+  updateInfo();
+
+  requestAnimationFrame(frame);
+}
+
+/* ====== 交互 ====== */
+function inCandle(mx,my){
+  return mx>cx-25&&mx<cx+25&&my>cy-HH-12&&my<cy+HH+12;
+}
+function gp(e){
+  const r=C.getBoundingClientRect(),p=e.touches?e.touches[0]:e;
+  return{x:p.clientX-r.left,y:p.clientY-r.top};
+}
+
+C.addEventListener('mousedown',e=>{
+  const p=gp(e);
+  if(inCandle(p.x,p.y)){drag=true;dsx=p.x;dcx=cx;C.style.cursor='grabbing'}
+});
+addEventListener('mousemove',e=>{
+  const p=gp(e);
+  if(drag){cx=cl(45,hx-55,dcx+p.x-dsx)}
+  else{const h=inCandle(p.x,p.y);C.style.cursor=h?'grab':'default';hoverCandle=h}
+});
+addEventListener('mouseup',()=>{drag=false;C.style.cursor=hoverCandle?'grab':'default'});
+
+C.addEventListener('touchstart',e=>{
+  const p=gp(e);if(inCandle(p.x,p.y)){drag=true;dsx=p.x;dcx=cx;e.preventDefault()}
+},{passive:false});
+C.addEventListener('touchmove',e=>{
+  if(drag){const p=gp(e);cx=cl(45,hx-55,dcx+p.x-dsx);e.preventDefault()}
+},{passive:false});
+C.addEventListener('touchend',()=>{drag=false});
+
+addEventListener('resize',resize);
+resize();
+requestAnimationFrame(frame);
+</script></body>
+</html>

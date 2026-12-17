@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光走直线的三个"通关密码"</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[viz] postMessage failed:", e); }
+    }
+    const ro = new ResizeObserver(() => {
+      const h = document.documentElement.scrollHeight;
+      window.parent.postMessage({ action: "viz_resize", viz_id: "medium-uniformity", height: h }, window.location.origin);
+    });
+    document.addEventListener('DOMContentLoaded', () => { ro.observe(document.body); });
+    window.addEventListener('load', () => {
+      ro.observe(document.body);
+      window.parent.postMessage({ action: "viz_resize", viz_id: "medium-uniformity", height: document.documentElement.scrollHeight }, window.location.origin);
+    });
+  </script>
+</head>
+<body><style>
+  .laser-demo {
+    --bg-dark: #0c1929;
+    --bg-card: #101d30;
+    --text-dim: #5a7a9a;
+    --accent-cool: #22cc88;
+    --accent-warm: #ff6644;
+    position: relative;
+    width: 100%;
+    max-width: 860px;
+    margin: 0 auto;
+    font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif;
+    user-select: none;
+  }
+  .laser-title {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: #dce4f0;
+    margin-bottom: 16px;
+    letter-spacing: 2px;
+  }
+  .laser-title .hl { color: #22dd88; }
+  .canvas-wrap {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 28px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.04);
+  }
+  .laser-demo canvas {
+    display: block;
+    width: 100%;
+  }
+  .laser-controls {
+    padding: 22px 28px;
+    background: var(--bg-card);
+    border-radius: 14px;
+    margin-top: 16px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.3);
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .slider-label {
+    font-size: 14px;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .slider-label.left { color: var(--accent-cool); }
+  .slider-label.right { color: var(--accent-warm); }
+  input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(to right, #153a2e, #3a2018);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 38%, #fff 25%, #c0e8d4 100%);
+    border: 2.5px solid #22cc88;
+    cursor: grab;
+    box-shadow: 0 0 12px rgba(34,204,136,0.35);
+    transition: box-shadow 0.2s;
+  }
+  input[type="range"]::-webkit-slider-thumb:active { cursor: grabbing; box-shadow: 0 0 20px rgba(34,204,136,0.6); }
+  input[type="range"]::-moz-range-thumb {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 38%, #fff 25%, #c0e8d4 100%);
+    border: 2.5px solid #22cc88; cursor: grab;
+    box-shadow: 0 0 12px rgba(34,204,136,0.35);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 8px; border-radius: 4px;
+    background: linear-gradient(to right, #153a2e, #3a2018);
+  }
+  .status-bar {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    min-height: 28px;
+  }
+  .s-ok { color: var(--accent-cool); }
+  .s-warn { color: var(--accent-warm); }
+  .tip-text {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.8;
+  }
+</style>
+
+<div class="laser-demo">
+  <div class="laser-title">光沿直线传播的<span class="hl">条件</span></div>
+  <div class="canvas-wrap">
+    <canvas id="laserCanvas"></canvas>
+  </div>
+  <div class="laser-controls">
+    <div class="slider-row">
+      <span class="slider-label left">均匀空气</span>
+      <input type="range" id="uSlider" min="0" max="100" value="0">
+      <span class="slider-label right">冷热不均</span>
+    </div>
+    <div class="status-bar" id="statusBar"></div>
+    <div class="tip-text" id="tipText"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  /* ====== 初始化 ====== */
+  var canvas = document.getElementById('laserCanvas');
+  var ctx = canvas.getContext('2d');
+  var slider = document.getElementById('uSlider');
+  var statusBar = document.getElementById('statusBar');
+  var tipText = document.getElementById('tipText');
+
+  var W = 840, H = 400;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.aspectRatio = W + ' / ' + H;
+  ctx.scale(dpr, dpr);
+
+  var uniformity = 0;
+  var lastTime = 0;
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 光子粒子 */
+  var photons = [];
+  for (var i = 0; i < 14; i++) {
+    photons.push({ t: i / 14, speed: 0.2 + Math.random() * 0.08 });
+  }
+
+  /* 温度扰动区域 */
+  var heatZones = [
+    { x: 0.30, y: 0.24, r: 0.11, type: 'hot' },
+    { x: 0.56, y: 0.74, r: 0.09, type: 'cold' },
+    { x: 0.78, y: 0.28, r: 0.07, type: 'hot' }
+  ];
+
+  /* 关键坐标 */
+  var LX = 42, LEX = 100, BY = H * 0.47;
+  var BSX = LEX + 6, BEX = W - 50;
+
+  /* ====== 事件 ====== */
+  slider.addEventListener('input', function() {
+    uniformity = this.value / 100;
+    updateStatus();
+  });
+
+  function updateStatus() {
+    if (uniformity < 0.05) {
+      statusBar.innerHTML = '<span class="s-ok">空气均匀 → 光沿直线传播</span>';
+      tipText.textContent = '在均匀的空气中，光笔直地射向目标';
+    } else if (uniformity < 0.35) {
+      statusBar.innerHTML = '<span class="s-warn">空气开始不均匀 → 光线微微弯曲</span>';
+      tipText.textContent = '空气冷热不均时，光线开始偏离直线';
+    } else {
+      statusBar.innerHTML = '<span class="s-warn">空气冷热不均 → 光线明显弯曲！</span>';
+      tipText.textContent = '空气越不均匀，光线弯曲越厉害，甚至打不到目标';
+    }
+  }
+  updateStatus();
+
+  /* ====== 光线路径计算 ====== */
+  function getLightPath() {
+    var pts = [], N = 100;
+    for (var i = 0; i <= N; i++) {
+      var t = i / N;
+      var x = BSX + t * (BEX - BSX);
+      /* 用多频正弦叠加模拟折射弯曲 */
+      var bend = uniformity * (
+        36 * Math.sin(t * Math.PI * 1.4) +
+        17 * Math.sin(t * Math.PI * 2.7 + 0.6) +
+        7  * Math.sin(t * Math.PI * 4.3 + 1.3)
+      );
+      pts.push({ x: x, y: BY + bend });
+    }
+    return pts;
+  }
+
+  /* ====== 绘制函数 ====== */
+
+  /* 背景 */
+  function drawBg() {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0d1f3c');
+    g.addColorStop(0.5, '#0a1830');
+    g.addColorStop(1, '#071428');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    /* 微弱网格增加空间感 */
+    ctx.strokeStyle = 'rgba(255,255,255,0.018)';
+    ctx.lineWidth = 0.5;
+    for (var x = 0; x < W; x += 42) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (var y = 0; y < H; y += 42) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  }
+
+  /* 温度区域 */
+  function drawHeatZones(time) {
+    if (uniformity < 0.01) return;
+    var pulse = 1 + 0.04 * Math.sin(time * 2.2);
+    var alpha = uniformity * 0.22;
+
+    heatZones.forEach(function(z) {
+      var cx = z.x * W, cy = z.y * H;
+      var r = Math.max(1, z.r * W * (1 + uniformity * 0.3) * pulse);
+      var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      if (z.type === 'hot') {
+        g.addColorStop(0, 'rgba(255,65,18,' + (alpha * 1.3).toFixed(4) + ')');
+        g.addColorStop(0.5, 'rgba(255,65,18,' + (alpha * 0.35).toFixed(4) + ')');
+        g.addColorStop(1, 'rgba(255,65,18,0)');
+      } else {
+        g.addColorStop(0, 'rgba(45,135,255,' + (alpha * 1.3).toFixed(4) + ')');
+        g.addColorStop(0.5, 'rgba(45,135,255,' + (alpha * 0.35).toFixed(4) + ')');
+        g.addColorStop(1, 'rgba(45,135,255,0)');
+      }
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    /* 热空气上方画热浪波纹 */
+    if (uniformity > 0.12) {
+      var wa = Math.min(0.14, (uniformity - 0.12) * 0.22);
+      ctx.lineWidth = 0.6;
+      heatZones.forEach(function(z) {
+        if (z.type !== 'hot') return;
+        var cx = z.x * W, cy = z.y * H, rr = z.r * W * (1 + uniformity * 0.3);
+        ctx.strokeStyle = 'rgba(255,190,130,' + wa.toFixed(4) + ')';
+        for (var k = 0; k < 4; k++) {
+          var yy = cy - rr * 0.6 + k * rr * 0.35;
+          ctx.beginPath();
+          for (var xx = cx - rr * 0.55; xx < cx + rr * 0.55; xx += 3) {
+            var wave = Math.sin(xx * 0.06 + time * 3.5 + k * 1.2) * 2.5 * uniformity;
+            if (xx <= cx - rr * 0.55 + 3) ctx.moveTo(xx, yy + wave);
+            else ctx.lineTo(xx, yy + wave);
+          }
+          ctx.stroke();
+        }
+      });
+    }
+
+    /* 标注"热空气↑""冷空气↓" */
+    if (uniformity > 0.1) {
+      var la = Math.min(0.9, (uniformity - 0.1) * 1.5);
+      ctx.font = '13px Microsoft YaHei, PingFang SC, sans-serif';
+      ctx.textAlign = 'center';
+      heatZones.forEach(function(z) {
+        var cx = z.x * W, cy = z.y * H;
+        var rr = z.r * W * (1 + uniformity * 0.3);
+        var ly = z.type === 'hot' ? cy - rr - 10 : cy + rr + 20;
+        ctx.fillStyle = z.type === 'hot'
+          ? 'rgba(255,115,65,' + la.toFixed(3) + ')'
+          : 'rgba(95,170,255,' + la.toFixed(3) + ')';
+        ctx.fillText(z.type === 'hot' ? '热空气 ↑' : '冷空气 ↓', cx, ly);
+      });
+    }
+  }
+
+  /* 激光笔 */
+  function drawLaser() {
+    var bw = 52, bh = 18, bx = LX, by = BY - bh / 2;
+    /* 主体 */
+    var bg = ctx.createLinearGradient(bx, by, bx, by + bh);
+    bg.addColorStop(0, '#4a5a6a'); bg.addColorStop(0.5, '#384858'); bg.addColorStop(1, '#283848');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.moveTo(bx + 4, by); ctx.lineTo(bx + bw - 2, by);
+    ctx.lineTo(bx + bw, by + 2); ctx.lineTo(bx + bw, by + bh - 2);
+    ctx.lineTo(bx + bw - 2, by + bh); ctx.lineTo(bx + 4, by + bh);
+    ctx.lineTo(bx, by + bh - 4); ctx.lineTo(bx, by + 4);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#5a6878'; ctx.lineWidth = 1; ctx.stroke();
+    /* 锥形发射口 */
+    ctx.fillStyle = '#384858';
+    ctx.beginPath();
+    ctx.moveTo(bx + bw, by + 3); ctx.lineTo(LEX, BY - 4);
+    ctx.lineTo(LEX, BY + 4); ctx.lineTo(bx + bw, by + bh - 3);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    /* 发射口光点 */
+    var tg = ctx.createRadialGradient(LEX, BY, 0, LEX, BY, 10);
+    tg.addColorStop(0, 'rgba(0,255,80,0.85)');
+    tg.addColorStop(0.4, 'rgba(0,255,80,0.18)');
+    tg.addColorStop(1, 'rgba(0,255,80,0)');
+    ctx.fillStyle = tg;
+    ctx.beginPath(); ctx.arc(LEX, BY, 10, 0, Math.PI * 2); ctx.fill();
+    /* 红色指示灯 */
+    ctx.fillStyle = '#ff3838';
+    ctx.beginPath(); ctx.arc(LX + 10, BY - 3, 2.5, 0, Math.PI * 2); ctx.fill();
+    /* 标注 */
+    ctx.font = '13px Microsoft YaHei, PingFang SC, sans-serif';
+    ctx.fillStyle = '#8aa0b8'; ctx.textAlign = 'center';
+    ctx.fillText('激光笔', LX + bw / 2, BY + bh / 2 + 20);
+  }
+
+  /* 参考直线（虚线） */
+  function drawRefLine() {
+    if (uniformity < 0.02) return;
+    var a = Math.min(0.38, uniformity * 0.55);
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = 'rgba(0,255,68,' + a.toFixed(3) + ')';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(BSX, BY); ctx.lineTo(BEX, BY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    if (uniformity > 0.1) {
+      var la = Math.min(0.55, (uniformity - 0.1) * 0.9);
+      ctx.font = '11px Microsoft YaHei, PingFang SC, sans-serif';
+      ctx.fillStyle = 'rgba(0,210,68,' + la.toFixed(3) + ')';
+      ctx.textAlign = 'center';
+      ctx.fillText('原本直线路径', (BSX + BEX) / 2, BY - 12);
+    }
+  }
+
+  /* 光束（多层发光） */
+  function drawBeam(path) {
+    var layers = [
+      { w: 20, a: 0.03 }, { w: 13, a: 0.07 },
+      { w: 7, a: 0.18 },  { w: 3.5, a: 0.55 },
+      { w: 1.8, a: 1 }
+    ];
+    layers.forEach(function(l) {
+      ctx.beginPath();
+      ctx.moveTo(path[0].x, path[0].y);
+      for (var i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+      ctx.strokeStyle = l.a >= 1 ? '#00ff44' : 'rgba(0,255,68,' + l.a.toFixed(3) + ')';
+      ctx.lineWidth = l.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.stroke();
+    });
+  }
+
+  /* 光子粒子 */
+  function drawPhotons(path, dt) {
+    if (reducedMotion) return;
+    photons.forEach(function(p) {
+      p.t = (p.t + p.speed * dt) % 1;
+      var idx = p.t * (path.length - 1);
+      var ii = Math.floor(idx), frac = idx - ii;
+      if (ii >= 0 && ii < path.length - 1) {
+        var px = path[ii].x + (path[ii + 1].x - path[ii].x) * frac;
+        var py = path[ii].y + (path[ii + 1].y - path[ii].y) * frac;
+        var pg = ctx.createRadialGradient(px, py, 0, px, py, Math.max(1, 5));
+        pg.addColorStop(0, 'rgba(200,255,220,0.85)');
+        pg.addColorStop(0.5, 'rgba(0,255,80,0.25)');
+        pg.addColorStop(1, 'rgba(0,255,80,0)');
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+  }
+
+  /* 目标靶心 */
+  function drawTarget(beamEnd) {
+    var tx = BEX + 18, ty = BY;
+    ctx.strokeStyle = 'rgba(200,210,230,0.35)'; ctx.lineWidth = 1.5;
+    [14, 7].forEach(function(r) {
+      ctx.beginPath(); ctx.arc(tx, ty, Math.max(1, r), 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.fillStyle = 'rgba(200,210,230,0.4)';
+    ctx.beginPath(); ctx.arc(tx, ty, 2, 0, Math.PI * 2); ctx.fill();
+    /* 命中/偏离判断 */
+    var dev = Math.abs(beamEnd.y - ty);
+    ctx.font = '13px Microsoft YaHei, PingFang SC, sans-serif';
+    ctx.textAlign = 'center';
+    if (dev < 4) {
+      ctx.fillStyle = 'rgba(34,220,100,0.9)';
+      ctx.fillText('命中目标', tx, ty + 30);
+    } else {
+      var ma = Math.min(0.9, uniformity * 1.2);
+      ctx.fillStyle = 'rgba(255,115,55,' + ma.toFixed(3) + ')';
+      ctx.fillText('偏离目标', tx, ty + 30);
+      /* 偏移量指示 */
+      if (uniformity > 0.08 && dev > 6) {
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(255,125,65,0.3)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(tx + 24, ty); ctx.lineTo(tx + 24, beamEnd.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+        ctx.font = '10px Microsoft YaHei, PingFang SC, sans-serif';
+        ctx.fillStyle = 'rgba(255,125,65,0.45)';
+        ctx.fillText('偏移', tx + 42, (ty + beamEnd.y) / 2 + 3);
+      }
+    }
+    ctx.font = '11px Microsoft YaHei, PingFang SC, sans-serif';
+    ctx.fillStyle = 'rgba(150,170,200,0.5)';
+    ctx.fillText('目标', tx, ty - 20);
+  }
+
+  /* 场景底部结论 */
+  function drawLabel() {
+    ctx.font = 'bold 15px Microsoft YaHei, PingFang SC, sans-serif';
+    ctx.textAlign = 'center';
+    if (uniformity < 0.05) {
+      ctx.fillStyle = 'rgba(34,210,120,0.85)';
+      ctx.fillText('同种均匀介质中，光沿直线传播', W / 2, H - 18);
+    } else {
+      ctx.fillStyle = 'rgba(255,135,65,0.85)';
+      ctx.fillText('介质不均匀时，光线会发生弯曲', W / 2, H - 18);
+    }
+  }
+
+  /* ====== 主循环 ====== */
+  function animate(ts) {
+    var time = ts / 1000;
+    var dt = Math.min(0.05, (ts - lastTime) / 1000);
+    lastTime = ts;
+
+    var path = getLightPath();
+    var beamEnd = path[path.length - 1];
+
+    drawBg();
+    drawHeatZones(time);
+    drawTarget(beamEnd);
+    drawRefLine();
+    drawLaser();
+    drawBeam(path);
+    drawPhotons(path, dt);
+    drawLabel();
+
+    requestAnimationFrame(animate);
+  }
+
+  requestAnimationFrame(animate);
+})();
+</script>
+```
+
+这个动画实现了以下效果：
+
+**核心交互**：拖动滑块从左（均匀空气）到右（冷热不均），光线从笔直逐渐弯曲。
+
+**视觉层次**：
+- **深蓝背景** + 微弱网格，营造"空间感"
+- **温度区域**：红色半透明渐变表示热空气（上升），蓝色表示冷空气（下沉），并带有脉动动画和热浪波纹
+- **绿色激光束**：5 层不同宽度/透明度叠加绘制，产生逼真的辉光效果
+- **光子粒子**：14 个小光点沿光路持续飞行，让光束"活"起来
+- **参考虚线**：空气不均匀时显示原本的直线路径，与弯曲光束形成直观对比
+- **靶心目标**：右侧靶心实时显示"命中"或"偏离"，偏移量用指示线标注
+
+**弯曲算法**：用三个不同频率的正弦波叠加（`sin(1.4πt) + sin(2.7πt) + sin(4.3πt)`），乘以 uniformity 系数，模拟光在不同密度梯度区域折射产生的自然弯曲——均匀度为 0 时偏移为零，光线完美笔直。</body>
+</html>

@@ -1,0 +1,60 @@
+P0-1 后两片：E04 在 B 找迁入页 / E05 编辑后撤销阻塞（真模型版）· 证据归档
+日期：2026-12-09 00:05–00:25（GMT+8）
+主树：dev@8b5f3300 + 未提交改动（上轮 mm-f07 + 本轮 fixtures/run-case/_helpers/mm-f08×2）
+环境：node v20.19.1（%LOCALAPPDATA%\nvm\v20.19.1），CODEBUDDY_SAFE_DELETE_ENABLED=0
+模型：test-config.json real_llm（openai / opencode.ai / deepseek-v4.1-flash）
+
+[1] 落盘
+  M  packages/backend/src/test-cases/_fixtures/multi-map/fixtures.ts
+     · 新增 createTwoMapsMove()：two-maps + 双图 git 基线提交 + move 全链路确认
+       （createOperationPreview + confirmOperationPreview，与路由同一条，快照 recorded），
+       迁入页确定性得 function-n2；任一 snapshot 非 recorded 即抛（E05 前提 fail-loud）
+  M  packages/backend/src/test-cases/_runner/run-case.ts
+     · V1 seed 名新增 "two-maps-move"（注释 + 校验 + 分支三处）
+  M  packages/backend/src/test-real/_helpers.ts
+     · 新增 dirContainsText()（ENOENT 容忍重扫，供 mm 三用例复用）
+  M  packages/backend/src/test-real/multi-map-f07-read-real.test.ts
+     · 改用共享 dirContainsText（逻辑同，删本地副本）
+  A  packages/backend/src/test-cases/mm-f08-find-migrated/（case.json + 录制 + 双 sidecar）
+  A  packages/backend/src/test-real/multi-map-f08-find-real.test.ts（E04 模型侧）
+  A  packages/backend/src/test-cases/mm-f08-edit-blocks-undo/（case.json + 录制 + 双 sidecar）
+  A  packages/backend/src/test-real/multi-map-f08-edit-real.test.ts（E05 模型侧）
+  未登记 test-multi-map.mjs：f07/f08/release 组保持 mock、免凭据；新文件由 test:real scope 自动发现。
+
+[2] 关键语义核实（动手前已读代码确认）
+  · 撤销阻塞只认 git HEAD：assertUnchanged 要求 snapshot recorded 且 HEAD 超前
+    （transfer-service.ts:766）；未提交脏树不触发。
+  · 生产把 turn 改动变提交的是路由层 pre/post-prompt autoCommit（chat-send-routes.ts:273/308）。
+  · E05 测试内复刻该纪律：turn 后 GitStateService(mapsDir).autoCommitIfAvailable(map-b)，
+    再做 move-undo 预览。编辑来自真模型，提交只是复刻纪律（已写进测试头注释）。
+  · move-undo 阻塞抛在 buildUndoPreview（createPreviewRecord 之前）→ 零落盘、零回滚。
+
+[3] 真机录制（force-real-and-record，单文件各 1 turn）
+  · mm-f08-find：1/1 PASS（41.9s）。模型枚举 B 内两个 function 节点、逐页读取，
+    正确指认 function-n2/KW_A_FUNCTION 为迁入页（表格对照作答）。
+  · mm-f08-edit：1/1 PASS。模型精确只改标题行为「函数初识」；
+    post-commit 后 move-undo 预览抛 REVERT_BLOCKED；阻塞后 B 页仍是编辑态、
+    A 仍无 function、原 move 仍 completed。
+  · 断言全过后写盘：两 case 录制 + 双 sidecar 均落盘。
+
+[4] 回放（0 token）
+  · only-cached：mm-f07 + mm-f08×2 共 3/3 PASS（4.3s）
+  · mixed-cache-test：3/3 PASS（4.3s，含 sidecar 校验）
+  · mixed 额外 3× 复跑新两用例：全 PASS（E05 的 git+服务交织无抖动）
+
+[5] 回归（V0 零影响）
+  · tsc --noEmit：EXIT=0
+  · mock：02 / 36 / 39 均 PASS
+  · node scripts/test-multi-map.mjs infra / f07 / f08 / release：均通过
+    （25.4s / 5.4s / 5.3s / 20.1s）
+
+[6] 文档回填
+  doc 树（fix/debug-page-slow，本地提交不 push）：04-验证与发布.md §4 E04/E05 行模型列 + §5 进度节。
+  主树 plan/tmp 本文件 + 2026-12-09-mm-f08-real-llm.md 按惯例不纳入提交。
+
+[7] P0-1 结论
+  交接 P0-1「真模型分别读 A/B 页面指纹、E04 在 B 找到迁入页、E05 编辑后撤销阻塞」三片全部落地：
+  mm-f07-read-fingerprints、mm-f08-find-migrated、mm-f08-edit-blocks-undo。
+  下一步按交接 §6：P0-2（完整 release 套件）或 P1-1（R04 真实后台任务归属）。
+
+[2026-12-09 追加] 本轮 test-real 文件已改名对齐 caseId 约定：multi-map-f08-{find,edit}-real.test.ts → mm-f08-{find-migrated,edit-blocks-undo}-real.test.ts（内容不变，仅文件名）。

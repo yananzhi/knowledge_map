@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>ChatPanel layout replica</title>
+<!--
+  1:1 CSS replica of the height chain that contains the validation-warning banner.
+  Every style below is copied verbatim from source; references:
+    DesktopLayout.tsx:106  root          display:flex;height:100vh;overflow:hidden
+    LeftSidebar.tsx:188    rail          width:48;height:100%;flexShrink:0
+    DesktopLayout.tsx:132  center        flex:1;minWidth:0;column
+    TabBar.tsx:112-115     tabbar        height:32;flexShrink:0
+    DesktopLayout.tsx:271  handle        width:1;padding:0 5px;flexShrink:0
+    DesktopLayout.tsx:284  chat column   width:displayWidth;flexShrink:0;column;height:100%
+    DesktopLayout.tsx:316  chat wrap     display:flex;flex:1;minHeight:0;column
+    ChatPanel.tsx:1814     chat panel    display:flex;column;height:100%;minHeight:0
+    SessionList.tsx:99     session head  height:32;borderBottom:1px #e0e0e0;flexShrink:0
+    ChatPanel.tsx:1922     banner        flexShrink:0;bg #fff1f0;borderBottom 1px #ffccc7  <-- NO maxHeight/overflow
+    ChatPanel.tsx:2014     messages      flex:1;minHeight:0;overflow:auto;padding:12
+    ChatPanel.tsx:2227     input area    flexShrink:0;borderTop 1px #e0e0e0
+    ChatPanel.tsx:2291     textarea      minHeight:37;maxHeight:150;overflow:auto
+    ChatPanel.tsx:2332     status row    padding:4px 8px;borderTop 1px #f0f0f0
+-->
+<style>
+  html, body { margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+  #root { display: flex; height: 100vh; width: 100vw; overflow: hidden; position: relative; }
+  #rail { width: 48px; height: 100%; flex-shrink: 0; background: #fafafa; border-right: 1px solid #e0e0e0; }
+  #center { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #tabbar { height: 32px; flex-shrink: 0; border-bottom: 1px solid #ddd; background: #f5f5f5; font-size: 12px; overflow: hidden; }
+  #centerBody { flex: 1; min-width: 0; min-height: 0; position: relative; background: #fff; }
+  #handle { width: 1px; padding: 0 5px; box-sizing: content-box; flex-shrink: 0; }
+  #chatcol { width: 480px; flex-shrink: 0; display: flex; flex-direction: column; border-left: 1px solid #e0e0e0; height: 100%; }
+  #chatwrap { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+  #chatpanel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  #sessionhead { height: 32px; flex-shrink: 0; border-bottom: 1px solid #e0e0e0; font-size: 12px; line-height: 32px; padding: 0 8px; }
+  #banner { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; background: #fff1f0;
+            border-bottom: 1px solid #ffccc7; font-size: 13px; line-height: 1.5; flex-shrink: 0; }
+  /* 修复后：正文封顶 + 内部滚动（ChatPanel.tsx VALIDATION_BANNER_MAX_HEIGHT = 40vh） */
+  #bannerScroll { flex: 1; min-width: 0; max-height: 40vh; overflow-y: auto; overscroll-behavior: contain;
+                  white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
+  #messages { flex: 1; min-height: 0; overflow: auto; padding: 12px; background: #fff; }
+  #input { flex-shrink: 0; border-top: 1px solid #e0e0e0; background: #fff; }
+  #ta { display: block; width: 100%; box-sizing: border-box; min-height: 37px; max-height: 150px;
+        padding: 8px 12px; font-size: 14px; line-height: 1.5; color: #999; }
+  #statusrow { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px;
+               border-top: 1px solid #f0f0f0; font-size: 11px; color: #999; }
+  #statusrow .btns { display: flex; gap: 6px; }
+  #statusrow .btn { width: 28px; height: 28px; border: 1px solid #d9d9d9; border-radius: 4px; background: #fff; }
+  .bubble { background: #f0f0f0; border-radius: 8px; padding: 8px 12px; max-width: 85%;
+            font-size: 14px; line-height: 1.6; margin-bottom: 10px; display: inline-block; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="rail"></div>
+  <div id="center">
+    <div id="tabbar">tabs…</div>
+    <div id="centerBody"></div>
+  </div>
+  <div id="handle"></div>
+  <div id="chatcol">
+    <div id="chatwrap">
+      <div id="chatpanel">
+        <div id="sessionhead">会话</div>
+        <div id="banner"></div>
+        <div id="messages">
+          <div><span class="bubble">第一条助手消息：页面已经生成好了，你可以打开看看。</span></div>
+          <div style="text-align:right"><span class="bubble" style="background:#dcf8c6">帮我把这个动画做得更直观一点</span></div>
+          <div><span class="bubble">已按你的要求重做了公交惯性的演示动画。</span></div>
+        </div>
+        <div id="input">
+          <div id="ta">输入消息... (Enter发送, Shift+Enter换行)</div>
+          <div id="statusrow"><span>就绪 · 缓存命中 46%</span><span class="btns"><span class="btn"></span><span class="btn"></span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Faithful reproduction of ChatPanel.tsx:1936-1960（修复后的横幅内 DOM）：
+  // banner > [scroll(封顶滚动正文), ✕]
+  // legacy=true 时还原修复前的结构（flex:1 的 span，无 maxHeight/overflow）。
+  window.__setWarning = function (texts, legacy) {
+    const banner = document.getElementById('banner');
+    banner.innerHTML = '';
+    if (!texts || texts.length === 0) { return; }
+    const scroll = document.createElement(legacy ? 'span' : 'div');
+    if (legacy) {
+      scroll.style.flex = '1';
+      scroll.style.whiteSpace = 'pre-wrap';
+    } else {
+      scroll.id = 'bannerScroll';
+    }
+    scroll.appendChild(document.createTextNode('⚠️ 页面/视觉审核提示'));
+    for (const t of texts) {
+      const block = document.createElement('span');
+      block.style.display = 'block';
+      block.style.marginTop = '4px';
+      const line = document.createElement('span');
+      line.style.display = 'block';
+      line.textContent = t;
+      block.appendChild(line);
+      scroll.appendChild(block);
+    }
+    const btn = document.createElement('button');
+    btn.textContent = '✕';
+    btn.style.cssText = 'padding:2px 6px;border:none;background:transparent;font-size:14px;color:#999;line-height:1';
+    banner.appendChild(scroll);
+    banner.appendChild(btn);
+  };
+  window.__panelWidth = function (w) { document.getElementById('chatcol').style.width = w + 'px'; };
+</script>
+</body>
+</html>

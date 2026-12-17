@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>可能性·介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🎲 可能性</h1>
+
+<h2>一、生活中的可能性——一定、可能、不可能</h2>
+<p>每天生活中都会发生各种各样的事情。有些事情<strong>一定会发生</strong>，有些<strong>可能发生</strong>，有些<strong>不可能发生</strong>。</p>
+
+<ul class="prerequisites">
+<li>学习本章需要用到：<strong>简单的分类和判断能力</strong>、<strong>基本的分数概念</strong></li>
+</ul>
+
+<div class="example">
+<h3>📝 三种事件</h3>
+<p>☀️ <strong>一定</strong>：太阳从东边升起（100%会发生）</p>
+<p>🌤️ <strong>可能</strong>：明天会下雨（有可能，但不保证）</p>
+<p>🚫 <strong>不可能</strong>：人长出翅膀飞上天（0%发生）</p>
+</div>
+
+<div class="counter-intuitive">
+⚠️ <strong>连续5次抛硬币都是正面，第6次还是"可能"正面！</strong><br>
+有些同学觉得连续5次正面后，第6次"一定"是反面了——这是错的！<br><br>
+<strong>为什么？</strong>硬币没有记忆！每次抛硬币都是独立的，正反面出现的可能性始终各占一半。连续5次正面只是"运气"，并不影响下一次的结果。
+</div>
+
+<div class="animation-container" id="anim-possibility-sort">
+  <style>
+    #anim-possibility-sort { background: #1a1a2e; border-radius: 12px; padding: 16px; color: #fff; }
+    #anim-possibility-sort .title { text-align: center; font-size: 1em; color: #ffd700; margin-bottom: 10px; }
+    #anim-possibility-sort .baskets { display: flex; justify-content: center; gap: 16px; margin: 14px 0; flex-wrap: wrap; }
+    #anim-possibility-sort .basket { width: 120px; min-height: 80px; border: 2px dashed #4a4a8a; border-radius: 12px; text-align: center; padding: 8px; transition: all 0.3s; }
+    #anim-possibility-sort .basket.over { border-color: #ffd700; background: rgba(255,215,0,0.1); }
+    #anim-possibility-sort .basket.correct { border-color: #51cf66; background: rgba(81,207,102,0.15); }
+    #anim-possibility-sort .basket.wrong { border-color: #ff6b6b; background: rgba(255,107,107,0.1); animation: shake 0.4s; }
+    @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+    #anim-possibility-sort .basket .label { font-size: 0.95em; color: #ffd700; font-weight: bold; margin-bottom: 6px; }
+    #anim-possibility-sort .basket .items { font-size: 0.8em; color: #ddd; line-height: 1.6; min-height: 40px; }
+    #anim-possibility-sort .cards { display: flex; justify-content: center; gap: 10px; margin: 14px 0; flex-wrap: wrap; }
+    #anim-possibility-sort .card { padding: 8px 14px; background: #2d2d5e; border: 2px solid #4a4a8a; border-radius: 8px; cursor: pointer; font-size: 0.9em; transition: all 0.3s; user-select: none; }
+    #anim-possibility-sort .card:hover { transform: scale(1.05); border-color: #ffd700; }
+    #anim-possibility-sort .card.placed { opacity: 0.3; pointer-events: none; }
+    #anim-possibility-sort .result { text-align: center; font-size: 1em; margin: 8px 0; min-height: 1.2em; }
+    #anim-possibility-sort .result.ok { color: #51cf66; }
+    #anim-possibility-sort .result.err { color: #ff6b6b; }
+  </style>
+  <div class="title">🧺 事件分类游戏</div>
+  <div class="baskets">
+    <div class="basket" id="aps-b1" data-cat="一定"><div class="label">✅ 一定</div><div class="items" id="aps-i1"></div></div>
+    <div class="basket" id="aps-b2" data-cat="可能"><div class="label">🌤️ 可能</div><div class="items" id="aps-i2"></div></div>
+    <div class="basket" id="aps-b3" data-cat="不可能"><div class="label">🚫 不可能</div><div class="items" id="aps-i3"></div></div>
+  </div>
+  <div class="cards" id="aps-cards"></div>
+  <div class="result" id="aps-result">点击下方事件卡片，放入对应的篮子</div>
+  <script>
+  (function(){
+    var events=[{text:'太阳从东边升起',cat:'一定'},{text:'明天会下雨',cat:'可能'},{text:'人长出翅膀',cat:'不可能'},{text:'水在0°C结冰',cat:'一定'},{text:'抛硬币出现正面',cat:'可能'},{text:'1+1=3',cat:'不可能'}];
+    var placed=0;
+    var cards=document.querySelector('#anim-possibility-sort #aps-cards');
+    var b1=document.querySelector('#anim-possibility-sort #aps-b1');
+    var b2=document.querySelector('#anim-possibility-sort #aps-b2');
+    var b3=document.querySelector('#anim-possibility-sort #aps-b3');
+    var i1=document.querySelector('#anim-possibility-sort #aps-i1');
+    var i2=document.querySelector('#anim-possibility-sort #aps-i2');
+    var i3=document.querySelector('#anim-possibility-sort #aps-i3');
+    var result=document.querySelector('#anim-possibility-sort #aps-result');
+    events.forEach(function(e,idx){
+      var c=document.createElement('div');c.className='card';c.textContent=e.text;c.setAttribute('data-cat',e.cat);c.setAttribute('data-idx',idx);
+      c.onclick=function(){handleCard(c,e);};
+      cards.appendChild(c);
+    });
+    function handleCard(card,e){
+      var items=[i1,i2,i3];var baskets=[b1,b2,b3];var cats=['一定','可能','不可能'];
+      var ci=cats.indexOf(e.cat);
+      items[ci].innerHTML+=(items[ci].innerHTML?'<br>':'')+e.text;
+      card.classList.add('placed');placed++;
+      baskets[ci].classList.add('correct');
+      setTimeout(function(){baskets[ci].classList.remove('correct');},800);
+      if(placed>=events.length){result.className='result ok';result.textContent='🎉 全部分类正确！';}
+    }
+  })();
+  </script>
+</div>
+
+<h2>二、可能性的大小——谁多谁机会大</h2>
+<p>一个盒子里有8个红球、2个白球，随机摸一个，摸出红球和白球哪个可能性大？</p>
+
+<div class="example">
+<h3>📝 核心规律</h3>
+<p><strong>数量多的，可能性大；数量少的，可能性小。</strong></p>
+<p>红球8个 $>$ 白球2个，所以<strong>摸出红球的可能性更大</strong>。</p>
+</div>
+
+<div class="tip">
+💡 <strong>可能性大 $\neq$ 每次都会发生！</strong><br>
+红球多只是意味着摸很多次后，红球被摸出的次数<strong>总体更多</strong>，但不代表每一次都一定能摸到红球。偶尔摸到白球也是完全正常的！
+</div>
+
+<div class="animation-container" id="anim-possibility-size">
+  <p>加载中...</p>
+</div>
+
+<h2>三、等可能性——公平的五十对五十</h2>
+<p>当每种结果出现的可能性<strong>相同</strong>时，就叫<strong>等可能性事件</strong>。</p>
+
+<div class="example">
+<h3>📝 经典例子</h3>
+<p>🪙 <strong>抛硬币</strong>：正面和反面各有 $\dfrac{1}{2}$ 的可能性——等可能！</p>
+<p>🎲 <strong>掷骰子</strong>：1、2、3、4、5、6每个面各有 $\dfrac{1}{6}$ 的可能性——等可能！</p>
+</div>
+
+<div class="counter-intuitive">
+⚠️ <strong>抛硬币抛了10次全是正面，这合法吗？</strong><br>
+虽然看起来不可思议，但完全合法！<br><br>
+<strong>为什么？</strong>每一面的可能性是 $\dfrac{1}{2}$，10次全正面是 $\dfrac{1}{2^{10}} = \dfrac{1}{1024}$，虽然很罕见（约千分之一），但并非不可能！当抛的次数越来越多（比如1000次），正面和反面的比例就会越来越接近 $1:1$。
+</div>
+
+<div class="animation-container" id="anim-possibility-coin">
+  <p>加载中...</p>
+</div>
+
+<h2>四、用分数表示可能性——给机会打个分</h2>
+<p>可能性可以用<strong>分数</strong>来精确表示！</p>
+
+<div class="example">
+<h3>📝 计算公式</h3>
+$$\text{可能性} = \frac{\text{关注的结果数}}{\text{所有可能的结果总数}}$$
+
+<p>🪙 抛硬币，出现正面：$\dfrac{1}{2}$</p>
+<p>🎲 掷骰子，出现3：$\dfrac{1}{6}$</p>
+<p>🎲 掷骰子，出现偶数：$\dfrac{3}{6} = \dfrac{1}{2}$</p>
+</div>
+
+<div class="tip">
+💡 <strong>记住</strong>：<br>
+① 分母 = 所有可能结果的总数<br>
+② 分子 = 我们关注的结果数<br>
+③ 分数越大 $\rightarrow$ 可能性越大<br>
+④ 不可能事件 = $0$，一定事件 = $1$
+</div>
+
+<div class="animation-container" id="anim-possibility-fraction">
+  <p>加载中...</p>
+</div>
+
+<h2>五、游戏公平吗？——规则裁判员</h2>
+<p>用可能性的知识来判断游戏规则是否公平：</p>
+
+<div class="example">
+<h3>📝 判断标准</h3>
+<p><strong>每个人赢的可能性相等 $\rightarrow$ 公平</strong></p>
+<p><strong>每个人赢的可能性不等 $\rightarrow$ 不公平</strong></p>
+</div>
+
+<div class="example">
+<h3>📝 例题</h3>
+<p>小明和小红玩摸球游戏：箱子里有6个红球、2个蓝球。摸到红球小明赢，摸到蓝球小红赢。</p>
+<p>小明赢的可能性 = $\dfrac{6}{8} = \dfrac{3}{4}$</p>
+<p>小红赢的可能性 = $\dfrac{2}{8} = \dfrac{1}{4}$</p>
+<p>小明赢的可能性更大 $\rightarrow$ <strong>游戏不公平！</strong></p>
+<p>怎么改才公平？<strong>让红球和蓝球数量相等</strong>就行！</p>
+</div>
+
+<div class="counter-intuitive">
+⚠️ <strong>两枚骰子的和，看起来公平其实不公平！</strong><br>
+掷两枚骰子，点数之和可能是2、3、4、5、6、7、8、9、10、11、12，共11种结果。<br><br>
+很多同学以为每种和的可能性都是 $\dfrac{1}{11}$——<strong>错！</strong><br><br>
+<strong>为什么？</strong>因为组成不同和的方式数量不同！和为7的组合最多（1+6, 2+5, 3+4, 4+3, 5+2, 6+6共6种），而和为2只有1种（1+1）。所以7出现的可能性最大（$\dfrac{6}{36}$），2和12最小（$\dfrac{1}{36}$）。
+</div>
+
+<div class="real-world">
+🎯 <strong>生活中的公平</strong>：<br>
+① 足球开场用抛硬币选场地——公平（等可能性）<br>
+② 划拳"石头剪刀布"——公平（各有 $\dfrac{1}{3}$）<br>
+③ 转盘抽奖——看各区域面积是否相等
+</div>
+
+<div class="animation-container" id="anim-possibility-fair">
+  <p>加载中...</p>
+</div>
+
+<div class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复～</div></body>
+</html>

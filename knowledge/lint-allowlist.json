@@ -1,0 +1,132 @@
+{
+  "_doc": "lint 白名单：登记后，对应规则不再上报。每条必须写理由，便于后人复核是否可以撤销。",
+  "redundantEdges": [
+    {
+      "from": "phys.hs.kinematics.displacement-velocity",
+      "to": "phys.hs.kinematics.vt-graph",
+      "reason": "v-t 图纵轴就是速度；经「加速度」可达不代表可以绕，直接依赖必须保留"
+    },
+    {
+      "from": "phys.hs.mechanics.newton-second",
+      "to": "phys.hs.mechanics.newton-second-calc",
+      "reason": "「应用牛顿第二定律」必须直连定律本身，经「受力分析」绕到是语义断裂"
+    },
+    {
+      "from": "phys.hs.kinematics.displacement-velocity",
+      "to": "phys.hs.energy.work",
+      "reason": "W=Fs 的 s 是位移，功不可能经「加速度」获得位移概念"
+    },
+    {
+      "from": "phys.ms.force.force",
+      "to": "phys.hs.magnetism.field-force",
+      "reason": "安培力是一种力；经「压强」绕到属于路径巧合，语义不成立"
+    },
+    {
+      "from": "phys.ms.force.motion-desc",
+      "to": "phys.hs.kinematics.displacement-velocity",
+      "reason": "位移与速度是「机械运动」的定量化，参考系只是并列前提，不是中间站"
+    },
+    {
+      "from": "phys.hs.circuits.ohm-law",
+      "to": "phys.hs.circuits.calc",
+      "reason": "求解电路必须直连欧姆定律，内阻只是其中一环"
+    },
+    {
+      "from": "phys.hs.circuits.ohm-law",
+      "to": "phys.hs.circuits.experiment",
+      "reason": "电学实验以欧姆定律为前提，内阻是实验对象之一"
+    },
+    {
+      "from": "phys.hs.vibration.shm",
+      "to": "phys.hs.wave.description",
+      "reason": "机械波的前提是振动本身，振幅不是波的成因"
+    },
+    {
+      "from": "phys.hs.wave.description",
+      "to": "phys.hs.wave.interference",
+      "reason": "干涉衍射的前提是波，波长只决定现象是否明显"
+    },
+    {
+      "from": "phys.ms.force.force",
+      "to": "phys.ms.pressure.pressure",
+      "reason": "力是所有力的总前提，不能绕经「弹力」"
+    },
+    {
+      "from": "phys.ms.light.refraction",
+      "to": "phys.hs.optics.reflection-refraction",
+      "reason": "初中定性折射是高中定量折射定律的直接前置"
+    },
+    {
+      "from": "phys.ms.force.motion-desc",
+      "to": "phys.ms.work.work-power",
+      "reason": "W=Fs 的 s 是位移，经「速度」绕到在物理上不成立"
+    },
+    {
+      "from": "phys.ms.mass.density",
+      "to": "phys.ms.pressure.float-sink",
+      "reason": "悬浮时密度相等是直接判据，不必绕经液体压强"
+    },
+    {
+      "from": "phys.hs.electrostatics.emf",
+      "to": "phys.hs.circuits.internal-resistance",
+      "reason": "内阻是相对电动势定义的性质，直连必要"
+    },
+    {
+      "from": "phys.ms.thermal.temperature",
+      "to": "phys.hs.thermal.gas-laws",
+      "reason": "温度是气体定律的三个变量之一，不是微观解释的产物"
+    },
+    {
+      "from": "phys.ms.force.gravity",
+      "to": "phys.ms.pressure.buoyancy",
+      "reason": "F=ρgV 的 g 是直接出现的量，不能绕经液体压强"
+    },
+    {
+      "from": "phys.ms.force.balance",
+      "to": "phys.ms.machine.pulley-system",
+      "reason": "滑轮组受力分析直接就是二力平衡，与杠杆无关"
+    },
+    {
+      "from": "phys.ms.work.work",
+      "to": "phys.ms.electricity.electric-work-power",
+      "reason": "电功以「功」为概念基础，与电功率是两条并行前置"
+    },
+    {
+      "from": "phys.ms.machine.lever-pulley",
+      "to": "phys.ms.machine.lever-balance",
+      "reason": "平衡条件必须先知道杠杆五要素"
+    },
+    {
+      "from": "phys.ms.mass.density",
+      "to": "phys.ms.pressure.liquid-pressure-formula",
+      "reason": "p=ρgh 中 ρ 直接出现，是显式符号"
+    },
+    {
+      "from": "phys.ms.force.force",
+      "to": "phys.hs.mechanics.newton-first",
+      "reason": "力是所有力的总前提，直连牛顿第一定律必要"
+    },
+    {
+      "from": "phys.ms.force.motion-desc",
+      "to": "phys.hs.mechanics.newton-first",
+      "reason": "运动与静止的相对性是惯性定律的表述基础"
+    },
+    {
+      "from": "phys.hs.atomic.nuclear-model",
+      "to": "phys.hs.atomic.nucleus",
+      "reason": "核能的前提是原子核，不能只经玻尔理论绕到"
+    },
+    {
+      "from": "phys.ms.light.focal-length",
+      "to": "phys.ms.light.lens-imaging",
+      "reason": "焦距与物距是并列的两个直接判据，不能只经物距绕到"
+    }
+  ],
+  "descriptionContradiction": [
+    {
+      "id": "phys.ms.force.pressure-force",
+      "term": "重力",
+      "reason": "描述里提「重力」是为了说明压力不等于重力，属对比性提及，不是依赖"
+    }
+  ]
+}

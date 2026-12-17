@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>医院科室介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "hospital-departments-intro", htmlFile: "hospital-departments-intro.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "hospital-departments-intro", htmlFile: "hospital-departments-intro.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🏥 医院科室大揭秘</h1>
+<p>你有没有好奇过，为什么医院有那么多不同的"科"？走进医院大厅，你会看到一块大大的指示牌，上面写着"内科""外科""儿科""眼科"……这些科室到底是什么意思呢？今天我们就来当一回小医生，认识医院里的每一个"战队"！</p>
+
+<h2>📖 为什么要分科室？——医院的"超级战队"</h2>
+<p>想象一下，如果你的学校里只有一位老师，她既要教语文、数学，又要教体育、音乐——是不是太辛苦了？她肯定没办法每门课都教得好。</p>
+
+<p>医院也是一样的道理！我们的身体非常复杂，有骨头、有心脏、有眼睛、有皮肤……一个医生不可能样样精通。所以医院把不同本领的医生分成不同的<strong>科室</strong>，每个科室专门对付一种类型的"身体故障"。</p>
+
+<div class="real-world">
+<p>就像超市分水果区、蔬菜区、零食区一样，医院也要分区域。这样找东西更快，看起病来也更专业！身体不舒服的表现，我们叫做<strong>症状</strong>，比如发烧、咳嗽、肚子疼都是症状。</p>
+</div>
+
+<ul class="prerequisites">
+<li>人体有不同的器官——我们的身体由心、肺、胃、骨头、皮肤等很多器官组成</li>
+<li>生病会有不舒服的表现——比如发烧、疼痛、出血，这些叫"症状"</li>
+<li>医院是看病的地方——生病了要去医院找医生帮忙</li>
+</ul>
+
+<h2>🦸 科室大揭秘——我们的身体守护者</h2>
+<p>每个科室就像一个超级战队，有自己的"超能力"和"作战范围"。我们一起来认识它们吧！</p>
+
+<div class="example">
+<h3>🫁 内科——看不见的内部敌人猎手</h3>
+<p><strong>超能力：</strong>用听诊器、化验等"侦探手段"，找出身体内部的坏蛋！</p>
+<p><strong>主治：</strong>发烧、感冒、咳嗽、肚子疼、拉肚子、头痛……只要是身体"里面"出了问题，大多先找内科！</p>
+<p><strong>典型疾病：</strong>感冒发烧、肺炎、胃痛、高血压、糖尿病</p>
+</div>
+
+<div class="example">
+<h3>🔪 外科——动手修复的工程师</h3>
+<p><strong>超能力：</strong>需要"动手操作"的病症——做手术、缝伤口、接骨头！</p>
+<p><strong>主治：</strong>摔伤割伤、骨折、需要开刀的病、长包长瘤</p>
+<p><strong>典型疾病：</strong>阑尾炎、骨折、外伤出血、疝气</p>
+</div>
+
+<div class="example">
+<h3>👶 儿科——小朋友的专属守护神</h3>
+<p><strong>超能力：</strong>特别擅长和小朋友打交道，用药量更精准！</p>
+<p><strong>主治：</strong>14岁以下小朋友的各种生病问题</p>
+<p><strong>典型疾病：</strong>小孩发烧、小孩拉肚子、小孩咳嗽、成长发育问题</p>
+</div>
+
+<div class="example">
+<h3>👁️ 眼科——心灵的窗户守护者</h3>
+<p><strong>超能力：</strong>让你重新看清这个美丽的世界！</p>
+<p><strong>主治：</strong>眼睛看不清、眼睛红、眼睛疼、眼睛受伤</p>
+<p><strong>典型疾病：</strong>近视、远视、结膜炎（红眼病）、沙眼</p>
+</div>
+
+<div class="example">
+<h3>👂 耳鼻喉科——听觉与呼吸通道的卫士</h3>
+<p><strong>超能力：</strong>守护耳朵、鼻子、喉咙三大通道！</p>
+<p><strong>主治：</strong>耳朵疼、听不清、鼻子堵、嗓子疼、流鼻血</p>
+<p><strong>典型疾病：</strong>中耳炎、鼻炎、扁桃体发炎、喉咙卡异物</p>
+</div>
+
+<div class="example">
+<h3>🦷 口腔科——吃饭说话的大功臣</h3>
+<p><strong>超能力：</strong>让牙齿坚固、嘴巴健康，吃得香笑得美！</p>
+<p><strong>主治：</strong>牙疼、牙龈出血、口腔溃疡、牙齿矫正</p>
+<p><strong>典型疾病：</strong>蛀牙、牙龈炎、智齿、口腔溃疡</p>
+</div>
+
+<div class="example">
+<h3>🧴 皮肤科——人体防护服的修理工</h3>
+<p><strong>超能力：</strong>让你的皮肤重新光滑健康！</p>
+<p><strong>主治：</strong>皮肤痒、长疹子、长痘痘、皮肤发红脱皮</p>
+<p><strong>典型疾病：</strong>湿疹、荨麻疹、青春痘、脚气、烫伤</p>
+</div>
+
+<div class="example">
+<h3>🦴 骨科——人体支架的建筑师</h3>
+<p><strong>超能力：</strong>修复骨头和关节，让你重新站直走稳！</p>
+<p><strong>主治：</strong>骨折、关节疼、腰疼、腿疼、运动受伤</p>
+<p><strong>典型疾病：</strong>骨折、关节炎、腰椎间盘突出、扭伤</p>
+</div>
+
+<div class="counter-intuitive">
+<h3>⚠️ 这些情况容易搞混！</h3>
+<p><strong>肚子疼 $\neq$ 一定要看外科！</strong>大多数肚子疼是内科问题（比如吃坏了肚子），只有需要做手术的肚子疼（比如阑尾炎）才归外科。所以肚子疼一般先挂<strong>内科</strong>，医生会帮你判断要不要转外科。</p>
+<p><strong>身上长包 $\neq$ 一定看皮肤科！</strong>皮肤表面的包（如痘痘、疹子）看皮肤科，但皮肤下面的硬包（比如脂肪瘤、淋巴结肿大）可能需要看<strong>外科</strong>！</p>
+<p><strong>小朋友生病 $\neq$ 一定看儿科！</strong>一般14岁以下看儿科，但有些医院的眼科、口腔科也能看小朋友。如果不确定，可以先问导诊台！</p>
+</div>
+
+<div class="animation-container" id="anim-body-map">
+  <style>
+    #anim-body-map { background: linear-gradient(180deg, #e8f4fd 0%, #d0e8f7 100%); border-radius: 12px; padding: 16px; position: relative; min-height: 520px; overflow: hidden; }
+    #anim-body-map .dept-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 12px; }
+    #anim-body-map .dept-btn { padding: 8px 16px; border-radius: 20px; border: 2px solid #ccc; background: white; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.3s ease; }
+    #anim-body-map .dept-btn:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    #anim-body-map .dept-btn.active { color: white; transform: scale(1.1); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    #anim-body-map .dept-btn[data-dept="neike"] { border-color: #4CAF50; } #anim-body-map .dept-btn[data-dept="neike"].active { background: #4CAF50; }
+    #anim-body-map .dept-btn[data-dept="waike"] { border-color: #f44336; } #anim-body-map .dept-btn[data-dept="waike"].active { background: #f44336; }
+    #anim-body-map .dept-btn[data-dept="erke"] { border-color: #FF9800; } #anim-body-map .dept-btn[data-dept="erke"].active { background: #FF9800; }
+    #anim-body-map .dept-btn[data-dept="yanke"] { border-color: #9C27B0; } #anim-body-map .dept-btn[data-dept="yanke"].active { background: #9C27B0; }
+    #anim-body-map .dept-btn[data-dept="ebhk"] { border-color: #00BCD4; } #anim-body-map .dept-btn[data-dept="ebhk"].active { background: #00BCD4; }
+    #anim-body-map .dept-btn[data-dept="kouqiang"] { border-color: #E91E63; } #anim-body-map .dept-btn[data-dept="kouqiang"].active { background: #E91E63; }
+    #anim-body-map .dept-btn[data-dept="pifuke"] { border-color: #FFC107; } #anim-body-map .dept-btn[data-dept="pifuke"].active { background: #FFC107; }
+    #anim-body-map .dept-btn[data-dept="guke"] { border-color: #795548; } #anim-body-map .dept-btn[data-dept="guke"].active { background: #795548; }
+    #anim-body-map .body-scene { display: flex; justify-content: center; gap: 30px; align-items: flex-start; }
+    #anim-body-map .body-svg-wrap { flex-shrink: 0; }
+    #anim-body-map .info-card { width: 220px; background: white; border-radius: 12px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); opacity: 0; transform: translateX(20px); transition: all 0.4s ease; }
+    #anim-body-map .info-card.show { opacity: 1; transform: translateX(0); }
+    #anim-body-map .info-card h4 { margin: 0 0 8px; font-size: 16px; }
+    #anim-body-map .info-card p { margin: 4px 0; font-size: 13px; color: #555; }
+    #anim-body-map .info-card .tag { display: inline-block; background: #e3f2fd; color: #1565c0; padding: 2px 8px; border-radius: 10px; font-size: 12px; margin: 2px; }
+    #anim-body-map .glow-spot { opacity: 0; transition: opacity 0.4s ease; }
+    #anim-body-map .glow-spot.active { opacity: 1; }
+    #anim-body-map .connect-line { stroke-dasharray: 300; stroke-dashoffset: 300; transition: stroke-dashoffset 0.6s ease; }
+    #anim-body-map .connect-line.active { stroke-dashoffset: 0; }
+    #anim-body-map .pulse { animation: anim-body-map-pulse 1.2s ease-in-out infinite; }
+    @keyframes anim-body-map-pulse { 0%, 100% { r: 14; opacity: 0.6; } 50% { r: 20; opacity: 0.3; } }
+    #anim-body-map .fullscreen-hint { position: absolute; top: 8px; right: 12px; font-size: 12px; color: #999; cursor: pointer; }
+  </style>
+  <div class="fullscreen-hint" onclick="goFullscreen('anim-body-map')">⛶ 全屏</div>
+  <div class="dept-btns">
+    <button class="dept-btn interactive" data-dept="neike">🫁 内科</button>
+    <button class="dept-btn interactive" data-dept="waike">🔪 外科</button>
+    <button class="dept-btn interactive" data-dept="erke">👶 儿科</button>
+    <button class="dept-btn interactive" data-dept="yanke">👁 眼科</button>
+    <button class="dept-btn interactive" data-dept="ebhk">👂 耳鼻喉</button>
+    <button class="dept-btn interactive" data-dept="kouqiang">🦷 口腔</button>
+    <button class="dept-btn interactive" data-dept="pifuke">🧴 皮肤</button>
+    <button class="dept-btn interactive" data-dept="guke">🦴 骨科</button>
+  </div>
+  <div class="body-scene">
+    <div class="body-svg-wrap">
+      <svg width="200" height="380" viewBox="0 0 200 380">
+        <!-- body outline -->
+        <ellipse cx="100" cy="40" rx="30" ry="35" fill="#ffe0bd" stroke="#bbb" stroke-width="2"/>
+        <!-- neck -->
+        <rect x="90" y="72" width="20" height="20" rx="5" fill="#ffe0bd" stroke="#bbb" stroke-width="1.5"/>
+        <!-- body -->
+        <path d="M60,92 Q40,95 35,130 L30,230 Q28,270 50,280 L70,285 Q80,287 100,288 Q120,287 130,285 L150,280 Q172,270 170,230 L165,130 Q160,95 140,92 Z" fill="#ffe0bd" stroke="#bbb" stroke-width="2"/>
+        <!-- arms -->
+        <path d="M60,95 Q25,110 15,170 Q5,210 12,250" fill="none" stroke="#bbb" stroke-width="2" stroke-linecap="round"/>
+        <path d="M140,95 Q175,110 185,170 Q195,210 188,250" fill="none" stroke="#bbb" stroke-width="2" stroke-linecap="round"/>
+        <!-- legs -->
+        <path d="M70,285 Q65,330 60,370" fill="none" stroke="#bbb" stroke-width="2" stroke-linecap="round"/>
+        <path d="M130,285 Q135,330 140,370" fill="none" stroke="#bbb" stroke-width="2" stroke-linecap="round"/>
+        <!-- face features -->
+        <circle cx="88" cy="35" r="4" fill="#333"/>
+        <circle cx="112" cy="35" r="4" fill="#333"/>
+        <path d="M90,50 Q100,58 110,50" fill="none" stroke="#e57373" stroke-width="2" stroke-linecap="round"/>
+
+        <!-- glow spots -->
+        <circle class="glow-spot" id="glow-neike" cx="100" cy="160" r="14" fill="rgba(76,175,80,0.4)"/>
+        <circle class="glow-spot pulse" id="glow-neike-p" cx="100" cy="160" r="14" fill="none" stroke="rgba(76,175,80,0.6)" stroke-width="2"/>
+        <circle class="glow-spot" id="glow-waike" cx="100" cy="200" r="14" fill="rgba(244,67,54,0.4)"/>
+        <circle class="glow-spot pulse" id="glow-waike-p" cx="100" cy="200" r="14" fill="none" stroke="rgba(244,67,54,0.6)" stroke-width="2"/>
+        <circle class="glow-spot" id="glow-erke" cx="100" cy="55" r="14" fill="rgba(255,152,0,0.4)"/>
+        <circle class="glow-spot pulse" id="glow-erke-p" cx="100" cy="55" r="14" fill="none" stroke="rgba(255,152,0,0.6)" stroke-width="2"/>
+        <circle class="glow-spot" id="glow-yanke" cx="88" cy="35" r="14" fill="rgba(156,39,176,0.4)"/>
+        <circle class="glow-spot pulse" id="glow-yanke-p" cx="88" cy="35" r="14" fill="none" stroke="rgba(156,39,176,0.6)" stroke-width="2"/>
+        <circle class="glow-spot" id="glow-ebhk" cx="74" cy="42" r="14" fill="rgba(0,188,212,0.4)"/>
+        <circle class="glow-spot pulse" id="glow-ebhk-p" cx="74" cy="42" r="14" fill="none" stroke="rgba(0,188,212,0.6)" stroke-width="2"/>
+        <circle class="glow-spot" id="glow-kouqiang" cx="100" cy="48" r="14" fill="rgba(233,30,99,0.4)"/>
+        <circle class="glow-spot pulse" id="glow-kouqiang-p" cx="100" cy="48" r="14" fill="none" stroke="rgba(233,30,99,0.6)" stroke-width="2"/>
+        <circle class="glow-spot" id="glow-pifuke" cx="40" cy="160" r="14" fill="rgba(255,193,7,0.4)"/>
+        <circle class="glow-spot pulse" id="glow-pifuke-p" cx="40" cy="160" r="14" fill="none" stroke="rgba(255,193,7,0.6)" stroke-width="2"/>
+        <circle class="glow-spot" id="glow-guke" cx="65" cy="330" r="14" fill="rgba(121,85,72,0.4)"/>
+        <circle class="glow-spot pulse" id="glow-guke-p" cx="65" cy="330" r="14" fill="none" stroke="rgba(121,85,72,0.6)" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="info-card" id="anim-body-map-info">
+      <h4 id="anim-body-map-title">← 点击左侧科室按钮</h4>
+      <p id="anim-body-map-desc">选择一个科室，看看它守护身体的哪个部位！</p>
+      <div id="anim-body-map-tags"></div>
+    </div>
+  </div>
+  <script>
+  (function() {
+    var depts = {
+      neike: { name: '内科', color: '#4CAF50', desc: '守护身体内部的器官，用"侦探手段"找出内部敌人！', spots: ['glow-neike', 'glow-neike-p'], tags: ['发烧','咳嗽','肚子疼','感冒','肺炎','胃痛'] },
+      waike: { name: '外科', color: '#f44336', desc: '动手修复！做手术、缝伤口、接骨头，都是外科的绝活！', spots: ['glow-waike', 'glow-waike-p'], tags: ['骨折','阑尾炎','外伤','割伤','手术'] },
+      erke: { name: '儿科', color: '#FF9800', desc: '14岁以下小朋友的专属守护神，用药更温柔精准！', spots: ['glow-erke', 'glow-erke-p'], tags: ['小孩发烧','小孩拉肚子','小孩咳嗽','发育问题'] },
+      yanke: { name: '眼科', color: '#9C27B0', desc: '守护心灵之窗，让你重新看清美丽世界！', spots: ['glow-yanke', 'glow-yanke-p'], tags: ['近视','红眼病','眼睛疼','看不清'] },
+      ebhk: { name: '耳鼻喉科', color: '#00BCD4', desc: '守护耳朵、鼻子、喉咙三大通道！', spots: ['glow-ebhk', 'glow-ebhk-p'], tags: ['中耳炎','鼻炎','嗓子疼','流鼻血'] },
+      kouqiang: { name: '口腔科', color: '#E91E63', desc: '让牙齿坚固、嘴巴健康，吃得香笑得美！', spots: ['glow-kouqiang', 'glow-kouqiang-p'], tags: ['蛀牙','牙疼','牙龈出血','口腔溃疡'] },
+      pifuke: { name: '皮肤科', color: '#FFC107', desc: '修复人体"防护服"，让皮肤光滑健康！', spots: ['glow-pifuke', 'glow-pifuke-p'], tags: ['湿疹','荨麻疹','青春痘','过敏'] },
+      guke: { name: '骨科', color: '#795548', desc: '修复人体支架，让你重新站直走稳！', spots: ['glow-guke', 'glow-guke-p'], tags: ['骨折','关节疼','腰疼','扭伤'] }
+    };
+    var current = null;
+    var btns = document.querySelectorAll('#anim-body-map .dept-btn');
+    var spots = document.querySelectorAll('#anim-body-map .glow-spot');
+    var card = document.querySelector('#anim-body-map .info-card');
+    var title = document.getElementById('anim-body-map-title');
+    var desc = document.getElementById('anim-body-map-desc');
+    var tagsDiv = document.getElementById('anim-body-map-tags');
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var dept = btn.getAttribute('data-dept');
+        // clear all
+        spots.forEach(function(s) { s.classList.remove('active'); });
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        // activate
+        btn.classList.add('active');
+        var d = depts[dept];
+        d.spots.forEach(function(sid) {
+          var el = document.getElementById(sid);
+          if (el) el.classList.add('active');
+        });
+        title.textContent = d.name;
+        title.style.color = d.color;
+        desc.textContent = d.desc;
+        tagsDiv.innerHTML = '';
+        d.tags.forEach(function(t) {
+          var span = document.createElement('span');
+          span.className = 'tag';
+          span.textContent = t;
+          tagsDiv.appendChild(span);
+        });
+        card.style.borderLeft = '4px solid ' + d.color;
+        card.classList.add('show');
+        current = dept;
+      });
+    });
+  })();
+  </script>
+</div>
+
+<h2>🧭 症状导航员——我该挂什么科？</h2>
+<p>知道了各科室的本领，我们来做一个有趣的练习吧！下面的小游戏中，会有不同的"病痛小怪物"出现，你需要选择正确的科室来"打败"它们！</p>
+
+<div class="tip">
+<p><strong>小贴士：</strong>如果不确定该挂什么科，别担心！医院大厅都有<strong>导诊台</strong>，告诉护士阿姨你的症状，她会帮你选对科室的！</p>
+</div>
+
+<div class="animation-container" id="anim-symptom-game">
+  <style>
+    #anim-symptom-game { background: linear-gradient(135deg, #fff8e1 0%, #fff3e0 100%); border-radius: 12px; padding: 16px; position: relative; min-height: 480px; overflow: hidden; }
+    #anim-symptom-game .game-header { text-align: center; margin-bottom: 10px; }
+    #anim-symptom-game .game-header h4 { margin: 0; font-size: 18px; color: #e65100; }
+    #anim-symptom-game .game-header .score { font-size: 14px; color: #777; }
+    #anim-symptom-game .monster-area { position: relative; width: 100%; height: 200px; background: rgba(255,255,255,0.5); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+    #anim-symptom-game .monster { position: absolute; width: 70px; text-align: center; transition: all 0.3s ease; cursor: default; }
+    #anim-symptom-game .monster .emoji { font-size: 40px; display: block; animation: anim-symptom-bounce 1s ease-in-out infinite; }
+    #anim-symptom-game .monster .name { font-size: 11px; color: #555; font-weight: bold; background: white; border-radius: 8px; padding: 2px 6px; margin-top: 2px; }
+    @keyframes anim-symptom-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    #anim-symptom-game .monster.correct .emoji { animation: anim-symptom-correct 0.6s ease forwards; }
+    @keyframes anim-symptom-correct { 0% { transform: scale(1); } 50% { transform: scale(1.3) rotate(10deg); } 100% { transform: scale(0) rotate(20deg); opacity: 0; } }
+    #anim-symptom-game .monster.wrong { animation: anim-symptom-shake 0.5s ease; }
+    @keyframes anim-symptom-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+    #anim-symptom-game .dept-options { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    #anim-symptom-game .dept-opt { padding: 8px 18px; border-radius: 20px; border: 2px solid #ddd; background: white; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.2s ease; }
+    #anim-symptom-game .dept-opt:hover { transform: scale(1.08); box-shadow: 0 3px 10px rgba(0,0,0,0.12); }
+    #anim-symptom-game .dept-opt:disabled { opacity: 0.5; cursor: not-allowed; }
+    #anim-symptom-game .result-msg { text-align: center; font-size: 16px; font-weight: bold; margin-top: 10px; min-height: 24px; }
+    #anim-symptom-game .result-msg.correct { color: #4CAF50; }
+    #anim-symptom-game .result-msg.wrong { color: #f44336; }
+    #anim-symptom-game .stars { text-align: center; font-size: 20px; margin-top: 4px; }
+    #anim-symptom-game .start-btn, #anim-symptom-game .next-btn { padding: 10px 28px; border-radius: 24px; border: none; background: #FF9800; color: white; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 8px; transition: all 0.2s; }
+    #anim-symptom-game .start-btn:hover, #anim-symptom-game .next-btn:hover { background: #F57C00; transform: scale(1.05); }
+    #anim-symptom-game .final-score { text-align: center; padding: 20px; }
+    #anim-symptom-game .final-score h3 { color: #e65100; font-size: 22px; }
+    #anim-symptom-game .final-score p { font-size: 16px; color: #666; }
+    #anim-symptom-game .fullscreen-hint { position: absolute; top: 8px; right: 12px; font-size: 12px; color: #999; cursor: pointer; }
+  </style>
+  <div class="fullscreen-hint" onclick="goFullscreen('anim-symptom-game')">⛶ 全屏</div>
+  <div class="game-header">
+    <h4>🧭 症状导航员</h4>
+    <p class="score">得分: <span id="anim-symptom-score">0</span> / <span id="anim-symptom-total">0</span></p>
+  </div>
+  <div class="monster-area" id="anim-symptom-monster-area"></div>
+  <div class="result-msg" id="anim-symptom-result"></div>
+  <div class="stars" id="anim-symptom-stars"></div>
+  <div class="dept-options" id="anim-symptom-opts"></div>
+  <div style="text-align:center;"><button class="start-btn" id="anim-symptom-start-btn" onclick="animSymptomGame.start()">🎮 开始游戏</button></div>
+  <script>
+  (function() {
+    var questions = [
+      { emoji: '🤒', name: '发烧咳嗽', answer: '内科', hint: '发烧、咳嗽是身体内部在跟病菌打仗！' },
+      { emoji: '🦷', name: '牙疼', answer: '口腔科', hint: '牙齿出问题，找口腔科医生最专业！' },
+      { emoji: '👁️', name: '眼睛红', answer: '眼科', hint: '眼睛不舒服，眼科医生来帮忙！' },
+      { emoji: '🤕', name: '摔破膝盖', answer: '外科', hint: '外伤流血需要外科处理伤口！' },
+      { emoji: '👂', name: '耳朵疼', answer: '耳鼻喉科', hint: '耳朵、鼻子、喉咙归耳鼻喉科！' },
+      { emoji: '🌋', name: '皮肤长疹子', answer: '皮肤科', hint: '皮肤问题找皮肤科医生！' },
+      { emoji: '🦴', name: '骨折了', answer: '骨科', hint: '骨头断了，骨科医生帮你接上！' },
+      { emoji: '👶', name: '宝宝拉肚子', answer: '儿科', hint: '小朋友生病了要看儿科！' },
+      { emoji: '🤧', name: '鼻子堵了', answer: '耳鼻喉科', hint: '鼻子的问题也是耳鼻喉科管！' },
+      { emoji: '👀', name: '看东西模糊', answer: '眼科', hint: '视力下降要去看眼科！' },
+    ];
+    var opts = ['内科', '外科', '儿科', '眼科', '耳鼻喉科', '口腔科', '皮肤科', '骨科'];
+    var score = 0, total = 0, idx = 0, answered = false;
+    var area = document.getElementById('anim-symptom-monster-area');
+    var scoreEl = document.getElementById('anim-symptom-score');
+    var totalEl = document.getElementById('anim-symptom-total');
+    var resultEl = document.getElementById('anim-symptom-result');
+    var starsEl = document.getElementById('anim-symptom-stars');
+    var optsDiv = document.getElementById('anim-symptom-opts');
+    var startBtn = document.getElementById('anim-symptom-start-btn');
+    window.animSymptomGame = {
+      start: function() {
+        score = 0; total = 0; idx = 0;
+        scoreEl.textContent = '0'; totalEl.textContent = '0';
+        startBtn.style.display = 'none';
+        resultEl.textContent = ''; starsEl.textContent = '';
+        this.showQuestion();
+      },
+      showQuestion: function() {
+        if (idx >= questions.length) { this.showFinal(); return; }
+        answered = false;
+        var q = questions[idx];
+        area.innerHTML = '<div class="monster" id="anim-symptom-current" style="left:50%;top:50%;transform:translate(-50%,-50%)">' +
+          '<span class="emoji">' + q.emoji + '</span><span class="name">' + q.name + '</span></div>';
+        resultEl.textContent = ''; resultEl.className = 'result-msg';
+        starsEl.textContent = '';
+        optsDiv.innerHTML = '';
+        opts.forEach(function(o) {
+          var btn = document.createElement('button');
+          btn.className = 'dept-opt interactive';
+          btn.textContent = o;
+          btn.addEventListener('click', function() { animSymptomGame.check(o); });
+          optsDiv.appendChild(btn);
+        });
+      },
+      check: function(choice) {
+        if (answered) return;
+        answered = true;
+        var q = questions[idx];
+        total++;
+        totalEl.textContent = total;
+        var monster = document.getElementById('anim-symptom-current');
+        var btns = optsDiv.querySelectorAll('.dept-opt');
+        if (choice === q.answer) {
+          score++;
+          scoreEl.textContent = score;
+          resultEl.textContent = '✅ 正确！' + q.hint;
+          resultEl.className = 'result-msg correct';
+          starsEl.textContent = '⭐'.repeat(Math.min(score, 5));
+          monster.classList.add('correct');
+          btns.forEach(function(b) { if (b.textContent === choice) { b.style.background = '#4CAF50'; b.style.color = 'white'; b.style.borderColor = '#4CAF50'; } else { b.disabled = true; } });
+        } else {
+          resultEl.textContent = '❌ 应该看【' + q.answer + '】！' + q.hint;
+          resultEl.className = 'result-msg wrong';
+          monster.classList.add('wrong');
+          btns.forEach(function(b) {
+            if (b.textContent === q.answer) { b.style.background = '#4CAF50'; b.style.color = 'white'; b.style.borderColor = '#4CAF50'; }
+            else if (b.textContent === choice) { b.style.background = '#f44336'; b.style.color = 'white'; b.style.borderColor = '#f44336'; }
+            else { b.disabled = true; }
+          });
+        }
+        var nextBtn = document.createElement('button');
+        nextBtn.className = 'next-btn';
+        nextBtn.textContent = idx < questions.length - 1 ? '下一题 →' : '看成绩 🏆';
+        nextBtn.addEventListener('click', function() { idx++; animSymptomGame.showQuestion(); });
+        optsDiv.appendChild(nextBtn);
+      },
+      showFinal: function() {
+        area.innerHTML = '';
+        optsDiv.innerHTML = '';
+        resultEl.textContent = ''; starsEl.textContent = '';
+        var pct = Math.round(score / total * 100);
+        var msg = pct >= 80 ? '太棒了！你是挂号小达人！🎉' : pct >= 50 ? '不错哦！再多练习就更好啦！💪' : '别灰心！多学几遍就能记住啦！📚';
+        area.innerHTML = '<div class="final-score"><h3>🏆 游戏结束！</h3><p>你答对了 ' + score + ' / ' + total + ' 题 (' + pct + '%)</p><p>' + msg + '</p></div>';
+        startBtn.textContent = '🔄 再玩一次';
+        startBtn.style.display = 'inline-block';
+      }
+    };
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦~</p>
+
+<h2>🚨 绿灯通行！急诊科的特殊使命</h2>
+<p>在所有科室中，有一个最特别、最紧急的科室——<strong>急诊科</strong>。它就像医院的"特种部队"，24小时待命，随时准备抢救生命！</p>
+
+<div class="real-world">
+<p>你在医院门口可能见过闪烁着红蓝灯光的救护车🚑，还有急诊室门上红色的"急"字标志。这些都在提醒大家：这里是争分夺秒救命的地方！</p>
+</div>
+
+<h3>什么时候必须去急诊？</h3>
+<p>以下这些情况是<strong>真正的紧急情况</strong>，必须立刻去急诊：</p>
+<ul>
+<li>🔴 <strong>高烧不退</strong>（体温超过39℃，退烧药也降不下来）</li>
+<li>🔴 <strong>严重流血</strong>（止不住的出血）</li>
+<li>🔴 <strong>剧烈疼痛</strong>（突然非常非常疼）</li>
+<li>🔴 <strong>呼吸困难</strong>（喘不上气）</li>
+<li>🔴 <strong>意识不清</strong>（叫不醒、说胡话）</li>
+<li>🔴 <strong>严重外伤</strong>（大伤口、骨折、烧伤）</li>
+<li>🔴 <strong>误吞异物</strong>或<strong>中毒</strong></li>
+</ul>
+
+<div class="counter-intuitive">
+<p><strong>急诊 $\neq$ 看病快！</strong>有人以为挂急诊可以更快看上病，这是不对的！急诊是给真正危急的病人用的。如果你只是普通感冒去挂急诊，反而会因为真正紧急的病人优先而被晾在一边等更久。而且占用急诊资源，可能耽误了别人的救命时间！</p>
+</div>
+
+<h2>🗺️ 看病闯关记——医院探险流程</h2>
+<p>知道了科室和急诊，我们来完整走一遍看病的流程吧！就像闯关一样，一步一步来：</p>
+
+<div class="example">
+<ol>
+<li><strong>🏠 第一关：导诊/挂号</strong>——在大厅告诉护士你的症状，她会帮你选对科室，然后你挂号（可以用自助机或窗口）</li>
+<li><strong>🪑 第二关：候诊</strong>——到对应科室门口等叫号，安静坐好</li>
+<li><strong>🩺 第三关：医生问诊</strong>——叫到你的名字，进去告诉医生哪里不舒服，医生给你检查</li>
+<li><strong>🔬 第四关：检查/化验</strong>——如果需要，医生会开检查单（如抽血、拍片），做完检查再回去找医生</li>
+<li><strong>💊 第五关：拿药/治疗</strong>——医生开药方，你去药房拿药；如果需要治疗，按医生安排来</li>
+</ol>
+</div>
+
+<div class="real-world">
+<p><strong>医院礼仪小提醒：</strong>候诊时要安静坐着，不要大声喧哗；排队时不要插队；见到医生要有礼貌地说"医生您好"；拿药时仔细听药师说的用法用量！</p>
+</div>
+
+<div class="animation-container" id="anim-hospital-flow">
+  <style>
+    #anim-hospital-flow { background: linear-gradient(180deg, #e8f5e9 0%, #c8e6c9 100%); border-radius: 12px; padding: 20px; position: relative; min-height: 420px; overflow-x: auto; }
+    #anim-hospital-flow .flow-title { text-align: center; font-size: 18px; font-weight: bold; color: #2e7d32; margin-bottom: 12px; }
+    #anim-hospital-flow .flow-path { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: nowrap; padding: 10px 0; }
+    #anim-hospital-flow .flow-node { width: 100px; text-align: center; cursor: pointer; transition: all 0.3s ease; position: relative; }
+    #anim-hospital-flow .flow-node .icon { font-size: 36px; display: block; margin-bottom: 4px; }
+    #anim-hospital-flow .flow-node .label { font-size: 12px; font-weight: bold; color: #555; }
+    #anim-hospital-flow .flow-node.locked { opacity: 0.35; filter: grayscale(0.8); }
+    #anim-hospital-flow .flow-node.unlocked { opacity: 1; filter: none; }
+    #anim-hospital-flow .flow-node.completed .icon { filter: none; }
+    #anim-hospital-flow .flow-node.completed::after { content: '✅'; position: absolute; top: -4px; right: -2px; font-size: 16px; }
+    #anim-hospital-flow .flow-node.unlocked:hover { transform: scale(1.15); }
+    #anim-hospital-flow .flow-arrow { font-size: 24px; color: #66bb6a; flex-shrink: 0; transition: color 0.3s; }
+    #anim-hospital-flow .flow-arrow.locked { color: #ccc; }
+    #anim-hospital-flow .detail-panel { background: white; border-radius: 12px; padding: 16px; margin-top: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); min-height: 100px; opacity: 0; transition: opacity 0.3s; }
+    #anim-hospital-flow .detail-panel.show { opacity: 1; }
+    #anim-hospital-flow .detail-panel h4 { margin: 0 0 6px; color: #2e7d32; font-size: 16px; }
+    #anim-hospital-flow .detail-panel p { font-size: 13px; color: #666; margin: 4px 0; }
+    #anim-hospital-flow .detail-panel .tip-box { background: #fff8e1; border-left: 3px solid #ffb300; padding: 8px 12px; border-radius: 4px; margin-top: 8px; font-size: 12px; }
+    #anim-hospital-flow .progress-bar { height: 6px; background: #e0e0e0; border-radius: 3px; margin-top: 12px; overflow: hidden; }
+    #anim-hospital-flow .progress-fill { height: 100%; background: #4CAF50; border-radius: 3px; transition: width 0.5s ease; }
+    #anim-hospital-flow .start-btn { display: block; margin: 12px auto 0; padding: 10px 32px; border-radius: 24px; border: none; background: #4CAF50; color: white; font-size: 15px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+    #anim-hospital-flow .start-btn:hover { background: #388E3C; transform: scale(1.05); }
+    #anim-hospital-flow .fullscreen-hint { position: absolute; top: 8px; right: 12px; font-size: 12px; color: #999; cursor: pointer; }
+    @keyframes anim-flow-celebrate { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+    #anim-hospital-flow .flow-node.just-completed .icon { animation: anim-flow-celebrate 0.5s ease; }
+  </style>
+  <div class="fullscreen-hint" onclick="goFullscreen('anim-hospital-flow')">⛶ 全屏</div>
+  <div class="flow-title">🏥 看病闯关记——医院探险流程</div>
+  <div class="flow-path" id="anim-flow-path"></div>
+  <div class="progress-bar"><div class="progress-fill" id="anim-flow-progress" style="width:0%"></div></div>
+  <div class="detail-panel" id="anim-flow-detail">
+    <h4>👆 点击关卡开始探险吧！</h4>
+    <p>每个关卡代表看病的一个步骤，依次解锁哦！</p>
+  </div>
+  <button class="start-btn" id="anim-flow-start" onclick="animFlowGame.start()">🎮 开始探险</button>
+  <script>
+  (function() {
+    var steps = [
+      { icon: '🏠', label: '导诊/挂号', title: '第一关：导诊/挂号', desc: '来到医院大厅，先去导诊台告诉护士阿姨你哪里不舒服，她会帮你选对科室。然后去窗口或自助机挂号，拿到挂号单！', tip: '别忘了带医保卡和身份证哦！' },
+      { icon: '🪑', label: '候诊', title: '第二关：候诊', desc: '拿着挂号单，找到对应科室的候诊区，安静地坐着等叫号。注意看屏幕上的号码，听到自己的名字就可以进去啦！', tip: '候诊时不要大声说话，也不要跑来跑去，给其他病人一个安静的环境。' },
+      { icon: '🩺', label: '医生问诊', title: '第三关：医生问诊', desc: '见到医生后，告诉医生你哪里不舒服、什么时候开始的。医生会用听诊器听听你的心肺，按按你的肚子，仔细检查！', tip: '跟医生说话不要害羞，越详细越好，比如"疼了两天了""吃完饭更疼"。' },
+      { icon: '🔬', label: '检查/化验', title: '第四关：检查/化验', desc: '医生可能会让你去做一些检查：抽血、拍X光片、做B超等。拿着检查单去对应的地方做完，等结果出来再回诊室找医生！', tip: '抽血有时候需要空腹（不吃饭不喝水），记得提前问医生！' },
+      { icon: '💊', label: '拿药/治疗', title: '第五关：拿药/治疗', desc: '医生看完检查结果后会开药方。你拿着药方去药房拿药，药师会告诉你怎么吃、吃多少。如果需要打针或做治疗，按医生的安排来！', tip: '一定要按医生说的吃药，不能自己加量或减量，也不能觉得好了就自己停药！' }
+    ];
+    var unlocked = 0, completed = 0;
+    var pathDiv = document.getElementById('anim-flow-path');
+    var detail = document.getElementById('anim-flow-detail');
+    var progressFill = document.getElementById('anim-flow-progress');
+    var startBtn = document.getElementById('anim-flow-start');
+    function render() {
+      pathDiv.innerHTML = '';
+      steps.forEach(function(s, i) {
+        if (i > 0) {
+          var arrow = document.createElement('span');
+          arrow.className = 'flow-arrow' + (i > unlocked ? ' locked' : '');
+          arrow.textContent = '➡';
+          pathDiv.appendChild(arrow);
+        }
+        var node = document.createElement('div');
+        var stateClass = i < unlocked ? 'flow-node completed unlocked' : (i === unlocked ? 'flow-node unlocked' : 'flow-node locked');
+        node.className = stateClass;
+        node.innerHTML = '<span class="icon">' + s.icon + '</span><span class="label">' + s.label + '</span>';
+        if (i <= unlocked) {
+          node.addEventListener('click', function() { showStep(i); });
+        }
+        pathDiv.appendChild(node);
+      });
+      progressFill.style.width = Math.round(completed / steps.length * 100) + '%';
+    }
+    function showStep(i) {
+      var s = steps[i];
+      detail.innerHTML = '<h4>' + s.icon + ' ' + s.title + '</h4><p>' + s.desc + '</p><div class="tip-box">💡 ' + s.tip + '</div>';
+      if (i === completed && completed < steps.length) {
+        var nextBtn = document.createElement('button');
+        nextBtn.className = 'start-btn';
+        nextBtn.style.marginTop = '12px';
+        nextBtn.textContent = '✅ 完成此关，下一关 →';
+        nextBtn.addEventListener('click', function() {
+          completed++;
+          unlocked = Math.max(unlocked, completed);
+          render();
+          showStep(completed);
+          var nodes = pathDiv.querySelectorAll('.flow-node');
+          if (nodes[completed - 1]) { nodes[completed - 1].classList.add('just-completed'); }
+        });
+        detail.appendChild(nextBtn);
+      } else if (i < completed) {
+        detail.innerHTML += '<p style="color:#4CAF50;font-weight:bold;margin-top:8px">✅ 已完成！</p>';
+      }
+      detail.classList.add('show');
+    }
+    window.animFlowGame = {
+      start: function() {
+        unlocked = 1; completed = 0;
+        startBtn.style.display = 'none';
+        render();
+        showStep(0);
+      }
+    };
+  })();
+  </script>
+</div>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦~</p>
+
+<h2>💪 不怕看医生！——给小勇士的话</h2>
+<p>有些小朋友一听到要去医院就害怕，其实这很正常。但是你知道吗——</p>
+
+<p>🏥 <strong>医生是帮助我们的朋友！</strong>他们学了很多很多年，就是为了能帮你赶走身体里的坏家伙。</p>
+
+<p>💉 <strong>打针是让药直接冲进战场！</strong>有时候吃药太慢了，打针可以让药更快到达"战场"，帮你快速打赢病菌！</p>
+
+<p>💊 <strong>药是打败坏细菌的武器！</strong>虽然有时候苦，但它能帮你恢复健康。就像练习题虽然不总是有趣，但能让你变得更聪明！</p>
+
+<div class="tip">
+<h3>克服害怕的小妙招：</h3>
+<ul>
+<li>🎈 深呼吸——吸气数3下，呼气数3下，让心跳慢下来</li>
+<li>🧸 带上喜欢的玩具——让"小伙伴"陪你一起看医生</li>
+<li>🗣️ 告诉医生你害怕——医生会很温柔地照顾你</li>
+<li>🎁 想想奖励——看完医生后可以吃一个冰淇淋！</li>
+</ul>
+</div>
+
+<p>记住：每个勇敢去看医生的小朋友，都是了不起的<strong>小勇士</strong>！🏅</p></body>
+</html>

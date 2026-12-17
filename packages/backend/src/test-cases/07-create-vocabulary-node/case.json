@@ -1,0 +1,51 @@
+{
+  "id": "07-create-vocabulary-node",
+  "name": "用户说帮我添加英语词汇 → Agent创建词汇节点",
+  "description": "User says '帮我添加英语词汇知识点' with english selected",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "帮我添加英语词汇知识点",
+      "selected_node_id": "english"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "english-vocabulary",
+                "node_label": "英语词汇",
+                "parent_id": "english"
+              }
+            }
+          ]
+        },
+        {
+          "text": "英语词汇节点已创建！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": [
+      "tool_call_start",
+      "tool_call_end",
+      "text",
+      "done"
+    ],
+    "data": {
+      "nodes/english-vocabulary/node.json": {
+        "exists": true,
+        "fields": {
+          "parent": "english",
+          "status": "unvisited",
+          "children": "*empty"
+        }
+      }
+    }
+  }
+}

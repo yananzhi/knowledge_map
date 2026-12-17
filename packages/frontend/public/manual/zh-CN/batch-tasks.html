@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>长程任务 - KnowledgeWorld 使用说明书</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="chapter-page">
+    <a class="back-link" data-page="welcome">← 返回目录</a>
+
+    <h1><span class="h1-icon">🏃</span>长程任务与批量建页</h1>
+    <p class="subtitle">大任务自动转后台，你继续聊你的</p>
+
+    <h2>什么是长程任务？</h2>
+    <p>一次要建很多页面的工作（比如学习计划确认后的批量建页），跑起来要几分钟甚至更久。这种任务会自动转入<strong>后台批量运行</strong>：你不用干等，可以继续在对话框里问别的问题。</p>
+    <p>任务跑完后，聊天里会收到终态摘要和里程碑通知。</p>
+
+    <div class="info-box info">
+      <div class="box-title">ℹ️ 开箱即用，没有开关</div>
+      <p>长程能力默认开启，AI 会自主决定什么时候用，不需要你配置。</p>
+    </div>
+
+    <h2>真实例子：一次生成三页介绍页</h2>
+    <p>在对话框里说：</p>
+
+    <div class="info-box info">
+      <div class="box-title">💬 你说</div>
+      <p>“用批量任务为勾股定理、直角三角形、平方根三个主题各生成一个介绍页（只要介绍页，不要练习题）”</p>
+    </div>
+
+    <p>AI 接单后激活 batch 技能，启动后台批量任务（拿到 batch_id），规划出 3 个子任务，然后输入框立刻恢复——你可以继续聊别的。下面是任务跑起来之后的样子，注意那条钉住的后台状态条：</p>
+
+    <img src="../img/v2-batch-running.png" alt="批量任务运行中：内联状态条与3个子任务" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <p>几分钟后，3 页全部生成成功。聊天里先收到审核通知（5 项通过，0 项需重做），再收到终态通知，状态条变成 ✓：</p>
+
+    <img src="../img/v2-batch-done.png" alt="批量任务终态：审核通知与完成通知" style="width:60%;border-radius:8px;border:1px solid #e0e0e0;margin:20px 0" />
+
+    <h2>在哪里看进度？</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>位置</th><th>内容</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>标题栏徽标</td><td>会话标题旁的数字 = 正在跑的子任务数；跑完变成终态徽标（完成/失败）</td></tr>
+        <tr><td>标题下拉完整面板</td><td>点会话标题栏的下拉箭头，查看完整的长任务进度面板（含各批次状态），点外部或按 <kbd>Esc</kbd> 关闭</td></tr>
+        <tr><td>消息流内嵌面板</td><td>进度直接嵌在聊天消息流里，实时刷新做了几页、还剩几页</td></tr>
+        <tr><td>单条消息状态条</td><td>每条触发后台任务的消息下面都有一条内联状态，点“展开”看完整任务树，跑完会响提示音</td></tr>
+        <tr><td>历史会话恢复</td><td>切到别的会话再回来，没跑完的任务可以从会话下拉里恢复继续看进度</td></tr>
+      </tbody>
+    </table>
+
+    <h2>前台与后台的区别</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th></th><th>前台（当前对话）</th><th>后台（批量任务）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>在干什么</td><td>实时一轮对话：打字回复、工具卡片、提问卡片，你看着它跑</td><td>独立跑批量：建页、审核，不占对话</td></tr>
+        <tr><td>能同时聊天吗</td><td>一轮一轮来，等这轮回完</td><td>随时可以聊别的，互不影响</td></tr>
+        <tr><td>进度在哪看</td><td>直接看消息流</td><td>进度面板（见上表五个位置）</td></tr>
+        <tr><td>怎么停</td><td>点中止按钮</td><td>说“停止/取消”，AI 确认后停</td></tr>
+        <tr><td>跑完以后</td><td>结果直接显示在消息里</td><td>推终态通知进聊天 + 响提示音</td></tr>
+      </tbody>
+    </table>
+
+    <h2>取消任务</h2>
+    <table class="manual-table">
+      <thead>
+        <tr><th>方式</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>中止按钮</td><td>回复过程中点输入框上方的“停止/终止”按钮，后端必定停下</td></tr>
+        <tr><td>说话取消</td><td>直接说“停止”“取消”，AI 会先跟你确认要取消的是哪个任务，再执行（后台任务也一样能取消）</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <div class="box-title">💡 终态通知</div>
+      <p>只有你亲眼看着跑的任务，跑完才会响提示音；切回来看到的历史终态只展示不响铃，不会被吓一跳。提示音总开关在输入框下方。</p>
+    </div>
+
+    <div class="info-box warning">
+      <div class="box-title">⚠️ 任务卡住怎么办？</div>
+      <p>正常情况下批次不会卡死：单次 AI 失败会自动容忍重试，任务一定会收敛到终态。如果面板长时间显示“执行中”不动，可以先看<a data-page="faq" style="cursor:pointer;color:var(--kw-primary)">常见问题 → 长任务自查</a>；确认异常后把任务取消掉重来即可，中间已生成的页面不会丢失。</p>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-page]').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.parent.postMessage({ action: 'navigate_help', page: this.getAttribute('data-page') }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

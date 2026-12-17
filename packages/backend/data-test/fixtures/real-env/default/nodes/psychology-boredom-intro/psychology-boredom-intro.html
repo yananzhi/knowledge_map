@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>人为什么会无聊介绍</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers }); }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    function renderMath(container) {
+      var target = container || document.body;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      }
+    }
+  </script>
+</head>
+<body><button class="back-btn" onclick="goBack()">← 返回</button>
+
+<h1>🥱 人为什么会无聊？</h1>
+
+<p>你有没有过这样的感觉——坐在教室里，眼睛盯着黑板，可脑子里一片空白，特别想找点有意思的事情做，却又不知道该做什么？那种"空落落"的感觉，就是<b>无聊</b>。今天，我们就来弄明白：无聊到底是怎么回事？它从哪儿来？又是不是完全没用呢？</p>
+
+<h2>1. 无聊到底是什么感觉？</h2>
+
+<p>科学家们给无聊下了一个定义：<b>当现在做的事情"抓不住"你的注意力，但心里又很想做点什么有意思的事情时，那种不安又空落的感觉就是无聊。</b></p>
+
+<p>注意哦，无聊和"累了"不一样——累了是你什么都不想做，而无聊是你<b>很想</b>做点什么，只是现在的事情太没意思了，提不起劲儿。</p>
+
+<div class="example">
+<strong>📖 想一想：</strong>你在听一个超级简单、早就听懂了的讲座。你的眼睛虽然看着老师，但心早就飞出窗外了——这就是典型的无聊！你的大脑在说："这个太简单了，给我来点有挑战的吧！"
+</div>
+
+<ul class="prerequisites">
+<li><b>大脑控制感觉</b> — 无聊不是凭空出现的，它是大脑产生的一种信号，就像"饿了"是肚子发出的信号一样。</li>
+<li><b>什么是奖励</b> — 大脑会通过"奖励"（让你开心）来鼓励你做有用的事，无聊就是"奖励缺席"时大脑给你的警报。</li>
+</ul>
+
+<h2>2. 什么时候会觉得无聊？</h2>
+
+<p>科学家发现，无聊主要有<b>三大来源</b>，来看看你有没有遇到过：</p>
+
+<div class="real-world">
+<strong>🌍 生活中的无聊场景：</strong>
+<ul>
+<li><b>🕐 排队等待（缺少刺激）</b> — 在医院排号等了两个小时，什么都不能做，周围一片安静。你的大脑在喊："快给我点东西看！"</li>
+<li><b>📝 重复抄写（缺少新鲜感）</b> — 把同一行字抄写50遍，虽然手在动，但大脑已经"关机"了，因为一切都是一样的，没有任何惊喜。</li>
+<li><b>🎮 玩总是赢的简单游戏（缺少挑战）</b> — 打一个你闭着眼都能赢的游戏，一开始还开心，赢了几把之后就索然无味了。你的大脑需要"刚刚好"的难度，太简单就会无聊。</li>
+</ul>
+</div>
+
+<p>发现了吗？无聊的关键词是：<b>缺刺激、缺新鲜、缺挑战</b>。当大脑觉得"这事儿对我来说没意思了"，无聊就来了。</p>
+
+<h2>3. 大脑里的"快乐信使"与"白日梦网络"</h2>
+
+<p>我们的大脑里有一套精密的系统在管理无聊。了解它，你就能明白为什么会有无聊这种感觉了。</p>
+
+<h3>🧪 多巴胺——快乐信使</h3>
+<p>大脑里有一种叫<b>多巴胺</b>的化学物质，它就像一个"快乐信使"。当你做有趣的事情时（比如解开一道难题、吃到好吃的），多巴胺就会大量释放，让你感到兴奋和满足。但是，当做的事情太无聊时，多巴胺分泌就会减少，你就会觉得"没劲"、"提不起精神"。</p>
+
+<h3>💭 默认模式网络——白日梦网络</h3>
+<p>有趣的是，当外界没有足够刺激的时候，大脑里另一个系统就会<b>偷偷开机</b>，叫做<b>默认模式网络</b>。你可以把它想象成"白日梦模式"——当你发呆、胡思乱想、回忆过去或者想象未来的时候，这个网络就在工作。</p>
+
+<div class="tip">
+<strong>💡 小知识：</strong>发呆其实不是偷懒！当你发呆的时候，大脑的"白日梦网络"正在加班工作——它在帮你整理记忆、解决问题，甚至酝酿新点子。所以偶尔发呆是大脑在切换工作模式，不是你在偷懒哦！
+</div>
+
+<p>点击下面的按钮，看看大脑在不同情况下的反应：</p>
+
+<div class="animation-container" id="anim-brain-dopamine">
+  <style>
+    #anim-brain-dopamine { background: #1a1a2e; border-radius: 16px; padding: 24px; min-height: 420px; position: relative; overflow: hidden; text-align: center; }
+    #anim-brain-dopamine .brain-wrapper { position: relative; display: inline-block; margin: 16px auto; }
+    #anim-brain-dopamine .brain-svg { width: 180px; height: 160px; transition: filter 0.6s; }
+    #anim-brain-dopamine .brain-svg.boring { filter: saturate(0.3) brightness(0.7); }
+    #anim-brain-dopamine .brain-svg.excited { filter: saturate(1.5) brightness(1.3) drop-shadow(0 0 12px rgba(255,215,0,0.5)); }
+    #anim-brain-dopamine .dopamine-ball { position: absolute; width: 14px; height: 14px; border-radius: 50%; opacity: 0; pointer-events: none; }
+    #anim-brain-dopamine .dopamine-ball.active { animation: anim-fall 1s ease-in forwards; }
+    @keyframes anim-fall { 0% { top: -30px; opacity: 1; } 80% { opacity: 1; } 100% { top: 60px; opacity: 0; } }
+    #anim-brain-dopamine .dream-bulb { position: absolute; top: 45px; left: 50%; transform: translateX(-50%); width: 36px; height: 36px; border-radius: 50%; background: #555; transition: background 0.6s, box-shadow 0.6s; }
+    #anim-brain-dopamine .dream-bulb.on { background: #ffeaa7; box-shadow: 0 0 20px 8px rgba(255,234,167,0.5); }
+    #anim-brain-dopamine .dream-cloud { position: absolute; font-size: 20px; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+    #anim-brain-dopamine .dream-cloud.show { opacity: 1; animation: anim-float 2s ease-in-out infinite alternate; }
+    @keyframes anim-float { 0% { transform: translateY(0); } 100% { transform: translateY(-10px); } }
+    #anim-brain-dopamine .btn-group { margin-top: 20px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    #anim-brain-dopamine .act-btn { padding: 10px 20px; border-radius: 12px; border: 2px solid; font-size: 15px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; font-weight: bold; }
+    #anim-brain-dopamine .act-btn:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    #anim-brain-dopamine .btn-fun { background: #2ecc71; border-color: #27ae60; color: #fff; }
+    #anim-brain-dopamine .btn-boring { background: #95a5a6; border-color: #7f8c8d; color: #fff; }
+    #anim-brain-dopamine .status-text { margin-top: 14px; font-size: 15px; color: #ddd; min-height: 24px; transition: color 0.3s; }
+    #anim-brain-dopamine .status-text.fun { color: #2ecc71; }
+    #anim-brain-dopamine .status-text.boring { color: #bdc3c7; }
+    #anim-brain-dopamine .label-tag { font-size: 12px; color: #aaa; position: absolute; }
+    #anim-brain-dopamine .label-dopamine { top: -22px; left: 50%; transform: translateX(-50%); }
+    #anim-brain-dopamine .label-dream { bottom: -20px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+    #anim-brain-dopamine .fs-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.15); border: none; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  </style>
+
+  <div class="brain-wrapper">
+    <span class="label-tag label-dopamine">⚡ 多巴胺</span>
+    <svg class="brain-svg" viewBox="0 0 180 160" id="brain-svg-1">
+      <path d="M90 150 C40 150 10 110 15 75 C18 50 35 25 60 15 C75 9 90 12 95 20 C100 8 120 5 135 15 C155 28 168 55 165 80 C162 110 135 150 90 150Z" fill="#e17055" stroke="#d63031" stroke-width="2"/>
+      <path d="M90 30 C88 60 92 90 90 120" stroke="#d63031" stroke-width="1.5" fill="none" opacity="0.5"/>
+      <path d="M70 40 C65 70 68 100 72 130" stroke="#d63031" stroke-width="1" fill="none" opacity="0.3"/>
+      <path d="M110 40 C115 70 112 100 108 130" stroke="#d63031" stroke-width="1" fill="none" opacity="0.3"/>
+      <circle cx="78" cy="55" r="10" fill="#fab1a0" opacity="0.4"/>
+      <circle cx="108" cy="50" r="8" fill="#fab1a0" opacity="0.3"/>
+      <circle cx="65" cy="80" r="9" fill="#fab1a0" opacity="0.35"/>
+    </svg>
+    <div class="dream-bulb" id="dream-bulb-1">
+      <span style="font-size:22px; line-height:36px;">💡</span>
+    </div>
+    <span class="label-tag label-dream">💭 白日梦网络</span>
+    <div id="dopamine-area" style="position:absolute; top:0; left:0; width:100%; height:80px; pointer-events:none;"></div>
+    <div class="dream-cloud" id="cloud1" style="top:10px; left:180px;">☁️</div>
+    <div class="dream-cloud" id="cloud2" style="top:-5px; right:-20px;">🌈</div>
+    <div class="dream-cloud" id="cloud3" style="top:20px; right:-35px;">💭</div>
+  </div>
+
+  <div class="btn-group">
+    <button class="act-btn btn-fun interactive" onclick="doFun()">🎮 做有趣的事</button>
+    <button class="act-btn btn-boring interactive" onclick="doBoring()">😴 做无聊的事</button>
+  </div>
+  <div class="status-text" id="brain-status">点击按钮看看大脑的反应吧！</div>
+  <button class="fs-btn" onclick="goFullscreen('anim-brain-dopamine')">⛶ 全屏</button>
+
+  <script>
+  (function() {
+    var svg = document.querySelector('#brain-svg-1');
+    var bulb = document.querySelector('#dream-bulb-1');
+    var statusEl = document.querySelector('#brain-status');
+    var clouds = [
+      document.querySelector('#anim-brain-dopamine #cloud1'),
+      document.querySelector('#anim-brain-dopamine #cloud2'),
+      document.querySelector('#anim-brain-dopamine #cloud3')
+    ];
+    var ballArea = document.querySelector('#dopamine-area');
+    var ballTimer = null;
+    var colors = ['#ff6b6b','#feca57','#48dbfb','#ff9ff3','#54a0ff','#5f27cd'];
+
+    function spawnBall() {
+      var ball = document.createElement('div');
+      ball.className = 'dopamine-ball active';
+      ball.style.background = colors[Math.floor(Math.random() * colors.length)];
+      ball.style.left = (10 + Math.random() * 70) + '%';
+      ballArea.appendChild(ball);
+      setTimeout(function() { ball.remove(); }, 1100);
+    }
+
+    window.doFun = function() {
+      svg.className = 'brain-svg excited';
+      bulb.className = 'dream-bulb';
+      clouds.forEach(function(c) { c.className = 'dream-cloud'; });
+      statusEl.textContent = '🧠 多巴胺大量释放！注意力集中，兴奋又满足！';
+      statusEl.className = 'status-text fun';
+      if (ballTimer) clearInterval(ballTimer);
+      ballTimer = setInterval(spawnBall, 180);
+      setTimeout(function() { if (ballTimer) clearInterval(ballTimer); ballTimer = null; }, 2500);
+    };
+
+    window.doBoring = function() {
+      svg.className = 'brain-svg boring';
+      bulb.className = 'dream-bulb on';
+      clouds.forEach(function(c, i) {
+        setTimeout(function() { c.className = 'dream-cloud show'; }, i * 400);
+      });
+      if (ballTimer) { clearInterval(ballTimer); ballTimer = null; }
+      while (ballArea.firstChild) ballArea.removeChild(ballArea.firstChild);
+      statusEl.textContent = '🧠 多巴胺减少……白日梦网络启动，开始发呆胡思乱想～';
+      statusEl.className = 'status-text boring';
+    };
+  })();
+  </script>
+</div>
+
+<h2>4. 大脑的"注意力手电筒"</h2>
+
+<p>心理学家把注意力比作一把<b>"手电筒"</b>。想象你在一个昏暗的房间里，手里拿着一把手电筒，你需要用它来找到有趣的东西。</p>
+
+<p>当你做有趣的事情时，手电筒的光束稳定地照在一个地方——你的注意力集中了。但是，当周围没有什么值得看的东西，或者看到的东西太无聊（太暗淡），手电筒的光束就会<b>到处乱晃</b>，找不到可以停下来的地方。这种"找不到焦点"的状态，就是无聊！</p>
+
+<div class="example">
+<strong>📖 注意力手电筒的两种状态：</strong>
+<ul>
+<li><b>注意力集中：</b>你在拼一个正好适合你水平的拼图——手电筒稳稳照着拼图，你全神贯注，时间嗖嗖过去。</li>
+<li><b>注意力游荡：</b>你被迫听一个完全听不懂的报告——手电筒乱晃，一会看窗外，一会看手指，就是找不到能停下来的地方。这就是无聊！</li>
+</ul>
+</div>
+
+<p>试试移动鼠标来控制"注意力手电筒"，体验一下大脑在不同情况下的感受：</p>
+
+<div class="animation-container" id="anim-flashlight">
+  <style>
+    #anim-flashlight { background: #0d0d1a; border-radius: 16px; padding: 0; min-height: 420px; position: relative; overflow: hidden; cursor: none; }
+    #anim-flashlight .room { position: relative; width: 100%; height: 420px; }
+    #anim-flashlight .beam { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,200,0.35) 0%, rgba(255,255,200,0.08) 50%, transparent 70%); pointer-events: none; transform: translate(-50%, -50%); z-index: 10; transition: width 0.2s, height 0.2s; }
+    #anim-flashlight .item { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 28px; transition: transform 0.3s, box-shadow 0.3s, opacity 0.3s; opacity: 0.3; z-index: 5; user-select: none; }
+    #anim-flashlight .item.lit { opacity: 1; }
+    #anim-flashlight .item.boring-item { width: 50px; height: 50px; background: #3a3a4a; border: 2px solid #555; }
+    #anim-flashlight .item.boring-item.lit { box-shadow: 0 0 8px rgba(100,100,120,0.4); }
+    #anim-flashlight .item.fun-item { width: 54px; height: 54px; }
+    #anim-flashlight .item.fun-item.lit { box-shadow: 0 0 20px rgba(255,215,0,0.6); transform: scale(1.15); }
+    #anim-flashlight .boredom-meter { position: absolute; top: 12px; right: 12px; width: 36px; height: 180px; background: rgba(255,255,255,0.08); border-radius: 18px; border: 1px solid rgba(255,255,255,0.15); overflow: hidden; z-index: 15; }
+    #anim-flashlight .meter-fill { position: absolute; bottom: 0; width: 100%; border-radius: 0 0 18px 18px; transition: height 0.4s, background 0.4s; }
+    #anim-flashlight .meter-label { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #aaa; white-space: nowrap; }
+    #anim-flashlight .hint-overlay { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); color: #888; font-size: 13px; z-index: 20; pointer-events: none; white-space: nowrap; }
+    #anim-flashlight .status-bubble { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity 0.3s; z-index: 20; white-space: nowrap; pointer-events: none; }
+    #anim-flashlight .status-bubble.show { opacity: 1; }
+    #anim-flashlight .fs-btn { position: absolute; top: 8px; left: 8px; background: rgba(255,255,255,0.15); border: none; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; z-index: 20; }
+  </style>
+
+  <div class="room" id="flashlight-room">
+    <div class="beam" id="beam"></div>
+    <div class="item boring-item" style="top:60px;left:15%;" data-type="boring">🧱</div>
+    <div class="item boring-item" style="top:160px;left:70%;" data-type="boring">📋</div>
+    <div class="item boring-item" style="top:280px;left:25%;" data-type="boring">🧱</div>
+    <div class="item fun-item" style="top:90px;left:50%;" data-type="fun">⭐</div>
+    <div class="item fun-item" style="top:210px;left:30%;" data-type="fun">🧩</div>
+    <div class="item fun-item" style="top:300px;left:65%;" data-type="fun">🎨</div>
+    <div class="boredom-meter">
+      <div class="meter-label">无聊值</div>
+      <div class="meter-fill" id="meter-fill" style="height:20%;background:#e17055;"></div>
+    </div>
+    <div class="hint-overlay">🖱️ 移动鼠标（或手指）探索房间</div>
+    <div class="status-bubble" id="flashlight-status"></div>
+    <button class="fs-btn" onclick="goFullscreen('anim-flashlight')">⛶ 全屏</button>
+  </div>
+
+  <script>
+  (function() {
+    var room = document.querySelector('#flashlight-room');
+    var beam = document.querySelector('#beam');
+    var meter = document.querySelector('#meter-fill');
+    var statusBubble = document.querySelector('#flashlight-status');
+    var items = room.querySelectorAll('.item');
+    var boredom = 20;
+    var statusTimer = null;
+
+    function moveBeam(x, y) {
+      beam.style.left = x + 'px';
+      beam.style.top = y + 'px';
+    }
+
+    function checkItems() {
+      var bx = parseFloat(beam.style.left);
+      var by = parseFloat(beam.style.top);
+      var radius = 60;
+      var litAny = false;
+      var litFun = false;
+
+      items.forEach(function(item) {
+        var rect = item.getBoundingClientRect();
+        var roomRect = room.getBoundingClientRect();
+        var ix = rect.left - roomRect.left + rect.width / 2;
+        var iy = rect.top - roomRect.top + rect.height / 2;
+        var dist = Math.sqrt((bx - ix) * (bx - ix) + (by - iy) * (by - iy));
+
+        if (dist < radius + rect.width / 2) {
+          item.classList.add('lit');
+          litAny = true;
+          if (item.dataset.type === 'fun') litFun = true;
+        } else {
+          item.classList.remove('lit');
+        }
+      });
+
+      if (litFun) {
+        boredom = Math.max(0, boredom - 3);
+        meter.style.background = '#2ecc71';
+        beam.style.width = '150px';
+        beam.style.height = '150px';
+      } else if (litAny) {
+        boredom = Math.min(100, boredom + 1);
+        meter.style.background = boredom > 50 ? '#e17055' : '#f39c12';
+        beam.style.width = '90px';
+        beam.style.height = '90px';
+      } else {
+        boredom = Math.min(100, boredom + 0.5);
+        meter.style.background = boredom > 50 ? '#e17055' : '#f39c12';
+        beam.style.width = '120px';
+        beam.style.height = '120px';
+      }
+      meter.style.height = boredom + '%';
+
+      if (litFun) {
+        showStatus('✨ 注意力集中！无聊消失！');
+      } else if (boredom > 60) {
+        showStatus('😵 手电筒乱晃……无聊值爆表！');
+      }
+    }
+
+    function showStatus(msg) {
+      statusBubble.textContent = msg;
+      statusBubble.classList.add('show');
+      if (statusTimer) clearTimeout(statusTimer);
+      statusTimer = setTimeout(function() { statusBubble.classList.remove('show'); }, 1200);
+    }
+
+    room.addEventListener('mousemove', function(e) {
+      var rect = room.getBoundingClientRect();
+      var x = e.clientX - rect.left;
+      var y = e.clientY - rect.top;
+      moveBeam(x, y);
+      checkItems();
+    });
+
+    room.addEventListener('touchmove', function(e) {
+      e.preventDefault();
+      var rect = room.getBoundingClientRect();
+      var touch = e.touches[0];
+      var x = touch.clientX - rect.left;
+      var y = touch.clientY - rect.top;
+      moveBeam(x, y);
+      checkItems();
+    }, { passive: false });
+
+    room.addEventListener('mouseenter', function() {
+      room.querySelector('.hint-overlay').style.display = 'none';
+    });
+  })();
+  </script>
+</div>
+
+<h2>5. 无聊的超能力！</h2>
+
+<p>大多数人觉得无聊是不好的，应该赶紧找事做赶走它。但是，科学家发现了一个<b>非常反直觉</b>的事实：</p>
+
+<div class="counter-intuitive">
+<strong>⚠️ 反直觉：</strong>无聊并不是坏东西！适当的无聊可以<b>激发创造力</b>和<b>自我反思</b>。当外界没有好玩的事情时，大脑就会"向内寻找"，开始思考更深层次的问题，或者冒出全新的点子。研究发现，经历过无聊的人，在之后的创造力测试中，得分反而<b>更高</b>！
+</div>
+
+<p>这是为什么呢？因为无聊的时候，大脑的"白日梦网络"被激活了，它会在你的记忆仓库里翻翻找找，把看似不相关的东西连接起来——<b>这就是创造力的来源！</b></p>
+
+<div class="real-world">
+<strong>🌍 无聊催生伟大发明：</strong>
+<ul>
+<li><b>牛顿</b>在无聊的发呆时光中，看到苹果落地，想到了万有引力。</li>
+<li><b>许多著名作家</b>的灵感都来自长途火车旅行中的发呆时光——没有手机、没有网络，只有窗外不断闪过的风景和脑海中自由驰骋的想象。</li>
+<li><b>你有没有过</b>在无聊地等电梯时，突然想到了一个好玩的笑话或者一个绝妙的主意？那就是无聊在帮你"开脑洞"呢！</li>
+</ul>
+</div>
+
+<p>来试试看，无聊是怎么变成灵感的——点击下面的进度条，让"无聊"积累起来：</p>
+
+<div class="animation-container" id="anim-creativity">
+  <style>
+    #anim-creativity { background: linear-gradient(135deg, #2d3436 0%, #1a1a2e 100%); border-radius: 16px; padding: 24px; min-height: 380px; position: relative; overflow: hidden; text-align: center; }
+    #anim-creativity .person { display: inline-block; font-size: 64px; margin-bottom: 8px; transition: transform 0.3s; }
+    #anim-creativity .person:hover { transform: scale(1.1); }
+    #anim-creativity .wall { width: 200px; height: 60px; background: #3a3a4a; border-radius: 6px; margin: 0 auto 16px; border: 2px dashed #555; }
+    #anim-creativity .progress-bar-container { position: relative; width: 240px; height: 22px; background: #2d2d3d; border-radius: 11px; margin: 12px auto; overflow: hidden; border: 1px solid #444; }
+    #anim-creativity .progress-bar-fill { height: 100%; border-radius: 11px; transition: width 0.3s, background 0.3s; width: 0%; background: #636e72; }
+    #anim-creativity .progress-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 12px; color: #ddd; z-index: 2; pointer-events: none; }
+    #anim-creativity .click-btn { margin-top: 12px; padding: 10px 28px; border-radius: 12px; border: 2px solid #636e72; background: #4a4a5a; color: #ddd; font-size: 15px; cursor: pointer; transition: all 0.2s; font-weight: bold; }
+    #anim-creativity .click-btn:hover { background: #5a5a6a; transform: scale(1.05); }
+    #anim-creativity .click-btn:active { transform: scale(0.95); }
+    #anim-creativity .bubble { position: absolute; font-size: 24px; opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+    #anim-creativity .bubble.visible { opacity: 1; }
+    @keyframes anim-bubble-float {
+      0% { transform: translateY(0) scale(1); opacity: 0.8; }
+      50% { opacity: 1; }
+      100% { transform: translateY(-40px) scale(1.2); opacity: 0; }
+    }
+    #anim-creativity .bubble.pop { animation: anim-bubble-float 1.5s ease-out forwards; }
+    #anim-creativity .lightbulb { font-size: 60px; opacity: 0; transition: opacity 0.6s, transform 0.6s; transform: scale(0.5); }
+    #anim-creativity .lightbulb.on { opacity: 1; transform: scale(1); }
+    @keyframes anim-glow-pulse {
+      0%, 100% { text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+      50% { text-shadow: 0 0 30px rgba(255,215,0,0.9), 0 0 60px rgba(255,215,0,0.4); }
+    }
+    #anim-creativity .lightbulb.on { animation: anim-glow-pulse 1.5s ease-in-out infinite; }
+    #anim-creativity .result-text { margin-top: 14px; font-size: 16px; color: #ddd; min-height: 24px; transition: all 0.3s; }
+    #anim-creativity .fs-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.15); border: none; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  </style>
+
+  <div class="wall"></div>
+  <div class="person interactive" id="boredom-person">🧍</div>
+  <br>
+  <div class="progress-bar-container">
+    <div class="progress-bar-fill" id="boredom-fill"></div>
+    <span class="progress-label" id="boredom-pct">0% 无聊</span>
+  </div>
+  <button class="click-btn interactive" id="boredom-click-btn">🥱 积累无聊</button>
+  <div class="lightbulb" id="idea-bulb">💡</div>
+  <div class="result-text" id="creativity-result">点击按钮，让无聊积累起来，看看会发生什么……</div>
+  <button class="fs-btn" onclick="goFullscreen('anim-creativity')">⛶ 全屏</button>
+
+  <div class="bubble" style="top:80px; left:20%;" id="bub1">💭</div>
+  <div class="bubble" style="top:50px; left:40%;" id="bub2">☁️</div>
+  <div class="bubble" style="top:30px; left:60%;" id="bub3">❓</div>
+  <div class="bubble" style="top:60px; right:15%;" id="bub4">🤔</div>
+  <div class="bubble" style="top:90px; right:25%;" id="bub5">💭</div>
+
+  <script>
+  (function() {
+    var level = 0;
+    var fill = document.querySelector('#anim-creativity #boredom-fill');
+    var pct = document.querySelector('#anim-creativity #boredom-pct');
+    var btn = document.querySelector('#anim-creativity #boredom-click-btn');
+    var bulb = document.querySelector('#anim-creativity #idea-bulb');
+    var result = document.querySelector('#anim-creativity #creativity-result');
+    var person = document.querySelector('#anim-creativity #boredom-person');
+    var bubbles = [
+      document.querySelector('#anim-creativity #bub1'),
+      document.querySelector('#anim-creativity #bub2'),
+      document.querySelector('#anim-creativity #bub3'),
+      document.querySelector('#anim-creativity #bub4'),
+      document.querySelector('#anim-creativity #bub5')
+    ];
+    var done = false;
+
+    btn.addEventListener('click', function() {
+      if (done) {
+        level = 0;
+        done = false;
+        bulb.className = 'lightbulb';
+        result.textContent = '点击按钮，让无聊积累起来，看看会发生什么……';
+        result.style.color = '#ddd';
+        btn.textContent = '🥱 积累无聊';
+        bubbles.forEach(function(b) { b.className = 'bubble'; });
+        fill.style.width = '0%';
+        fill.style.background = '#636e72';
+        pct.textContent = '0% 无聊';
+        person.textContent = '🧍';
+        return;
+      }
+
+      level = Math.min(100, level + 12);
+      fill.style.width = level + '%';
+      pct.textContent = level + '% 无聊';
+
+      if (level <= 30) {
+        fill.style.background = '#636e72';
+        person.textContent = '🧍';
+        result.textContent = '有点无聊……但还能忍受';
+        result.style.color = '#b2bec3';
+      } else if (level <= 60) {
+        fill.style.background = '#e17055';
+        person.textContent = '😑';
+        result.textContent = '好无聊啊……脑子里开始乱想了';
+        result.style.color = '#e17055';
+        var showCount = Math.floor(level / 20);
+        for (var i = 0; i < showCount && i < bubbles.length; i++) {
+          bubbles[i].className = 'bubble visible';
+        }
+      } else if (level < 100) {
+        fill.style.background = '#d63031';
+        person.textContent = '😫';
+        result.textContent = '超级无聊！脑子里的想法越来越多……';
+        result.style.color = '#d63031';
+        bubbles.forEach(function(b) { b.className = 'bubble visible'; });
+      } else {
+        fill.style.background = '#f9ca24';
+        person.textContent = '🤩';
+        bubbles.forEach(function(b) { b.className = 'bubble pop'; });
+        setTimeout(function() {
+          bulb.className = 'lightbulb on';
+          result.innerHTML = '✨ <b>灵感爆发！</b>无聊变成了创造力的火花！这就是无聊的超能力！';
+          result.style.color = '#f9ca24';
+          btn.textContent = '🔄 再来一次';
+          done = true;
+        }, 600);
+      }
+    });
+  })();
+  </script>
+</div>
+
+<h2>6. 和无聊做朋友</h2>
+
+<p>现在你知道了，无聊既是一个<b>信号</b>（提醒你大脑需要更好的刺激），也是一个<b>机会</b>（给创造力留出空间）。那么，下次无聊来敲门的时候，你可以试试这三个小锦囊：</p>
+
+<div class="tip">
+<strong>🎒 应对无聊的三个锦囊：</strong>
+<ol>
+<li><b>接纳无聊</b> — 告诉自己："大脑正在休息和整理呢。"不用急着赶走无聊，给它一点时间。</li>
+<li><b>换个挑战</b> — 如果是事情太简单让你无聊，试着给自己加点难度。比如抄写太无聊，可以试试比赛谁抄得又快又好看。</li>
+<li><b>捕捉灵感</b> — 拿出纸和笔，把发呆时脑子里冒出来的奇思妙想记下来。你可能会惊讶于自己有多聪明！</li>
+</ol>
+</div>
+
+<p>最后，记住一句话：<b>无聊不是你的敌人，它是你的大脑在给你发信号</b>——要么该换个更有挑战的事情做做，要么就好好享受这段发呆时光，说不定一个绝妙的好点子正在路上呢！✨</p>
+
+<p class="feedback-hint">如果动画显示异常，可以在聊天框告诉我，我会修复哦~</p></body>
+</html>

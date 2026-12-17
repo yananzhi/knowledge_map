@@ -1,0 +1,34 @@
+# milestone-smoke-B1.log — B1 Job 化验证证据
+
+> 任务：长程Skill纵切计划 B1（建批次上提 + 后台跑 + start/query 工具，不注册、双轨）
+> 流程：dev-with-tdd-review 七步 ｜ 时间：2026-09-08
+
+## Step 1 基线
+
+复用 B0 终验（commit f9d292a，smoke 90.9s TOTAL PASS），工作树干净、无中间变化。
+
+## Step 2 正交设计
+
+`plan/tmp/2026-09-08-b1-batch-job.md`：7 维（D1 预建 / D2 startFrom / D3 后台语义 / D4 query / D5 start工具 / D6 query工具 / D7 旧路径回归）。
+
+## Step 3/4 TDD（17 用例先行，先红后绿）
+
+- 改：`orchestrator.ts`（createInitialBatch 签名收窄为 Pick、+createBatchRecord、runOrchestrator +startFromBatchId 分支与互斥守卫）、`types.ts`（+startFromBatchId）
+- 新增：`orchestrator/background-batch.ts`（startBatchJob/queryBatchJob/门面重导出）、`orchestrator/batch-job-tools.ts`（start_batch/query_batch，未注册）
+- 红灯：`does not provide an export named 'createBatchRecord'`（门面漏 re-export）→ 补重导出后 17/17 绿；tsc 干净。
+
+## Step 5 隔离评审（5 真 bug 已修 + 6 回归）
+
+19 类怀疑 → 5 真实 bug 已修：
+S3 concurrency 松类型裸 ZodError（参数层正整数守卫）、S4a running 重进 planning 追加规格（planning 白名单）、S4b interrupted 应走 resume（同白名单）、S6a query display 丢 interrupted 计数、S6b 英文报错改中文；
+6 非 bug 翻转回归（路径穿越、坏文件、建号唯一性、后台 teardown 无 unhandled 等）。
+新增 `orchestrator/b1-isolation-review.test.ts`（11）。亲验 28/28 + tsc 干净。
+
+## Step 6 最终 smoke（全绿）
+
+`node scripts/test.mjs smoke` exit 0，130.8s：shared PASS / backend PASS（1831 tests = 1803+28，0 fail）/ frontend PASS / electron PASS / audit PASS。TOTAL PASS。
+manifest 补 3 条（background-batch/batch-job-tools/b1-isolation-review）。
+
+## 回滚方式
+
+orchestrator.ts/types.ts 改动为加法分支（旧路径零改）；新文件 background-batch.ts/batch-job-tools.ts 未被 import；manifest 3 行可 revert。

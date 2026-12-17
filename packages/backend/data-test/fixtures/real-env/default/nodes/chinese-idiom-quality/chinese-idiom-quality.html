@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>描写人物品质的成语</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
+  <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
+    h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
+    h2 { margin-top: 24px; }
+    .example { background: #f0f8ff; border-left: 4px solid #4a90d9; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .tip { background: #fff8e1; border-left: 4px solid #ff9800; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .back-btn { display: inline-block; padding: 6px 16px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+    .back-btn:hover { background: #e0e0e0; }
+    .submit-btn { display: inline-block; padding: 8px 24px; background: #4a90d9; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .submit-btn:hover { background: #3a7bc8; }
+    .real-world { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .counter-intuitive { background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 16px; margin: 16px 0; border-radius: 4px; }
+    .prerequisites { background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 12px 16px; margin: 16px 0; border-radius: 4px; list-style: disc; padding-left: 32px; }
+    .animation-container { background: #fafafa; border: 2px dashed #bdbdbd; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; position: relative; min-height: 80px; }
+    .animation-container:has(> .anim-scene), .animation-container:has(> style) { background: #fff; border: 1px solid #e0e0e0; }
+    .anim-scene { min-height: 200px; }
+    .viz-toolbar { position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; }
+    .expand-btn, .fullscreen-btn { width: 32px; height: 32px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85); color: #555; font-size: 18px; line-height: 32px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.15); transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+    .expand-btn:hover, .fullscreen-btn:hover { background: #fff; transform: scale(1.1); }
+    .animation-container.expanded .viz-iframe { height: 90vh; }
+    .animation-container:fullscreen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:fullscreen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:fullscreen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:fullscreen .feedback-hint { display: none; }
+    .animation-container:-webkit-full-screen { background: #fff; padding: 24px; border: none; border-radius: 0; width: 100%; height: 100%; overflow: auto; }
+    .animation-container:-webkit-full-screen .viz-iframe { flex: 1; width: 100%; height: 100% !important; border-radius: 0; border: none; }
+    .animation-container:-webkit-full-screen .viz-toolbar { position: fixed; top: 12px; right: 12px; z-index: 100; }
+    .animation-container:-webkit-full-screen .feedback-hint { display: none; }
+    .interactive { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .interactive:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .feedback-hint { font-size: 0.85em; color: #999; margin-top: 8px; font-style: italic; }
+    .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question.correct .result-icon { color: #4caf50; }
+    .question.wrong .result-icon { color: #e91e63; }
+    .question.pending .result-icon { color: #ff9800; }
+    .quiz-result { background: #f5f5f5; border: 2px solid #4a90d9; padding: 16px; margin: 16px 0; border-radius: 8px; text-align: center; }
+    .quiz-result .score { font-size: 32px; font-weight: bold; color: #4a90d9; }
+    .quiz-result .detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .evaluate-btn { display: inline-block; padding: 8px 24px; background: #ff9800; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .evaluate-btn:hover { background: #f57c00; }
+    .evaluate-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .correct-answer-box { background: #e3f2fd; border-left: 4px solid #1976d2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .correct-answer-box .label { font-weight: bold; color: #1565c0; }
+    .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
+    .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+  </style>
+  <script>
+    function postToHost(action, payload) {
+      try { window.parent.postMessage({ action: action, payload: payload, timestamp: Date.now() }, window.location.origin); }
+      catch (e) { console.warn("[page] postMessage failed:", e); }
+    }
+    function goBack() { postToHost("navigate_back", {}); }
+    function submitAnswers(answers) { postToHost("submit_answers", { answers: answers, nodeId: "chinese-idiom-quality", htmlFile: "chinese-idiom-quality.html" }); }
+    function getAnswers() {
+      var answers = {};
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        var qId = questions[i].getAttribute('data-q-id');
+        var radios = questions[i].querySelectorAll('input[type="radio"]:checked');
+        var selects = questions[i].querySelectorAll('select');
+        var texts = questions[i].querySelectorAll('input[type="text"], textarea');
+        var checkboxes = questions[i].querySelectorAll('input[type="checkbox"]:checked');
+        if (radios.length > 0) {
+          answers[qId] = radios[0].value;
+        } else if (selects.length > 0 && selects[0].value) {
+          answers[qId] = selects[0].value;
+        } else if (checkboxes.length > 0) {
+          answers[qId] = Array.from(checkboxes).map(function(cb) { return cb.value; });
+        } else if (texts.length > 0 && texts[0].value.trim()) {
+          answers[qId] = texts[0].value.trim();
+        } else {
+          answers[qId] = "";
+        }
+      }
+      return answers;
+    }
+    function checkAnswers() {
+      var answers = getAnswers();
+      var questions = document.querySelectorAll('[data-q-id]');
+      var correct = 0;
+      var wrong = 0;
+      var pending = 0;
+      var total = questions.length;
+      for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qId = q.getAttribute('data-q-id');
+        var answerAttr = q.getAttribute('data-answer');
+        var userAnswer = answers[qId];
+        q.classList.remove('correct', 'wrong', 'pending');
+        var existingIcon = q.querySelector('.result-icon');
+        if (existingIcon) existingIcon.remove();
+        var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
+        if (!answerAttr || answerAttr === '') {
+          q.classList.add('pending');
+          pending++;
+          if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u23F3 \u5F85AI\u8BC4\u4F30'; heading.appendChild(icon); }
+        } else {
+          var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
+          if (isCorrect) {
+            q.classList.add('correct');
+            correct++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2713'; heading.appendChild(icon); }
+          } else {
+            q.classList.add('wrong');
+            wrong++;
+            if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \u2717'; heading.appendChild(icon); }
+            // Show correct answer and explanation for wrong answers
+            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+            var correctBox = document.createElement('div');
+            correctBox.className = 'correct-answer-box';
+            correctBox.innerHTML = '<span class="label">\u6B63\u786E\u7B54\u6848\uFF1A</span> ' + escapeHtml(answerAttr);
+            q.appendChild(correctBox);
+            var explanationAttr = q.getAttribute('data-explanation');
+            if (explanationAttr && explanationAttr !== '') {
+              var explBox = document.createElement('div');
+              explBox.className = 'explanation-box';
+              explBox.innerHTML = '<span class="label">\u89E3\u6790\uFF1A</span> ' + escapeHtml(explanationAttr);
+              q.appendChild(explBox);
+            }
+          }
+        }
+      }
+      var resultDiv = document.getElementById('quiz-result');
+      if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'quiz-result';
+        resultDiv.className = 'quiz-result';
+        var submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn && submitBtn.parentNode) { submitBtn.parentNode.insertBefore(resultDiv, submitBtn); }
+        else { document.body.appendChild(resultDiv); }
+      }
+      var checkableTotal = total - pending;
+      var percentage = checkableTotal > 0 ? Math.round((correct / checkableTotal) * 100) : 0;
+      resultDiv.innerHTML = '<div class="score">' + percentage + '\u5206</div>' +
+        '<div class="detail">\u5171' + total + '\u9898\uFF1A' + correct + '\u5BF9 ' + wrong + '\u9519 ' + pending + '\u5F85\u8BC4\u4F30</div>';
+      var submitBtn = document.querySelector('.submit-btn');
+      if (submitBtn) submitBtn.style.display = 'none';
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) evalBtn.style.display = 'inline-block';
+      renderMath(document.body);
+    }
+    function checkSingleAnswer(userAnswer, answerAttr, questionEl) {
+      var hasRadios = questionEl.querySelectorAll('input[type="radio"]').length > 0;
+      var hasCheckboxes = questionEl.querySelectorAll('input[type="checkbox"]').length > 0;
+      var hasText = questionEl.querySelectorAll('input[type="text"]').length > 0;
+      if (hasRadios) {
+        var userVal = (userAnswer || '').toString().trim();
+        if (userVal === '') return false;
+        return userVal === answerAttr.trim();
+      } else if (hasCheckboxes) {
+        var userVals = Array.isArray(userAnswer) ? userAnswer.slice().map(function(v) { return v.trim(); }).sort() : [];
+        if (userVals.length === 0) return false;
+        var correctVals = answerAttr.split(',').map(function(v) { return v.trim(); }).sort();
+        if (userVals.length !== correctVals.length) return false;
+        for (var j = 0; j < userVals.length; j++) { if (userVals[j] !== correctVals[j]) return false; }
+        return true;
+      } else if (hasText) {
+        var userText = (userAnswer || '').toString().trim();
+        if (userText === '') return false;
+        var alternatives = answerAttr.split('|').map(function(a) { return a.trim().toLowerCase(); });
+        return alternatives.indexOf(userText.toLowerCase()) >= 0;
+      }
+      return false;
+    }
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+    function evaluateAnswers() {
+      var answers = getAnswers();
+      var evalBtn = document.getElementById('evaluate-btn');
+      if (evalBtn) { evalBtn.disabled = true; evalBtn.textContent = '\u8BC4\u4F30\u4E2D...'; }
+      postToHost("evaluate_answers", { answers: answers, nodeId: "chinese-idiom-quality", htmlFile: "chinese-idiom-quality.html" });
+    }
+    function goFullscreen(containerId) {
+      var c = document.getElementById(containerId);
+      if (c && c.requestFullscreen) c.requestFullscreen().catch(function(){});
+      else if (c && c.webkitRequestFullscreen) c.webkitRequestFullscreen();
+    }
+    document.addEventListener('fullscreenchange', function() {
+      document.querySelectorAll('.animation-container').forEach(function(c) {
+        if (document.fullscreenElement === c) {
+          c.dataset.wasExpanded = c.classList.contains('expanded') ? '1' : '';
+          c.classList.remove('expanded');
+        } else if (c.dataset.wasExpanded !== undefined) {
+          if (c.dataset.wasExpanded === '1') {
+            c.classList.add('expanded');
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '90vh';
+          } else {
+            var iframe = c.querySelector('.viz-iframe');
+            if (iframe) iframe.style.height = '400px';
+          }
+          delete c.dataset.wasExpanded;
+        }
+      });
+    });
+    // LaTeX auto-render system: deferred execution + MutationObserver
+    var __katexReady = false;
+    var __katexQueue = [];
+    var __mathObserverRAF = null;
+
+    function renderMath(container) {
+      var target = container || document.body;
+      if (__katexReady && typeof renderMathInElement === 'function') {
+        renderMathInElement(target, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ]
+        });
+      } else {
+        __katexQueue.push(target);
+      }
+    }
+
+    function __onKatexReady() {
+      __katexReady = true;
+      while (__katexQueue.length > 0) {
+        var target = __katexQueue.shift();
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(target, {
+            delimiters: [
+              {left: '$$', right: '$$', display: true},
+              {left: '$', right: '$', display: false}
+            ]
+          });
+        }
+      }
+    }
+
+    function __scheduleMathRender() {
+      if (__mathObserverRAF !== null) return;
+      __mathObserverRAF = requestAnimationFrame(function() {
+        __mathObserverRAF = null;
+        renderMath(document.body);
+      });
+    }
+
+    function __isInsideKatex(el) {
+      var node = el;
+      while (node && node.nodeType === Node.ELEMENT_NODE) {
+        if (node.classList && (
+          node.classList.contains('katex') ||
+          node.classList.contains('katex-display') ||
+          node.classList.contains('katex-mathml')
+        )) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function __initMathObserver() {
+      if (typeof MutationObserver === 'undefined') return;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var target = m.target;
+          if (target.nodeType === Node.ELEMENT_NODE && __isInsideKatex(target)) continue;
+          if (target.nodeType === Node.TEXT_NODE && target.parentElement && __isInsideKatex(target.parentElement)) continue;
+          var skip = false;
+          if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === Node.ELEMENT_NODE && __isInsideKatex(node)) { skip = true; break; }
+            }
+          }
+          if (skip) continue;
+          __scheduleMathRender();
+          return;
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    if (document.body) {
+      __initMathObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', __initMathObserver);
+    }
+  </script>
+</head>
+<body>
+<button class="back-btn" onclick="goBack()">← 返回</button>
+<h1>🌟 描写人物品质的成语</h1>
+<p>这些成语用来夸赞一个人<span style="color:#e74c3c;font-weight:bold">品德好、精神棒</span>，写作文时用上它们，老师一定会给你加分！</p>
+<div class="tip">💡 <strong>小贴士：</strong>记住这些成语不仅会考默写，还经常考"选词填空"——要分清它们各自形容什么品质哦！</div>
+
+<h2>一、大公无私 & 舍己为人</h2>
+<div class="example">
+<strong>大公无私</strong>（dà gōng wú sī）<br>
+📖 <strong>意思：</strong>做事完全为了公众利益，没有一点私心。<br>
+⚠️ <strong>易错点：</strong>"私"不要写成"思"！考试常考这个字。另外，这个词强调的是<strong>公平公正</strong>，不是"大方"的意思。<br>
+💬 <strong>语境示例：</strong><br>
+① 王老师评选三好学生时大公无私，从不偏袒任何人。<br>
+② 这位法官大公无私，依法判案，不偏不倚。
+</div>
+<div class="example">
+<strong>舍己为人</strong>（shě jǐ wéi rén）<br>
+📖 <strong>意思：</strong>为了别人的利益，宁愿牺牲自己的利益甚至生命。<br>
+⚠️ <strong>易错点：</strong>"舍"读 shě，不读 shè！"己"是自己，不要写成"已"（yǐ）。这个词强调<strong>牺牲自己帮助别人</strong>，和"大公无私"不同。<br>
+💬 <strong>语境示例：</strong><br>
+① 消防员叔叔舍己为人，冲进火场救出了被困的老人。<br>
+② 他舍己为人的精神值得我们每个人学习。
+</div>
+
+<h2>二、光明正大 & 刚正不阿</h2>
+<div class="example">
+<strong>光明正大</strong>（guāng míng zhèng dà）<br>
+📖 <strong>意思：</strong>做事坦坦荡荡，不搞小动作，心里没鬼。<br>
+⚠️ <strong>易错点：</strong>不要和"堂堂正正"搞混——"光明正大"强调<strong>做事方法正当</strong>，"堂堂正正"强调<strong>人外表和气质端正</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 我们做事要光明正大，不能搞小动作。<br>
+② 既然是光明正大的比赛，就不用怕别人监督。
+</div>
+<div class="example">
+<strong>刚正不阿</strong>（gāng zhèng bù ē）<br>
+📖 <strong>意思：</strong>为人正直刚强，不巴结奉承权贵。"阿"是迎合、偏袒的意思。<br>
+⚠️ <strong>易错点：</strong>"阿"在这里读 <strong>ē</strong>，不读 ā！这是考试最爱考的读音题之一！<br>
+💬 <strong>语境示例：</strong><br>
+① 包青天刚正不阿，即使皇亲国戚犯法也绝不手软。<br>
+② 爷爷一辈子刚正不阿，从不向坏人低头。
+</div>
+
+<h2>三、视死如归 & 奋不顾身</h2>
+<div class="example">
+<strong>视死如归</strong>（shì sǐ rú guī）<br>
+📖 <strong>意思：</strong>把面对危险看得像回家一样，形容极为勇敢、不怕牺牲。<br>
+⚠️ <strong>易错点：</strong>"视"不要写成"是"！考填空题常混。这个词<strong>只用于面对重大危险的英勇场合</strong>，不能随便用。<br>
+💬 <strong>语境示例：</strong><br>
+① 革命先烈视死如归，用生命换来了我们今天的幸福。<br>
+② 面对危险，战士们视死如归，绝不退缩。
+</div>
+<div class="example">
+<strong>奋不顾身</strong>（fèn bù gù shēn）<br>
+📖 <strong>意思：</strong>奋勇向前，不顾自己的安危。<br>
+⚠️ <strong>易错点：</strong>"奋"不要写成"愤"！"奋"是奋勇，"愤"是愤怒，意思完全不同。<br>
+💬 <strong>语境示例：</strong><br>
+① 看到小孩掉进河里，他奋不顾身地跳下去救人。<br>
+② 地震时，老师奋不顾身地保护学生撤离。
+</div>
+
+<h2>四、鞠躬尽瘁 & 坚持不懈</h2>
+<div class="example">
+<strong>鞠躬尽瘁</strong>（jū gōng jìn cuì）<br>
+📖 <strong>意思：</strong>恭敬谨慎、竭尽心力地工作，到生命最后一刻。出自诸葛亮《出师表》。<br>
+⚠️ <strong>易错点：</strong>"瘁"不要写成"粹"或"醉"！"鞠躬"在这里是弯腰行礼的意思，不是"鞠躬道歉"那个意思。<br>
+💬 <strong>语境示例：</strong><br>
+① 周总理一生鞠躬尽瘁，为人民操劳到生命的最后一刻。<br>
+② 他对教育事业鞠躬尽瘁，培养了一批又一批优秀学生。
+</div>
+<div class="example">
+<strong>坚持不懈</strong>（jiān chí bù xiè）<br>
+📖 <strong>意思：</strong>坚持到底，一点也不松懈。形容做事有恒心。<br>
+⚠️ <strong>易错点：</strong>"懈"不要写成"谢"！"懈"是松懈、放松的意思。选词填空时，要和"锲而不舍"区分——"坚持不懈"强调<strong>一直坚持不放松</strong>，"锲而不舍"强调<strong>不断雕刻不放弃</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 经过坚持不懈的努力，他终于在运动会上获得了金牌。<br>
+② 学习英语需要坚持不懈，不能三天打鱼两天晒网。
+</div>
+
+<h2>五、锲而不舍 & 百折不挠</h2>
+<div class="example">
+<strong>锲而不舍</strong>（qiè ér bù shě）<br>
+📖 <strong>意思：</strong>一直刻下去不放弃，比喻有恒心、有毅力。"锲"是用刀刻，"舍"是放弃。<br>
+⚠️ <strong>易错点：</strong>"锲"读 <strong>qiè</strong>，不读 qì！这是考试高频读音题！"锲"不要写成"契"。<br>
+💬 <strong>语境示例：</strong><br>
+① 水滴石穿，靠的就是锲而不舍的精神。<br>
+② 他锲而不舍地研究了好几年，终于发明了新机器。
+</div>
+<div class="example">
+<strong>百折不挠</strong>（bǎi zhé bù náo）<br>
+📖 <strong>意思：</strong>无论受到多少挫折都不退缩，形容意志坚强。"折"是挫折，"挠"是弯折、屈服。<br>
+⚠️ <strong>易错点：</strong>"挠"读 <strong>náo</strong>，不要写成"饶"或"绕"！选词填空注意：遇到<strong>多次失败</strong>的场景用"百折不挠"最合适。<br>
+💬 <strong>语境示例：</strong><br>
+① 爱迪生发明电灯失败了上千次，但他百折不挠，最终成功了。<br>
+② 虽然路上困难重重，他百折不挠，从不言败。
+</div>
+
+<h2>六、自强不息 & 废寝忘食</h2>
+<div class="example">
+<strong>自强不息</strong>（zì qiáng bù xī）<br>
+📖 <strong>意思：</strong>自己努力向上，永远不停止。出自《周易》"天行健，君子以自强不息"。<br>
+⚠️ <strong>易错点：</strong>"息"是停止的意思，不是"休息"！和"自暴自弃"是反义词。<br>
+💬 <strong>语境示例：</strong><br>
+① 中华民族自强不息，创造了五千年灿烂文明。<br>
+② 身处逆境更要自强不息，不能自暴自弃。
+</div>
+<div class="example">
+<strong>废寝忘食</strong>（fèi qǐn wàng shí）<br>
+📖 <strong>意思：</strong>顾不上睡觉吃饭，形容非常专心努力。"废"是停止，"寝"是睡觉。<br>
+⚠️ <strong>易错点：</strong>"寝"不要写成"侵"！考试默写最爱出错。这个词是<strong>中性词</strong>，可以说"废寝忘食地学习"，也可以说"废寝忘食地玩游戏"（贬义用法）。<br>
+💬 <strong>语境示例：</strong><br>
+① 为了准备竞赛，他废寝忘食地刷题，整整一周没睡好觉。<br>
+② 牛顿研究科学常常废寝忘食，连吃饭都忘了。
+</div>
+
+<h2>七、克己奉公 & 两袖清风</h2>
+<div class="example">
+<strong>克己奉公</strong>（kè jǐ fèng gōng）<br>
+📖 <strong>意思：</strong>严格要求自己，一心为公众服务。"克己"是约束自己，"奉公"是服务公众。<br>
+⚠️ <strong>易错点：</strong>"克己"不是"克服自己"，是<strong>克制约束自己</strong>。和"大公无私"区分："克己奉公"强调自己先做到严格要求，再为公众做事。<br>
+💬 <strong>语境示例：</strong><br>
+① 好干部都克己奉公，绝不以权谋私。<br>
+② 他克己奉公，从不拿单位一分一毫。
+</div>
+<div class="example">
+<strong>两袖清风</strong>（liǎng xiù qīng fēng）<br>
+📖 <strong>意思：</strong>衣袖里只有清风，形容做官廉洁、不贪财。出自明代于谦的故事。<br>
+⚠️ <strong>易错点：</strong>这个词<strong>专指廉洁</strong>，不能用来形容"空气清新"或"环境好"！考试常出这种干扰项。<br>
+💬 <strong>语境示例：</strong><br>
+① 包拯一生两袖清风，从不收受任何财物。<br>
+② 他退休时两袖清风，连套像样的房子都没有。
+</div>
+
+<h2>八、见义勇为 & 拾金不昧</h2>
+<div class="example">
+<strong>见义勇为</strong>（jiàn yì yǒng wéi）<br>
+📖 <strong>意思：</strong>看到正义的事就勇敢地去做。<br>
+⚠️ <strong>易错点：</strong>"义"是正义，不是"意思"的"意"！和"奋不顾身"区分："见义勇为"强调<strong>看到正义的事才去做</strong>，"奋不顾身"只强调不顾安危。<br>
+💬 <strong>语境示例：</strong><br>
+① 遇到有人落水，他见义勇为挺身而出。<br>
+② 学校号召同学们见义勇为，但也要注意自身安全。
+</div>
+<div class="example">
+<strong>拾金不昧</strong>（shí jīn bù mèi）<br>
+📖 <strong>意思：</strong>捡到钱物不据为己有。"昧"是隐藏、隐瞒的意思。<br>
+⚠️ <strong>易错点：</strong>"昧"读 <strong>mèi</strong>，不要写成"味"！也不要读成 wèi！"不昧"就是<strong>不隐瞒</strong>，不是"不味道"。<br>
+💬 <strong>语境示例：</strong><br>
+① 小明捡到钱包拾金不昧，立刻交给了老师。<br>
+② 拾金不昧是中华民族的传统美德。
+</div>
+
+<h2>九、虚怀若谷 & 不耻下问</h2>
+<div class="example">
+<strong>虚怀若谷</strong>（xū huái ruò gǔ）<br>
+📖 <strong>意思：</strong>胸怀像山谷一样深广，形容十分谦虚。<br>
+⚠️ <strong>易错点：</strong>"若"不要写成"弱"！考试常见错别字。这个词形容<strong>非常谦虚</strong>，和"骄傲自大"是反义词。<br>
+💬 <strong>语境示例：</strong><br>
+① 李教授虚怀若谷，从不因为自己的成就而瞧不起别人。<br>
+② 越是学问大的人越虚怀若谷，越是无知的人越自以为是。
+</div>
+<div class="example">
+<strong>不耻下问</strong>（bù chǐ xià wèn）<br>
+📖 <strong>意思：</strong>不以向地位低或学问浅的人请教为耻辱。<br>
+⚠️ <strong>易错点：</strong>"耻"是耻辱，不是"耻笑"！考试常考："不耻下问"是指<strong>向不如自己的人请教不觉得丢脸</strong>，不是说"不耻笑别人问问题"。选词填空时，场景必须是<strong>向比自己水平低的人请教</strong>才对。<br>
+💬 <strong>语境示例：</strong><br>
+① 孔子说"三人行必有我师"，他是不耻下问的典范。<br>
+② 虽然是大学教授，他仍然不耻下问，经常向学生请教电脑问题。
+</div>
+
+<h2>十、孜孜不倦 & 专心致志</h2>
+<div class="example">
+<strong>孜孜不倦</strong>（zī zī bù juàn）<br>
+📖 <strong>意思：</strong>勤勉努力，不知疲倦。"孜孜"是勤勉的样子，"倦"是疲倦。<br>
+⚠️ <strong>易错点：</strong>"孜"读 <strong>zī</strong>，不读 zǐ！不要写成"吱吱"。"不倦"是<strong>不疲倦</strong>，形容长期勤奋。<br>
+💬 <strong>语境示例：</strong><br>
+① 爷爷退休后孜孜不倦地学习书法，终于成为知名书法家。<br>
+② 老师孜孜不倦地教我们知识，从不叫苦叫累。
+</div>
+<div class="example">
+<strong>专心致志</strong>（zhuān xīn zhì zhì）<br>
+📖 <strong>意思：</strong>一心一意，集中精神。"致志"是把心思集中到某个方面。<br>
+⚠️ <strong>易错点：</strong>"致"不要写成"至"！这个词强调<strong>注意力高度集中</strong>，和"三心二意"是反义词。<br>
+💬 <strong>语境示例：</strong><br>
+① 上课时专心致志听讲，才能学好知识。<br>
+② 他专心致志地画了一整天的画，连午饭都忘了吃。
+</div>
+
+<h2>十一、脚踏实地 & 一丝不苟</h2>
+<div class="example">
+<strong>脚踏实地</strong>（jiǎo tà shí dì）<br>
+📖 <strong>意思：</strong>做事踏实认真，不虚浮。<br>
+⚠️ <strong>易错点：</strong>"踏"不要写成"蹋"！这个词强调<strong>做事扎实</strong>，和"好高骛远"是反义词。选词填空常考。<br>
+💬 <strong>语境示例：</strong><br>
+① 学习要脚踏实地，一步一个脚印，不能投机取巧。<br>
+② 他脚踏实地从基层做起，最终成为了公司的总经理。
+</div>
+<div class="example">
+<strong>一丝不苟</strong>（yī sī bù gǒu）<br>
+📖 <strong>意思：</strong>连一根丝线那样小的细节都不马虎，形容做事非常认真仔细。<br>
+⚠️ <strong>易错点：</strong>"苟"读 <strong>gǒu</strong>，不要写成"狗"！"一丝不苟"形容<strong>做事认真</strong>，千万不要和"一丝不挂"搞混！<br>
+💬 <strong>语境示例：</strong><br>
+① 张阿姨做手术一丝不苟，从不马虎大意。<br>
+② 老师批改作文一丝不苟，连一个标点符号都不放过。
+</div>
+
+<h2>十二、精益求精 & 兢兢业业</h2>
+<div class="example">
+<strong>精益求精</strong>（jīng yì qiú jīng）<br>
+📖 <strong>意思：</strong>好了还追求更好，永不停步。"益"是更加的意思。<br>
+⚠️ <strong>易错点：</strong>"益"不要写成"意"！选词填空时，场景必须是<strong>已经很好了还要更好</strong>，如果是从差变好，应该用"不断进步"。<br>
+💬 <strong>语境示例：</strong><br>
+① 这位匠人对作品精益求精，每件都是传世之宝。<br>
+② 他对演技精益求精，每个镜头都要反复打磨。
+</div>
+<div class="example">
+<strong>兢兢业业</strong>（jīng jīng yè yè）<br>
+📖 <strong>意思：</strong>做事小心谨慎、认真负责。"兢兢"是小心谨慎的样子。<br>
+⚠️ <strong>易错点：</strong>"兢"读 <strong>jīng</strong>，不要写成"竟"或"竞"！两个"克"上面各有"兄"字头，这个字特别容易写错。<br>
+💬 <strong>语境示例：</strong><br>
+① 爸爸兢兢业业地工作了三十年，从没出过差错。<br>
+② 她兢兢业业地照顾每一位病人，深受大家敬爱。
+</div>
+
+<h2>十三、任劳任怨 & 默默无闻</h2>
+<div class="example">
+<strong>任劳任怨</strong>（rèn láo rèn yuàn）<br>
+📖 <strong>意思：</strong>做事不辞辛苦，也不怕别人埋怨。"任"是担当、承受的意思。<br>
+⚠️ <strong>易错点：</strong>"任"读 <strong>rèn</strong>，不是rén！两个"任"字一样，一个对"劳"（辛苦），一个对"怨"（埋怨）。<br>
+💬 <strong>语境示例：</strong><br>
+① 妈妈任劳任怨地操持家务，从没说过一句抱怨的话。<br>
+② 他在岗位上任劳任怨，深受同事们的尊敬。
+</div>
+<div class="example">
+<strong>默默无闻</strong>（mò mò wú wén）<br>
+📖 <strong>意思：</strong>不出名，没人知道。形容人不追求名利。<br>
+⚠️ <strong>易错点：</strong>这个词是<strong>褒义词</strong>（夸赞不求名利），不是贬义！考试常出干扰项，把"默默无闻"和"一文不值"混在一起。<br>
+💬 <strong>语境示例：</strong><br>
+① 他默默无闻地奉献了一生，从不争名夺利。<br>
+② 很多科学家默默无闻地工作了几十年，才取得了重大突破。
+</div>
+
+<h2>十四、堂堂正正 & 高风亮节</h2>
+<div class="example">
+<strong>堂堂正正</strong>（táng táng zhèng zhèng）<br>
+📖 <strong>意思：</strong>光明正大，端正威严。<br>
+⚠️ <strong>易错点：</strong>和"光明正大"区分——"堂堂正正"更强调<strong>人的形象气质端正</strong>，"光明正大"更强调<strong>做事方式公开</strong>。<br>
+💬 <strong>语境示例：</strong><br>
+① 做人要堂堂正正，不能偷偷摸摸。<br>
+② 他身材高大，站在那里堂堂正正，很有威严。
+</div>
+<div class="example">
+<strong>高风亮节</strong>（gāo fēng liàng jié）<br>
+📖 <strong>意思：</strong>高尚的品格和坚贞的节操。"高风"是高尚的品格，"亮节"是坚贞的节操。<br>
+⚠️ <strong>易错点：</strong>"亮节"不要写成"亮洁"！这个词一般<strong>只用于伟人或品德特别高尚的人</strong>，不能用于日常小事。<br>
+💬 <strong>语境示例：</strong><br>
+① 文天祥宁折不弯，高风亮节永载史册。<br>
+② 这些老一辈革命家的高风亮节，令后人敬仰。
+</div>
+
+<h2>十五、威武不屈 & 仗义执言</h2>
+<div class="example">
+<strong>威武不屈</strong>（wēi wǔ bù qū）<br>
+📖 <strong>意思：</strong>在强大的压力下不屈服，形容意志坚定。<br>
+⚠️ <strong>易错点：</strong>"屈"不要写成"曲"！考试区分："威武不屈"是面对<strong>巨大压力</strong>不低头，"百折不挠"是面对<strong>多次失败</strong>不放弃。<br>
+💬 <strong>语境示例：</strong><br>
+① 面对强大的压力，他威武不屈，坚持自己的信念。<br>
+② 刘胡兰威武不屈，用生命诠释了什么叫信仰。
+</div>
+<div class="example">
+<strong>仗义执言</strong>（zhàng yì zhí yán）<br>
+📖 <strong>意思：</strong>为了正义说出公道话。"仗义"是主持正义，"执言"是说公道话。<br>
+⚠️ <strong>易错点：</strong>"执"不要写成"直"！这个词强调<strong>为了正义而出声</strong>，不是"随便发言"。<br>
+💬 <strong>语境示例：</strong><br>
+① 看到同学被冤枉，班长仗义执言，为他辩解。<br>
+② 在不公平面前，他敢于仗义执言，毫不退缩。
+</div>
+
+<div class="real-world">
+🏠 <strong>生活中的成语：</strong>写作文时，描写一个人的好品质，不要总用"很好""很棒"这种简单词！用上"他孜孜不倦地学习""她任劳任怨地照顾家人"，文章立马高级起来！
+</div>
+
+<div class="feedback-hint">如果页面显示异常，可以在聊天框告诉我，我会修复。</div>
+</body>
+</html>

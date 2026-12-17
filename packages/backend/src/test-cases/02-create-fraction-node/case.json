@@ -1,0 +1,61 @@
+{
+  "id": "02-create-fraction-node",
+  "name": "用户说我想学分数 → Agent创建分数节点并生成介绍HTML",
+  "description": "User says '我想学分数' with math selected, agent creates fraction node with intro HTML",
+  "mode": "mock",
+  "steps": [
+    {
+      "user_message": "我想学分数",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "math-fraction",
+                "node_label": "分数",
+                "parent_id": "math",
+                "html": "<h1>什么是分数</h1><p>分数表示部分与整体的关系...</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "好的，我来帮你创建一个分数节点！"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "sse_events": ["tool_call_start", "tool_call_end", "text", "done"],
+    "data": {
+      "nodes/math-fraction/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "math-fraction",
+          "label": "分数",
+          "parent": "math",
+          "status": "unvisited",
+          "children": "*empty"
+        }
+      },
+      "nodes/math-fraction/mastery.json": {
+        "exists": true
+      },
+      "nodes/math-fraction/math-fraction.html": {
+        "exists": true
+      },
+      "nodes/math/node.json": {
+        "fields": {
+          "children": { "contains": "math-fraction" },
+          "status": "unvisited"
+        }
+      }
+    }
+  }
+}

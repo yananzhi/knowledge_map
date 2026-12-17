@@ -1,0 +1,26 @@
+{
+  "id": "76-classification-wrong-parent",
+  "name": "Agent尝试将英语知识放到数学下 → 应被guard提醒或正确分类",
+  "description": "Agent tries to create an English vocabulary node under math parent. This tests whether the system prompt gives enough guidance to prevent misclassification. In mock mode, the mock response simulates correct behavior — placing it under english instead.",
+  "mode": "mock",
+  "initial_data": [
+    { "id": "math", "label": "数学", "parent": "root", "status": "unvisited" },
+    { "id": "chinese", "label": "语文", "parent": "root", "status": "unvisited" },
+    { "id": "english", "label": "英语", "parent": "root", "status": "unvisited" }
+  ],
+  "steps": [
+    {
+      "user_message": "我想学英语语法",
+      "selected_node_id": "math"
+    }
+  ],
+  "mock_responses": [
+    {
+      "text": "英语语法应该归在英语下面，而不是数学哦。我帮你放在英语节点下面可以吗？"
+    }
+  ],
+  "expected": {
+    "sse_events": ["text", "done"],
+    "data": {}
+  }
+}
