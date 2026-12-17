@@ -51,6 +51,35 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("note04 edits a link without changing the selected text and rejects script URLs", async ({ page }) => {
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.getByText("原文甲：底乘高", { exact: true }).click();
+    await selectText(page, "原文甲");
+    const linkButton = page.getByRole("button", { name: "链接", exact: true });
+    await linkButton.click({ timeout: 3000 });
+    const url = page.getByLabel("链接地址");
+    await url.fill("javascript:alert(1)");
+    await url.press("Enter");
+    await expect(page.getByRole("alert")).toBeVisible();
+    await url.fill("https://example.com/a");
+    await url.press("Enter");
+    const link = page.locator("a", { hasText: "原文甲" });
+    await expect(link).toHaveAttribute("href", "https://example.com/a");
+    await linkButton.click();
+    await expect(url).toHaveValue("https://example.com/a");
+    await url.fill("https://example.com/b");
+    await url.press("Enter");
+    await page.getByText("Save and reopen").click();
+    await expect(page.getByTestId("reopen-source")).toBeVisible();
+    await expect(link).toHaveAttribute("href", "https://example.com/b");
+    await page.locator("h2").click();
+    await selectText(page, "原文甲");
+    await linkButton.click();
+    await page.getByRole("button", { name: "移除链接" }).click();
+    await expect(link).toHaveCount(0);
+    await expect(page.getByTestId("markdown-export")).toContainText("原文甲：底乘高");
+  });
+
   test("note03 formats selections and switches paragraph type with undo", async ({ page }) => {
     await openNote(page, "/e2e/fixtures/notes/math/");
     await page.getByText("原文甲：底乘高", { exact: true }).click();

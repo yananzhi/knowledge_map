@@ -23,6 +23,7 @@ import "./note-editor-view.css";
 import { TableDialog } from "./TableDialog.js";
 import { TableTools } from "./TableTools.js";
 import { FormatTools } from "./FormatTools.js";
+import { LinkTool } from "./LinkTool.js";
 import "./note-tools.css";
 
 type NoteEditorSlashItem = DefaultReactSuggestionItem & { readonly key: string };
@@ -237,6 +238,7 @@ export function NoteEditorView({
       {adapter && !readOnly && (
         <div className="note-tool-strip">
           <FormatTools editor={editor} />
+          <LinkTool editor={editor} />
           <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setTableOpen(true)}
             aria-label={t("noteEditor.insertTable")}>{t("noteEditor.slash.table")}</button>
           {tableOpen && <TableDialog editor={editor} onClose={() => {
