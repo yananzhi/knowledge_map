@@ -51,6 +51,21 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("note07 inserts local images through the attachment queue and reopens them", async ({ page }) => {
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.locator("h2").click();
+    const choose = page.getByLabel("选择图片");
+    await choose.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("fixture") }, { timeout: 3000 });
+    const images = page.getByTestId("note-editor").locator("img");
+    await expect(images).toHaveCount(2);
+    await page.getByText("Save and reopen").click();
+    await expect(page.getByTestId("reopen-source")).toBeVisible();
+    await expect(images).toHaveCount(2);
+    await expect.poll(() => images.first().evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBe(16);
+    await page.getByText("Read only", { exact: true }).click();
+    await expect(choose).toHaveCount(0);
+  });
+
   test("note06 navigates duplicate headings and refreshes the outline", async ({ page }) => {
     await page.route("**/note-roundtrip.md", (route) => route.fulfill({
       body: "# 同名\n\n" + "正文\n\n".repeat(50) + "## 同名\n\n尾段",

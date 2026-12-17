@@ -26,6 +26,8 @@ import { FormatTools } from "./FormatTools.js";
 import { LinkTool } from "./LinkTool.js";
 import { NoteSearch } from "./NoteSearch.js";
 import { OutlineTool } from "./OutlineTool.js";
+import { ImageTool } from "./ImageTool.js";
+import type { NoteEditor } from "./note-editor-schema.js";
 import { searchExtension } from "./note-search.js";
 import "./note-tools.css";
 
@@ -124,6 +126,27 @@ export function NoteEditorView({
   onPasteImagesRef.current = onPasteImages;
   const resolveFileUrlRef = useRef(resolveFileUrl);
   resolveFileUrlRef.current = resolveFileUrl;
+  const uploadEpoch = useRef(0);
+  useEffect(() => () => { uploadEpoch.current++; }, [documentToken, readOnly]);
+  const [uploadError, setUploadError] = useState(false);
+  const insertImages = async (targetEditor: NoteEditor, files: readonly File[]) => {
+    if (!targetEditor.isEditable || !onPasteImagesRef.current) return;
+    const epoch = uploadEpoch.current;
+    const reference = targetEditor.getTextCursorPosition().block;
+    setUploadError(false);
+    try {
+      const images = await onPasteImagesRef.current(files);
+      if (!images.length || epoch !== uploadEpoch.current || !targetEditor.isEditable) return;
+      const target = targetEditor.getBlock(reference.id);
+      if (!target) { setUploadError(true); return; }
+      targetEditor.insertBlocks(images.map((image) => ({
+        type: "image" as const,
+        props: { url: image.path, name: image.name },
+      })), target, "after");
+    } catch {
+      if (epoch === uploadEpoch.current) setUploadError(true);
+    }
+  };
   const editor = useCreateBlockNote({
     schema: noteEditorSchema,
     extensions: [searchExtension],
@@ -135,20 +158,7 @@ export function NoteEditorView({
       const clipboard = event.clipboardData;
       const imageFiles = collectClipboardImageFiles(clipboard);
       if (imageFiles.length > 0 && onPasteImagesRef.current) {
-        const reference = editor.getTextCursorPosition().block;
-        void onPasteImagesRef.current(imageFiles).then((images) => {
-          if (images.length === 0) return;
-          const target = editor.getBlock(reference.id) ?? editor.getTextCursorPosition().block;
-          editor.insertBlocks(
-            images.map((image) => ({
-              type: "image" as const,
-              props: { url: image.path, name: image.name },
-            })),
-            target,
-            "after",
-          );
-          editor.focus();
-        });
+        void insertImages(editor, imageFiles);
         return true;
       }
       if (!clipboard || clipboard.types.includes("Files") || clipboard.types.includes("text/markdown") || clipboard.types.includes("vscode-editor-data")) {
@@ -251,6 +261,7 @@ export function NoteEditorView({
           {!readOnly && <>
           <FormatTools editor={editor} />
           <LinkTool editor={editor} />
+          {onPasteImages && <ImageTool onFiles={(files) => void insertImages(editor, files)} />}
           <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setTableOpen(true)}
             aria-label={t("noteEditor.insertTable")}>{t("noteEditor.slash.table")}</button>
           {tableOpen && <TableDialog editor={editor} onClose={() => {
@@ -263,6 +274,7 @@ export function NoteEditorView({
           </button>
           <OutlineTool editor={editor} />
         </div>
+        {uploadError && !readOnly && <span role="alert">{t("noteEditor.imageError")}</span>}
         {searchOpen && <NoteSearch editor={editor} readOnly={readOnly} onClose={() => {
           setSearchOpen(false);
           editor.focus();
