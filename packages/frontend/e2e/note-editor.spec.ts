@@ -51,6 +51,26 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("note05 finds text in the note and replaces all in a single undo step", async ({ page }) => {
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.locator("h2").click();
+    await page.keyboard.press("Control+f");
+    await page.getByLabel("查找内容").fill("底乘高", { timeout: 3000 });
+    await expect(page.locator(".note-search-hit")).toHaveCount(2);
+    await page.getByLabel("查找内容").press("Enter");
+    await expect(page.locator("pre .note-search-current")).toHaveText("底乘高");
+    await page.getByLabel("替换为").fill("新值");
+    await page.getByRole("button", { name: "全部替换" }).click();
+    await expect(page.getByTestId("markdown-export")).not.toContainText("底乘高");
+    await page.getByRole("button", { name: "撤销", exact: true }).click();
+    await expect(page.locator(".note-search-hit")).toHaveCount(2);
+    await page.getByText("Read only", { exact: true }).click();
+    await expect(page.getByLabel("替换为")).toHaveCount(0);
+    await expect(page.locator(".note-search-hit")).toHaveCount(2);
+    await page.getByLabel("查找内容").press("Escape");
+    await expect(page.locator(".note-search-hit")).toHaveCount(0);
+  });
+
   test("note04 edits a link without changing the selected text and rejects script URLs", async ({ page }) => {
     await openNote(page, "/e2e/fixtures/notes/math/");
     await page.getByText("原文甲：底乘高", { exact: true }).click();

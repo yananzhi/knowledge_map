@@ -24,6 +24,8 @@ import { TableDialog } from "./TableDialog.js";
 import { TableTools } from "./TableTools.js";
 import { FormatTools } from "./FormatTools.js";
 import { LinkTool } from "./LinkTool.js";
+import { NoteSearch } from "./NoteSearch.js";
+import { searchExtension } from "./note-search.js";
 import "./note-tools.css";
 
 type NoteEditorSlashItem = DefaultReactSuggestionItem & { readonly key: string };
@@ -123,6 +125,7 @@ export function NoteEditorView({
   resolveFileUrlRef.current = resolveFileUrl;
   const editor = useCreateBlockNote({
     schema: noteEditorSchema,
+    extensions: [searchExtension],
     resolveFileUrl: async (url) => {
       const resolver = resolveFileUrlRef.current;
       return resolver ? resolver(url) : url;
@@ -164,6 +167,7 @@ export function NoteEditorView({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const defaultSlashItems = useMemo(() => getDefaultReactSlashMenuItems(editor).map((item) =>
     "key" in item && item.key === "table" ? { ...item, onItemClick: () => setTableOpen(true) } : item
   ), [editor]);
@@ -232,11 +236,18 @@ export function NoteEditorView({
   }, [helpOpen]);
 
   return (
-    <section className="note-editor-view" data-testid="note-editor-view">
+    <section className="note-editor-view" data-testid="note-editor-view" onKeyDownCapture={(event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && !event.currentTarget.querySelector("dialog[open]")) {
+        event.preventDefault();
+        setSearchOpen(true);
+        event.currentTarget.querySelector<HTMLInputElement>(".note-search input")?.select();
+      }
+    }}>
       {adapter && renderToolbar ? <div className="note-editor-toolbar">{renderToolbar(adapter)}</div> : null}
       {loadError ? <p role="alert">笔记无法安全打开：{loadError}</p> : null}
-      {adapter && !readOnly && (
+      {adapter && <div className="note-tools" key={documentToken}>
         <div className="note-tool-strip">
+          {!readOnly && <>
           <FormatTools editor={editor} />
           <LinkTool editor={editor} />
           <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setTableOpen(true)}
@@ -245,8 +256,16 @@ export function NoteEditorView({
             setTableOpen(false);
             editor.focus();
           }} />}
+          </>}
+          <button type="button" aria-pressed={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
+            {t("noteEditor.find")}
+          </button>
         </div>
-      )}
+        {searchOpen && <NoteSearch editor={editor} readOnly={readOnly} onClose={() => {
+          setSearchOpen(false);
+          editor.focus();
+        }} />}
+      </div>}
       <div className="note-editor-content" data-testid="note-editor">
         {adapter && !readOnly && <TableTools editor={editor} />}
         <BlockNoteViewRaw editor={editor} editable={!readOnly && !loadError}>
