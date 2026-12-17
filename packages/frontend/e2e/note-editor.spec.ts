@@ -51,6 +51,31 @@ async function selectText(page: Page, needle: string): Promise<void> {
 }
 
 test.describe("D0 Markdown editor proof", () => {
+  test("note02 extends an existing table, edits the selected row and column and undoes", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 720 });
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    const rows = page.locator("table tr");
+    await rows.last().locator("td").first().click();
+    await page.getByRole("button", { name: "追加一行" }).click({ timeout: 3000 });
+    await page.getByRole("button", { name: "追加一列" }).click();
+    await expect(rows).toHaveCount(3);
+    await expect(rows.last().locator("td")).toHaveCount(3);
+    await rows.last().locator("td").last().click();
+    await page.keyboard.type("corner");
+    await page.getByRole("button", { name: "删除当前列" }).click();
+    await expect(rows.last().locator("td")).toHaveCount(2);
+    await page.keyboard.press("Control+z");
+    await expect(rows.last().locator("td").last()).toHaveText("corner");
+    await page.getByText("Save and reopen").click();
+    await expect(page.getByTestId("reopen-source")).toBeVisible();
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1)).toContainText("8");
+    await expect(rows.last()).toContainText("corner");
+    await rows.last().locator("td").last().click();
+    await page.getByText("Read only", { exact: true }).click();
+    await expect(page.getByRole("button", { name: "追加一行" })).toHaveCount(0);
+  });
+
   test("note01 sizes a table before insertion and keeps the dimensions on reopen", async ({ page }) => {
     await openNote(page, "/e2e/fixtures/notes/math/");
     await page.locator("h2").first().click();

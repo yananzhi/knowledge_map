@@ -21,6 +21,7 @@ import {
 import { noteEditorSuggestionMiddleware } from "./note-editor-suggestion-middleware.js";
 import "./note-editor-view.css";
 import { TableDialog } from "./TableDialog.js";
+import { TableTools } from "./TableTools.js";
 import "./note-tools.css";
 
 type NoteEditorSlashItem = DefaultReactSuggestionItem & { readonly key: string };
@@ -243,6 +244,7 @@ export function NoteEditorView({
         </div>
       )}
       <div className="note-editor-content" data-testid="note-editor">
+        {adapter && !readOnly && <TableTools editor={editor} />}
         <BlockNoteViewRaw editor={editor} editable={!readOnly && !loadError}>
           <SuggestionMenuController
             triggerCharacter="/"
