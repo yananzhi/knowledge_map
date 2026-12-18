@@ -12,6 +12,16 @@
  * overwrites an overlapping edit.
  */
 
+import {
+  applyNoteDiffHunks,
+  diffNoteLines,
+  groupNoteDiffHunks,
+  normalizeNoteDiffText,
+  noteDiffHunksIdentical,
+  splitNoteDiffLines,
+  type NoteSideHunk,
+} from "@knowledge-world/shared";
+
 export type NoteMergeChoice = "keep_current" | "take_proposal" | "keep_both" | "manual";
 
 export interface NoteMergeResolution {
@@ -42,19 +52,7 @@ export interface NoteMergeInput {
   readonly resolutions?: Readonly<Record<string, NoteMergeResolution>>;
 }
 
-interface LineHunk {
-  readonly start: number;
-  readonly end: number;
-  readonly lines: readonly string[];
-  readonly side: "current" | "proposed";
-}
-
-interface MergeGroup {
-  readonly start: number;
-  readonly end: number;
-  readonly hunks: readonly LineHunk[];
-  readonly conflict: boolean;
-}
+type LineHunk = NoteSideHunk<"current" | "proposed">;
 
 interface MergePart {
   readonly start: number;
@@ -68,163 +66,8 @@ interface MergePart {
   };
 }
 
-const LCS_CELL_LIMIT = 2_000_000;
-
-function normalizeLf(text: string): string {
-  return text.replace(/\r\n?/g, "\n");
-}
-
-function splitLines(text: string): string[] {
-  return text.split("\n");
-}
-
-function equalLines(left: readonly string[], right: readonly string[]): boolean {
-  if (left.length !== right.length) return false;
-  for (let index = 0; index < left.length; index += 1) {
-    if (left[index] !== right[index]) return false;
-  }
-  return true;
-}
-
-function diffLines(base: readonly string[], variant: readonly string[]): Array<{ start: number; end: number; lines: readonly string[] }> {
-  if (equalLines(base, variant)) return [];
-  const baseCount = base.length;
-  const variantCount = variant.length;
-  if (baseCount * variantCount > LCS_CELL_LIMIT) {
-    // Very large documents: replace only the common prefix/suffix span. This is
-    // conservative and can report a conflict instead of a partial merge.
-    let prefix = 0;
-    while (prefix < baseCount && prefix < variantCount && base[prefix] === variant[prefix]) prefix += 1;
-    let suffix = 0;
-    while (
-      suffix < baseCount - prefix
-      && suffix < variantCount - prefix
-      && base[baseCount - 1 - suffix] === variant[variantCount - 1 - suffix]
-    ) {
-      suffix += 1;
-    }
-    return [{
-      start: prefix,
-      end: baseCount - suffix,
-      lines: variant.slice(prefix, variantCount - suffix),
-    }];
-  }
-
-  const width = variantCount + 1;
-  const table = new Uint32Array((baseCount + 1) * width);
-  for (let i = baseCount - 1; i >= 0; i -= 1) {
-    for (let j = variantCount - 1; j >= 0; j -= 1) {
-      table[i * width + j] = base[i] === variant[j]
-        ? table[(i + 1) * width + j + 1] + 1
-        : Math.max(table[(i + 1) * width + j], table[i * width + j + 1]);
-    }
-  }
-
-  const hunks: Array<{ start: number; end: number; lines: readonly string[] }> = [];
-  let i = 0;
-  let j = 0;
-  let hunkStart = -1;
-  let removed: string[] = [];
-  let inserted: string[] = [];
-  const flush = () => {
-    if (hunkStart >= 0) {
-      hunks.push({ start: hunkStart, end: hunkStart + removed.length, lines: inserted });
-    }
-    hunkStart = -1;
-    removed = [];
-    inserted = [];
-  };
-  while (i < baseCount || j < variantCount) {
-    if (i < baseCount && j < variantCount && base[i] === variant[j]) {
-      flush();
-      i += 1;
-      j += 1;
-      continue;
-    }
-    if (hunkStart < 0) hunkStart = i;
-    if (i < baseCount && (j >= variantCount || table[(i + 1) * width + j] >= table[i * width + j + 1])) {
-      removed.push(base[i] as string);
-      i += 1;
-    } else {
-      inserted.push(variant[j] as string);
-      j += 1;
-    }
-  }
-  flush();
-  return hunks;
-}
-
-function hunksIdentical(left: LineHunk, right: LineHunk): boolean {
-  return left.start === right.start
-    && left.end === right.end
-    && equalLines(left.lines, right.lines);
-}
-
-function hunksConflict(left: LineHunk, right: LineHunk): boolean {
-  if (hunksIdentical(left, right)) return false;
-  const leftEmpty = left.start === left.end;
-  const rightEmpty = right.start === right.end;
-  if (leftEmpty && rightEmpty) return left.start === right.start;
-  if (leftEmpty) return right.start < left.start && left.start < right.end;
-  if (rightEmpty) return left.start < right.start && right.start < left.end;
-  return Math.max(left.start, right.start) < Math.min(left.end, right.end);
-}
-
-function groupHunks(hunks: readonly LineHunk[]): MergeGroup[] {
-  if (hunks.length === 0) return [];
-  const parents = hunks.map((_, index) => index);
-  const find = (index: number): number => {
-    let current = index;
-    while (parents[current] !== current) {
-      parents[current] = parents[parents[current] as number] as number;
-      current = parents[current] as number;
-    }
-    return current;
-  };
-  const union = (left: number, right: number): void => {
-    const leftRoot = find(left);
-    const rightRoot = find(right);
-    if (leftRoot !== rightRoot) parents[rightRoot] = leftRoot;
-  };
-  for (let i = 0; i < hunks.length; i += 1) {
-    for (let j = i + 1; j < hunks.length; j += 1) {
-      const first = hunks[i] as LineHunk;
-      const second = hunks[j] as LineHunk;
-      if (first.side !== second.side && hunksConflict(first, second)) union(i, j);
-    }
-  }
-  const byRoot = new Map<number, LineHunk[]>();
-  for (let index = 0; index < hunks.length; index += 1) {
-    const root = find(index);
-    const list = byRoot.get(root) ?? [];
-    list.push(hunks[index] as LineHunk);
-    byRoot.set(root, list);
-  }
-  return [...byRoot.values()].map((list) => {
-    const start = Math.min(...list.map((hunk) => hunk.start));
-    const end = Math.max(...list.map((hunk) => hunk.end));
-    const sides = new Set(list.map((hunk) => hunk.side));
-    return { start, end, hunks: list, conflict: sides.size > 1 };
-  }).sort((left, right) => {
-    if (left.start !== right.start) return left.start - right.start;
-    return left.end - right.end;
-  });
-}
-
 function applyHunks(base: readonly string[], hunks: readonly LineHunk[]): string[] {
-  const ordered = [...hunks].sort((left, right) => {
-    if (left.start !== right.start) return left.start - right.start;
-    return left.end - right.end;
-  });
-  const output: string[] = [];
-  let cursor = 0;
-  for (const hunk of ordered) {
-    output.push(...base.slice(cursor, hunk.start));
-    output.push(...hunk.lines);
-    cursor = hunk.end;
-  }
-  output.push(...base.slice(cursor));
-  return output;
+  return applyNoteDiffHunks(base, hunks);
 }
 
 function lineStartOffsets(baseText: string, baseLines: readonly string[]): number[] {
@@ -237,7 +80,7 @@ function lineStartOffsets(baseText: string, baseLines: readonly string[]): numbe
 }
 
 function toOutputLines(text: string): string[] {
-  return text === "" ? [] : splitLines(text);
+  return text === "" ? [] : splitNoteDiffLines(text);
 }
 
 function applyHunksToSegment(
@@ -255,9 +98,9 @@ function applyHunksToSegment(
 }
 
 export function mergeNoteMarkdown(input: NoteMergeInput): NoteMergeResult {
-  const baseText = normalizeLf(input.base);
-  const currentText = normalizeLf(input.current);
-  const proposedText = normalizeLf(input.proposed);
+  const baseText = normalizeNoteDiffText(input.base);
+  const currentText = normalizeNoteDiffText(input.current);
+  const proposedText = normalizeNoteDiffText(input.proposed);
   if (proposedText === baseText || currentText === proposedText) {
     return { status: "clean", markdown: currentText };
   }
@@ -265,19 +108,19 @@ export function mergeNoteMarkdown(input: NoteMergeInput): NoteMergeResult {
     return { status: "clean", markdown: proposedText };
   }
 
-  const baseLines = splitLines(baseText);
-  const currentLines = splitLines(currentText);
-  const proposedLines = splitLines(proposedText);
+  const baseLines = splitNoteDiffLines(baseText);
+  const currentLines = splitNoteDiffLines(currentText);
+  const proposedLines = splitNoteDiffLines(proposedText);
 
-  const currentHunks: LineHunk[] = diffLines(baseLines, currentLines).map((hunk) => ({ ...hunk, side: "current" }));
-  const proposedHunks: LineHunk[] = diffLines(baseLines, proposedLines).map((hunk) => ({ ...hunk, side: "proposed" }));
+  const currentHunks: LineHunk[] = diffNoteLines(baseLines, currentLines).map((hunk) => ({ ...hunk, side: "current" }));
+  const proposedHunks: LineHunk[] = diffNoteLines(baseLines, proposedLines).map((hunk) => ({ ...hunk, side: "proposed" }));
   const allHunks: LineHunk[] = [];
   for (const hunk of [...currentHunks, ...proposedHunks]) {
-    if (allHunks.some((existing) => hunksIdentical(existing, hunk))) continue;
+    if (allHunks.some((existing) => noteDiffHunksIdentical(existing, hunk))) continue;
     allHunks.push(hunk);
   }
 
-  const groups = groupHunks(allHunks);
+  const groups = groupNoteDiffHunks(allHunks);
   const baseOffsets = lineStartOffsets(baseText, baseLines);
   const conflictGroups = groups.filter((group) => group.conflict);
   const conflictSegments = new Map<number, { readonly current: string[]; readonly proposed: string[] }>();
@@ -335,7 +178,7 @@ export function mergeNoteMarkdown(input: NoteMergeInput): NoteMergeResult {
     let lines: readonly string[];
     switch (resolution.choice) {
       case "manual":
-        lines = resolution.markdown === undefined ? [] : toOutputLines(normalizeLf(resolution.markdown));
+        lines = resolution.markdown === undefined ? [] : toOutputLines(normalizeNoteDiffText(resolution.markdown));
         break;
       case "take_proposal":
         lines = proposedSegmentLines;
@@ -376,5 +219,5 @@ export function mergeNoteMarkdown(input: NoteMergeInput): NoteMergeResult {
 
 /** Number of independent line hunks between two Markdown documents. */
 export function countNoteMarkdownChanges(base: string, proposed: string): number {
-  return diffLines(splitLines(normalizeLf(base)), splitLines(normalizeLf(proposed))).length;
+  return diffNoteLines(splitNoteDiffLines(normalizeNoteDiffText(base)), splitNoteDiffLines(normalizeNoteDiffText(proposed))).length;
 }

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { NoteScope, NoteSnapshot } from "@knowledge-world/shared";
+import type { NoteRevision, NoteScope, NoteSnapshot } from "@knowledge-world/shared";
 import { apiReadNote, apiReadNoteAsset, apiSaveNote, NoteApiError } from "../../services/api/index.js";
 import {
   deleteNoteDraft,
@@ -15,6 +15,8 @@ import { createNoteRequestId } from "../../services/notes/request-id.js";
 import { registerActiveNoteChatProvider } from "../../services/notes/note-chat-context.js";
 import { getActiveDraftInstanceIds, registerActiveDraftInstance } from "../../services/notes/draft-instances.js";
 import { buildNoteDownload, triggerBlobDownload } from "../../services/notes/note-download.js";
+import { useNoteRevisionHeartbeat } from "../../hooks/useNoteRevisionHeartbeat.js";
+import { NoteConflictView } from "./conflict/NoteConflictView.js";
 import { NoteHistoryPanel } from "./NoteHistoryPanel.js";
 import { createNoteImageApiQueue, type NoteImageQueue } from "./editor/note-images.js";
 import type { PastedNoteImage } from "./editor/note-clipboard-images.js";
@@ -43,6 +45,8 @@ export interface NoteViewerProps {
   /** After a revert/undo remount, never auto-apply a local draft; show it for confirmation. */
   readonly requireDraftConfirmation?: boolean;
   readonly tabId?: string;
+  /** True only while this note tab is the active, visible page. Defaults to false. */
+  readonly active?: boolean;
   readonly onNavigateBack?: () => void;
 }
 
@@ -59,7 +63,7 @@ function getOrCreateEditorInstanceId(tabId: string): string {
   }
 }
 
-export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, requireDraftConfirmation = false, tabId, onNavigateBack }: NoteViewerProps) {
+export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, requireDraftConfirmation = false, tabId, active = false, onNavigateBack }: NoteViewerProps) {
   const { t } = useTranslation();
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState("");
@@ -73,6 +77,10 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
   const [localDraft, setLocalDraft] = useState<NoteDraftRecord | null>(null);
   const [notice, setNotice] = useState("");
   const [draftWriteFailed, setDraftWriteFailed] = useState(false);
+  const [remoteChanged, setRemoteChanged] = useState(false);
+  const [conflictKind, setConflictKind] = useState<"note" | "preview" | null>(null);
+  const [conflictViewOpen, setConflictViewOpen] = useState(false);
+  const [syncStopped, setSyncStopped] = useState(false);
   const resolvedTabId = tabId ?? `${scope.userId}:${scope.mapId ?? ""}:${nodeId}:${noteUid}`;
   const [editorInstanceId] = useState(() => getOrCreateEditorInstanceId(resolvedTabId));
 
@@ -107,8 +115,20 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
   const dirtyRef = useRef(false);
   const blockedRef = useRef(false);
   const conflictRef = useRef(false);
+  const conflictKindRef = useRef<"note" | "preview" | null>(null);
   const inFlightRef = useRef(false);
   const pendingRef = useRef(false);
+  const applyingRef = useRef(false);
+  const editBaseRef = useRef<{ revision: string; markdown: string } | null>(null);
+  const preservedDraftCountRef = useRef(0);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const historyOpenRef = useRef(historyOpen);
+  historyOpenRef.current = historyOpen;
+  const conflictViewOpenRef = useRef(conflictViewOpen);
+  conflictViewOpenRef.current = conflictViewOpen;
   const adapterRef = useRef<NoteEditorAdapter | null>(null);
   const quietTimerRef = useRef<number | null>(null);
   const maxTimerRef = useRef<number | null>(null);
@@ -208,6 +228,11 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
     }, 300);
   }, [writeDraftNow]);
 
+  const setConflictKindBoth = useCallback((kind: "note" | "preview" | null) => {
+    conflictKindRef.current = kind;
+    setConflictKind(kind);
+  }, []);
+
   const load = useCallback(async () => {
     const generation = ++loadGeneration.current;
     const isStale = () => unmountedRef.current || generation !== loadGeneration.current;
@@ -267,6 +292,8 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
       dirtyRef.current = restoredFromDraft;
       blockedRef.current = false;
       conflictRef.current = false;
+      conflictKindRef.current = null;
+      editBaseRef.current = { revision: next.revision, markdown: next.markdown };
       attemptRef.current = null;
       localSeqRef.current = restoredDraftSeq;
       ackedSeqRef.current = 0;
@@ -282,6 +309,10 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
       setSaveState(restoredFromDraft ? "dirty" : "saved");
       setNotice(restoredFromDraft ? t("note.draftRestored") : "");
       setDraftWriteFailed(false);
+      setConflictKind(null);
+      setRemoteChanged(false);
+      setConflictViewOpen(false);
+      setSyncStopped(false);
       setPhase("ready");
     } catch (error) {
       if (isStale()) return;
@@ -427,6 +458,10 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
     if (readOnlyRef.current || blockedRef.current || conflictRef.current) return false;
     const snap = snapshotRef.current;
     if (!snap) return false;
+    if (applyingRef.current) {
+      pendingRef.current = true;
+      return false;
+    }
     if (inFlightRef.current) {
       pendingRef.current = true;
       return false;
@@ -467,7 +502,9 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
       revisionRef.current = result.snapshot.revision;
       savedMarkdownRef.current = result.snapshot.markdown;
       snapshotRef.current = result.snapshot;
+      editBaseRef.current = { revision: result.snapshot.revision, markdown: result.snapshot.markdown };
       setSnapshot(result.snapshot);
+      setRemoteChanged(false);
       attemptRef.current = null;
       retryCountRef.current = 0;
       firstDirtyAtRef.current = null;
@@ -497,6 +534,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
       const apiError = error instanceof NoteApiError ? error : null;
       if (apiError?.code === "NOTE_CONFLICT" || apiError?.code === "PREVIEW_STALE") {
         conflictRef.current = true;
+        setConflictKindBoth(apiError.code === "NOTE_CONFLICT" ? "note" : "preview");
         dirtyRef.current = true;
         attemptRef.current = null;
         setSaveState("conflict");
@@ -537,7 +575,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
         }
       }
     }
-  }, [clearDraftTimers, clearTimers, enqueueDraft, scheduleRetry, t, writeDraftNow]);
+  }, [clearDraftTimers, clearTimers, enqueueDraft, scheduleRetry, setConflictKindBoth, t, writeDraftNow]);
   sendRef.current = send;
 
   useEffect(() => {
@@ -599,6 +637,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
       enqueueDraft(async () => {
         await deleteNoteDraft(draftKey);
       });
+      setRemoteChanged(false);
       setSaveState("saved");
       setSaveError("");
       return;
@@ -671,10 +710,10 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
 
   const flushForAction = useCallback(async (): Promise<boolean> => {
     const deadline = Date.now() + 15_000;
-    while (inFlightRef.current && Date.now() < deadline) {
+    while ((inFlightRef.current || applyingRef.current) && Date.now() < deadline) {
       await new Promise<void>((resolve) => window.setTimeout(resolve, 50));
     }
-    if (inFlightRef.current) return false;
+    if (inFlightRef.current || applyingRef.current) return false;
     if (dirtyRef.current) await send();
     return !dirtyRef.current;
   }, [send]);
@@ -693,7 +732,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
       ),
       getTarget: () => {
         const snap = snapshotRef.current;
-        if (!snap) return null;
+        if (!snap || applyingRef.current) return null;
         const mapped = adapterRef.current?.readMarkdownSelection();
         if (mapped?.status === "blocked") return null;
         const selection = mapped?.status === "ready" ? mapped.selection : undefined;
@@ -720,11 +759,14 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
     revisionRef.current = next.revision;
     savedMarkdownRef.current = next.markdown;
     currentMarkdownRef.current = next.markdown;
+    editBaseRef.current = { revision: next.revision, markdown: next.markdown };
     dirtyRef.current = false;
     blockedRef.current = false;
     conflictRef.current = false;
+    conflictKindRef.current = null;
     attemptRef.current = null;
     retryCountRef.current = 0;
+    firstDirtyAtRef.current = null;
     localSeqRef.current = 0;
     ackedSeqRef.current = 0;
     draftSeqRef.current = 0;
@@ -739,59 +781,275 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
     setEditorToken((token) => token + 1);
     setSaveState("saved");
     setSaveError("");
+    setConflictKind(null);
+    setRemoteChanged(false);
+    setConflictViewOpen(false);
     setHistoryOpen(false);
     setLocalDraft(null);
     setNotice("");
   }, [clearDraftTimers, clearTimers, enqueueDraft]);
 
-  const refreshFromServer = useCallback(async (): Promise<boolean> => {
-    if (
-      unmountedRef.current
-      || dirtyRef.current
-      || inFlightRef.current
-      || blockedRef.current
-      || conflictRef.current
-    ) {
+  const isLocalClean = useCallback((): boolean => (
+    !unmountedRef.current
+    && phaseRef.current === "ready"
+    && snapshotRef.current !== null
+    && !dirtyRef.current
+    && !inFlightRef.current
+    && !blockedRef.current
+    && !conflictRef.current
+  ), []);
+
+  const isCleanForAutoApply = useCallback((): boolean => (
+    !applyingRef.current && isLocalClean()
+  ), [isLocalClean]);
+
+  const wakeAfterApplyPending = useCallback(() => {
+    if (unmountedRef.current || applyingRef.current) return;
+    if (!pendingRef.current) return;
+    pendingRef.current = false;
+    if (dirtyRef.current && !readOnlyRef.current && !blockedRef.current && !conflictRef.current) {
+      setSaveState("dirty");
+      if (quietTimerRef.current === null) {
+        quietTimerRef.current = window.setTimeout(() => {
+          quietTimerRef.current = null;
+          void sendRef.current();
+        }, 0);
+      }
+    }
+  }, []);
+
+  /**
+   * Apply a fresh server snapshot without deleting any draft (the current
+   * identity draft or a preserved draft). Used by heartbeat auto-sync,
+   * refreshFromServer and "reload latest preserving my draft".
+   */
+  const applyRemoteSnapshot = useCallback((next: NoteSnapshot, noticeText = ""): boolean => {
+    const current = snapshotRef.current;
+    if (!current || next.nodeId !== current.nodeId || next.noteUid !== noteUidRef.current) {
       return false;
     }
+    snapshotRef.current = next;
+    revisionRef.current = next.revision;
+    savedMarkdownRef.current = next.markdown;
+    currentMarkdownRef.current = next.markdown;
+    editBaseRef.current = { revision: next.revision, markdown: next.markdown };
+    dirtyRef.current = false;
+    blockedRef.current = false;
+    conflictRef.current = false;
+    conflictKindRef.current = null;
+    attemptRef.current = null;
+    retryCountRef.current = 0;
+    firstDirtyAtRef.current = null;
+    localSeqRef.current = 0;
+    ackedSeqRef.current = 0;
+    draftSeqRef.current = 0;
+    clearTimers();
+    clearDraftTimers();
+    const nextReadOnly = readOnlyRef.current || !next.canWrite;
+    readOnlyRef.current = nextReadOnly;
+    setReadOnly(nextReadOnly);
+    setSnapshot(next);
+    setEditorSource(next.markdown);
+    setEditorToken((token) => token + 1);
+    setSaveState("saved");
+    setSaveError("");
+    setConflictKind(null);
+    setRemoteChanged(false);
+    setSyncStopped(false);
+    setNotice(noticeText);
+    return true;
+  }, [clearDraftTimers, clearTimers]);
+
+  const refreshFromServer = useCallback(async (): Promise<boolean> => {
+    if (!isCleanForAutoApply()) return false;
     const current = snapshotRef.current;
     if (!current) return false;
+    const generation = loadGeneration.current;
+    applyingRef.current = true;
     try {
-      const next = await apiReadNote(scopeRef.current, current.nodeId, noteUidRef.current);
-      if (
-        unmountedRef.current
-        || dirtyRef.current
-        || inFlightRef.current
-        || blockedRef.current
-        || conflictRef.current
-      ) {
-        return false;
-      }
+      const next = await apiReadNote(scopeRef.current, nodeId, noteUidRef.current);
+      if (unmountedRef.current || generation !== loadGeneration.current) return false;
+      if (!isLocalClean()) return false;
       if (next.nodeId !== current.nodeId || next.noteUid !== current.noteUid) return false;
-      handleRestored(next);
-      return true;
+      return applyRemoteSnapshot(next, t("note.updatedToLatest"));
     } catch (err) {
       console.warn(
         "[NoteViewer] failed to refresh after AI apply:",
         err instanceof Error ? err.message : String(err),
       );
       return false;
+    } finally {
+      applyingRef.current = false;
+      wakeAfterApplyPending();
     }
-  }, [handleRestored]);
+  }, [applyRemoteSnapshot, isCleanForAutoApply, isLocalClean, nodeId, t, wakeAfterApplyPending]);
   refreshFromServerRef.current = refreshFromServer;
+
+  const preserveLocalDraft = useCallback(async (): Promise<NoteDraftRecord | null> => {
+    const identity = draftIdentityRef.current;
+    const base = editBaseRef.current;
+    const preservedIndex = preservedDraftCountRef.current + 1;
+    const preservedIdentity = {
+      userId: identity.userId,
+      mapId: identity.mapId,
+      noteUid: identity.noteUid,
+      tabId: identity.tabId,
+      editorInstanceId: `${identity.editorInstanceId}:preserved:${preservedIndex}`,
+    };
+    const record: NoteDraftRecord = {
+      ...preservedIdentity,
+      key: noteDraftKey(preservedIdentity),
+      baseRevision: base?.revision ?? revisionRef.current,
+      baseMarkdown: base?.markdown ?? savedMarkdownRef.current,
+      currentMarkdown: currentMarkdownRef.current,
+      seq: Math.max(localSeqRef.current, 1),
+      updatedAt: new Date().toISOString(),
+    };
+    const ok = await writeNoteDraft(record);
+    if (!ok) {
+      if (!unmountedRef.current) setDraftWriteFailed(true);
+      return null;
+    }
+    preservedDraftCountRef.current = preservedIndex;
+    if (!unmountedRef.current) {
+      setDraftWriteFailed(false);
+      setLocalDraft(record);
+    }
+    return record;
+  }, []);
+
+  const reloadLatestPreservingDraft = useCallback(async (
+    prefetchedRemote?: NoteSnapshot | null,
+  ): Promise<boolean> => {
+    if (unmountedRef.current || applyingRef.current || inFlightRef.current) return false;
+    const current = snapshotRef.current;
+    if (phaseRef.current !== "ready" || !current) return false;
+    let next = prefetchedRemote ?? null;
+    if (next && (next.nodeId !== current.nodeId || next.noteUid !== noteUidRef.current)) {
+      next = null;
+    }
+    applyingRef.current = true;
+    try {
+      if (!next) {
+        try {
+          const fetched = await apiReadNote(scopeRef.current, nodeId, noteUidRef.current);
+          const latest = snapshotRef.current;
+          if (!latest || fetched.nodeId !== latest.nodeId || fetched.noteUid !== noteUidRef.current) {
+            return false;
+          }
+          next = fetched;
+        } catch (error) {
+          if (!unmountedRef.current) {
+            setNotice(t("note.reloadLatestFailed", {
+              error: error instanceof Error ? error.message : String(error),
+            }));
+          }
+          return false;
+        }
+      }
+      if (unmountedRef.current) return false;
+      const preserved = await preserveLocalDraft();
+      if (!preserved) return false;
+      if (unmountedRef.current) return false;
+      if (!applyRemoteSnapshot(next)) return false;
+      setConflictViewOpen(false);
+      return true;
+    } finally {
+      applyingRef.current = false;
+      wakeAfterApplyPending();
+    }
+  }, [applyRemoteSnapshot, nodeId, preserveLocalDraft, t, wakeAfterApplyPending]);
+
+  const applyLatestFromServer = useCallback(async (): Promise<void> => {
+    if (!isCleanForAutoApply()) return;
+    const current = snapshotRef.current;
+    if (!current) return;
+    const generation = loadGeneration.current;
+    const startRevision = revisionRef.current;
+    applyingRef.current = true;
+    try {
+      const next = await apiReadNote(scopeRef.current, nodeId, noteUidRef.current);
+      if (unmountedRef.current || generation !== loadGeneration.current) return;
+      if (
+        !activeRef.current
+        || document.hidden
+        || historyOpenRef.current
+        || conflictViewOpenRef.current
+      ) {
+        return;
+      }
+      if (revisionRef.current !== startRevision) return;
+      if (next.nodeId !== current.nodeId || next.noteUid !== noteUidRef.current) return;
+      if (!isLocalClean()) {
+        if (!unmountedRef.current) setRemoteChanged(true);
+        return;
+      }
+      applyRemoteSnapshot(next, t("note.updatedToLatest"));
+    } catch {
+      // Auto-apply fetch failures stay silent; the next heartbeat probe retries.
+    } finally {
+      applyingRef.current = false;
+      wakeAfterApplyPending();
+    }
+  }, [applyRemoteSnapshot, isCleanForAutoApply, isLocalClean, nodeId, t, wakeAfterApplyPending]);
+
+  const handleRevisionFound = useCallback((revision: NoteRevision) => {
+    if (unmountedRef.current) return;
+    if (revision.revision === revisionRef.current) {
+      setRemoteChanged(false);
+      return;
+    }
+    if (conflictRef.current || applyingRef.current || inFlightRef.current) return;
+    if (dirtyRef.current || blockedRef.current) {
+      setRemoteChanged(true);
+      return;
+    }
+    void applyLatestFromServer();
+  }, [applyLatestFromServer]);
+
+  const resolveConflictAsset = useCallback(async (url: string): Promise<string | null> => {
+    const staged = stagedImageUrlsRef.current.get(url);
+    if (staged) return staged;
+    const match = /^\.\/assets\/([^/?#]+)$/.exec(url);
+    if (!match) return url;
+    try {
+      const blob = await apiReadNoteAsset(
+        scopeRef.current,
+        nodeId,
+        noteUidRef.current,
+        match[1]!,
+      );
+      const objectUrl = createPreviewObjectUrl(blob);
+      if (!objectUrl) return null;
+      stagedImageUrlsRef.current.set(url, objectUrl);
+      return objectUrl;
+    } catch {
+      return null;
+    }
+  }, [nodeId]);
 
   const loadLocalDraft = useCallback((draft: NoteDraftRecord) => {
     const oldKey = draft.key;
+    const baseMarkdown = typeof draft.baseMarkdown === "string"
+      ? draft.baseMarkdown
+      : savedMarkdownRef.current;
+    const baseRevision = typeof draft.baseRevision === "string" && draft.baseRevision.length > 0
+      ? draft.baseRevision
+      : revisionRef.current;
+    editBaseRef.current = { revision: baseRevision, markdown: baseMarkdown };
     currentMarkdownRef.current = draft.currentMarkdown;
     localSeqRef.current = Math.max(localSeqRef.current, draft.seq);
     draftSeqRef.current = Math.max(draftSeqRef.current, draft.seq);
     dirtyRef.current = true;
     blockedRef.current = false;
     conflictRef.current = false;
+    conflictKindRef.current = null;
     firstDirtyAtRef.current = Date.now();
     setEditorSource(draft.currentMarkdown);
     setEditorToken((token) => token + 1);
     setLocalDraft(null);
+    setConflictKind(null);
+    setRemoteChanged(false);
     setSaveState("dirty");
     setNotice(t("note.draftRestored"));
     // Re-key any draft recovered from another closed tab/editor instance under
@@ -812,6 +1070,21 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
       await deleteNoteDraft(key);
     });
   }, [enqueueDraft]);
+
+  useNoteRevisionHeartbeat({
+    enabled: phase === "ready" && active && snapshot !== null,
+    paused: historyOpen || conflictViewOpen || syncStopped,
+    scope,
+    nodeId,
+    noteUid,
+    getRevision: () => revisionRef.current,
+    getGeneration: () => loadGeneration.current,
+    onRevision: handleRevisionFound,
+    onFatal: () => {
+      if (unmountedRef.current) return;
+      setSyncStopped(true);
+    },
+  });
 
   const statusText = (() => {
     if (phase !== "ready") return "";
@@ -890,6 +1163,49 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
               {saveError && <span className="note-viewer-error" role="alert">{saveError}</span>}
             </div>
           </header>
+          {conflictKind === "note" && (
+            <div className="note-viewer-conflict-banner" role="alert" data-testid="note-conflict-banner">
+              <span>{t("note.saveConflictBanner")}</span>
+              <button
+                type="button"
+                data-testid="note-open-conflict"
+                onClick={() => setConflictViewOpen(true)}
+              >
+                {t("note.viewMyChanges")}
+              </button>
+              <button
+                type="button"
+                data-testid="note-reload-latest"
+                onClick={() => void reloadLatestPreservingDraft()}
+              >
+                {t("note.reloadLatestPreservingDraft")}
+              </button>
+            </div>
+          )}
+          {conflictKind !== "note" && remoteChanged && (
+            <div className="note-viewer-remote-updated" role="status" data-testid="note-remote-updated">
+              <span>{t("note.remoteUpdated")}</span>
+              <button
+                type="button"
+                data-testid="note-open-conflict"
+                onClick={() => setConflictViewOpen(true)}
+              >
+                {t("note.viewChanges")}
+              </button>
+              <button
+                type="button"
+                data-testid="note-reload-latest"
+                onClick={() => void reloadLatestPreservingDraft()}
+              >
+                {t("note.reloadLatestPreservingDraft")}
+              </button>
+            </div>
+          )}
+          {syncStopped && (
+            <p className="note-viewer-notice note-viewer-sync-stopped" role="status" data-testid="note-sync-stopped">
+              {t("note.syncStopped")}
+            </p>
+          )}
           {localDraft && (
             <div className="note-viewer-draft" role="alert" data-testid="note-local-draft">
               <span>{t("note.localDraftTitle")}</span>
@@ -933,6 +1249,20 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
               />
             </Suspense>
           </div>
+          {conflictViewOpen && (
+            <NoteConflictView
+              scope={scope}
+              nodeId={nodeId}
+              noteUid={noteUid}
+              base={editBaseRef.current}
+              localMarkdown={currentMarkdownRef.current}
+              localRevision={editBaseRef.current?.revision ?? revisionRef.current}
+              draftWriteFailed={draftWriteFailed}
+              onClose={() => setConflictViewOpen(false)}
+              onReloadLatest={reloadLatestPreservingDraft}
+              resolveImageUrl={resolveConflictAsset}
+            />
+          )}
         </>
       )}
       {historyOpen && snapshot && (

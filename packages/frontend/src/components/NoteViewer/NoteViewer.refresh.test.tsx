@@ -6,13 +6,15 @@ import type { NoteScope, NoteSnapshot } from "@knowledge-world/shared";
 import { getActiveNoteChatProvider, resetActiveNoteChatProviders } from "../../services/notes/note-chat-context.js";
 import { NoteViewer } from "./NoteViewer.js";
 
-const { apiReadNote, apiSaveNote } = vi.hoisted(() => ({
+const { apiReadNote, apiReadNoteRevision, apiSaveNote } = vi.hoisted(() => ({
   apiReadNote: vi.fn(),
+  apiReadNoteRevision: vi.fn(),
   apiSaveNote: vi.fn(),
 }));
 
 vi.mock("../../services/api/index.js", () => ({
   apiReadNote,
+  apiReadNoteRevision,
   apiSaveNote,
   NoteApiError: class NoteApiError extends Error {
     constructor(readonly status: number, readonly code: string | null, message: string) {
@@ -58,6 +60,13 @@ function snapshot(revision: string, markdown: string): NoteSnapshot {
 
 beforeEach(() => {
   apiReadNote.mockReset();
+  apiReadNoteRevision.mockReset().mockResolvedValue({
+    nodeId: "area-notes",
+    noteUid,
+    revision: "R1",
+    changedAt: "2026-12-15T00:00:00.000Z",
+    history: { available: false, lastCommit: null, pending: false },
+  });
   apiSaveNote.mockReset();
 });
 

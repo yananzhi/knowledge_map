@@ -239,28 +239,37 @@ export class NoteService {
   async readNote(nodeId: string, expectedNoteUid?: string): Promise<NoteSnapshot> {
     if (!isValidNodeId(nodeId)) throw this.error("INVALID_NOTE", "节点 ID 无效", 400);
     return this.withReadAccess(async () => {
-      const requested = await this.readNode(nodeId);
-      let sourceId: string | null = null;
-      let note = requested;
-      if (isLinkNode(requested)) {
-        sourceId = requested.id;
-        const targetId = requested.link_target;
-        if (typeof targetId !== "string" || !isValidNodeId(targetId)) {
-          throw this.error("NOTE_NOT_FOUND", "笔记引用目标无效", 404);
-        }
-        note = await this.readNode(targetId);
-        if (isLinkNode(note)) throw this.error("NOTE_NOT_FOUND", "不支持引用另一个软链接", 404);
-      }
-      if (note.node_type !== "page:note" || typeof note.note_uid !== "string") {
-        throw this.error("NOTE_NOT_FOUND", "目标不是 Markdown 笔记节点", 404);
-      }
-      if (expectedNoteUid && expectedNoteUid !== note.note_uid) {
-        throw this.error("NOTE_IDENTITY_CHANGED", "笔记身份已变化，请重新打开目标", 409);
-      }
-      const target = NoteTargetSchema.parse({ ...this.options.scope, nodeId: note.id, noteUid: note.note_uid });
+      const { target, note, sourceId } = await this.resolveNoteTarget(nodeId, expectedNoteUid);
       const body = await this.readBody(target);
       return this.makeSnapshot(target, note.label, body.markdown, body.assets, sourceId, body.savedAt);
     });
+  }
+
+  /** Resolve a note or soft link to its stable note target and identity. */
+  private async resolveNoteTarget(
+    nodeId: string,
+    expectedNoteUid?: string,
+  ): Promise<{ readonly target: NoteTarget; readonly note: KnowledgeNode; readonly sourceId: string | null }> {
+    const requested = await this.readNode(nodeId);
+    let sourceId: string | null = null;
+    let note = requested;
+    if (isLinkNode(requested)) {
+      sourceId = requested.id;
+      const targetId = requested.link_target;
+      if (typeof targetId !== "string" || !isValidNodeId(targetId)) {
+        throw this.error("NOTE_NOT_FOUND", "笔记引用目标无效", 404);
+      }
+      note = await this.readNode(targetId);
+      if (isLinkNode(note)) throw this.error("NOTE_NOT_FOUND", "不支持引用另一个软链接", 404);
+    }
+    if (note.node_type !== "page:note" || typeof note.note_uid !== "string") {
+      throw this.error("NOTE_NOT_FOUND", "目标不是 Markdown 笔记节点", 404);
+    }
+    if (expectedNoteUid && expectedNoteUid !== note.note_uid) {
+      throw this.error("NOTE_IDENTITY_CHANGED", "笔记身份已变化，请重新打开目标", 409);
+    }
+    const target = NoteTargetSchema.parse({ ...this.options.scope, nodeId: note.id, noteUid: note.note_uid });
+    return { target, note, sourceId };
   }
 
   async stageImage(nodeId: string, input: NoteImageStageRequest): Promise<NoteImageStageResult> {
@@ -311,14 +320,20 @@ export class NoteService {
     }
   }
   async readRevision(nodeId: string, noteUid: string): Promise<NoteRevision> {
-    const snapshot = await this.readNote(nodeId, noteUid);
-    return {
-      nodeId: snapshot.nodeId,
-      noteUid: snapshot.noteUid,
-      revision: snapshot.revision,
-      changedAt: snapshot.savedAt,
-      history: snapshot.history,
-    };
+    if (!isValidNodeId(nodeId)) throw this.error("INVALID_NOTE", "节点 ID 无效", 400);
+    return this.withReadAccess(async () => {
+      const { target } = await this.resolveNoteTarget(nodeId, noteUid);
+      const body = await this.readBody(target);
+      return {
+        nodeId: target.nodeId,
+        noteUid: target.noteUid,
+        revision: await this.revision(target, body.markdown, body.assets),
+        changedAt: body.savedAt,
+        // Heartbeat only needs the content revision. Git log / scheduler state
+        // is intentionally omitted so a 5s poll stays cheap and side-effect free.
+        history: { available: false, lastCommit: null, pending: false },
+      };
+    });
   }
 
   async listHistory(nodeId: string, noteUid: string, cursor: string | null = null): Promise<NoteHistoryPage> {

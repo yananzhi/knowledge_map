@@ -13,7 +13,7 @@ import { buildHistoryFileUrl } from "../../services/api/index.js";
 import type { LayoutViewProps } from "./types.js";
 import { USER_ID } from "./useLayoutState.js";
 import { SharedOverlays } from "./SharedOverlays.js";
-import { useKeepAliveTabIds } from "./useKeepAliveTabIds.js";
+import { isNoteTab, useKeepAliveTabIds } from "./useKeepAliveTabIds.js";
 
 /**
  * Desktop (PC browser / Electron) layout: three horizontal columns —
@@ -210,24 +210,36 @@ export function DesktopLayout(props: LayoutViewProps) {
               onBackgroundRefresh={handleManualRefresh}
             />
           </div>
-          {activeTab?.type === "note" && activeTab.noteScope && activeTab.noteNodeId && activeTab.noteUid && (
-            <div style={{ position: "absolute", inset: 0 }}>
-              <NoteViewer
-                key={`${activeTab.id}:${activeTab.noteReloadKey ?? 0}`}
-                scope={activeTab.noteScope}
-                nodeId={activeTab.noteNodeId}
-                noteUid={activeTab.noteUid}
-                tabId={activeTab.id}
-                initialReadOnly={activeTab.noteReadOnly}
-                requireDraftConfirmation={activeTab.noteDraftRequireConfirm === true}
-                onNavigateBack={() => closeTab(activeTabId)}
-              />
-            </div>
-          )}
           {tabs.map((tab) => {
-            // 页面标签保活：访问过的页面即使不是 active 也留在 DOM 里，只隐藏。
-            if (!keepAliveTabIds.has(tab.id) || !tab.url || tab.type === "wrongbook") return null;
+            if (!keepAliveTabIds.has(tab.id)) return null;
             const isActive = tab.id === activeTabId;
+            if (isNoteTab(tab)) {
+              return (
+                <div
+                  key={`${tab.id}:${tab.noteReloadKey ?? 0}`}
+                  data-note-tab={tab.id}
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    visibility: isActive ? "visible" : "hidden",
+                    pointerEvents: isActive ? undefined : "none",
+                  }}
+                >
+                  <NoteViewer
+                    scope={tab.noteScope!}
+                    nodeId={tab.noteNodeId!}
+                    noteUid={tab.noteUid!}
+                    tabId={tab.id}
+                    initialReadOnly={tab.noteReadOnly}
+                    requireDraftConfirmation={tab.noteDraftRequireConfirm === true}
+                    active={isActive}
+                    onNavigateBack={() => closeTab(tab.id)}
+                  />
+                </div>
+              );
+            }
+            // 页面标签保活：访问过的页面即使不是 active 也留在 DOM 里，只隐藏。
+            if (!tab.url || tab.type === "wrongbook") return null;
             return (
               <div
                 key={tab.id}

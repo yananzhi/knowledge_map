@@ -12,7 +12,7 @@ import { MapSelector } from "../MapSelector/MapSelector.js";
 import type { LayoutViewProps } from "./types.js";
 import { USER_ID } from "./useLayoutState.js";
 import { SharedOverlays } from "./SharedOverlays.js";
-import { useKeepAliveTabIds } from "./useKeepAliveTabIds.js";
+import { isNoteTab, useKeepAliveTabIds } from "./useKeepAliveTabIds.js";
 
 /**
  * Mobile (phone browser) layout: vertical stack — MobileHeader | content area
@@ -197,21 +197,9 @@ export function MobileLayout(props: LayoutViewProps) {
           visibility: mobileView === "pages" ? "visible" : "hidden",
           pointerEvents: mobileView === "pages" ? undefined : "none",
         }}>
-          {/* 非页面型 active tab（笔记 / 依赖树 / 错题本 / 无 url 的内置页）：沿用单实例分支 */}
-          {mobileActivePage && !mobileActivePage.url && (
-            // Full-screen note editor (priority over PageViewer/Wrongbook)
-            mobileActivePage.type === "note" && mobileActivePage.noteScope && mobileActivePage.noteNodeId && mobileActivePage.noteUid ? (
-              <NoteViewer
-                key={`${mobileActivePage.id}:${mobileActivePage.noteReloadKey ?? 0}`}
-                scope={mobileActivePage.noteScope}
-                nodeId={mobileActivePage.noteNodeId}
-                noteUid={mobileActivePage.noteUid}
-                tabId={mobileActivePage.id}
-                initialReadOnly={mobileActivePage.noteReadOnly}
-                requireDraftConfirmation={mobileActivePage.noteDraftRequireConfirm === true}
-                onNavigateBack={handleMobilePageBack}
-              />
-            ) : mobileActivePage.type === "dependency-graph" ? (
+          {/* 非页面型 active tab（依赖树 / 错题本 / 无 url 的内置页）：沿用单实例分支；笔记走保活遍历 */}
+          {mobileActivePage && !mobileActivePage.url && mobileActivePage.type !== "note" && (
+            mobileActivePage.type === "dependency-graph" ? (
               <DependencyGraphEditor />
             ) : mobileActivePage.type === "wrongbook" && mobileActivePage.wrongbookNodeId ? (
               <WrongbookViewer
@@ -242,9 +230,36 @@ export function MobileLayout(props: LayoutViewProps) {
             )
           )}
 
-          {/* 页面标签保活：切走只隐藏，iframe/滚动位置不丢 */}
+          {/* 页面/笔记标签保活：切走只隐藏，iframe/滚动位置与编辑器实例不丢 */}
           {tabs.map((tab) => {
-            if (!keepAliveTabIds.has(tab.id) || !tab.url) return null;
+            if (!keepAliveTabIds.has(tab.id)) return null;
+            if (isNoteTab(tab)) {
+              const isActive = mobileView === "pages" && mobileActivePage?.id === tab.id;
+              return (
+                <div
+                  key={`${tab.id}:${tab.noteReloadKey ?? 0}`}
+                  data-note-tab={tab.id}
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    visibility: isActive ? "visible" : "hidden",
+                    pointerEvents: isActive ? undefined : "none",
+                  }}
+                >
+                  <NoteViewer
+                    scope={tab.noteScope!}
+                    nodeId={tab.noteNodeId!}
+                    noteUid={tab.noteUid!}
+                    tabId={tab.id}
+                    initialReadOnly={tab.noteReadOnly}
+                    requireDraftConfirmation={tab.noteDraftRequireConfirm === true}
+                    active={isActive}
+                    onNavigateBack={handleMobilePageBack}
+                  />
+                </div>
+              );
+            }
+            if (!tab.url) return null;
             const isActive = mobileActivePage?.id === tab.id;
             return (
               <div

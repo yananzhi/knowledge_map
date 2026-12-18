@@ -2,8 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import type { Tab } from "../TabBar/TabBar.js";
 
 /** 页面类标签：有 URL 且不是错题本（错题本是独立视图，不承载可滚动的 iframe）。 */
-function isPageTab(tab: Tab): boolean {
+export function isPageTab(tab: Tab): boolean {
   return Boolean(tab.url) && tab.type !== "wrongbook";
+}
+
+/** 笔记标签：有完整 scope/node/uid，保活后切走不卸载编辑器。 */
+export function isNoteTab(tab: Tab): boolean {
+  return tab.type === "note"
+    && Boolean(tab.noteScope)
+    && Boolean(tab.noteNodeId)
+    && Boolean(tab.noteUid);
+}
+
+export function isKeepAliveTab(tab: Tab): boolean {
+  return isPageTab(tab) || isNoteTab(tab);
 }
 
 /**
@@ -23,24 +35,24 @@ function isPageTab(tab: Tab): boolean {
 export function useKeepAliveTabIds(tabs: Tab[], activeTabId: string): ReadonlySet<string> {
   const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
 
-  const pageTabIds = useMemo(
-    () => new Set(tabs.filter(isPageTab).map((tab) => tab.id)),
+  const keepAliveIds = useMemo(
+    () => new Set(tabs.filter(isKeepAliveTab).map((tab) => tab.id)),
     [tabs],
   );
 
   useEffect(() => {
     setVisited((prev) => {
-      const next = new Set([...prev].filter((id) => pageTabIds.has(id)));
-      if (pageTabIds.has(activeTabId)) next.add(activeTabId);
+      const next = new Set([...prev].filter((id) => keepAliveIds.has(id)));
+      if (keepAliveIds.has(activeTabId)) next.add(activeTabId);
       if (next.size === prev.size && [...next].every((id) => prev.has(id))) return prev;
       return next;
     });
-  }, [pageTabIds, activeTabId]);
+  }, [keepAliveIds, activeTabId]);
 
   // 同步并入当前激活标签：首次打开时 effect 还没跑，不能让页面闪空一帧。
   return useMemo(() => {
-    const alive = new Set([...visited].filter((id) => pageTabIds.has(id)));
-    if (pageTabIds.has(activeTabId)) alive.add(activeTabId);
+    const alive = new Set([...visited].filter((id) => keepAliveIds.has(id)));
+    if (keepAliveIds.has(activeTabId)) alive.add(activeTabId);
     return alive;
-  }, [visited, pageTabIds, activeTabId]);
+  }, [visited, keepAliveIds, activeTabId]);
 }

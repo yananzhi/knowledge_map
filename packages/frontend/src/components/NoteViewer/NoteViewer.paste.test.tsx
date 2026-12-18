@@ -10,6 +10,7 @@ import { NoteViewer } from "./NoteViewer.js";
 const mocks = vi.hoisted(() => ({
   apiReadNote: vi.fn(),
   apiReadNoteAsset: vi.fn(),
+  apiReadNoteRevision: vi.fn(),
   apiSaveNote: vi.fn(),
   apiStageNoteImage: vi.fn(),
   apiCancelNoteImage: vi.fn(),
@@ -22,6 +23,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../services/api/index.js", () => ({
   apiReadNote: mocks.apiReadNote,
   apiReadNoteAsset: mocks.apiReadNoteAsset,
+  apiReadNoteRevision: mocks.apiReadNoteRevision,
   apiSaveNote: mocks.apiSaveNote,
   NoteApiError: class NoteApiError extends Error {
     constructor(readonly status: number, readonly code: string | null, message: string) {
@@ -92,6 +94,13 @@ function snapshot(markdown: string): NoteSnapshot {
 beforeEach(() => {
   mocks.apiReadNote.mockReset().mockResolvedValue(snapshot("start\n"));
   mocks.apiReadNoteAsset.mockReset();
+  mocks.apiReadNoteRevision.mockReset().mockResolvedValue({
+    nodeId: "area-notes",
+    noteUid,
+    revision: "R1",
+    changedAt: "2026-12-16T00:00:00.000Z",
+    history: { available: false, lastCommit: null, pending: false },
+  });
   mocks.apiSaveNote.mockReset().mockImplementation((_scope, _nodeId, payload: { markdown: string }) =>
     Promise.resolve({ snapshot: snapshot(payload.markdown) }));
   mocks.apiStageNoteImage.mockReset();

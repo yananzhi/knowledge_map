@@ -692,4 +692,143 @@ describe("note routes: creation, scope, revisions, and operation recovery", () =
     });
     assert.equal(operation.statusCode, 200, operation.body);
   });
+
+  it("G20 keeps the revision endpoint in sync with save CAS and rejects stale writes with currentRevision", async () => {
+    const create = await app.inject({
+      method: "POST",
+      url: notesUrl(FIXTURE_MAP_A),
+      payload: { parentId: "function", label: "Revision 同步笔记", requestId: randomUUID() },
+    });
+    assert.equal(create.statusCode, 201, create.body);
+    const created = create.json<{ nodeId: string; noteUid: string; snapshot: { revision: string } }>();
+    const url = noteUrl(FIXTURE_MAP_A, created.nodeId);
+    const revisionUrl = `${url}/revision?noteUid=${created.noteUid}`;
+
+    const initialRevision = await app.inject({ method: "GET", url: revisionUrl });
+    assert.equal(initialRevision.statusCode, 200, initialRevision.body);
+    assert.equal(initialRevision.json().nodeId, created.nodeId);
+    assert.equal(initialRevision.json().noteUid, created.noteUid);
+    assert.equal(initialRevision.json().revision, created.snapshot.revision);
+    assert.deepEqual(initialRevision.json().history, { available: false, lastCommit: null, pending: false });
+
+    const saved = await app.inject({
+      method: "PUT",
+      url,
+      payload: {
+        requestId: randomUUID(), noteUid: created.noteUid, baseRevision: created.snapshot.revision,
+        markdown: "client B\n", uploadIds: [], retainedMissingPaths: [],
+      },
+    });
+    assert.equal(saved.statusCode, 200, saved.body);
+    const nextRevision = saved.json<{ snapshot: { revision: string } }>().snapshot.revision;
+    assert.notEqual(nextRevision, created.snapshot.revision);
+
+    const afterSaveRevision = await app.inject({ method: "GET", url: revisionUrl });
+    assert.equal(afterSaveRevision.statusCode, 200, afterSaveRevision.body);
+    assert.equal(afterSaveRevision.json().revision, nextRevision);
+
+    const stale = await app.inject({
+      method: "PUT",
+      url,
+      payload: {
+        requestId: randomUUID(), noteUid: created.noteUid, baseRevision: created.snapshot.revision,
+        markdown: "client A stale\n", uploadIds: [], retainedMissingPaths: [],
+      },
+    });
+    assert.equal(stale.statusCode, 409, stale.body);
+    assert.equal(stale.json().code, "NOTE_CONFLICT");
+    assert.equal(stale.json().currentRevision, nextRevision);
+
+    const body = await app.inject({ method: "GET", url });
+    assert.equal(body.statusCode, 200, body.body);
+    assert.equal(body.json().markdown, "client B\n");
+  });
+
+  it("G21 allows only one concurrent save from the same baseRevision", async () => {
+    const create = await app.inject({
+      method: "POST",
+      url: notesUrl(FIXTURE_MAP_A),
+      payload: { parentId: "function", label: "并发保存笔记", requestId: randomUUID() },
+    });
+    assert.equal(create.statusCode, 201, create.body);
+    const created = create.json<{ nodeId: string; noteUid: string; snapshot: { revision: string } }>();
+    const url = noteUrl(FIXTURE_MAP_A, created.nodeId);
+    const [left, right] = await Promise.all([
+      app.inject({
+        method: "PUT", url,
+        payload: {
+          requestId: randomUUID(), noteUid: created.noteUid, baseRevision: created.snapshot.revision,
+          markdown: "first writer\n", uploadIds: [], retainedMissingPaths: [],
+        },
+      }),
+      app.inject({
+        method: "PUT", url,
+        payload: {
+          requestId: randomUUID(), noteUid: created.noteUid, baseRevision: created.snapshot.revision,
+          markdown: "second writer\n", uploadIds: [], retainedMissingPaths: [],
+        },
+      }),
+    ]);
+    const statuses = [left.statusCode, right.statusCode].sort((a, b) => a - b);
+    assert.deepEqual(statuses, [200, 409], `${left.body}\n${right.body}`);
+    const winner = left.statusCode === 200 ? left : right;
+    const loser = left.statusCode === 200 ? right : left;
+    assert.equal(loser.json().code, "NOTE_CONFLICT");
+    const winnerRevision = winner.json<{ snapshot: { revision: string; markdown: string } }>().snapshot.revision;
+    assert.equal(loser.json().currentRevision, winnerRevision);
+    const read = await app.inject({ method: "GET", url });
+    assert.equal(read.json().markdown, winner.json<{ snapshot: { markdown: string } }>().snapshot.markdown);
+  });
+
+  it("G22 reads revision through a soft link but still rejects writes to the link", async () => {
+    const create = await app.inject({
+      method: "POST",
+      url: notesUrl(FIXTURE_MAP_A),
+      payload: { parentId: "function", label: "软链版本号笔记", requestId: randomUUID() },
+    });
+    assert.equal(create.statusCode, 201, create.body);
+    const created = create.json<{ nodeId: string; noteUid: string; snapshot: { revision: string } }>();
+    await new MapService(mapsDir).addLinkNode(FIXTURE_MAP_A, "root", {
+      id: "revision-note-alias",
+      label: "版本号引用",
+      link_target: created.nodeId,
+    });
+    const aliasUrl = noteUrl(FIXTURE_MAP_A, "revision-note-alias");
+    const aliasRevision = await app.inject({ method: "GET", url: `${aliasUrl}/revision?noteUid=${created.noteUid}` });
+    assert.equal(aliasRevision.statusCode, 200, aliasRevision.body);
+    assert.equal(aliasRevision.json().nodeId, created.nodeId);
+    assert.equal(aliasRevision.json().noteUid, created.noteUid);
+    assert.equal(aliasRevision.json().revision, created.snapshot.revision);
+
+    const aliasWrite = await app.inject({
+      method: "PUT", url: aliasUrl,
+      payload: {
+        requestId: randomUUID(), noteUid: created.noteUid, baseRevision: created.snapshot.revision,
+        markdown: "link must not write\n", uploadIds: [], retainedMissingPaths: [],
+      },
+    });
+    assert.equal(aliasWrite.statusCode, 403, aliasWrite.body);
+    assert.equal(aliasWrite.json().code, "NOTE_READ_ONLY");
+  });
+
+  it("G23 returns 404/409 for missing nodes and mismatched note identity on revision reads", async () => {
+    const create = await app.inject({
+      method: "POST",
+      url: notesUrl(FIXTURE_MAP_A),
+      payload: { parentId: "function", label: "身份校验笔记", requestId: randomUUID() },
+    });
+    const created = create.json<{ nodeId: string; noteUid: string }>();
+    const missing = await app.inject({
+      method: "GET",
+      url: `/api/users/${FIXTURE_USER}/maps/${FIXTURE_MAP_A}/map/nodes/does-not-exist/note/revision?noteUid=${created.noteUid}`,
+    });
+    assert.equal(missing.statusCode, 404, missing.body);
+    assert.equal(missing.json().code, "NOTE_NOT_FOUND");
+    const wrongIdentity = await app.inject({
+      method: "GET",
+      url: `${noteUrl(FIXTURE_MAP_A, created.nodeId)}/revision?noteUid=${NOTE_UID_B}`,
+    });
+    assert.equal(wrongIdentity.statusCode, 409, wrongIdentity.body);
+    assert.equal(wrongIdentity.json().code, "NOTE_IDENTITY_CHANGED");
+  });
 });
