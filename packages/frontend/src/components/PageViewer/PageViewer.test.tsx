@@ -185,6 +185,31 @@ describe("PageViewer postMessage handling", () => {
     expect(onOpenHelpPage).toHaveBeenCalledWith("quick-start");
   });
 
+  it("只处理来自自己 iframe 的消息（多标签保活时互不串台）", () => {
+    const onSubmitAnswers = vi.fn();
+    render(<PageViewer url="/test" onSubmitAnswers={onSubmitAnswers} />, { container });
+    const ownIframe = container.querySelector("iframe")!;
+    const otherIframe = container.appendChild(document.createElement("iframe"));
+    const payload = { answers: { Q1: "B" }, nodeId: "math-quiz", htmlFile: "quiz.html" };
+    const dispatchFrom = (source: Window | null) => {
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            data: { action: "submit_answers", payload },
+            origin: window.location.origin,
+            source,
+          }),
+        );
+      });
+    };
+
+    dispatchFrom(otherIframe.contentWindow);
+    expect(onSubmitAnswers).not.toHaveBeenCalled();
+
+    dispatchFrom(ownIframe.contentWindow);
+    expect(onSubmitAnswers).toHaveBeenCalledWith(payload);
+  });
+
   it("rejects unknown actions from cross-origin iframe", () => {
     const onSubmitAnswers = vi.fn();
     const onNavigateBack = vi.fn();

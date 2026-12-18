@@ -13,6 +13,7 @@ import { buildHistoryFileUrl } from "../../services/api/index.js";
 import type { LayoutViewProps } from "./types.js";
 import { USER_ID } from "./useLayoutState.js";
 import { SharedOverlays } from "./SharedOverlays.js";
+import { useKeepAliveTabIds } from "./useKeepAliveTabIds.js";
 
 /**
  * Desktop (PC browser / Electron) layout: three horizontal columns —
@@ -75,7 +76,6 @@ export function DesktopLayout(props: LayoutViewProps) {
     handleGuidanceIconClick,
     handleUndo,
     activeTab,
-    pageRefreshKey,
     handleRefreshPage,
     handleSubmitAnswers,
     dragging,
@@ -92,6 +92,9 @@ export function DesktopLayout(props: LayoutViewProps) {
     setEditMode,
   } = props;
   void setEditMode; // editMode is read-only in desktop view; setter kept for parity.
+
+  // 页面标签保活：切走只隐藏，iframe 不卸载，页内滚动位置等状态得以保留。
+  const keepAliveTabIds = useKeepAliveTabIds(tabs, activeTabId);
 
   // Left dock: only when pinned does the drawer enter flex flow and push Center (TabBar moves).
   // When not pinned it floats over the content area below TabBar (top 32), so the Rail and TabBar
@@ -221,38 +224,56 @@ export function DesktopLayout(props: LayoutViewProps) {
               />
             </div>
           )}
-          {activeTab?.url && activeTabId !== "map" && activeTab?.type !== "wrongbook" && (
-            <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
-              {activeTab.linkInfo && (
-                <LinkBanner
-                  linkInfo={activeTab.linkInfo}
-                  onJump={(targetId) => handleNodeSelect(targetId)}
-                />
-              )}
-              <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
-              <PageViewer
-                key={`${activeTab.id}-${pageRefreshKey}`}
-                url={activeTab.url}
-                needsRefresh={activeTab.needsRefresh}
-                onRefresh={() => handleRefreshPage(activeTabId)}
-                onNavigateBack={() => closeTab(activeTabId)}
-                onSubmitAnswers={handleSubmitAnswers}
-                onOpenHelpPage={handleOpenHelp}
-                onOpenMovedTarget={handleOpenMovedTarget}
-              />
+          {tabs.map((tab) => {
+            // 页面标签保活：访问过的页面即使不是 active 也留在 DOM 里，只隐藏。
+            if (!keepAliveTabIds.has(tab.id) || !tab.url || tab.type === "wrongbook") return null;
+            const isActive = tab.id === activeTabId;
+            return (
+              <div
+                key={tab.id}
+                data-page-tab={tab.id}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  display: "flex",
+                  flexDirection: "column",
+                  // 不能用 display:none：真实 Chromium 在祖先 display:none 时会重置
+                  // iframe 的滚动位置。visibility:hidden 保留布局盒，滚动位置不丢。
+                  visibility: isActive ? "visible" : "hidden",
+                  pointerEvents: isActive ? undefined : "none",
+                }}
+              >
+                {tab.linkInfo && (
+                  <LinkBanner
+                    linkInfo={tab.linkInfo}
+                    onJump={(targetId) => handleNodeSelect(targetId)}
+                  />
+                )}
+                <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
+                  <PageViewer
+                    key={`${tab.id}-${tab.pageReloadKey ?? 0}`}
+                    url={tab.url}
+                    needsRefresh={tab.needsRefresh}
+                    onRefresh={() => handleRefreshPage(tab.id)}
+                    onNavigateBack={() => closeTab(tab.id)}
+                    onSubmitAnswers={handleSubmitAnswers}
+                    onOpenHelpPage={handleOpenHelp}
+                    onOpenMovedTarget={handleOpenMovedTarget}
+                  />
+                </div>
+                {isActive && dragging && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      zIndex: 9999,
+                      cursor: "col-resize",
+                    }}
+                  />
+                )}
               </div>
-              {dragging && (
-                <div
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    zIndex: 9999,
-                    cursor: "col-resize",
-                  }}
-                />
-              )}
-            </div>
-          )}
+            );
+          })}
           {activeTab?.type === "dependency-graph" && (
             <div style={{ position: "absolute", inset: 0 }}>
               <DependencyGraphEditor />

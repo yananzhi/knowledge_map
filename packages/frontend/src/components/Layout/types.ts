@@ -85,8 +85,6 @@ export interface LayoutState {
   /** ChatPanel 会话变更回传（镜像 + 手势时旧视图落盘；基线恢复只镜像）。 */
   handleActiveSessionChange: (sessionId: string | null, baseline?: boolean) => void;
 
-  pageRefreshKey: number;
-
   // Edit mode
   editMode: boolean;
   setEditMode: (v: boolean) => void;

@@ -200,6 +200,11 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
 
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
+      // 页面标签现在是保活的：同一个 window 上可能挂着多个 PageViewer 监听器。
+      // 只处理来自自己 iframe 的消息，否则一个页面的动作会被其它隐藏标签重复执行。
+      // 手工 dispatch 的合成事件没有 source，保持旧行为（测试依赖这一点）。
+      if (event.source && event.source !== iframeRef.current?.contentWindow) return;
+
       const { action, payload } = event.data || {};
 
       // Known actions that may come from cross-origin iframes in desktop mode.

@@ -12,6 +12,7 @@ import { MapSelector } from "../MapSelector/MapSelector.js";
 import type { LayoutViewProps } from "./types.js";
 import { USER_ID } from "./useLayoutState.js";
 import { SharedOverlays } from "./SharedOverlays.js";
+import { useKeepAliveTabIds } from "./useKeepAliveTabIds.js";
 
 /**
  * Mobile (phone browser) layout: vertical stack — MobileHeader | content area
@@ -91,11 +92,13 @@ export function MobileLayout(props: LayoutViewProps) {
     closeRightTabs,
     closeLeftTabs,
     closeOtherTabs,
-    pageRefreshKey,
     handleRefreshPage,
     handleSubmitAnswers,
     openDependencyGraph,
   } = props;
+
+  // 页面标签保活：切走只隐藏，iframe 不卸载，页内滚动位置等状态得以保留。
+  const keepAliveTabIds = useKeepAliveTabIds(tabs, mobileSelectedPageId ?? "map");
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", width: "100vw", overflow: "hidden" }}>
@@ -186,13 +189,16 @@ export function MobileLayout(props: LayoutViewProps) {
           />
         </div>
 
-        {/* Pages view */}
+        {/* Pages view — 不能用 display:none 切走：会让保活 iframe 丢滚动位置 */}
         <div style={{
           position: "absolute", inset: 0,
-          display: mobileView === "pages" ? undefined : "none",
+          display: "flex",
           flexDirection: "column",
+          visibility: mobileView === "pages" ? "visible" : "hidden",
+          pointerEvents: mobileView === "pages" ? undefined : "none",
         }}>
-          {mobileActivePage ? (
+          {/* 非页面型 active tab（笔记 / 依赖树 / 错题本 / 无 url 的内置页）：沿用单实例分支 */}
+          {mobileActivePage && !mobileActivePage.url && (
             // Full-screen note editor (priority over PageViewer/Wrongbook)
             mobileActivePage.type === "note" && mobileActivePage.noteScope && mobileActivePage.noteNodeId && mobileActivePage.noteUid ? (
               <NoteViewer
@@ -222,7 +228,7 @@ export function MobileLayout(props: LayoutViewProps) {
                 )}
                 <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
                   <PageViewer
-                    key={`${mobileActivePage.id}-${pageRefreshKey}`}
+                    key={`${mobileActivePage.id}-${mobileActivePage.pageReloadKey ?? 0}`}
                     url={mobileActivePage.url!}
                     needsRefresh={mobileActivePage.needsRefresh}
                     onRefresh={() => handleRefreshPage(mobileActivePage!.id)}
@@ -234,7 +240,50 @@ export function MobileLayout(props: LayoutViewProps) {
                 </div>
               </div>
             )
-          ) : (
+          )}
+
+          {/* 页面标签保活：切走只隐藏，iframe/滚动位置不丢 */}
+          {tabs.map((tab) => {
+            if (!keepAliveTabIds.has(tab.id) || !tab.url) return null;
+            const isActive = mobileActivePage?.id === tab.id;
+            return (
+              <div
+                key={tab.id}
+                data-page-tab={tab.id}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  display: "flex",
+                  flexDirection: "column",
+                  // 同 DesktopLayout：display:none 会让 Chromium 重置 iframe 滚动位置，
+                  // 用 visibility:hidden 隐藏并保留布局盒。
+                  visibility: isActive ? "visible" : "hidden",
+                  pointerEvents: isActive ? undefined : "none",
+                }}
+              >
+                {tab.linkInfo && (
+                  <LinkBanner
+                    linkInfo={tab.linkInfo}
+                    onJump={(targetId) => handleNodeSelect(targetId)}
+                  />
+                )}
+                <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
+                  <PageViewer
+                    key={`${tab.id}-${tab.pageReloadKey ?? 0}`}
+                    url={tab.url}
+                    needsRefresh={tab.needsRefresh}
+                    onRefresh={() => handleRefreshPage(tab.id)}
+                    onNavigateBack={() => closeTab(tab.id)}
+                    onSubmitAnswers={handleSubmitAnswers}
+                    onOpenHelpPage={handleOpenHelp}
+                    onOpenMovedTarget={handleOpenMovedTarget}
+                  />
+                </div>
+              </div>
+            );
+          })}
+
+          {!mobileActivePage && (
             // Tab grid — 2 per row, auto wrap
             <TabBar
               tabs={tabs}

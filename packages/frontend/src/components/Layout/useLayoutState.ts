@@ -156,7 +156,6 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     setSelectedNodeId(nodeId);
     viewSyncPokeRef.current();
   }, []);
-  const [pageRefreshKey, setPageRefreshKey] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const chatPanelRef = useRef<ChatPanelHandle>(null);
@@ -698,11 +697,13 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   });
 
   const handleRefreshPage = useCallback((tabId: string) => {
-    // Clear the needsRefresh flag and force iframe remount
+    // Clear the needsRefresh flag and remount ONLY this tab's iframe.
+    // （页面标签是保活的；用全局 key 会把其它标签的 iframe 一并重建，连带丢掉它们的滚动位置。）
     setTabs((prev) => prev.map((t) =>
-      t.id === tabId ? { ...t, needsRefresh: false } : t
+      t.id === tabId
+        ? { ...t, needsRefresh: false, pageReloadKey: (t.pageReloadKey ?? 0) + 1 }
+        : t
     ));
-    setPageRefreshKey((k) => k + 1);
   }, []);
 
   useEffect(() => {
@@ -1382,7 +1383,6 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     activeSessionId,
     handleCollapsedChange,
     handleActiveSessionChange,
-    pageRefreshKey,
     editMode,
     setEditMode,
     selectedNodeIds,

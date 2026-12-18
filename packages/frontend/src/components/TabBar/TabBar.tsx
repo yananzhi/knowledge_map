@@ -27,6 +27,8 @@ export interface Tab {
   previewCommitHash?: string;
   /** Transient UI flag: page content has been updated on server, user should refresh */
   needsRefresh?: boolean;
+  /** Bumped when the user explicitly refreshes this tab: remounts only this tab's iframe. */
+  pageReloadKey?: number;
 }
 
 interface TabBarProps {
