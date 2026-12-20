@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { ChatImageUploadSchema, NoteChatTargetSchema, type NoteChatTarget } from "@knowledge-world/shared";
+import { ChatImageUploadSchema, NoteChatTargetSchema, SelectionContextSchema, type NoteChatTarget } from "@knowledge-world/shared";
 import { ChatService } from "../services/chat-service.js";
 import { decodeUploadData, saveImages } from "../services/attachment-service.js";
 import { ConfigService } from "../services/config-service.js";
@@ -56,7 +56,7 @@ export function registerChatSendRoute(
     const configService = scopedConfig?.service ?? ctx.configService;
     const settingsKey = scopedConfig?.dirKey ?? userId;
     const dataDir = mapService.dataDir;
-    const body = req.body as { message: string; selected_node_id?: string | null; session_id?: string; active_page?: unknown; activePage?: unknown; images?: unknown; noteTarget?: unknown };
+    const body = req.body as { message: string; selected_node_id?: string | null; session_id?: string; active_page?: unknown; activePage?: unknown; images?: unknown; noteTarget?: unknown; selectionContext?: unknown; selection_context?: unknown };
 
     if (!body.message?.trim()) {
       return reply.code(400).send({ error: "message is required" });
@@ -84,6 +84,18 @@ export function registerChatSendRoute(
         req.log.warn({ userId, err: err instanceof Error ? err.message : String(err) }, "chat: POST /api/chat/:userId images admission failed");
         return reply.code(400).send({ error: err instanceof Error ? err.message : "图片保存失败" });
       }
+    }
+
+    // 划选菜单引用上下文（可选）：校验失败直接 400，必须在 SSE 头写出之前。
+    const rawSelectionContext = body.selectionContext ?? body.selection_context ?? null;
+    let selectionContext: import("@knowledge-world/shared").SelectionContext | undefined;
+    if (rawSelectionContext !== null && rawSelectionContext !== undefined) {
+      const parsedSelection = SelectionContextSchema.safeParse(rawSelectionContext);
+      if (!parsedSelection.success) {
+        req.log.warn({ userId, issues: parsedSelection.error.issues }, "chat: selectionContext validation failed");
+        return reply.code(400).send({ error: "selectionContext 格式非法" });
+      }
+      selectionContext = parsedSelection.data;
     }
 
     // Ensure an active session exists
@@ -211,6 +223,7 @@ export function registerChatSendRoute(
       userMessage: body.message,
       selectedNodeId: body.selected_node_id,
       activePage,
+      ...(selectionContext ? { selectionContext } : {}),
       ...(imageInputs.length > 0 ? { imageInputs } : {}),
       ...(noteWiring ? { noteTools: noteWiring } : {}),
       dataDir,

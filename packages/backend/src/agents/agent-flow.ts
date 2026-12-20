@@ -337,6 +337,8 @@ export interface AgentFlowInput {
     meta: import("@knowledge-world/shared").ChatImage;
     data: Uint8Array;
   }>;
+  /** 本轮用户划选引用（选中文本 + 来源/位置）。落盘到 user 消息，不参与权限判断。 */
+  selectionContext?: import("@knowledge-world/shared").SelectionContext;
   /** Temporary note target wiring for this turn only (never persisted). */
   noteTools?: NoteToolWiring;
   dataDir: string;
@@ -685,6 +687,7 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
       ...(input.imageInputs && input.imageInputs.length > 0
         ? { images: input.imageInputs.map((i) => i.meta) }
         : {}),
+      ...(input.selectionContext ? { selection_context: input.selectionContext } : {}),
     });
   }
   // Stable assistant-message id for this turn: the streaming snapshot,

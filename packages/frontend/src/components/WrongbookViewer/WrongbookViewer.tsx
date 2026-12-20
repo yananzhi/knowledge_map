@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef, type MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -7,6 +7,11 @@ import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import { apiGetWrongbook, type WrongBookFileWithCorrectCount, type WrongBookEntryWithCorrectCount } from "../../services/api/index.js";
 import { getUserId } from "../../services/config.js";
+import type { SelectionContext } from "@knowledge-world/shared";
+import { useIsMobile } from "../../contexts/DeviceContext.js";
+import { extractDomSelection } from "../../services/selection/dom-selection.js";
+import { buildWrongbookSelectionContext } from "../../services/selection/context-builders.js";
+import { openSelectionAsk } from "../../services/selection/selection-ask-store.js";
 
 // Inline LaTeX-aware markdown renderer for wrongbook fields.
 // Uses the same remarkMath + rehypeKatex stack as ChatPanel/MessageContent
@@ -71,6 +76,8 @@ function formatRelativeTime(isoDate: string, t: (key: string, options?: Record<s
 export function WrongbookViewer({ nodeId, onNavigateBack }: WrongbookViewerProps) {
   const { t, i18n } = useTranslation();
   const userId = getUserId();
+  const isMobile = useIsMobile();
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const [data, setData] = useState<WrongBookFileWithCorrectCount | null>(null);
   const [loading, setLoading] = useState(true);
@@ -113,6 +120,82 @@ export function WrongbookViewer({ nodeId, onNavigateBack }: WrongbookViewerProps
       return next;
     });
   }, []);
+
+  const buildSelectionContext = useCallback((): SelectionContext | null => {
+    const root = containerRef.current;
+    if (!root) return null;
+    const extracted = extractDomSelection(root);
+    if (!extracted) return null;
+    const selection = window.getSelection();
+    const anchorNode = selection?.anchorNode ?? null;
+    const startEl = anchorNode
+      ? (anchorNode.nodeType === Node.ELEMENT_NODE ? anchorNode as Element : anchorNode.parentElement)
+      : null;
+    const entryEl = startEl?.closest("[data-wrongbook-entry-id]") ?? null;
+    const recordEl = startEl?.closest("[data-wrongbook-record-index]") ?? null;
+    const fieldEl = startEl?.closest("[data-wrongbook-field]") ?? null;
+    const entryId = entryEl?.getAttribute("data-wrongbook-entry-id") ?? undefined;
+    const concept = entryEl?.getAttribute("data-wrongbook-concept") ?? undefined;
+    const questionRef = recordEl?.getAttribute("data-wrongbook-question-ref") ?? undefined;
+    const recordIndexRaw = recordEl?.getAttribute("data-wrongbook-record-index");
+    const questionIndex = recordIndexRaw !== null && recordIndexRaw !== undefined && recordIndexRaw !== ""
+      ? Number(recordIndexRaw)
+      : undefined;
+    const fieldRaw = fieldEl?.getAttribute("data-wrongbook-field");
+    const field = fieldRaw === "question" || fieldRaw === "answer" || fieldRaw === "explanation" ? fieldRaw : undefined;
+    const headingPath = [concept, questionRef].filter((v): v is string => Boolean(v));
+    const questionTitle = headingPath.length > 0 ? headingPath.join(" · ") : undefined;
+    return buildWrongbookSelectionContext(extracted, {
+      nodeId,
+      ...(entryId ? { entryId } : {}),
+      ...(questionIndex !== undefined && Number.isFinite(questionIndex) ? { questionIndex } : {}),
+      ...(questionTitle ? { questionTitle } : {}),
+      ...(field ? { field } : {}),
+      ...(headingPath.length > 0 ? { headingPath } : {}),
+    });
+  }, [nodeId]);
+
+  const handleWrongbookContextMenu = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    const context = buildSelectionContext();
+    if (!context) return;
+    event.preventDefault();
+    openSelectionAsk({ context, anchor: { x: event.clientX, y: event.clientY }, mode: "menu" });
+  }, [buildSelectionContext]);
+
+  useEffect(() => {
+    if (!isMobile) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const schedule = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        const context = buildSelectionContext();
+        if (!context) return;
+        const selection = window.getSelection();
+        const rect = selection && selection.rangeCount > 0
+          ? selection.getRangeAt(0).getBoundingClientRect()
+          : null;
+        openSelectionAsk({
+          context,
+          anchor: rect
+            ? {
+                x: rect.left + rect.width / 2,
+                y: rect.bottom,
+                rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+              }
+            : { x: 0, y: 0 },
+          mode: "pill",
+        });
+      }, 300);
+    };
+    document.addEventListener("selectionchange", schedule);
+    document.addEventListener("touchend", schedule);
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("selectionchange", schedule);
+      document.removeEventListener("touchend", schedule);
+    };
+  }, [isMobile, buildSelectionContext]);
 
   // Derive filtered entries
   const allEntries = data?.entries ?? [];
@@ -166,7 +249,7 @@ export function WrongbookViewer({ nodeId, onNavigateBack }: WrongbookViewerProps
   }
 
   return (
-    <div style={containerStyle}>
+    <div style={containerStyle} ref={containerRef} onContextMenu={handleWrongbookContextMenu}>
       {/* Header */}
       <div style={headerStyle}>
         {onNavigateBack && (
@@ -272,7 +355,11 @@ function EntryCard({
   const isCleared = entry.status === "cleared";
 
   return (
-    <div style={entryContainerStyle}>
+    <div
+      style={entryContainerStyle}
+      data-wrongbook-entry-id={entry.entry_id}
+      data-wrongbook-concept={entry.concept}
+    >
       {/* Collapsed header */}
       <div style={entryHeaderStyle} onClick={onToggle}>
         <span style={entryExpandIconStyle(expanded)}>
@@ -291,17 +378,22 @@ function EntryCard({
       {expanded && (
         <div style={entryContentStyle}>
           {entry.wrong_records.map((record, idx) => (
-            <div key={`${record.exam_node_id}-${record.question_ref}-${idx}`} style={recordStyle}>
+            <div
+              key={`${record.exam_node_id}-${record.question_ref}-${idx}`}
+              style={recordStyle}
+              data-wrongbook-record-index={idx}
+              data-wrongbook-question-ref={record.question_ref}
+            >
               {/* Question text (stem) — LaTeX-aware */}
               {record.question_text ? (
-                <div style={questionTextStyle}><LatexInline text={`${record.question_ref}. ${record.question_text}`} /></div>
+                <div style={questionTextStyle} data-wrongbook-field="question"><LatexInline text={`${record.question_ref}. ${record.question_text}`} /></div>
               ) : (
-                <div style={questionTextStyle}><LatexInline text={record.question_ref + "."} /> <span style={questionUnavailableStyle}>({t("wrongbook.questionUnavailable")})</span></div>
+                <div style={questionTextStyle} data-wrongbook-field="question"><LatexInline text={record.question_ref + "."} /> <span style={questionUnavailableStyle}>({t("wrongbook.questionUnavailable")})</span></div>
               )}
 
               {/* Options with user/correct annotations */}
               {(record.options?.length ?? 0) > 0 && (
-                <div style={optionsContainerStyle}>
+                <div style={optionsContainerStyle} data-wrongbook-field="question">
                   {record.options!.map((opt) => {
                     const isUserAnswer = isOptionSelected(opt, record.user_answer);
                     const isCorrectAnswer = isOptionSelected(opt, record.correct_answer);
@@ -320,14 +412,14 @@ function EntryCard({
               )}
 
               {/* Answer summary line — LaTeX-aware */}
-              <div style={recordHeaderStyle}>
+              <div style={recordHeaderStyle} data-wrongbook-field="answer">
                 <span style={recordAnswerStyle}>
                   {t("wrongbook.youAnswered")} <span style={userAnswerStyle}><LatexInline text={formatAnswer(record.user_answer, t)} /></span>
                   {" → "}
                   {t("wrongbook.correct")} <span style={correctAnswerStyle}><LatexInline text={formatAnswer(record.correct_answer, t)} /></span>
                 </span>
               </div>
-              <div style={recordAnalysisStyle}><span>💡 </span><LatexInline text={record.analysis} /></div>
+              <div style={recordAnalysisStyle} data-wrongbook-field="explanation"><span>💡 </span><LatexInline text={record.analysis} /></div>
             </div>
           ))}
         </div>

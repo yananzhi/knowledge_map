@@ -12,6 +12,7 @@ import {
   type TitleSource,
   type ChatImage,
   type ChatImageMediaType,
+  type SelectionContext,
   type ThinkingEffortLevel,
   ChatSessionSchema,
   ChatSessionIndexSchema,
@@ -22,6 +23,7 @@ import { homeMapIdForScope } from "./knowledge-maps/paths.js";
 import { readImageBytes } from "./attachment-service.js";
 import { LlmRawLogService, type LlmRawLogRecord } from "./llm/llm-raw-log-service.js";
 import { hashAssembly, type AssemblyHash } from "../agents/assembly-hash.js";
+import { formatSelectionContextForModel } from "../agents/selection-context-prompt.js";
 
 const ARCHIVE_THRESHOLD = 100;
 const CONTEXT_TRUNCATE_THRESHOLD = 80;
@@ -111,22 +113,27 @@ export interface ChatModelMessage {
 async function toModelMessage(
   dataDir: string,
   userId: string,
-  m: { role: "user" | "assistant"; content: string; ts: string; images?: ChatImage[] },
+  m: { role: "user" | "assistant"; content: string; ts: string; images?: ChatImage[]; selection_context?: SelectionContext },
   memImages?: Map<string, ChatTurnImage>,
   stripImages?: boolean,
 ): Promise<ChatModelMessage> {
   const refs = m.images ?? [];
+  const withSelection = (text: string): string => (
+    m.selection_context
+      ? `${formatSelectionContextForModel(m.selection_context)}\n\n${text}`
+      : text
+  );
   if (refs.length === 0) {
-    return { role: m.role, content: m.content, ts: m.ts };
+    return { role: m.role, content: withSelection(m.content), ts: m.ts };
   }
   if (stripImages) {
     return {
       role: m.role,
-      content: `${m.content}\n[系统提示：当前模型不支持图片，已忽略 ${refs.length} 张历史图片，仅根据文字继续作答]`,
+      content: withSelection(`${m.content}\n[系统提示：当前模型不支持图片，已忽略 ${refs.length} 张历史图片，仅根据文字继续作答]`),
       ts: m.ts,
     };
   }
-  const parts: Extract<ChatModelMessageContent, unknown[]> = [{ type: "text", text: m.content }];
+  const parts: Extract<ChatModelMessageContent, unknown[]> = [{ type: "text", text: withSelection(m.content) }];
   let missing = 0;
   for (const ref of refs) {
     const mem = memImages?.get(ref.id);

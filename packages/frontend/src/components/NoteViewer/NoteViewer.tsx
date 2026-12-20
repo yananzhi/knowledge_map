@@ -1,6 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { NoteRevision, NoteScope, NoteSnapshot } from "@knowledge-world/shared";
+import type { NoteRevision, NoteScope, NoteSnapshot, SelectionContext } from "@knowledge-world/shared";
 import { apiReadNote, apiReadNoteAsset, apiSaveNote, NoteApiError } from "../../services/api/index.js";
 import {
   deleteNoteDraft,
@@ -20,6 +20,10 @@ import { NoteConflictView } from "./conflict/NoteConflictView.js";
 import { NoteHistoryPanel } from "./NoteHistoryPanel.js";
 import { createNoteImageApiQueue, type NoteImageQueue } from "./editor/note-images.js";
 import type { PastedNoteImage } from "./editor/note-clipboard-images.js";
+import { useIsMobile } from "../../contexts/DeviceContext.js";
+import { extractDomSelection } from "../../services/selection/dom-selection.js";
+import { buildNoteSelectionContext } from "../../services/selection/context-builders.js";
+import { openSelectionAsk } from "../../services/selection/selection-ask-store.js";
 import "./NoteViewer.css";
 
 const NoteEditorView = lazy(() =>
@@ -130,6 +134,62 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
   const conflictViewOpenRef = useRef(conflictViewOpen);
   conflictViewOpenRef.current = conflictViewOpen;
   const adapterRef = useRef<NoteEditorAdapter | null>(null);
+  const isMobile = useIsMobile();
+  const noteBodyRef = useRef<HTMLDivElement>(null);
+  const buildSelectionContext = useCallback((): SelectionContext | null => {
+    const root = noteBodyRef.current;
+    const snap = snapshotRef.current;
+    if (!root || !snap) return null;
+    const extracted = extractDomSelection(root);
+    if (!extracted) return null;
+    const mapped = adapterRef.current?.readMarkdownSelection();
+    const markdownSelection = mapped?.status === "ready" ? mapped.selection : undefined;
+    return buildNoteSelectionContext(
+      { nodeId: snap.nodeId, noteUid: snap.noteUid, label: snap.label, revision: snap.revision },
+      extracted,
+      markdownSelection,
+    );
+  }, []);
+  const handleNoteContextMenu = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    const context = buildSelectionContext();
+    if (!context) return;
+    event.preventDefault();
+    openSelectionAsk({ context, anchor: { x: event.clientX, y: event.clientY }, mode: "menu" });
+  }, [buildSelectionContext]);
+  useEffect(() => {
+    if (!isMobile || active === false) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const schedule = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        const context = buildSelectionContext();
+        if (!context) return;
+        const selection = window.getSelection();
+        const rect = selection && selection.rangeCount > 0
+          ? selection.getRangeAt(0).getBoundingClientRect()
+          : null;
+        openSelectionAsk({
+          context,
+          anchor: rect
+            ? {
+                x: rect.left + rect.width / 2,
+                y: rect.bottom,
+                rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+              }
+            : { x: 0, y: 0 },
+          mode: "pill",
+        });
+      }, 300);
+    };
+    document.addEventListener("selectionchange", schedule);
+    document.addEventListener("touchend", schedule);
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("selectionchange", schedule);
+      document.removeEventListener("touchend", schedule);
+    };
+  }, [isMobile, active, buildSelectionContext]);
   const quietTimerRef = useRef<number | null>(null);
   const maxTimerRef = useRef<number | null>(null);
   const retryTimerRef = useRef<number | null>(null);
@@ -1234,7 +1294,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
           {draftWriteFailed && (
             <p className="note-viewer-error" role="alert">{t("note.draftWriteFailed")}</p>
           )}
-          <div className="note-viewer-body">
+          <div className="note-viewer-body" ref={noteBodyRef} onContextMenu={handleNoteContextMenu}>
             <Suspense fallback={<p role="status">{t("note.loadingEditor")}</p>}>
               <NoteEditorView
                 markdown={editorSource}

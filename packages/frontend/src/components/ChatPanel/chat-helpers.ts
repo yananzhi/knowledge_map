@@ -32,6 +32,8 @@ export function toLocalMessage(m: SharedChatMessage): ChatMessage {
     status: m.status,
     // P0-3：切模型 notice 标记透传（分隔带渲染用）。
     ...(m.kind ? { kind: m.kind } : {}),
+    // 划选引用上下文透传（消息气泡上方渲染引用卡片）。
+    ...(m.selection_context ? { selection_context: m.selection_context } : {}),
     // 2026-09-28 chat images：落盘图片元信息透传（历史气泡经附件路由回显）。
     ...(m.images && m.images.length > 0
       ? {

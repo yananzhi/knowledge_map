@@ -375,7 +375,10 @@ describe("PageViewer desktop mode", () => {
     // Wait for IPC response to be processed
     await waitFor(() => {
       const iframe = rendered.querySelector("iframe");
-      expect(iframe?.getAttribute("srcdoc")).toBe(htmlContent);
+      const srcdoc = iframe?.getAttribute("srcdoc") ?? "";
+      expect(srcdoc).toContain("<html><body>IPC loaded page");
+      expect(srcdoc).toContain("</body></html>");
+      expect(srcdoc).toContain("data-kw-selection-bridge");
     });
 
     // Should NOT have called HTTP fetch — IPC succeeded

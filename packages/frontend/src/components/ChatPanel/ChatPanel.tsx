@@ -50,7 +50,8 @@ import { TurnStatsFooter } from "./TurnStatsFooter.js";
 import { BatchProgressPanel } from "../BatchProgressPanel/BatchProgressPanel.js";
 import { BatchInlineStatus } from "./BatchInlineStatus.js";
 import { friendlyErrorMsg, toLocalMessage, formatPlaceholderTitle, messageBatchIds, parseNoteProposalRef } from "./chat-helpers.js";
-import type { SessionMeta, ChatGuidanceWord, NoteScope, ChatNoteProposalRef, FALLBACK_GUIDANCE as FALLBACK_GUIDANCE_TYPE } from "@knowledge-world/shared";
+import type { SessionMeta, ChatGuidanceWord, NoteScope, ChatNoteProposalRef, SelectionContext, FALLBACK_GUIDANCE as FALLBACK_GUIDANCE_TYPE } from "@knowledge-world/shared";
+import { describeSelectionLocation, describeSelectionSource } from "../../services/selection/selection-format.js";
 import { FALLBACK_GUIDANCE } from "@knowledge-world/shared";
 import {
   resolveActiveNoteChatTarget,
@@ -67,6 +68,8 @@ import "katex/dist/katex.min.css";
 
 export interface ChatPanelHandle {
   sendMessage: (text: string) => void;
+  /** 划选菜单直接发送：带选区上下文（文本 + 来源/位置），立即发往当前会话。 */
+  sendMessageWithSelection: (text: string, selectionContext: SelectionContext) => void;
   /** Cross-device view-state restore: load a session by id (same path as clicking it). */
   loadSessionById: (sessionId: string) => Promise<void>;  /**
    * 外部**预填**输入框（不发送）：如 Skill 管理面板的「用对话创建」——
@@ -114,6 +117,8 @@ export interface ChatMessage {
   images?: Array<{ id: string; mediaType: string; name?: string; dataUrl?: string }>;
   /** 消息种类（P0-3）：model-switch = 切模型 notice，渲染为灰色分隔带而非气泡。 */
   kind?: "model-switch";
+  /** 本轮划选引用上下文（用户消息气泡上方渲染引用卡片）。 */
+  selection_context?: SelectionContext;
 }
 
 /** 待发送图片（本地 state，未上传）。 */
@@ -585,7 +590,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   // 忙时排队：程序化发送（测验页评估等）在忙时进入队列，空闲后自动补发。
   // 后台：静默丢弃导致用户点了评估却无事发生（页面转圈、后端无请求），且无任何日志可查。
   // 队列只保留一条（最新意图为准），补发时校验会话未切换，串会话则丢弃。
-  const queuedMessageRef = useRef<{ text: string; sid: string } | null>(null);
+  const queuedMessageRef = useRef<{ text: string; sid: string; selectionContext?: SelectionContext } | null>(null);
   const prevStreamingRef = useRef(false);
   useEffect(() => {
     if (prevStreamingRef.current && !streaming) {
@@ -593,7 +598,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       queuedMessageRef.current = null;
       if (q) {
         if (activeSessionIdRef.current === q.sid) {
-          void handleSendWithMessage(q.text);
+          void handleSendWithMessage(q.text, q.selectionContext);
         } else {
           console.warn("[ChatPanel] queued message dropped (session switched)");
         }
@@ -740,6 +745,9 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   // Expose imperative handle for parent to send messages programmatically
   useImperativeHandle(ref, () => ({
     sendMessage: handleSendWithMessage,
+    sendMessageWithSelection: (text: string, selectionContext: SelectionContext) => {
+      void handleSendWithMessage(text, selectionContext);
+    },
     loadSessionById: (sessionId: string) => loadSession(sessionId, { baseline: true }),
     prefillInput: (text: string) => {
       setInput(text);
@@ -1481,7 +1489,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     }
   }, [refreshSessionList]);
 
-  async function handleSendWithMessage(text: string) {
+  async function handleSendWithMessage(text: string, selectionContext?: SelectionContext) {
     // 纯文本为空但有待发送图片时允许发送（纯图提问）；两者都空才拒绝。
     const imagesToSend = pendingImagesRef.current;
     if (!text && imagesToSend.length === 0) return;
@@ -1501,7 +1509,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       if (queuedMessageRef.current) {
         console.warn("[ChatPanel] sendMessage queue overwritten by newer message");
       }
-      queuedMessageRef.current = { text, sid };
+      queuedMessageRef.current = { text, sid, ...(selectionContext ? { selectionContext } : {}) };
       setStatus(t("chat.errors.queued"));
       console.warn("[ChatPanel] sendMessage queued while streaming, will flush when idle");
       return;
@@ -1515,7 +1523,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       const now = new Date().toISOString();
       setAllMessages((prev) => [
         ...prev,
-        { role: "user" as const, content: text, ts: now },
+        { role: "user" as const, content: text, ts: now, ...(selectionContext ? { selection_context: selectionContext } : {}) },
         {
           role: "assistant" as const,
           content: t("chat.llmNotConfiguredMsg"),
@@ -1584,6 +1592,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       role: "user",
       content: text,
       ts: new Date().toISOString(),
+      ...(selectionContext ? { selection_context: selectionContext } : {}),
       // 乐观回显：服务端 id 回来前用本地 dataUrl 渲染；onDone 后走会话重载对齐真实 id。
       ...(imagesToSend.length > 0
         ? {
@@ -1885,6 +1894,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       controller.signal,
       uploadImages,
       noteTarget,
+      selectionContext,
     );
     abortRef.current = null;
   } catch (err) {
@@ -2349,6 +2359,21 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                     textAlign: "left",
                   }}
                 >
+                  {/* 划选引用卡片（结构化 selection_context）：来源 + 位置 + 选中文本 */}
+                  {msg.selection_context && (
+                    <div className="selection-context-card" data-testid="selection-context-card">
+                      <div className="selection-context-meta" data-testid="selection-context-source">
+                        {describeSelectionSource(msg.selection_context.source, t)}
+                        {(() => {
+                          const locationText = describeSelectionLocation(msg.selection_context!, t);
+                          return locationText ? <span> · {locationText}</span> : null;
+                        })()}
+                      </div>
+                      <div className="selection-context-text" data-testid="selection-context-text">
+                        {msg.selection_context.text}
+                      </div>
+                    </div>
+                  )}
                   {/* 消息图片（2026-09-28 chat images）：乐观消息用本地 dataUrl，历史用附件路由 */}
                   {msg.images && msg.images.length > 0 && (
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: msg.content ? 6 : 0 }}>

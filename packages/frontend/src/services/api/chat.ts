@@ -1,4 +1,4 @@
-import type { SessionMeta, ChatSession, ChatGuidanceWord, GuidanceWord, NodeGuidanceGeneratedFor, NoteChatTarget } from "@knowledge-world/shared";
+import type { SessionMeta, ChatSession, ChatGuidanceWord, GuidanceWord, NodeGuidanceGeneratedFor, NoteChatTarget, SelectionContext } from "@knowledge-world/shared";
 import type { LlmSelection } from "@knowledge-world/shared";
 import type { Transport, StreamCallbacks } from "../transport.js";
 import { defaultTransport } from "./transport.js";
@@ -214,6 +214,7 @@ export async function apiSendMessage(
   signalMaybe?: AbortSignal,
   images?: ChatImageUpload[],
   noteTarget?: NoteChatTarget,
+  selectionContext?: SelectionContext,
 ): Promise<void> {
   let activePage: ActivePagePayload | null | undefined;
   let transport: Transport;
@@ -269,6 +270,9 @@ export async function apiSendMessage(
   }
   if (noteTarget) {
     params.noteTarget = noteTarget;
+  }
+  if (selectionContext) {
+    params.selectionContext = selectionContext;
   }
   return transport.stream("chat:send", params, callbacks, signal);
 }

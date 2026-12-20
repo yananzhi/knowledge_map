@@ -5,6 +5,14 @@ import { getDefaultBaseUrl } from "../../services/api/index.js";
 import { apiFindMovedTarget, type MovedTarget } from "../../services/api/operations.js";
 import { getCurrentMapId } from "../../services/map-scope.js";
 import { getUserId } from "../../services/config.js";
+import { useIsMobile } from "../../contexts/DeviceContext.js";
+import {
+  SelectionBridgePayloadSchema,
+  injectSelectionBridge,
+  installSelectionBridgeInDocument,
+} from "../../services/selection/page-bridge-script.js";
+import { buildPageSelectionContext } from "../../services/selection/context-builders.js";
+import { closeSelectionAsk, openSelectionAsk } from "../../services/selection/selection-ask-store.js";
 
 interface PageViewerProps {
   url: string;
@@ -78,6 +86,7 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
   const { t } = useTranslation();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const deploymentMode = useDeploymentMode();
+  const isMobile = useIsMobile();
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
   /**
    * P2-2c 已移入占位：页面 404 时查操作记录。
@@ -117,9 +126,14 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
 
   /** server 模式 iframe 载入后嗅探：JSON 错误体 ⇒ 页面缺失，走已移入查找。 */
   const handleIframeLoad = (): void => {
+    // 页面刷新/重载后原选区已失效：关闭可能仍开着的划选菜单（iOS 刷新后菜单卡住的修复）。
+    closeSelectionAsk();
     try {
       const doc = iframeRef.current?.contentDocument;
-      if (!doc || doc.contentType !== "application/json") return;
+      if (!doc) return;
+      // 同源 iframe（server 模式页面 / 手册页）注入划选桥接脚本；跨源手册页静默跳过。
+      installSelectionBridgeInDocument(doc);
+      if (doc.contentType !== "application/json") return;
       const text = doc.body?.textContent ?? "";
       if (!text.includes("Page not found") && !text.includes("error")) return;
       const parsed = parsePageUrl(url);
@@ -155,7 +169,7 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return res.text();
         })
-        .then((html) => setHtmlContent(fixPostMessageTargetOrigin(html)))
+        .then((html) => setHtmlContent(injectSelectionBridge(fixPostMessageTargetOrigin(html))))
         .catch(() => {
           // P2-2c：桌面端读页失败同样走已移入查找。
           const parsed = parsePageUrl(url);
@@ -173,7 +187,7 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
           .then((result) => {
             const data = result as { content: string } | null;
             if (data?.content) {
-              setHtmlContent(fixPostMessageTargetOrigin(data.content));
+              setHtmlContent(injectSelectionBridge(fixPostMessageTargetOrigin(data.content)));
             } else {
               // IPC returned no content — try HTTP
               loadViaHttp();
@@ -217,9 +231,57 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
         "navigate_back",
         "submit_answers",
         "evaluate_answers",
+        "selection_context",
+        "selection_dismiss",
       ]);
 
       if (crossOriginActions.has(action)) {
+        if (action === "selection_dismiss") {
+          closeSelectionAsk();
+          return;
+        }
+        if (action === "selection_context") {
+          const parsedPayload = SelectionBridgePayloadSchema.safeParse(payload);
+          if (!parsedPayload.success) return;
+          const p = parsedPayload.data;
+          const parsedUrl = parsePageUrl(url);
+          const context = buildPageSelectionContext(
+            p,
+            url,
+            parsedUrl ? { nodeId: parsedUrl.nodeId, fileName: parsedUrl.fileName } : null,
+          );
+          if (!context) return;
+          const iframeRect = iframeRef.current?.getBoundingClientRect();
+          const baseLeft = iframeRect?.left ?? 0;
+          const baseTop = iframeRect?.top ?? 0;
+          if (p.kind === "contextmenu") {
+            const x = p.point ? baseLeft + p.point.x : baseLeft + (p.rect?.left ?? 0);
+            const y = p.point ? baseTop + p.point.y : baseTop + (p.rect?.top ?? 0);
+            openSelectionAsk({ context, anchor: { x, y }, mode: "menu" });
+          } else if (isMobile) {
+            const r = p.rect;
+            const rect = r
+              ? {
+                  left: baseLeft + r.left,
+                  top: baseTop + r.top,
+                  right: baseLeft + r.right,
+                  bottom: baseTop + r.bottom,
+                  width: r.width,
+                  height: r.height,
+                }
+              : undefined;
+            openSelectionAsk({
+              context,
+              anchor: {
+                x: rect ? rect.left + rect.width / 2 : baseLeft,
+                y: rect ? rect.bottom : baseTop,
+                ...(rect ? { rect } : {}),
+              },
+              mode: "pill",
+            });
+          }
+          return;
+        }
         // Handle known cross-origin actions
         if (action === "open_help_page" && payload?.page && onOpenHelpPage) {
           onOpenHelpPage(payload.page as string);
@@ -248,7 +310,7 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [onNavigateBack, onSubmitAnswers, onOpenHelpPage]);
+  }, [onNavigateBack, onSubmitAnswers, onOpenHelpPage, isMobile, url]);
 
   const refreshOverlay = needsRefresh && (
     <div
@@ -345,6 +407,7 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
         <iframe
           ref={iframeRef}
           srcDoc={htmlContent}
+          onLoad={() => { closeSelectionAsk(); }}
           // In Electron desktop mode, the parent page uses file:// protocol.
           // srcdoc iframes have origin "null" by spec. Adding allow-same-origin
           // causes Chromium to treat the iframe as having file:// origin, which

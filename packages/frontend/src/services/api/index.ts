@@ -17,6 +17,7 @@ export * from "./batch.js";
 export * from "./cache-stats.js";
 export * from "./skills.js";
 export * from "./view-state.js";
+export * from "./selection-prompts.js";
 export * from "./dependency-graph.js";
 export * from "./maps.js";
 export * from "./operations.js";

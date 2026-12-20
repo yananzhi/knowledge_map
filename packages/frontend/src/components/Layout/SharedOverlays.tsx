@@ -10,6 +10,7 @@ import { TransferModal } from "../TransferModal/TransferModal.js";
 import { NodeSearch } from "../NodeSearch/NodeSearch.js";
 import { GuidancePopover } from "../GuidancePopover/GuidancePopover.js";
 import { PrivacyPolicy } from "../PrivacyPolicy/PrivacyPolicy.js";
+import { SelectionMenu } from "../SelectionMenu/SelectionMenu.js";
 import { getCurrentMapId } from "../../services/map-scope.js";
 import type { LayoutViewProps } from "./types.js";
 
@@ -333,6 +334,13 @@ export function SharedOverlays({
         open={policyModalOpen}
         onClose={() => setPolicyModalOpen(false)}
         type={policyModalType}
+      />
+
+      {/* 划选菜单（右键菜单 / 移动端气泡+底部弹层） */}
+      <SelectionMenu
+        isMobile={isMobile}
+        chatPanelRef={chatPanelRef}
+        setMobileView={setMobileView}
       />
 
     </>

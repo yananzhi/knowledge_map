@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ThinkingEffortLevelSchema } from "./thinking.js";
 import { LlmSelectionSchema } from "./config.js";
+import { SelectionContextSchema } from "./selection-context.js";
 
 export const ChatMessageStatus = z.enum(["complete", "streaming", "interrupted", "error"]);
 export type ChatMessageStatus = z.infer<typeof ChatMessageStatus>;
@@ -125,6 +126,9 @@ export const ChatMessageSchema = z.object({
    *    "[model changed: ...]"；进 LLM 上下文，前端渲染为灰色分隔带而非气泡）。
    *  chat 会话在版本化数据系统之外，加可选字段无需递增数据版本。 */
   kind: z.enum(["model-switch"]).optional(),
+  /** 本轮用户通过划选菜单引用的内容（选区文本 + 来源/位置）。
+   *  optional：老会话/普通消息缺席即无引用；chat 会话在版本化数据系统之外，无需递增版本。 */
+  selection_context: SelectionContextSchema.optional(),
 });
 
 export type ChatMessage = z.infer<typeof ChatMessageSchema>;
