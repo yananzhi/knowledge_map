@@ -102,10 +102,12 @@ export function registerChatSendRoute(
 
     // Bind a temporary note target to the real request scope and active session.
     // The target is never stored in the session or trusted for permissions.
+    // Without a noteTarget, a map-scoped chat still wires note creation tools so the
+    // agent can propose a new Markdown note under a parent node it chooses itself.
     let noteService: NoteService | undefined;
     let noteWiring: NoteToolWiring | undefined;
+    const noteMapScope = mapScopeOf(req);
     if (body.noteTarget !== undefined) {
-      const noteMapScope = mapScopeOf(req);
       if (!noteMapScope) {
         req.log.warn({ userId }, "chat: noteTarget requires an explicit map scope");
         return reply.code(400).send({ error: "noteTarget 需要明确的地图作用域" });
@@ -159,6 +161,14 @@ export function registerChatSendRoute(
       noteWiring = createNoteToolWiring(
         noteService,
         effectiveTarget,
+        activeSessionId ?? null,
+        imageInputs.map((input) => input.meta),
+      );
+    } else if (noteMapScope) {
+      noteService = noteServiceForRequest(req, noteMapScope.dirKey);
+      noteWiring = createNoteToolWiring(
+        noteService,
+        null,
         activeSessionId ?? null,
         imageInputs.map((input) => input.meta),
       );

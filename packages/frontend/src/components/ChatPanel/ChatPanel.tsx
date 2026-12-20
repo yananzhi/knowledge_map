@@ -18,7 +18,6 @@ import {
   apiListSessionBatches,
   apiGetSessionCacheStats,
   apiGetLlmCatalog,
-  apiGetMapExplicit,
   apiCreateNoteProposalFromMessage,
   type ToolResultItem,
   type AskUserPayload,
@@ -52,7 +51,7 @@ import { BatchProgressPanel } from "../BatchProgressPanel/BatchProgressPanel.js"
 import { BatchInlineStatus } from "./BatchInlineStatus.js";
 import { friendlyErrorMsg, toLocalMessage, formatPlaceholderTitle, messageBatchIds, parseNoteProposalRef } from "./chat-helpers.js";
 import type { SessionMeta, ChatGuidanceWord, NoteScope, ChatNoteProposalRef, FALLBACK_GUIDANCE as FALLBACK_GUIDANCE_TYPE } from "@knowledge-world/shared";
-import { FALLBACK_GUIDANCE, isLinkNode } from "@knowledge-world/shared";
+import { FALLBACK_GUIDANCE } from "@knowledge-world/shared";
 import {
   resolveActiveNoteChatTarget,
   type NoteChatTargetResolution,
@@ -99,17 +98,6 @@ interface ChatPanelProps {
    * 手势切换（点选/新建/删除）传 false（默认），Layout 落盘旧视图。
    */
   onActiveSessionChange?: (sessionId: string | null, baseline?: boolean) => void;
-}
-
-interface NewNoteTargetState {
-  readonly mapId: string;
-  readonly parentId: string;
-  readonly parentLabel: string;
-}
-
-interface NoteParentOption {
-  readonly id: string;
-  readonly label: string;
 }
 
 export interface ChatMessage {
@@ -307,46 +295,6 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     && activeNoteChatProvider !== null
     && suppressedNoteTargetTabId === activeNoteTab.id;
   const noteScope = useMemo<NoteScope>(() => ({ userId: USER_ID, mapId: lsMapId }), [lsMapId]);
-  const [newNoteTarget, setNewNoteTarget] = useState<NewNoteTargetState | null>(null);
-  const [noteParentPickerOpen, setNoteParentPickerOpen] = useState(false);
-  const [noteParentOptions, setNoteParentOptions] = useState<NoteParentOption[]>([]);
-  const [noteParentLoading, setNoteParentLoading] = useState(false);
-  const [noteParentError, setNoteParentError] = useState("");
-  const noteTargetMapId = activeNoteTab?.noteScope?.mapId ?? lsMapId;
-  const activeNewNoteTarget = newNoteTarget && noteTargetMapId === newNoteTarget.mapId
-    ? newNoteTarget
-    : null;
-  const openNewNoteTargetPicker = useCallback(async () => {
-    if (!noteTargetMapId) return;
-    setNoteParentPickerOpen(true);
-    setNoteParentError("");
-    setNoteParentLoading(true);
-    try {
-      const map = await apiGetMapExplicit(USER_ID, noteTargetMapId);
-      const nodes = Object.values(map.nodes)
-        .filter((node) => node.id !== "root" && !isLinkNode(node))
-        .map((node) => ({ id: node.id, label: node.label }))
-        .sort((a, b) => a.label.localeCompare(b.label));
-      setNoteParentOptions([{ id: "root", label: map.label || "root" }, ...nodes]);
-    } catch {
-      setNoteParentOptions([]);
-      setNoteParentError(t("chat.noteTargetParentLoadFailed"));
-    } finally {
-      setNoteParentLoading(false);
-    }
-  }, [noteTargetMapId, t]);
-  const handleSelectNewNoteParent = (parentId: string) => {
-    const parent = noteParentOptions.find((option) => option.id === parentId);
-    if (!parent || !noteTargetMapId) return;
-    setNewNoteTarget({
-      mapId: noteTargetMapId,
-      parentId: parent.id,
-      parentLabel: parent.label,
-    });
-    setNoteParentPickerOpen(false);
-    setNoteParentOptions([]);
-    setNoteParentError("");
-  };
   const [liveNoteProposalIds, setLiveNoteProposalIds] = useState<Set<string>>(() => new Set());
   const trackLiveNoteProposal = useCallback((proposalId: string) => {
     setLiveNoteProposalIds((prev) => {
@@ -1598,21 +1546,10 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       }
     }
 
-    // “新建到”目标优先；否则当前笔记页作为本轮临时目标，先等人工稿保存，
-    // 失败则保留输入且不发送。旧地图/普通页面没有 provider，仍按原请求发送。
-    const noteTargetResult: NoteChatTargetResolution = activeNewNoteTarget
-      ? {
-          status: "ready",
-          target: {
-            kind: "new",
-            parentId: activeNewNoteTarget.parentId,
-            source: "page",
-            intent: "create",
-            readOnly: false,
-            requestId: createNoteRequestId(),
-          },
-        }
-      : !activeNoteTab || noteTargetSuppressed
+    // 当前笔记页作为本轮临时目标，先等人工稿保存，失败则保留输入且不发送。
+    // 旧地图/普通页面没有 provider，仍按原请求发送（新建笔记由 agent 自选父节点）。
+    const noteTargetResult: NoteChatTargetResolution =
+      !activeNoteTab || noteTargetSuppressed
         ? { status: "none" }
         : await resolveActiveNoteChatTarget(activeNoteTab.id);
     if (noteTargetResult.status === "not-ready") {
@@ -1624,10 +1561,6 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       return;
     }
     const noteTarget = noteTargetResult.status === "ready" ? noteTargetResult.target : undefined;
-    if (activeNewNoteTarget) {
-      setNewNoteTarget(null);
-      setNoteParentPickerOpen(false);
-    }
 
     setInput("");
     // Clear draft from localStorage
@@ -2628,33 +2561,50 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
             }}
           />
         </div>
-        {(activeNewNoteTarget || (activeNoteTab && activeNoteChatProvider) || noteTargetMapId) && (
+        {activeNoteTab && activeNoteChatProvider && (
           <div style={{ padding: "8px 12px 0", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-            {activeNewNoteTarget ? (
+            {noteTargetSuppressed ? (
+              <button
+                type="button"
+                data-testid="note-target-restore"
+                onClick={() => setSuppressedNoteTargetTabId(null)}
+                style={{
+                  border: "1px dashed #b9cadb",
+                  borderRadius: 14,
+                  padding: "4px 10px",
+                  backgroundColor: "#fff",
+                  color: "#4a6b88",
+                  fontSize: 12,
+                  cursor: "pointer",
+                }}
+              >
+                {t("chat.noteTargetRestore")}
+              </button>
+            ) : (
               <div
-                data-testid="note-target-new"
+                data-testid="note-target-reference"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 6,
                   maxWidth: "100%",
-                  border: "1px solid #c7dcc8",
+                  border: "1px solid #d8e3ee",
                   borderRadius: 14,
                   padding: "4px 8px",
-                  backgroundColor: "#f2f9f2",
-                  color: "#3f6544",
+                  backgroundColor: "#f4f8fc",
+                  color: "#3b5871",
                   fontSize: 12,
                 }}
               >
                 <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {t("chat.noteTargetNew", { parent: activeNewNoteTarget.parentLabel })}
+                  {t("chat.noteTargetCurrent", { title: activeNoteTab.title || t("note.defaultName") })}
                 </span>
                 <button
                   type="button"
-                  data-testid="note-target-new-remove"
-                  onClick={() => setNewNoteTarget(null)}
-                  aria-label={t("chat.noteTargetNewRemove")}
-                  title={t("chat.noteTargetNewRemove")}
+                  data-testid="note-target-remove"
+                  onClick={() => setSuppressedNoteTargetTabId(activeNoteTab.id)}
+                  aria-label={t("chat.noteTargetRemove")}
+                  title={t("chat.noteTargetRemove")}
                   style={{
                     width: 18,
                     height: 18,
@@ -2672,136 +2622,6 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                   ×
                 </button>
               </div>
-            ) : (
-              <>
-                {activeNoteTab && activeNoteChatProvider && (
-                  noteTargetSuppressed ? (
-                    <button
-                      type="button"
-                      data-testid="note-target-restore"
-                      onClick={() => setSuppressedNoteTargetTabId(null)}
-                      style={{
-                        border: "1px dashed #b9cadb",
-                        borderRadius: 14,
-                        padding: "4px 10px",
-                        backgroundColor: "#fff",
-                        color: "#4a6b88",
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {t("chat.noteTargetRestore")}
-                    </button>
-                  ) : (
-                    <div
-                      data-testid="note-target-reference"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        maxWidth: "100%",
-                        border: "1px solid #d8e3ee",
-                        borderRadius: 14,
-                        padding: "4px 8px",
-                        backgroundColor: "#f4f8fc",
-                        color: "#3b5871",
-                        fontSize: 12,
-                      }}
-                    >
-                      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {t("chat.noteTargetCurrent", { title: activeNoteTab.title || t("note.defaultName") })}
-                      </span>
-                      <button
-                        type="button"
-                        data-testid="note-target-remove"
-                        onClick={() => setSuppressedNoteTargetTabId(activeNoteTab.id)}
-                        aria-label={t("chat.noteTargetRemove")}
-                        title={t("chat.noteTargetRemove")}
-                        style={{
-                          width: 18,
-                          height: 18,
-                          padding: 0,
-                          border: "none",
-                          borderRadius: "50%",
-                          backgroundColor: "transparent",
-                          color: "#6b8195",
-                          fontSize: 13,
-                          lineHeight: 1,
-                          cursor: "pointer",
-                          flexShrink: 0,
-                        }}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  )
-                )}
-                {noteTargetMapId && (
-                  <button
-                    type="button"
-                    data-testid="note-target-new-open"
-                    onClick={() => void openNewNoteTargetPicker()}
-                    disabled={streaming}
-                    style={{
-                      border: "1px dashed #b9cadb",
-                      borderRadius: 14,
-                      padding: "4px 10px",
-                      backgroundColor: "#fff",
-                      color: "#4a6b88",
-                      fontSize: 12,
-                      cursor: streaming ? "default" : "pointer",
-                    }}
-                  >
-                    {t("chat.noteTargetNewOpen")}
-                  </button>
-                )}
-                {noteTargetMapId && noteParentPickerOpen && (
-                  <div
-                    data-testid="note-target-parent-picker"
-                    style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}
-                  >
-                    {noteParentLoading ? (
-                      <span style={{ fontSize: 12, color: "#6b8195" }}>{t("chat.noteTargetParentLoading")}</span>
-                    ) : noteParentError ? (
-                      <span role="alert" style={{ fontSize: 12, color: "#a33" }}>{noteParentError}</span>
-                    ) : (
-                      <select
-                        data-testid="note-target-parent-select"
-                        aria-label={t("chat.noteTargetParentPlaceholder")}
-                        value=""
-                        onChange={(event) => handleSelectNewNoteParent(event.target.value)}
-                        style={{ fontSize: 12, maxWidth: 220 }}
-                      >
-                        <option value="" disabled>{t("chat.noteTargetParentPlaceholder")}</option>
-                        {noteParentOptions.map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {option.id === "root"
-                              ? `${option.label} · ${t("chat.noteTargetRoot")}`
-                              : option.label}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    <button
-                      type="button"
-                      data-testid="note-target-parent-cancel"
-                      onClick={() => {
-                        setNoteParentPickerOpen(false);
-                        setNoteParentError("");
-                      }}
-                      style={{
-                        border: "none",
-                        background: "transparent",
-                        color: "#6b8195",
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {t("chat.noteTargetParentCancel")}
-                    </button>
-                  </div>
-                )}
-              </>
             )}
           </div>
         )}

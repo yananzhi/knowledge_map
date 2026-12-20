@@ -26,13 +26,14 @@ const MAX_READ_CHARS_LIMIT = 100_000;
 
 export const NOTE_TOOL_PROMPT_RULES = [
   "## 笔记目标（本轮）",
-  "- 用户本轮可能绑定了一篇 Markdown 笔记或一个新建笔记目标；用户、地图、父节点、会话和权限由服务端绑定，不能自行切换或扩大目标。",
-  "- 普通提问只回答，不调用 propose_note_change 或 propose_note_create；只有用户明确要求修改、追加、重写或新建笔记时才生成建议。",
+  "- 用户本轮可能绑定了一篇 Markdown 笔记；用户、地图、会话和权限由服务端绑定，不能自行切换或扩大已有笔记目标。",
+  "- 普通提问只回答，不调用 propose_note_change 或 propose_note_create；只有用户明确要求修改、追加、重写或新建笔记时才生成建议。普通知识点/HTML 页面的新建仍用 create_node，不要用 propose_note_create 代替。",
   "- 目标是已有笔记时：修改前必须先调用 read_note，记下返回的版本号；propose_note_change 只能引用本轮 read_note 返回的 rangeId（s1 为选区，d1 仅在读完整稿后可引用），不能自行猜测字节偏移或沿用其他轮的范围。",
-  "- 目标是新建笔记时：不要调用 read_note 或 propose_note_change；直接调用 propose_note_create，标题和完整 Markdown 一次给出。父节点已由服务端绑定，不能在工具参数里更换。",
+  "- 用户明确要求新建一篇 Markdown 笔记时（无论本轮是否绑定了已有笔记）：先用 search_nodes 或当前地图上下文确定合适的父节点；用户已在话里指明父节点时按用户指定的；拿不准或有多个候选时先用 ask_user 让用户选择，不要猜。然后调用 propose_note_create，传 parent_id（当前地图已存在的非软链接节点 id；挂到根节点传 \"root\"）、标题和完整 Markdown，一次给出。父节点和标题都会在建议卡片中展示，用户确认后才真正创建。",
+  "- 若本轮是服务端已绑定的新建笔记目标：不要调用 read_note 或 propose_note_change；直接调用 propose_note_create，标题和完整 Markdown 一次给出。父节点已由服务端绑定，不能在工具参数里更换。",
   "- 用户明确要求把本轮随消息发送的聊天图片写入新笔记时，propose_note_create 传 includeChatImages=true（或 attachments 引用本轮聊天图片 id）；不要自己编造 ./assets 路径。服务端会把已获准的聊天图片保存为笔记图片。",
   "- propose_note_change 与 propose_note_create 都只登记待应用建议；新建建议不会先创建空节点，两个工具都不会写入 note.md、Git 或地图。不要在回复中声称已经保存、创建或修改成功。是否应用由界面在本轮聊天结束并释放地图写锁后核对。",
-  "- 只读目标只能解释、提问或给出文字草稿，不能生成修改或新建建议。",
+  "- 只读的已有笔记目标只能解释、提问或给出文字草稿，不能生成对它的修改建议；若用户明确要求另建一篇新笔记，仍可按上面的新建规则调用 propose_note_create。",
   "- 不能通过通用 create_node、update_node / edit_html 等 HTML 工具改写或代建笔记；目标、选区或是否真要修改不确定时，先用 ask_user 询问。",
 ].join("\n");
 
@@ -56,6 +57,7 @@ const noteChangeArgsSchema = z.object({
 }).strict();
 
 const noteCreateArgsSchema = z.object({
+  parent_id: z.string().trim().min(1).max(200).optional(),
   title: z.string().trim().min(1).max(160),
   markdown: z.string().min(1),
   summary: z.string().trim().min(1).max(200).optional(),
@@ -135,8 +137,8 @@ function extractImageRefs(markdown: string): Array<{ alt: string; path: string }
   return images;
 }
 
-function targetForRead(target: NoteChatTarget): string | null {
-  if (target.kind !== "existing") return "本轮目标是新建笔记，没有可读取的旧稿";
+function targetForRead(target: NoteChatTarget | null): string | null {
+  if (!target || target.kind !== "existing") return "本轮没有绑定已有笔记，没有可读取的旧稿";
   if (!target.nodeId || !target.noteUid) return "本轮笔记目标缺少节点或 UID";
   if (!target.revision) return "本轮笔记目标缺少已确认版本，请让用户重新打开或选择笔记";
   return null;
@@ -156,7 +158,7 @@ async function readBoundNote(wiring: NoteToolWiring): Promise<{ snapshot: NoteSn
   const target = wiring.target;
   const targetError = targetForRead(target);
   if (targetError) return { error: errorResult(targetError) };
-  if (!target.nodeId || !target.noteUid) {
+  if (!target || !target.nodeId || !target.noteUid) {
     return { error: errorResult("本轮笔记目标缺少节点或 UID") };
   }
   try {
@@ -209,11 +211,10 @@ function rangeList(state: NoteTurnReadState): Array<{ id: string; from: number; 
     .map((range) => ({ id: range.id, from: range.from, to: range.to, role: range.role }));
 }
 
-function proposalSource(wiring: NoteToolWiring): { sessionId?: string; requestId?: string } | undefined {
-  if (!wiring.sessionId && !wiring.target.requestId) return undefined;
+function proposalSource(wiring: NoteToolWiring): { sessionId?: string; requestId: string } {
   return {
     ...(wiring.sessionId ? { sessionId: wiring.sessionId } : {}),
-    requestId: wiring.target.requestId,
+    requestId: wiring.requestId,
   };
 }
 
@@ -246,6 +247,9 @@ export function makeNoteTools(ctx: ToolContext): Record<string, AgentToolDef> {
       if ("error" in read) return read.error;
       const { snapshot } = read;
       const target = wiring.target;
+      if (!target || target.kind !== "existing") {
+        return errorResult("本轮没有绑定已有笔记，不能读取旧稿");
+      }
       const state = wiring.readState;
       const mustReset = state.baseRevision !== snapshot.revision
         || state.nodeId !== snapshot.nodeId
@@ -316,7 +320,7 @@ export function makeNoteTools(ctx: ToolContext): Record<string, AgentToolDef> {
       const args = parsed.data;
       const target = wiring.target;
       const state = wiring.readState;
-      if (target.kind !== "existing") {
+      if (!target || target.kind !== "existing") {
         return errorResult("本轮目标不是已有笔记，不能使用 propose_note_change");
       }
       if (target.readOnly) return errorResult("当前笔记为只读目标，不能生成原地修改建议");
@@ -412,7 +416,7 @@ export function makeNoteTools(ctx: ToolContext): Record<string, AgentToolDef> {
               : args.mode === "replace-selection"
                 ? "替换选区"
                 : `替换 ${args.edits?.length ?? 0} 处`),
-          ...(proposalSource(wiring) ? { source: proposalSource(wiring) } : {}),
+          source: proposalSource(wiring),
         });
         wiring.createdProposalIds.push(proposal.proposalId);
         return {
@@ -436,7 +440,7 @@ export function makeNoteTools(ctx: ToolContext): Record<string, AgentToolDef> {
 
   const proposeCreate: AgentToolDef = {
     description:
-      "在本轮绑定的新建笔记目标下登记一个新建建议，输入标题和完整 Markdown。只登记 proposal，不创建空节点、不修改 map.json、Git 或 note.md；父节点由服务端绑定，不能通过参数更换。标题必须与同级节点不重名，正文不能为空。用户要求使用本轮聊天图片时传 includeChatImages=true 或 attachments 引用本轮图片 id；服务端会把获准图片保存为笔记图片，不要自行编造 ./assets 路径。",
+      "登记一个新建 Markdown 笔记的建议，输入父节点 parent_id、标题和完整 Markdown。只登记 proposal，不创建空节点、不修改 map.json、Git 或 note.md；父节点必须是当前地图已存在的非软链接节点（根节点用 \"root\"），拿不准时先用 search_nodes 查找或 ask_user 询问用户；若本轮已由服务端绑定新建目标则父节点固定，不能通过参数更换。标题必须与同级节点不重名，正文不能为空。用户要求使用本轮聊天图片时传 includeChatImages=true 或 attachments 引用本轮图片 id；服务端会把获准图片保存为笔记图片，不要自行编造 ./assets 路径。",
     inputSchema: noteCreateArgsSchema,
     readOnly: true,
     silent: false,
@@ -447,17 +451,23 @@ export function makeNoteTools(ctx: ToolContext): Record<string, AgentToolDef> {
       }
       const args = parsed.data;
       const target = wiring.target;
-      if (target.kind !== "new") {
-        return errorResult("本轮目标不是新建笔记，不能使用 propose_note_create");
+      const boundNew = target?.kind === "new" ? target : null;
+      if (boundNew) {
+        if (boundNew.intent !== "create") {
+          return errorResult("本轮没有确认创建新笔记，不能生成新建建议");
+        }
+        if (boundNew.readOnly) {
+          return errorResult("当前新建目标是只读状态，不能生成新建建议");
+        }
+        if (args.parent_id !== undefined && args.parent_id !== boundNew.parentId) {
+          return errorResult("父节点已由服务端绑定，不能在工具参数里更换");
+        }
       }
-      if (target.intent !== "create") {
-        return errorResult("本轮没有确认创建新笔记，不能生成新建建议");
-      }
-      if (!target.parentId) {
-        return errorResult("新建笔记目标缺少原始父节点");
-      }
-      if (target.readOnly) {
-        return errorResult("当前新建目标是只读状态，不能生成新建建议");
+      const parentId = boundNew?.parentId ?? args.parent_id;
+      if (!parentId) {
+        return errorResult(
+          "缺少 parent_id：请先用 search_nodes 找到合适的父节点（挂到根节点传 \"root\"），拿不准时用 ask_user 询问用户",
+        );
       }
       const availableImages = wiring.chatImages ?? [];
       const requestedImages = new Map<string, { imageId: string; alt?: string }>();
@@ -485,12 +495,12 @@ export function makeNoteTools(ctx: ToolContext): Record<string, AgentToolDef> {
           };
         });
         const proposal = await wiring.service.createNewNoteProposal({
-          parentId: target.parentId,
+          parentId,
           title: args.title,
           markdown: args.markdown,
-          requestId: target.requestId,
+          requestId: wiring.requestId,
           ...(args.summary ? { summary: args.summary } : {}),
-          ...(proposalSource(wiring) ? { source: proposalSource(wiring) } : {}),
+          source: proposalSource(wiring),
           ...(chatImages.length > 0 ? { chatImages } : {}),
         });
         wiring.createdProposalIds.push(proposal.proposalId);
@@ -516,13 +526,14 @@ export function makeNoteTools(ctx: ToolContext): Record<string, AgentToolDef> {
     },
   };
 
-  if (wiring.target.kind === "new") {
-    return { propose_note_create: proposeCreate };
+  if (wiring.target?.kind === "existing") {
+    return {
+      read_note: readNote,
+      propose_note_change: proposeChange,
+      propose_note_create: proposeCreate,
+    };
   }
-  return {
-    read_note: readNote,
-    propose_note_change: proposeChange,
-  };
+  return { propose_note_create: proposeCreate };
 }
 
 function enabledLabel(readOnly: boolean): string {

@@ -6,6 +6,7 @@
  * This keeps tool definitions decoupled from the assembler's signature.
  */
 
+import { randomUUID } from "node:crypto";
 import type { MapService } from "../../services/map-service.js";
 import type { ProfileService } from "../../services/profile-service.js";
 import type { LearningPlanService } from "../../services/learning-plan-service.js";
@@ -43,7 +44,10 @@ export interface NoteTurnReadState {
 
 export interface NoteToolWiring {
   readonly service: NoteService;
-  readonly target: NoteChatTarget;
+  /** 本轮绑定的笔记目标；普通聊天（没有打开笔记）时为 null，仍可由 agent 自选父节点新建笔记。 */
+  readonly target: NoteChatTarget | null;
+  /** 本轮请求号：用于新建建议的 source 关联；无 noteTarget 时由服务端生成。 */
+  readonly requestId: string;
   readonly sessionId?: string | null;
   /** User-provided chat images of the current turn; the only allowed attachment references. */
   readonly chatImages?: readonly import("@knowledge-world/shared").ChatImage[];
@@ -66,13 +70,15 @@ export function createNoteTurnReadState(): NoteTurnReadState {
 
 export function createNoteToolWiring(
   service: NoteService,
-  target: NoteChatTarget,
+  target: NoteChatTarget | null,
   sessionId?: string | null,
   chatImages?: readonly import("@knowledge-world/shared").ChatImage[],
+  requestId: string = target?.requestId ?? randomUUID(),
 ): NoteToolWiring {
   return {
     service,
     target,
+    requestId,
     ...(sessionId ? { sessionId } : {}),
     ...(chatImages && chatImages.length > 0 ? { chatImages } : {}),
     readState: createNoteTurnReadState(),

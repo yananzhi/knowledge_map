@@ -20,7 +20,7 @@ import { DeviceContext, type DeviceType } from "../../contexts/DeviceContext.js"
 import { ChatPanel, _clearRemountCache } from "./ChatPanel.js";
 import type { StreamCallbacks } from "../../services/transport.js";
 import type { ToolResultItem } from "../../services/api/index.js";
-import { apiApplyNoteProposal, apiCreateNoteProposalFromMessage, apiGetMapExplicit, apiGetNoteProposal, apiGetSession } from "../../services/api/index.js";
+import { apiApplyNoteProposal, apiCreateNoteProposalFromMessage, apiGetNoteProposal, apiGetSession } from "../../services/api/index.js";
 import type { NoteChatTarget, NoteScope, ToolCallResult } from "@knowledge-world/shared";
 import {
   registerActiveNoteChatProvider,
@@ -67,7 +67,6 @@ vi.mock("../../services/api/index.js", () => ({
     createdAt: "2026-01-01T00:00:00.000Z",
   })),
   apiApplyNoteProposal: vi.fn(),
-  apiGetMapExplicit: vi.fn(),
   apiDismissNoteProposal: vi.fn(),
   apiCreateNoteProposalFromMessage: vi.fn(),
 }));
@@ -377,13 +376,12 @@ describe("ChatPanel note target", () => {
     expect(screen.getByTestId("note-target-reference")).toBeInTheDocument();
   });
 
-  it("sends a new-note target for the selected parent and clears it after sending", async () => {
+  it("does not render a new-note parent picker in the chat input", async () => {
     const scope: NoteScope = { userId: "test-user", mapId: "map-1" };
-    const flush = vi.fn(async () => true);
     registerActiveNoteChatProvider({
       tabId: "note-tab-1",
       scope,
-      flush,
+      flush: async () => true,
       getTarget: () => ({
         kind: "existing",
         nodeId: "area-notes",
@@ -394,13 +392,6 @@ describe("ChatPanel note target", () => {
         readOnly: false,
       }),
     });
-    vi.mocked(apiGetMapExplicit).mockResolvedValueOnce({
-      label: "数学",
-      nodes: {
-        function: { id: "function", label: "函数", link_target: null },
-        "soft-link": { id: "soft-link", label: "软链接", link_target: "function" },
-      },
-    } as never);
     renderChatPanel("desktop", {
       activeTab: {
         id: "note-tab-1",
@@ -412,28 +403,18 @@ describe("ChatPanel note target", () => {
       },
     });
 
-    fireEvent.click(screen.getByTestId("note-target-new-open"));
-    const select = await screen.findByTestId("note-target-parent-select");
-    expect(within(select).getByText("函数")).toBeInTheDocument();
-    expect(within(select).getByText(/数学/)).toBeInTheDocument();
-    expect(within(select).queryByText("软链接")).not.toBeInTheDocument();
-    fireEvent.change(select, { target: { value: "function" } });
-    expect(screen.getByTestId("note-target-new")).toHaveTextContent("新建到：函数");
-    expect(screen.queryByTestId("note-target-reference")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("note-target-new-open")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("note-target-parent-picker")).not.toBeInTheDocument();
+    expect(screen.getByTestId("note-target-reference")).toHaveTextContent("面积课笔记");
+  });
 
-    await sendMessage("整理成一篇新笔记");
+  it("sends no note target when no note tab is open", async () => {
+    renderChatPanel("desktop");
+    expect(screen.queryByTestId("note-target-new-open")).not.toBeInTheDocument();
+
+    await sendMessage("新建一篇笔记");
     await waitFor(() => expect(lastSendArgs).not.toBeNull());
-    const noteTarget = lastSendArgs?.[9] as NoteChatTarget;
-    expect(noteTarget).toMatchObject({
-      kind: "new",
-      parentId: "function",
-      source: "page",
-      intent: "create",
-      readOnly: false,
-    });
-    expect(noteTarget.requestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
-    expect(flush).not.toHaveBeenCalled();
-    expect(screen.queryByTestId("note-target-new")).not.toBeInTheDocument();
+    expect(lastSendArgs?.[9]).toBeUndefined();
   });
 
   it("keeps the input and does not send when the active note target reports an explicit error", async () => {

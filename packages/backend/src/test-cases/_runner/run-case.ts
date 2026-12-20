@@ -6,7 +6,13 @@ import { executeAgentFlow, type SSEEvent, type SkillBatchFlowOverrides } from ".
 import { collectSSEEvents } from "../../agents/sse-helpers.js";
 import { loadTestConfig, resolveActiveRealLLM, type TestConfig } from "./test-config.js";
 import { MapService } from "../../services/map-service.js";
+import { GitStateService } from "../../services/git-state-service.js";
 import { TaskBatchService } from "../../services/task-batch-service.js";
+import { NoteService } from "../../services/notes/note-service.js";
+import { NoteStore } from "../../services/notes/note-store.js";
+import { NoteAssets } from "../../services/notes/note-assets.js";
+import { createNoteToolWiring, type NoteToolWiring } from "../../agents/tools/context.js";
+import { NOTE_TOOL_PROMPT_RULES } from "../../agents/tools/note-tools.js";
 import { CURRENT_DATA_VERSION } from "@knowledge-world/shared";
 import { BASE_SYSTEM_PROMPT, buildSystemPrompt } from "../../agents/context.js";
 import type { AgentContext } from "../../agents/context.js";
@@ -106,6 +112,8 @@ export interface CaseDefinition {
     reviewAnimationMode?: "off" | "auto" | "always";
     /** 启用与测试会话共用的地图锁，供后台主 Agent 交接验收。 */
     sharedMapService?: boolean;
+    /** 装配无绑定目标的笔记工具（propose_note_create），验证 Agent 自选父节点新建 Markdown 笔记。 */
+    noteTools?: boolean;
   };
   expected?: CaseExpected;
 }
@@ -372,6 +380,33 @@ async function ensureCaseSession(ctx: TestContext, userId: string): Promise<stri
     return next.active_session_id;
   }
   return index.active_session_id;
+}
+
+/**
+ * 用例级笔记工具装配（options.noteTools）：无绑定目标，Agent 自己选 parent_id。
+ * 与生产 chat-send-routes 的 map scope 分支同构（NoteService + 无 target wiring）。
+ */
+function buildCaseNoteTools(args: {
+  readonly dataDir: string;
+  readonly dirKey: string;
+  readonly userId: string;
+  readonly mapId: string | null;
+  readonly mapService: MapService;
+  readonly sessionId?: string | null;
+}): NoteToolWiring {
+  const scope = { userId: args.userId, mapId: args.mapId };
+  const store = new NoteStore(args.dataDir, args.dirKey, scope);
+  const service = new NoteService({
+    mapService: args.mapService,
+    gitService: new GitStateService(args.dataDir),
+    store,
+    assets: new NoteAssets({ dataDir: args.dataDir, dirKey: args.dirKey, scope }),
+    dirKey: args.dirKey,
+    mapDir: store.mapDir,
+    scope,
+    canWrite: true,
+  });
+  return createNoteToolWiring(service, null, args.sessionId ?? null);
 }
 
 // ---------------------------------------------------------------------------
@@ -668,6 +703,7 @@ export interface CurrentHeader {
 export async function computeCurrentHeader(
   userId: string,
   dataDir: string,
+  options?: { readonly noteTools?: boolean },
 ): Promise<CurrentHeader> {
   // Phase6：生产 run1 形状（Skill 常开，旧 ON 态装配已删）。
   // run1 工具 = core + activate_skill；学习工具（run2 懒加载）与 batch 句柄（run3）不在 run1。
@@ -684,6 +720,15 @@ export async function computeCurrentHeader(
   for (const entry of SKILL_ASSEMBLY.entries) {
     registry.register(entry.definition);
   }
+  const noteTools = options?.noteTools === true
+    ? buildCaseNoteTools({
+        dataDir,
+        dirKey: userId,
+        userId,
+        mapId: null,
+        mapService: new MapService(dataDir),
+      })
+    : undefined;
   const tools = createAgentTools(
     userId, dataDir,
     undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
@@ -702,6 +747,8 @@ export async function computeCurrentHeader(
     undefined, // pageGenerationStyle（第 17 参）
     undefined, // pageGenerationStyleFallback（第 18 参）
     {}, // selfcheck（第 19 参）：与生产 run1 同源，L3 自检 4 件常驻
+    undefined, // htmlObservationTurnStore（第 20 参）
+    noteTools, // noteTools（第 21 参）：仅 options.noteTools 用例装配
   );
   const guardConfig = {
     create_node_limit: CREATE_NODE_LIMIT,
@@ -728,7 +775,8 @@ export async function computeCurrentHeader(
     map_info: null,
   };
   const baseSystem = buildSystemPrompt(emptyCtx);
-  const systemPrompt = `${baseSystem}\n\n${registry.buildManifestSection()}${SKILL_ACTIVATE_PROTOCOL}${SKILL_ACTIVATE_LEARNING_APPEND}`;
+  const noteRules = noteTools ? `${NOTE_TOOL_PROMPT_RULES}\n\n` : "";
+  const systemPrompt = `${baseSystem}\n\n${noteRules}${registry.buildManifestSection()}${SKILL_ACTIVATE_PROTOCOL}${SKILL_ACTIVATE_LEARNING_APPEND}`;
   const toolsRecord = tools as unknown as Record<string, { description?: string; inputSchema?: unknown }>;
   return {
     systemPrompt,
@@ -922,7 +970,7 @@ export async function* runCaseStreaming(
   // P1-5：header 惰性求值——只在 real 路径真正需要时算一次（mock 路径零开销），
   // 后续各使用点拿到的都是非空 CurrentHeader，无需类型断言。
   const getHeader = async (): Promise<CurrentHeader> => {
-    if (!header) header = await computeCurrentHeader(userId, dataDir);
+    if (!header) header = await computeCurrentHeader(userId, dataDir, { noteTools: caseDef.options?.noteTools === true });
     return header;
   };
 
@@ -974,6 +1022,16 @@ export async function* runCaseStreaming(
   for (let i = 0; i < caseDef.steps.length; i++) {
     const step = caseDef.steps[i];
     const stepEvents: SSEEvent[] = [];
+    const stepNoteTools = caseDef.options?.noteTools === true
+      ? buildCaseNoteTools({
+          dataDir,
+          dirKey: userId,
+          userId,
+          mapId: null,
+          mapService: ctx.mapService,
+          sessionId: caseSessionId,
+        })
+      : undefined;
 
     if (mode === "real") {
       const replayTransform = caseDef.options?.sharedMapService
@@ -1018,6 +1076,7 @@ export async function* runCaseStreaming(
           reviewAnimationMode: reviewMode,
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: ctx.mapService } : {}),
+          ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
           ...visualReviewInput,
           onStepResult: ({ roundIndex, toolResults }) => {
             // P1-6：回放 divergence 契约（strict 下不一致即抛进回收器，
@@ -1051,6 +1110,7 @@ export async function* runCaseStreaming(
           reviewAnimationMode: reviewMode,
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: ctx.mapService } : {}),
+          ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
           ...visualReviewInput,
           onStepResult: ({ roundIndex, toolResults }) => {
             stepModel.recorder.addToolResults(roundIndex, toolResults);
@@ -1068,6 +1128,7 @@ export async function* runCaseStreaming(
           reviewAnimationMode: reviewMode,
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: ctx.mapService } : {}),
+          ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
           ...visualReviewInput,
         });
       }
@@ -1121,6 +1182,7 @@ export async function* runCaseStreaming(
         reviewAnimationMode: reviewMode,
         skillBatch,
         ...(caseDef.options?.sharedMapService ? { mapService: ctx.mapService } : {}),
+        ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
         ...visualReviewInput,
       });
       for await (const event of generator) {
@@ -1236,9 +1298,10 @@ export async function runCase(
   const dataDir = caseDataDir;
   const ctx = new TestContext(dataDir);
   let v1: V1CaseSpace | null = null;
+  let caseSessionId: string | undefined;
   if (v1Seed === null) {
     await ctx.initUser(userId, DEFAULT_SUBJECTS);
-    await ensureCaseSession(ctx, userId);
+    caseSessionId = await ensureCaseSession(ctx, userId);
 
     if (caseDef.initial_data && Array.isArray(caseDef.initial_data) && caseDef.initial_data.length > 0) {
       await seedInitialData(dataDir, userId, caseDef.initial_data, caseDir);
@@ -1308,7 +1371,7 @@ export async function runCase(
   // P1-5：header 惰性求值——只在 real 路径真正需要时算一次（mock 路径零开销），
   // 后续各使用点拿到的都是非空 CurrentHeader，无需类型断言。
   const getHeader = async (): Promise<CurrentHeader> => {
-    if (!header) header = await computeCurrentHeader(userId, dataDir);
+    if (!header) header = await computeCurrentHeader(userId, dataDir, { noteTools: caseDef.options?.noteTools === true });
     return header;
   };
 
@@ -1380,10 +1443,21 @@ export async function runCase(
     }
 
     let events: SSEEvent[];
+    let stepSessionId = caseSessionId;
+    if (v1) stepSessionId = await ensureCaseSession(v1.mapCtx, stepUserId);
+    const stepNoteTools = caseDef.options?.noteTools === true
+      ? buildCaseNoteTools({
+          dataDir: stepDataDir,
+          dirKey: stepUserId,
+          userId,
+          mapId: v1 ? stepUserId : null,
+          mapService: v1 ? v1.mapCtx.mapService : ctx.mapService,
+          sessionId: stepSessionId,
+        })
+      : undefined;
 
     if (mode === "real") {
       // V1：会话按图隔离，每 step 进自己的图确保活跃会话。
-      if (v1) await ensureCaseSession(v1.mapCtx, stepUserId);
       const replayTransform = caseDef.options?.sharedMapService
         ? createBatchIdReplayTransform(stepDataDir, stepUserId)
         : undefined;
@@ -1421,6 +1495,7 @@ export async function runCase(
           reviewAnimationMode: reviewMode,
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: v1 ? v1.mapCtx.mapService : ctx.mapService } : {}),
+          ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
           ...visualReviewInput,
           onStepResult: ({ roundIndex, toolResults }) => {
             // P1-6：回放 divergence 契约（同流式路径；strict 下不一致即抛）。
@@ -1451,6 +1526,7 @@ export async function runCase(
           reviewAnimationMode: reviewMode,
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: v1 ? v1.mapCtx.mapService : ctx.mapService } : {}),
+          ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
           ...visualReviewInput,
           onStepResult: ({ roundIndex, toolResults }) => {
             stepModel.recorder.addToolResults(roundIndex, toolResults);
@@ -1469,6 +1545,7 @@ export async function runCase(
           reviewAnimationMode: reviewMode,
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: v1 ? v1.mapCtx.mapService : ctx.mapService } : {}),
+          ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
           ...visualReviewInput,
         });
         events = await collectSSEEvents(generator);
@@ -1518,6 +1595,7 @@ export async function runCase(
         reviewAnimationMode: reviewMode,
         skillBatch,
         ...(caseDef.options?.sharedMapService ? { mapService: v1 ? v1.mapCtx.mapService : ctx.mapService } : {}),
+        ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
         ...visualReviewInput,
       });
       events = await collectSSEEvents(generator);

@@ -44,13 +44,15 @@ function target(overrides: Partial<NoteChatTarget> = {}): NoteChatTarget {
 }
 
 function toolsFor(
-  noteTarget: NoteChatTarget,
+  noteTarget: NoteChatTarget | null,
   sessionId = "session-note-tools",
   chatImages?: readonly ChatImage[],
+  requestId = noteTarget?.requestId ?? "00000000-0000-4000-8000-000000000099",
 ) {
   const wiring: NoteToolWiring = {
     service: noteService,
     target: noteTarget,
+    requestId,
     sessionId,
     ...(chatImages ? { chatImages } : {}),
     readState: createNoteTurnReadState(),
@@ -224,7 +226,7 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.equal(rewritten.success, true, JSON.stringify(rewritten));
 
     const noIntent = toolsFor(target({ revision: snapshot.revision }));
-    delete noIntent.wiring.target.selection;
+    if (noIntent.wiring.target) delete noIntent.wiring.target.selection;
     await noIntent.tools.read_note!.execute({});
     const unauthorized = await propose(noIntent.tools, {
       baseRevision: snapshot.revision,
@@ -279,7 +281,11 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.equal(tools.read_note, undefined);
     assert.equal(tools.propose_note_change, undefined);
     assert.ok(tools.propose_note_create);
-    assert.equal(toolsFor(target()).tools.propose_note_create, undefined);
+
+    const existing = toolsFor(target());
+    assert.ok(existing.tools.read_note);
+    assert.ok(existing.tools.propose_note_change);
+    assert.ok(existing.tools.propose_note_create, "existing targets can still create a separate new note");
 
     const created = await tools.propose_note_create!.execute({
       title: "新建笔记",
@@ -318,6 +324,98 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     });
     assert.equal(duplicate.success, false);
     assert.deepEqual(await mapService.readFullMap(FIXTURE_MAP_A), before);
+  });
+
+  it("lets the agent choose parent_id when no note target is bound", async () => {
+    const { tools, wiring } = toolsFor(null);
+    assert.equal(tools.read_note, undefined);
+    assert.equal(tools.propose_note_change, undefined);
+    assert.ok(tools.propose_note_create);
+
+    const missing = await tools.propose_note_create!.execute({
+      title: "缺少父节点",
+      markdown: "正文\n",
+    });
+    assert.equal(missing.success, false);
+    assert.match(missing.display ?? "", /parent_id/);
+
+    const created = await tools.propose_note_create!.execute({
+      parent_id: "function",
+      title: "导数笔记",
+      markdown: "## 导数\n\n正文\n",
+      summary: "新建",
+    });
+    assert.equal(created.success, true, JSON.stringify(created));
+    const proposalRef = (created.data as {
+      noteProposal: { proposalId: string; kind: string; changeCount: number };
+    }).noteProposal;
+    assert.equal(proposalRef.kind, "create");
+    assert.deepEqual(wiring.createdProposalIds, [proposalRef.proposalId]);
+
+    const proposal = await noteService.getProposal(proposalRef.proposalId);
+    assert.equal(proposal.status, "pending");
+    assert.equal(proposal.title, "导数笔记");
+    assert.equal(proposal.parentId, "function");
+    assert.equal(proposal.parentLabel, "函数");
+    const stored = await fse.readJson(
+      path.join(mapDir, ".kw-notes", "proposals", `${proposalRef.proposalId}.json`),
+    ) as { source?: { sessionId?: string; requestId?: string } };
+    assert.deepEqual(stored.source, {
+      sessionId: "session-note-tools",
+      requestId: wiring.requestId,
+    });
+
+    const missingParent = await tools.propose_note_create!.execute({
+      parent_id: "no-such-node",
+      title: "另一篇",
+      markdown: "正文\n",
+    });
+    assert.equal(missingParent.success, false);
+    assert.match(missingParent.display ?? "", /父节点不存在/);
+  });
+
+  it("rejects overriding the server-bound parent of a legacy new target", async () => {
+    const newTarget: NoteChatTarget = {
+      kind: "new",
+      parentId: "root",
+      source: "reply",
+      intent: "create",
+      readOnly: false,
+      requestId: "00000000-0000-4000-8000-000000000004",
+    };
+    const { tools } = toolsFor(newTarget);
+    const override = await tools.propose_note_create!.execute({
+      parent_id: "function",
+      title: "另挂父节点",
+      markdown: "正文\n",
+    });
+    assert.equal(override.success, false);
+    assert.match(override.display ?? "", /绑定|更换/);
+
+    const accepted = await tools.propose_note_create!.execute({
+      title: "新建笔记",
+      markdown: "正文\n",
+    });
+    assert.equal(accepted.success, true, JSON.stringify(accepted));
+  });
+
+  it("offers propose_note_create alongside existing-note tools for an explicit new note request", async () => {
+    const snapshot = await seed("原文\n");
+    const { tools } = toolsFor(target({ revision: snapshot.revision }));
+    assert.ok(tools.read_note);
+    assert.ok(tools.propose_note_change);
+    assert.ok(tools.propose_note_create);
+
+    const created = await tools.propose_note_create!.execute({
+      parent_id: "function",
+      title: "另起一篇",
+      markdown: "新正文\n",
+    });
+    assert.equal(created.success, true, JSON.stringify(created));
+    const proposalId = (created.data as { noteProposal: { proposalId: string } }).noteProposal.proposalId;
+    const proposal = await noteService.getProposal(proposalId);
+    assert.equal(proposal.parentId, "function");
+    assert.equal(proposal.title, "另起一篇");
   });
 
   it("lets propose_note_create include only this turn's chat images", async () => {
@@ -366,8 +464,10 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
   });
 
   it("keeps creation and change instructions distinct in the note tool prompt", () => {
-    assert.match(NOTE_TOOL_PROMPT_RULES, /目标是新建笔记时/);
+    assert.match(NOTE_TOOL_PROMPT_RULES, /新建一篇 Markdown 笔记/);
+    assert.match(NOTE_TOOL_PROMPT_RULES, /parent_id/);
     assert.match(NOTE_TOOL_PROMPT_RULES, /propose_note_create/);
     assert.match(NOTE_TOOL_PROMPT_RULES, /普通提问只回答/);
+    assert.match(NOTE_TOOL_PROMPT_RULES, /search_nodes/);
   });
 });
