@@ -594,7 +594,35 @@ export class GitStateService {
     const git = this.getGit(userId);
     try {
       await git.raw(["merge-base", "--is-ancestor", commitHash, "HEAD"]);
-      return await runGitBufferCommand(this.userDir(userId), ["show", `${commitHash}:${repositoryPath}`], maxBytes);
+      // Resolve the blob object first, then read it by its short object id.
+      // Passing `${commitHash}:${repositoryPath}` to `git show` breaks on
+      // Windows once the cwd + argument exceeds MAX_PATH (e.g. note assets:
+      // nodes/<long-node-id>/assets/<64-hex>.png) with "Filename too long".
+      const blobHash = await this.resolveBlobHashAtCommit(userId, commitHash, repositoryPath);
+      if (!blobHash) return null;
+      return await runGitBufferCommand(this.userDir(userId), ["cat-file", "blob", blobHash], maxBytes);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Look up the blob object stored at `<commitHash>:<repositoryPath>`. */
+  private async resolveBlobHashAtCommit(
+    userId: string,
+    commitHash: string,
+    repositoryPath: string,
+  ): Promise<string | null> {
+    try {
+      const output = await runGitCommand(
+        this.userDir(userId),
+        ["--literal-pathspecs", "ls-tree", "-z", commitHash, "--", repositoryPath],
+      );
+      for (const record of output.split("\0")) {
+        if (!record) continue;
+        const match = /^[0-7]{6} blob ([0-9a-f]{40,64})\t(.+)$/.exec(record);
+        if (match?.[2] === repositoryPath) return match[1] ?? null;
+      }
+      return null;
     } catch {
       return null;
     }

@@ -1,7 +1,18 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { NoteScope } from "@knowledge-world/shared";
-import type { FullMapData, LinkInfo } from "../../services/api/index.js";
+import { getDefaultBaseUrl, type FullMapData, type LinkInfo } from "../../services/api/index.js";
+import { buildNoteStandaloneUrl } from "../../utils/note-standalone-url.js";
+
+/**
+ * Origin/base to give browser tabs. Server mode has no configured base URL
+ * (relative paths are fine, but tests/Electron-style code want an absolute
+ * http(s) URL); desktop mode sets `http://localhost:<port>` so system browsers
+ * can reach the bundled HTTP server even though the app itself runs on file://.
+ */
+function appBaseUrl(): string {
+  return getDefaultBaseUrl() || window.location.origin;
+}
 
 export interface Tab {
   id: string;
@@ -65,24 +76,30 @@ export function TabBar({ tabs, activeTabId, onTabClick, onTabClose, onCloseAll, 
   /**
    * 该标签对应的「浏览器可直接打开的 URL」；没有则返回 null（菜单项置灰）。
    *
-   * 分两类：
+   * 分三类：
    *   · 应用内路由（如内置依赖树 `/dependency-graph`）——独立页面，整页可开
+   *   · 笔记只读独立页（`/note?...`）——按 noteScope / noteNodeId / noteUid 现拼
    *   · 资源 URL（`/api/pages/...`、`/manual/...` 等）——直接开那个资源
    *
    * 为什么不一律用 `tab.url`：页签的 url 可能是**站内资源相对路径**，
-   * 直接 window.open 也能用；但像内置依赖树这种是"应用路由"而非资源，
-   * 需要在 url 缺失时按 type 兜底。两类都覆盖，取不到才置灰。
+   * 直接 window.open 也能用；但像内置依赖树、笔记这种"应用路由"而非资源，
+   * 没有 url，需要在 url 缺失时按 type 兜底。都覆盖，取不到才置灰。
    */
   const browserUrlFor = (tabId: string): string | null => {
     const tab = tabs.find((t) => t.id === tabId);
     if (!tab) return null;
     // 应用内路由：内置依赖树有独立页面（/dependency-graph），整页打开
     if (tab.type === "dependency-graph") {
-      return `${window.location.origin}/dependency-graph`;
+      return `${appBaseUrl()}/dependency-graph`;
+    }
+    // 笔记：Markdown 不在独立 HTML 文件里，走前端只读独立页 /note
+    if (tab.type === "note") {
+      if (!tab.noteScope || !tab.noteNodeId || !tab.noteUid) return null;
+      return buildNoteStandaloneUrl(tab.noteScope, tab.noteNodeId, tab.noteUid, appBaseUrl());
     }
     if (tab.url) {
-      // 已经是绝对 URL 就用原样；相对路径补上当前 origin
-      return /^https?:\/\//i.test(tab.url) ? tab.url : `${window.location.origin}${tab.url}`;
+      // 已经是绝对 URL 就用原样；相对路径补上应用 base（桌面端为后端 http 地址）
+      return /^https?:\/\//i.test(tab.url) ? tab.url : `${appBaseUrl()}${tab.url}`;
     }
     return null;
   };

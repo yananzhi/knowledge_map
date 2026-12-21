@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fse from "fs-extra";
 import os from "node:os";
 import path from "node:path";
+import { removeDirWithRetry } from "../../_test-utils.js";
 import {
   assertFinalWorkspace,
   listWorkspaceFiles,
@@ -24,7 +25,7 @@ describe("listWorkspaceFiles / globToRegExp (P1-7)", () => {
     dir = await fse.mkdtemp(path.join(os.tmpdir(), "ws-"));
   });
   afterEach(async () => {
-    await fse.remove(dir);
+    await removeDirWithRetry(dir);
   });
 
   it("递归枚举相对 posix 路径并排序", async () => {
@@ -53,7 +54,7 @@ describe("assertFinalWorkspace (P1-7)", () => {
     });
   });
   afterEach(async () => {
-    await fse.remove(dir);
+    await removeDirWithRetry(dir);
   });
 
   const baseSpec: WorkspaceExpectation = {

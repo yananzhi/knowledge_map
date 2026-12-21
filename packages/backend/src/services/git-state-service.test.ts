@@ -247,6 +247,22 @@ describe("GitStateService", () => {
     assert.equal(await service.readBufferAtCommit(userId, "deadbeef", assetPath), null);
   });
 
+  it("readBufferAtCommit reads blobs whose commit:path argument exceeds Windows MAX_PATH", async () => {
+    await service.ensureRepo(userId);
+    const userDir = path.join(TEST_DIR, userId);
+    // Long note node id + 64-hex asset name: passing `${commitHash}:${path}` to
+    // `git show` hits Windows "Filename too long" (cwd + argument > 260 chars).
+    const nodeId = `note-${"a".repeat(48)}`;
+    const assetPath = `nodes/${nodeId}/assets/${"b".repeat(64)}.png`;
+    const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
+    await fse.ensureDir(path.dirname(path.join(userDir, assetPath)));
+    await fse.writeFile(path.join(userDir, assetPath), bytes);
+    const commit = await service.autoCommit(userId, "add long-path note asset");
+
+    assert.deepEqual(await service.readBufferAtCommit(userId, commit.fullHash, assetPath), bytes);
+    assert.equal(await service.readBufferAtCommit(userId, commit.fullHash, assetPath, bytes.byteLength - 1), null);
+  });
+
   it("getLogForPath follows note edits and returns parent and trailer message", async () => {
     await service.ensureRepo(userId);
     const userDir = path.join(TEST_DIR, userId);

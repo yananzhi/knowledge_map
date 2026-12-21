@@ -1,8 +1,17 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { TabBar } from "./TabBar.js";
 import type { Tab } from "./TabBar.js";
+
+const apiMock = vi.hoisted(() => ({ baseUrl: "" }));
+vi.mock("../../services/api/index.js", () => ({
+  getDefaultBaseUrl: () => apiMock.baseUrl,
+}));
+
+afterEach(() => {
+  apiMock.baseUrl = "";
+});
 
 // --- Helpers ---
 
@@ -293,6 +302,81 @@ describe("TabBar", () => {
       fireEvent.contextMenu(screen.getByText("外链页"));
       fireEvent.click(screen.getByText("在浏览器中打开"));
       expect(openSpy).toHaveBeenCalledWith("https://example.com/x.html", "_blank", "noopener");
+      openSpy.mockRestore();
+    });
+
+    it("笔记标签可通过「在浏览器中打开」打开 /note 只读页", () => {
+      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+      const tabs: Tab[] = [
+        makeTab({ id: "map", title: "知识地图" }),
+        makeTab({
+          id: "note:u1:map-1:n1:uid-1",
+          title: "面积笔记",
+          type: "note",
+          noteScope: { userId: "u1", mapId: "map-1" },
+          noteNodeId: "n1",
+          noteUid: "uid-1",
+        }),
+      ];
+      renderTabBar({ tabs, activeTabId: tabs[1].id });
+
+      fireEvent.contextMenu(screen.getByText("面积笔记"));
+      const item = screen.getByText("在浏览器中打开");
+      expect(item.style.color).not.toBe("rgb(187, 187, 187)");
+      fireEvent.click(item);
+      expect(openSpy).toHaveBeenCalledWith(
+        `${window.location.origin}/note?user=u1&map=map-1&node=n1&uid=uid-1`,
+        "_blank",
+        "noopener",
+      );
+      openSpy.mockRestore();
+    });
+
+    it("缺少定位信息的笔记标签仍置灰", () => {
+      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+      const tabs: Tab[] = [makeTab({
+        id: "note-missing",
+        title: "缺信息笔记",
+        type: "note",
+        noteScope: { userId: "u1", mapId: null },
+        noteNodeId: "n1",
+      })];
+      renderTabBar({ tabs, activeTabId: "note-missing" });
+
+      fireEvent.contextMenu(screen.getByText("缺信息笔记"));
+      const item = screen.getByText("在浏览器中打开");
+      expect(item.style.color).toBe("rgb(187, 187, 187)");
+      fireEvent.click(item);
+      expect(openSpy).not.toHaveBeenCalled();
+      openSpy.mockRestore();
+    });
+
+    it("桌面端使用后端 http base（而非 file:// origin），旧布局不出现在 map 参数", () => {
+      apiMock.baseUrl = "http://localhost:3001";
+      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+      const tabs: Tab[] = [
+        makeTab({ id: "dep", title: "内置依赖树", type: "dependency-graph" }),
+        makeTab({
+          id: "note:u1:v0:n1:uid-1",
+          title: "旧布局笔记",
+          type: "note",
+          noteScope: { userId: "u1", mapId: null },
+          noteNodeId: "n1",
+          noteUid: "uid-1",
+        }),
+      ];
+      renderTabBar({ tabs, activeTabId: tabs[0].id });
+
+      const tabByText = (text: string) =>
+        screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === text);
+
+      fireEvent.contextMenu(tabByText("🌲 内置依赖树"));
+      fireEvent.click(screen.getByText("在浏览器中打开"));
+      expect(openSpy.mock.calls[0]?.[0]).toBe("http://localhost:3001/dependency-graph");
+
+      fireEvent.contextMenu(tabByText("旧布局笔记"));
+      fireEvent.click(screen.getByText("在浏览器中打开"));
+      expect(openSpy.mock.calls[1]?.[0]).toBe("http://localhost:3001/note?user=u1&node=n1&uid=uid-1");
       openSpy.mockRestore();
     });
 
