@@ -3,7 +3,7 @@
  *
  * - 默认输出 === --group-by trace 输出（逐字节一致，T10 验收）
  * - --group-by session 把 agents/ 两文件并到同一会话组；legacy 文件进 unattributed
- * - T10 回归：改动前脚本（git 取 Phase C 前版本）与当前默认输出逐字节一致
+ * - T10 回归：改动前脚本（fixtures/ 固化的 Phase C 前版本）与当前默认输出逐字节一致
  */
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +13,14 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "cache-hit-report.mjs");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SCRIPT = path.join(HERE, "cache-hit-report.mjs");
+/**
+ * 改前脚本 = Phase C 提交 b543b1b 的父版本。
+ * 2.2.0 发版时历史被压缩重写，b543b1b 沦为悬空对象：本地对象库还在（测试能过），
+ * 干净克隆 / CI 里不存在（`git show b543b1b^` 必失败），故固化为 fixture。
+ */
+const PRE_PHASE_C = path.join(HERE, "fixtures", "cache-hit-report.pre-phase-c.mjs");
 const NODE = process.execPath;
 
 function fin(cr, it, extra = {}) {
@@ -71,13 +78,10 @@ describe("M7-T10：--group-by", () => {
   });
 
   it("T10 回归：改前脚本默认输出与当前逐字节一致", () => {
-    // 改前版本 = Phase C 提交的父 commit（b543b1b^）；table + json 双格式比对。
-    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    // 改前版本已固化为 fixtures/ 下的文件，不再从 git 历史取（悬空对象在干净克隆里不存在）。
     // 注意：旧脚本 main 守卫要求文件名以 cache-hit-report.mjs 结尾，另存必须保留该后缀
     const oldPath = path.join(dir, "old-cache-hit-report.mjs");
-    const oldSrc = execFileSync("git", ["show", "b543b1b^:scripts/cache-hit-report.mjs"],
-      { encoding: "utf8", cwd: repoRoot });
-    fs.writeFileSync(oldPath, oldSrc);
+    fs.copyFileSync(PRE_PHASE_C, oldPath);
     for (const format of ["table", "json"]) {
       const oldOut = execFileSync(NODE, [oldPath, "--dir", dir, "--format", format], { encoding: "utf8" });
       const newOut = execFileSync(NODE, [SCRIPT, "--dir", dir, "--format", format], { encoding: "utf8" });
