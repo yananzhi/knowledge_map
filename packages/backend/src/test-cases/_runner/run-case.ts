@@ -27,6 +27,7 @@ import { CREATE_NODE_LIMIT, UNICODE_MATH_PATTERN, SENSITIVE_KEYWORDS } from "../
 import { LOOP_BREAKER_CONFIG } from "../../agents/loop-breaker.js";
 import type { LanguageModelV3 } from "@ai-sdk/provider";
 import type { VisualReviewHook } from "../../agents/visual-review/pipeline/build-hook.js";
+import { buildSubAgentLlmConfig } from "../../agents/tools/subagent-llm-config.js";
 import {
   type RealMode,
   type RecordedResponses,
@@ -1004,13 +1005,19 @@ export async function* runCaseStreaming(
   // 视觉审核 E2E 接线（`visualReview: true` 才组装；默认关闭 = 零行为变化）。
   // 开关打开 ≠ 回路会跑：生产里钩子由路由组装，runner 不传 `visualReview`
   // 的话 agent-flow 的 S4.1 块永远跳过——再多的 auto 也只是纸面配置。
-  // 这里镜像生产路由（chat-send-routes buildVisualReviewHookFor）：主 Agent 路径只审不修。
+  // 这里镜像生产路由（chat-send-routes buildVisualReviewHookFor）：传本次 LLM 配置，
+  // 允许审核后自动修复 + 复验（方案一）。
   const visualReviewMode = options?.visualReviewMode ?? "auto";
   let visualReviewHook: VisualReviewHook | undefined;
   if (options?.visualReview === true) {
     const { buildVisualReviewHook } = await import("../../agents/visual-review/pipeline/build-hook.js");
     const hookConfigService = new (await import("../../services/config-service.js")).ConfigService(dataDir);
-    visualReviewHook = await buildVisualReviewHook({ userId, dataDir, configService: hookConfigService, noAutoFix: true });
+    visualReviewHook = await buildVisualReviewHook({
+      userId,
+      dataDir,
+      configService: hookConfigService,
+      fixLlmConfig: buildSubAgentLlmConfig(llmConfig),
+    });
   }
   const visualReviewInput = visualReviewHook !== undefined ? { visualReview: visualReviewHook, visualReviewMode } : {};
 
@@ -1418,7 +1425,7 @@ export async function runCase(
       userId: v1 ? "settings" : userId,
       dataDir: v1 ? v1.spaceRoot : dataDir,
       configService: hookConfigService,
-      noAutoFix: true,
+      fixLlmConfig: buildSubAgentLlmConfig(llmConfig),
     });
   }
   const visualReviewInput = visualReviewHook !== undefined ? { visualReview: visualReviewHook, visualReviewMode } : {};

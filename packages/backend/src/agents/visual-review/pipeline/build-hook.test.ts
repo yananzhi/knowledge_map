@@ -16,7 +16,12 @@ import path from "node:path";
 import { removeDirWithRetry } from "../../../_test-utils.js";
 import { ConfigService } from "../../../services/config-service.js";
 import { findHtmlFiles, pickBoundOrDerivedPrimary } from "../../../services/map/html-files.js";
-import { buildVisualReviewHook, resolveNodeHtmlPath, shouldDisableAutoFix } from "./build-hook.js";
+import {
+  buildVisualReviewHook,
+  resolveNodeHtmlPath,
+  resolveNodeType,
+  shouldDisableAutoFix,
+} from "./build-hook.js";
 
 const TEST_DIR = path.join(process.cwd(), "data-test", "visual-review-build-hook");
 const USER = "u1";
@@ -153,7 +158,7 @@ describe("build-hook / 审查修复 #2：必须尊重 primary_html_file 绑定",
 });
 
 describe("build-hook / 审查修复 #1：没有真修复实现就绝不自动修", () => {
-  it("【核心】runFix 缺席 ⇒ 强制禁止自动修（否则会谎报「已修复」）", () => {
+  it("【核心】runFix 缺席且无修复模型 ⇒ 强制禁止自动修（否则会谎报「已修复」）", () => {
     assert.equal(shouldDisableAutoFix({}), true);
     assert.equal(shouldDisableAutoFix({ noAutoFix: false }), true, "给了 noAutoFix:false 也不行——没有实现");
     assert.equal(shouldDisableAutoFix({ noAutoFix: undefined }), true);
@@ -164,7 +169,7 @@ describe("build-hook / 审查修复 #1：没有真修复实现就绝不自动修
     assert.equal(shouldDisableAutoFix({ runFix: async () => ({ ok: true }), noAutoFix: undefined }), false);
   });
 
-  it("给了真 runFix 但调用方明确要求禁用（主 Agent 路径）⇒ 仍禁用", () => {
+  it("给了真 runFix 但调用方显式 noAutoFix:true ⇒ 仍禁用", () => {
     assert.equal(shouldDisableAutoFix({ runFix: async () => ({ ok: true }), noAutoFix: true }), true);
   });
 
@@ -173,9 +178,70 @@ describe("build-hook / 审查修复 #1：没有真修复实现就绝不自动修
     assert.equal(shouldDisableAutoFix({ runFix: failing }), false, "有实现就该让它跑，失败由 pipeline 处理");
   });
 
-  it("【集成】批量入口当前传 noAutoFix:true 且不给 runFix ⇒ 两条理由都指向「不修」", async () => {
-    // 与 background-batch / unified-batch 的实际调用保持一致
+  it("【显式关闭】noAutoFix:true 即使给了 fixLlmConfig 也禁用（opt-out 优先）", () => {
     assert.equal(shouldDisableAutoFix({ noAutoFix: true }), true);
+    assert.equal(
+      shouldDisableAutoFix({
+        noAutoFix: true,
+        fixLlmConfig: { protocol: "openai", provider: "p", model: "m", api_key: "k", base_url: "https://x" },
+      }),
+      true,
+    );
+  });
+
+  it("【方案一】给齐 fixLlmConfig（model/base_url/api_key）⇒ 允许自动修", () => {
+    assert.equal(
+      shouldDisableAutoFix({
+        fixLlmConfig: { protocol: "openai", provider: "p", model: "m", api_key: "k", base_url: "https://x" },
+      }),
+      false,
+    );
+  });
+
+  it("【方案一】注入 fixModelOverride ⇒ 允许自动修（测试/录制用）", () => {
+    assert.equal(
+      shouldDisableAutoFix({ fixModelOverride: {} as never }),
+      false,
+    );
+  });
+
+  it("fixLlmConfig 缺 key / 空模型 / 空地址 ⇒ 仍禁用自动修（不假装能修）", () => {
+    for (const cfg of [
+      { protocol: "openai" as const, provider: "p", model: "m", api_key: "  ", base_url: "https://x" },
+      { protocol: "openai" as const, provider: "p", model: " ", api_key: "k", base_url: "https://x" },
+      { protocol: "openai" as const, provider: "p", model: "m", api_key: "k", base_url: " " },
+    ]) {
+      assert.equal(shouldDisableAutoFix({ fixLlmConfig: cfg }), true);
+    }
+  });
+});
+
+describe("build-hook / 批量路径 nodeType 解析", () => {
+  beforeEach(async () => {
+    await removeDirWithRetry(TEST_DIR);
+    await fse.ensureDir(TEST_DIR);
+  });
+  afterEach(async () => {
+    await removeDirWithRetry(TEST_DIR);
+  });
+
+  it("从 node.json 读回 node_type（quiz/wrongbook 的分流不能因批量路径不传而失效）", async () => {
+    const dir = path.join(TEST_DIR, USER, "nodes", "quiz-node");
+    await fse.ensureDir(dir);
+    await fse.writeJson(path.join(dir, "node.json"), {
+      id: "quiz-node",
+      label: "测验",
+      node_type: "page:quiz",
+    });
+    assert.equal(await resolveNodeType(TEST_DIR, USER, "quiz-node"), "page:quiz");
+  });
+
+  it("node.json 缺失 / 无 node_type ⇒ undefined（不抛）", async () => {
+    assert.equal(await resolveNodeType(TEST_DIR, USER, "no-such-node"), undefined);
+    const dir = path.join(TEST_DIR, USER, "nodes", "bare-node");
+    await fse.ensureDir(dir);
+    await fse.writeJson(path.join(dir, "node.json"), { id: "bare-node", label: "x" });
+    assert.equal(await resolveNodeType(TEST_DIR, USER, "bare-node"), undefined);
   });
 });
 

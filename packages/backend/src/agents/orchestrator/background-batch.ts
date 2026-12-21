@@ -165,10 +165,11 @@ export async function startBatchJob(args: StartBatchJobArgs): Promise<{ batchId:
       configUserId: shared.dirKey,
       dataDir: args.dataDir,
       configService: new ConfigService(shared.dataDir),
-      // 批量路径**允许**自动修复，但**必须给真实现**——不给则 build-hook 会强制
-      // 不自动修（否则会进修复循环并谎报"已修复"）。
-      // 真正的修复入口（runReviewAnimationAgent）属 S7 接线；在此之前如实不修。
-      noAutoFix: true,
+      // 方案一：用本批次生效的 LLM 配置做视觉审核后的自动修复 + 复验。
+      // 配置不完整（如缺 key）时 build-hook 会回落为只报告不自动修。
+      fixLlmConfig: args.llmConfig,
+      sessionId: args.parentSessionId,
+      ...(args.parentTraceCtx ? { parentTraceCtx: args.parentTraceCtx } : {}),
     });
   } catch (err) {
     logWarn("background-batch: 组装视觉审核钩子失败，本批次跳过视觉审核（不影响批次执行）", {

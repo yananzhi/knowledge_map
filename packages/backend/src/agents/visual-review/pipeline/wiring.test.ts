@@ -224,6 +224,22 @@ describe("wiring / 生产依赖组装", () => {
   });
 });
 
+describe("wiring / 方案一：生产路径接入自动修复", () => {
+  it("主 Agent 聊天路径传 fixLlmConfig 且不再全局 noAutoFix:true", async () => {
+    const route = await readSource("routes/chat-send-routes.ts");
+    assert.match(route, /fixLlmConfig/, "必须把会话生效的 LLM 配置传给视觉审核钩子做自动修复");
+    assert.ok(!/noAutoFix:\s*true/.test(route), "主 Agent 路径不得再禁用自动修复");
+  });
+
+  it("两条批量路径同样传 fixLlmConfig 且不再全局 noAutoFix:true", async () => {
+    for (const rel of ["agents/orchestrator/unified-batch.ts", "agents/orchestrator/background-batch.ts"]) {
+      const src = await readSource(rel);
+      assert.match(src, /fixLlmConfig/, `${rel} 应传 fixLlmConfig（真修复实现）`);
+      assert.ok(!/noAutoFix:\s*true/.test(src), `${rel} 不得再禁用自动修复`);
+    }
+  });
+});
+
 describe("wiring / 钩子异常的隔离", () => {
   beforeEach(async () => {
     await removeDirWithRetry(TEST_DIR);

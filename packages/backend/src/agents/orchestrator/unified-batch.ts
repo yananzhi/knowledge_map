@@ -45,6 +45,7 @@ import { createPrebuildFollowup } from "../prebuild-followup.js";
 import { startBatchJob, type StartBatchJobArgs } from "./background-batch.js";
 import { logWarn } from "../../services/logger.js";
 import { sharedSettingsScopeFor } from "../../services/knowledge-maps/paths.js";
+import { buildSubAgentLlmConfig } from "../tools/subagent-llm-config.js";
 import type { PhysicsGroups, PhysicsOutline } from "../skills/physics-station/outline.js";
 import type { PlanPrebuildScope, SkillSnapshot } from "@knowledge-world/shared";
 import type { LanguageModelV3 } from "@ai-sdk/provider";
@@ -137,14 +138,17 @@ export function runBatchInBackground(opts: RunBatchInBackgroundOpts): void {
     try {
       const { visualReviewField } = await import("../visual-review/pipeline/build-hook.js");
       const shared = sharedSettingsScopeFor(opts.dataDir, opts.userId);
+      // 方案一：用本批次生效的 LLM 配置做视觉审核后的自动修复 + 复验。
+      // 配置不完整（如缺 key）时 build-hook 会回落为只报告不自动修。
+      const fixLlmConfig = buildSubAgentLlmConfig(opts.llmConfig);
       reviewField = await visualReviewField({
         userId: opts.userId,
         configUserId: shared.dirKey,
         dataDir: opts.dataDir,
         configService: new ConfigService(shared.dataDir),
-        // **不给修复实现 ⇒ build-hook 会强制不自动修**（否则会进修复循环并谎报"已修复"）。
-        // 真修复入口属 S7 接线；在此之前如实不修。
-        noAutoFix: true,
+        fixLlmConfig,
+        sessionId: opts.sessionId ?? opts.parentSessionId,
+        ...(opts.parentTraceCtx ? { parentTraceCtx: opts.parentTraceCtx } : {}),
       });
     } catch (err) {
       logWarn("unified-batch: 组装视觉审核钩子失败，本批次跳过视觉审核（不影响批次执行）", {

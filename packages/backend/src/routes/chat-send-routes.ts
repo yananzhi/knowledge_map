@@ -12,6 +12,7 @@ import { MapService, LockAcquireTimeoutError } from "../services/map-service.js"
 import { logWarn } from "../services/logger.js";
 import { rebuildSessionStats } from "../services/cache-stats-service.js";
 import { resolveSessionEffectiveLlm } from "../services/session-llm-resolver.js";
+import type { LLMConfig } from "../services/llm/llm.js";
 import { turnRegistry } from "../services/debug/turn-registry.js";
 import { activeTurnRegistry } from "../services/debug/active-turn-registry.js";
 import { normalizeActivePage } from "../agents/context.js";
@@ -218,6 +219,11 @@ export function registerChatSendRoute(
     // on cancel/error/disconnect. Used for git-commit decision AND revision bump.
     let turnHadWrite = false;
 
+    // P0-2：与 agent-flow 实际生效值一致（会话覆盖优先；agent-flow 内会重算，此处仅保持一致性）。
+    const effectiveLlm = await resolveSessionEffectiveLlm(configService, chatService, {
+      configUserId: settingsKey, chatUserId: userId, sessionId: activeSessionId,
+    });
+
     const agentInput: AgentFlowInput = {
       userId,
       userMessage: body.message,
@@ -227,10 +233,7 @@ export function registerChatSendRoute(
       ...(imageInputs.length > 0 ? { imageInputs } : {}),
       ...(noteWiring ? { noteTools: noteWiring } : {}),
       dataDir,
-      // P0-2：与 agent-flow 实际生效值一致（会话覆盖优先；agent-flow 内会重算，此处仅保持一致性）。
-      llmConfig: (await resolveSessionEffectiveLlm(configService, chatService, {
-        configUserId: settingsKey, chatUserId: userId, sessionId: activeSessionId,
-      })).config,
+      llmConfig: effectiveLlm.config,
       sessionId: activeSessionId,
       gitStateService,
       replayLogService,
@@ -244,7 +247,10 @@ export function registerChatSendRoute(
       // S4/S5：视觉审核后置钩子。**在这里组装**（组合根），agent-flow 只拿一个回调，
       // 因此 agent-flow 不 import 浏览器/pipeline，单测天然零开销。
       // 组装复用 `pipeline/build-hook.ts` —— 与**批量路径同一份门禁逻辑**，避免两边漂移。
-      visualReview: await buildVisualReviewHookFor(dataDir, userId, settingsKey, configService, req.log),
+      // 方案一：传入会话生效模型，允许审核发现 high/medium 后自动修复并复验。
+      visualReview: await buildVisualReviewHookFor(
+        dataDir, userId, settingsKey, configService, req.log, effectiveLlm.config, activeSessionId ?? null,
+      ),
       // Phase6：旧 batchMode 早返与 guidedLearning 整组装配已删。长程/系统学习一律走
       // Skill 路（skillBatch 常开，LLM 自主激活；手动开关字段见 shared config V13 迁移）。
       skillBatch: true,
@@ -629,11 +635,11 @@ export function registerChatSendRoute(
   /**
    * S4/S5：组装视觉审核钩子（**复用共享实现**，与批量路径同一份门禁逻辑）。
    *
-   * ⚠️ **主 Agent 路径不做"事后自动改页面"**（有意决策）：
-   * 钩子在 agent loop **之后**跑，此时若偷偷改写页面，用户看到的仍是旧版本、
-   * 且无法得知页面被改过。主 Agent 路径的正确修法是**把 findings 喂回对话**
-   * （`agent-flow` 已把报告文本并入 systemPrompt，Agent 下一轮自己修），
-   * 所以传 `noAutoFix: true` —— 它同时省掉**整轮复验**（重新截图+编码+调 LLM）。
+   * 方案一（2026-12）：传入会话生效模型，启用审核后的自动修复 + 复验。
+   * 修复由独立 review 子代理执行（只改审核发现的 high/medium 问题），
+   * 改完重新截图再调 critic 核对；用户界面会收到 `fixed` / `issues-remain`
+   * 结果横幅（不再永久停在"发现 N 个未解决的问题"）。
+   * quiz/exercise 仍由钩子按 node_type 降级为只报告不修。
    */
   async function buildVisualReviewHookFor(
     dataDir: string,
@@ -641,6 +647,8 @@ export function registerChatSendRoute(
     settingsKey: string,
     service: ConfigService,
     log: { warn: (obj: Record<string, unknown>, msg: string) => void },
+    fixLlmConfig: LLMConfig,
+    sessionId: string | null,
   ) {
     const { buildVisualReviewHook } = await import("../agents/visual-review/pipeline/build-hook.js");
     return buildVisualReviewHook({
@@ -648,7 +656,8 @@ export function registerChatSendRoute(
       configUserId: settingsKey,
       dataDir,
       configService: service,
-      noAutoFix: true,
+      fixLlmConfig,
+      sessionId,
       warn: (obj, msg) => log.warn(obj, msg),
     });
   }

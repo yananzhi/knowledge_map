@@ -131,13 +131,12 @@ export interface RunForNodeInput {
    */
   readonly generationPath?: "main-agent-simple" | "main-agent-single-file" | "page-gen-subagent";
   /**
-   * **禁止自动修复**（不传则按 mode 决定）。
+   * **禁止自动修复**（显式追加门；正常生产路径不再传它）。
    *
-   * ⚠️ 这不是"少调一次修复函数"那么简单：置 0 同时会**跳过整轮复验**
-   * （那要重新截图 + 重新编码 + 再调一次 critic）。主 Agent 路径不做事后改写，
-   * 若忘了传，就会每个节点白跑一轮完整复验；而一旦复验失败，
-   * 结果会变成 `degraded(verify-failed)`，**findings 被"未能完成"吞掉**，
-   * Agent 下一轮根本不知道该修什么。
+   * ⚠️ 置 true 不只省掉一次修复函数：`hook.ts` 会传 `maxFixRounds=0`，
+   * 同时跳过整轮复验（重新截图 + 图像编码 + 再调 critic）。
+   * 现在生产主路径/批量路径都传入修复模型（方案一），只有显式 opt-out
+   * （或配置不完整导致没有真修复实现）才会走到这里。
    */
   readonly noAutoFix?: boolean;
 }
