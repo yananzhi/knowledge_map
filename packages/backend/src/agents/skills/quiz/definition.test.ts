@@ -28,9 +28,12 @@ const MIGRATED_HEADINGS = [
  *   · 3059 —— B3 逐字搬运完成时（2327 字符规范段 + 选路/协作段）。
  *   · 4688 —— D1 升级「6. 题型与难度」为四档阶梯（+ 易错题/跨领域应用题硬规则）
  *            并加「出题前先确认难度」段。
+ *   · 6207 —— 答案解析单源接入：data-concepts 必填 + 隐藏解析块结构 +
+ *            逐个选项说明对错/考察知识点/非选择题思路要求。
+ *   · 6292 —— V2：选项解析按原顺序、只写内容与原因（禁止重复写对错前缀）。
  * 改动 Skill 内容时同步更新本常量。
  */
-const INSTRUCTIONS_CHARS = 4688;
+const INSTRUCTIONS_CHARS = 6292;
 
 describe("B3 quiz 定义", () => {
   it("manifest 合法：kebab-case 名 / 非空 description / version 1", () => {

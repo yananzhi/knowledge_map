@@ -21,6 +21,7 @@ import {
   SIMPLE_INTRO_PROMPT,
   SINGLE_FILE_INTRO_PROMPT,
 } from "../../context-prompts.js";
+import { KNOWLEDGE_PAGE_ANSWER_ANALYSIS_RULES } from "../../answer-analysis-spec.js";
 
 /** 介绍页要求段（含占位符原文，T11 之前常驻 BASE；搬入后 BASE 不再含本段）。 */
 export const INTRO_REQUIREMENTS_SECTION = `### 介绍页面（page:intro）内容要求
@@ -34,7 +35,10 @@ export const INTRO_REQUIREMENTS_SECTION = `### 介绍页面（page:intro）内�
 
 4. **反直觉之处**：如果知识点存在与日常直觉不符的地方，**必须**用 <div class="counter-intuitive"> 单独列出，并详细解释**为什么**反直觉。不能省略或一笔带过。
 
-5. {{PAGE_GEN_ITEM5}}`;
+5. {{PAGE_GEN_ITEM5}}
+
+6. **带答案的题目解析**：页面里如配有带答案的题目（例题/试一试/小测），必须按下面要求给出完整解析（自包含样式，不依赖共享 CSS 类，可用 <details> 折叠，展开后完整）：
+${KNOWLEDGE_PAGE_ANSWER_ANALYSIS_RULES}`;
 
 /** always 强制审核块（P2 改调 review_page；single-file 限定已删——新审核与生成模式无关）。 */
 export const ALWAYS_REVIEW_BLOCK = `

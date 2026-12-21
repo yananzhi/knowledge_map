@@ -83,13 +83,14 @@ export const REVIEW_QUIZ_SECTION = `
 4. **LaTeX 公式**：$...$ 语法是否正确、常见错误如 \\frac{}{} 缺括号
 5. **提交按钮**：是否存在且绑定了点击事件
 6. **答案检查逻辑**：checkAnswers() 是否正确比较用户选择与 data-answer
+7. **答案逐项解析完整**：带答案的题目必须检查解析是否完整——选择题逐个选项说明为什么对/错（不得遗漏或只解释正确项），并有「考察知识点」；非选择题有正确答案、解题思路/关键步骤与易错点；[data-answer-analysis] 隐藏解析块中的内容要与 data-answer 一致、提交前带 hidden 不泄露；旧页面只有 data-explanation 时由框架兜底展示正确答案、知识点与解析
 
 === 考试页面绝对禁止项（违反将导致编辑被系统拒绝） ===
 1. **禁止在 <body> 末尾追加 <script> 块覆盖 <head> 中的全局函数**（checkAnswers、evaluateAnswers、submitAnswers、getAnswers、postToHost、clearQuizState）
 2. **evaluateAnswers() 必须保留 postToHost("evaluate_answers", ...) 调用**——这是 LLM 评估通道，负责：评估答案、诊断薄弱点、记入错题本、更新掌握度、联动节点状态
 3. **checkAnswers() 必须保留"待AI评估"分支**——没有 data-answer 的题目标记为 ⏳ 待AI评估，不能改为本地判分
 4. **如需修改考试逻辑，只能修改 <head> 中对应的函数定义**，不能在 <body> 中追加新定义覆盖
-5. **如需显示解析，请使用 data-explanation 属性**——已有的 checkAnswers 会自动处理正确答案和解析的显示`;
+5. **答案解析展示**：新题页用隐藏解析块 [data-answer-analysis]（含 .option-analysis[data-option]、.knowledge-point、.answer-explanation）提供完整解析；旧题页沿用 data-explanation（配合 data-concepts），框架会自动兜底展示正确答案、知识点与解析`;
 
 /** 语言块（原 L121–130，一字未改，含前导两换行）。 */
 export const REVIEW_LANGUAGE_SECTION = `

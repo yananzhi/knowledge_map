@@ -26,6 +26,7 @@ import { guardConfig } from "../guard-config.js";
 import { buildHtmlDocument, buildIntroPageWithViz } from "../html-templates.js";
 import { readHtmlBodyFromDisk } from "../html-io.js";
 import { logWarn } from "../../services/logger.js";
+import { PAGE_ANSWER_ANALYSIS_TOOL_HINT } from "../answer-analysis-spec.js";
 import { isQuizNode, validateQuizBodyHtml, describeQuizContractViolation } from "../sub-agent/quiz-guard.js";
 import { reconcileProfileAwait, reconcileProfileFireAndForget } from "./utils.js";
 import {
@@ -145,7 +146,7 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
     // 1. create_node
     // ========================================================================
     create_node: {
-      description: "在知识地图中创建新的知识节点。当用户想学习新知识点、添加新科目、或需要生成练习/教程/测验时使用。**纯引用场景不要用本工具**：如果只是引用已存在的知识点（指路卡/引用卡/前置引用，内容已在别处讲过、这里不重复讲），不要传 html，用 create_link_node 建软链接。若需生成HTML学习页面，同时传入html参数。html 叙述文本须遵守系统提示词语言守则：除英文学习内容/专业术语/数学变量/代码原文外禁用英文单词（如 where→哪里，case→例子），混用会被系统拦截。parent_id 学科归属（跨学科会被系统拒绝）：先判新节点学科再定父节点——用户选中节点且同属一学科可放其下；属不同学科禁止放其下并建议正确位置；归属不明或可跨学科（如概率/环保/光）必须先调 ask_user 让用户点选学科。学科归属：math数学（运算/方程/几何/概率/统计/代数/分数/小数）、chinese语文（字词/阅读/写作/古诗文/语法/拼音/汉字）、english英语（单词/语法/阅读/听力/口语）、science科学（物理/化学/生物/地理/天文）、general通识（生活常识/思维训练/时间管理）、profession专业（编程/设计/职业技能）。若本次传入html生成了学习页面，在最终回复末尾用`[页面标题](工具结果中的link)`给出可点击链接（link照抄工具结果，不要改写URL），每个页面一行。",
+      description: "在知识地图中创建新的知识节点。" + PAGE_ANSWER_ANALYSIS_TOOL_HINT + "当用户想学习新知识点、添加新科目、或需要生成练习/教程/测验时使用。**纯引用场景不要用本工具**：如果只是引用已存在的知识点（指路卡/引用卡/前置引用，内容已在别处讲过、这里不重复讲），不要传 html，用 create_link_node 建软链接。若需生成HTML学习页面，同时传入html参数。html 叙述文本须遵守系统提示词语言守则：除英文学习内容/专业术语/数学变量/代码原文外禁用英文单词（如 where→哪里，case→例子），混用会被系统拦截。parent_id 学科归属（跨学科会被系统拒绝）：先判新节点学科再定父节点——用户选中节点且同属一学科可放其下；属不同学科禁止放其下并建议正确位置；归属不明或可跨学科（如概率/环保/光）必须先调 ask_user 让用户点选学科。学科归属：math数学（运算/方程/几何/概率/统计/代数/分数/小数）、chinese语文（字词/阅读/写作/古诗文/语法/拼音/汉字）、english英语（单词/语法/阅读/听力/口语）、science科学（物理/化学/生物/地理/天文）、general通识（生活常识/思维训练/时间管理）、profession专业（编程/设计/职业技能）。若本次传入html生成了学习页面，在最终回复末尾用`[页面标题](工具结果中的link)`给出可点击链接（link照抄工具结果，不要改写URL），每个页面一行。",
       inputSchema: createNodeInputSchema,
       mapDirty: true,
       execute: async (rawArgs: Record<string, unknown>): Promise<ToolResult> => {
@@ -783,7 +784,7 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
     // 11. update_node
     // ========================================================================
     update_node: {
-      description: "更新知识节点的元数据或HTML内容。可以修改名称、学段、年级、标签、节点类型，也可以为已有节点添加或更新HTML学习页面。不能修改状态（用update_status）、学习描述（用update_mastery）、关联（用add_relation）、父子关系（用move_node）。**更新已有页面时不要传 html_filename（留空即原地更新当前显示页面）；传另一个名字会新增页面**，除非你确实在新增第二页。html 叙述文本须遵守系统提示词语言守则：禁用误插英文单词，混用会被系统拦截。若本次传入html生成/更新了学习页面，在最终回复末尾用`[页面标题](工具结果中的link)`给出可点击链接（link照抄工具结果，不要改写URL），每个页面一行。",
+      description: "更新知识节点的元数据或HTML内容。" + PAGE_ANSWER_ANALYSIS_TOOL_HINT + "可以修改名称、学段、年级、标签、节点类型，也可以为已有节点添加或更新HTML学习页面。不能修改状态（用update_status）、学习描述（用update_mastery）、关联（用add_relation）、父子关系（用move_node）。**更新已有页面时不要传 html_filename（留空即原地更新当前显示页面）；传另一个名字会新增页面**，除非你确实在新增第二页。html 叙述文本须遵守系统提示词语言守则：禁用误插英文单词，混用会被系统拦截。若本次传入html生成/更新了学习页面，在最终回复末尾用`[页面标题](工具结果中的link)`给出可点击链接（link照抄工具结果，不要改写URL），每个页面一行。",
       inputSchema: updateNodeInputSchema,
       mapDirty: true,
       execute: async (rawArgs: Record<string, unknown>): Promise<ToolResult> => {

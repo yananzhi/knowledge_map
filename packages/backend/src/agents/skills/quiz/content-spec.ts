@@ -8,13 +8,18 @@
  * 改一处两处同时生效（两处存必然改一处漏一处）。
  *
  * 来源与边界：
- *  · 结构规范（题号/答案键/解析/表单/收集流程/状态持久化）自 BASE_SYSTEM_PROMPT 逐字搬入，
- *    含原文的行首缩进与重复编号的两个 "4."，勿改标点与空白（definition.test.ts 有搬运锁）；
+ *  · 结构规范（题号/答案键/解析/表单/收集流程/状态持久化）自 BASE_SYSTEM_PROMPT 搬入，
+ *    保留原编号形态（两个 "4."）供 definition.test.ts 锁关键行；
+ *  · 答案解析结构与通用要求来自 `answer-analysis-spec.ts`（单源）；
  *  · 「6. 题型与难度」已升级为 `difficulty.ts` 的四档阶梯（不再写"5-8 题/3-5 题"那种无难度维度的口径）；
  *  · 刻意**不含**审核检查清单（`skills/review/methodology.ts`）与 evaluate 参数表（quiz-tools description）。
  */
 
 import { buildDifficultyLadderMarkdown } from "./difficulty.js";
+import {
+  ANSWER_ANALYSIS_REQUIREMENT_LINES,
+  QUIZ_ANSWER_ANALYSIS_STRUCTURE_LINES,
+} from "../../answer-analysis-spec.js";
 
 /**
  * 题页内容规范行（quiz Skill instructions 与 page-gen system prompt 共用）。
@@ -32,7 +37,7 @@ export const QUIZ_CONTENT_SPEC_LINES: readonly string[] = [
   "   </div>",
   "   ```",
   "",
-  "2. **知识点标注**：题目容器可带 `data-concepts` 属性标注关联的知识点：",
+  "2. **知识点标注（必填）**：题目容器必须带 `data-concepts` 属性标注 1-3 个具体知识点（逗号分隔，如「通分,公分母」），AI 评估与错题本都会读取：",
   '   <div class="question" data-q-id="Q1" data-concepts="通分,公分母">',
   "",
   "3. **答案键标注**：每道题的容器必须带 `data-answer` 属性标注正确答案，用于本地即时核对：",
@@ -49,11 +54,13 @@ export const QUIZ_CONTENT_SPEC_LINES: readonly string[] = [
   '   <div class="question" data-q-id="Q4" data-concepts="分数应用">',
   "   ```",
   "",
-  "4. **题目解析标注**：每道题的容器应带 `data-explanation` 属性，提供简洁的解题思路/做题方法。提交答案后，错题会即时显示正确答案和解析：",
-  '   <div class="question" data-q-id="Q1" data-answer="B" data-explanation="分数线上方是分子，下方是分母。\'分\'在下面，\'分\'在上面。" data-concepts="分子定义">',
-  "   ```",
+  "4. **题目解析标注**：每道题的容器必须带 `data-explanation` 属性（1-3 句口语化整体思路摘要），并在题目内放一段隐藏的完整解析块（见下）。提交答案后，无论答对还是答错，框架都会自动展示正确答案与完整解析：",
   "   - 解析应**口语化、简洁**（1-3 句话），适合小学生理解",
-  "   - 计算/问答题也建议加 `data-explanation`（虽然本地不判对错，但 AI 评估时可参考）",
+  "   - 计算/问答题也必须加 `data-explanation` 与隐藏解析块（本地不判对错，但提交后会展示参考答案与解析，AI 评估也会参考）",
+  "",
+  ...QUIZ_ANSWER_ANALYSIS_STRUCTURE_LINES,
+  "",
+  ...ANSWER_ANALYSIS_REQUIREMENT_LINES,
   "",
   "4. **表单控件**：每个表单控件的 `name` 必须与题号一致：",
   '   - 单选：`<input type="radio" name="Q1" value="A">`',

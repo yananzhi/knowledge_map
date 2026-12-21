@@ -169,6 +169,52 @@ describe("extractQuizQuestions", () => {
     assert.deepEqual(questions, []);
   });
 
+  it("隐藏的 answer-analysis 解析块不影响题目/选项/答案/知识点/解析提取", () => {
+    const html = `<body>
+<div class="question" data-q-id="Q1" data-answer="B" data-concepts="小数乘法,小数点位置" data-explanation="先按整数相乘，再数小数位数">
+  <h3>Q1. 计算 0.3 × 0.2 = ?</h3>
+  <label><input type="radio" name="Q1" value="A"> A. 0.06</label>
+  <label><input type="radio" name="Q1" value="B"> B. 6</label>
+  <label><input type="radio" name="Q1" value="C"> C. 0.6</label>
+  <div class="answer-analysis" data-answer-analysis hidden>
+    <div class="answer-analysis-head">答案解析</div>
+    <div class="knowledge-point">考察知识点：小数乘法，小数点位置</div>
+    <ul class="option-analysis-list">
+      <li class="option-analysis" data-option="A"><span class="option-mark">✗ 错误</span>0.06：数错小数位数</li>
+      <li class="option-analysis" data-option="B"><span class="option-mark">✓ 正确</span>6：0.3×0.2 末尾的 0 可省略</li>
+      <li class="option-analysis" data-option="C"><span class="option-mark">✗ 错误</span>0.6：小数位数算错</li>
+    </ul>
+    <div class="answer-explanation">解题思路：$0.3 \\times 0.2 = 0.06$ 不对，应该是……</div>
+  </div>
+</div>
+<div class="question" data-q-id="Q2" data-concepts="小数乘法">
+  <h3>Q2. 说说小数乘法的计算步骤</h3>
+  <textarea name="Q2" placeholder="写出步骤"></textarea>
+  <div class="answer-analysis" data-answer-analysis hidden>
+    <div class="knowledge-point">考察知识点：小数乘法</div>
+    <div class="answer-explanation">先按整数相乘，再数因数中一共有几位小数。</div>
+  </div>
+</div>
+<button class="submit-btn" onclick="checkAnswers()">提交答案</button>
+</body>`;
+    const questions = extractQuizQuestions(html);
+    assert.equal(questions.length, 2, "应仍提取 2 道题");
+    const q1 = questions[0]!;
+    assert.equal(q1.question_ref, "Q1");
+    assert.equal(q1.question_type, "radio");
+    assert.equal(q1.answer_key, "B");
+    assert.deepEqual(q1.concepts, ["小数乘法", "小数点位置"]);
+    assert.equal(q1.explanation, "先按整数相乘，再数小数位数");
+    assert.equal(q1.question_text, "Q1. 计算 0.3 × 0.2 = ?");
+    assert.deepEqual(q1.options, ["A. 0.06", "B. 6", "C. 0.6"], "选项只能来自 label，不能被隐藏解析块污染");
+    const q2 = questions[1]!;
+    assert.equal(q2.question_ref, "Q2");
+    assert.equal(q2.question_type, "textarea");
+    assert.equal(q2.answer_key, null);
+    assert.deepEqual(q2.concepts, ["小数乘法"]);
+    assert.equal(q2.options.length, 0, "非选择题不应从隐藏解析块产生选项");
+  });
+
   it("handles question with no data-answer (AI-graded)", () => {
     const html = `<body><div class="question" data-q-id="Q1" data-concepts="开放论述"><h3>Q1. 请简述分数的意义</h3><textarea name="Q1" placeholder="至少写50字"></textarea></div></body>`;
     const questions = extractQuizQuestions(html);

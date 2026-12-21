@@ -32,7 +32,7 @@ export const QUIZ_EVALUATE_PROMPT = `你是一个考试评估助手。请根据�
    - user_answer: 用户的答案（**必须原样抄录输入中的学生答案，禁止改写、重述、转换格式**）
    - is_correct: 是否正确
    - correct_answer: 正确答案
-   - analysis: 逐题解析（面向学生，简单易懂）
+   - analysis: 逐题解析（面向学生，简单易懂）：选择题必须逐个选项说明为什么对、为什么错，并写出考察知识点；非选择题写出解题关键步骤/思路与易错点，并写出考察知识点
    - concepts: 关联的知识点名称数组
    - partial_score: 部分得分 0-1（完全正确=1，完全错误=0，半对=0.5）
 5. weak_points: 薄弱知识点诊断数组，每项包含 concept, description, question_refs

@@ -35,23 +35,64 @@ class FakeStorage {
   }
 }
 
+class FakeClassList {
+  private readonly values = new Set<string>();
+  add(...names: string[]): void {
+    for (const name of names) {
+      if (name) this.values.add(name);
+    }
+  }
+  remove(...names: string[]): void {
+    for (const name of names) this.values.delete(name);
+  }
+  contains(name: string): boolean {
+    return this.values.has(name);
+  }
+  clear(): void {
+    this.values.clear();
+  }
+  toString(): string {
+    return [...this.values].join(" ");
+  }
+}
+
+function matchesSimpleSelector(el: FakeElement, selector: string): boolean {
+  const parts = selector.split(",").map((s) => s.trim()).filter(Boolean);
+  return parts.some((part) => {
+    if (part.startsWith(".")) {
+      return el.classList.contains(part.slice(1));
+    }
+    if (part.startsWith("[") && part.endsWith("]")) {
+      return part.slice(1, -1) in el.attrs;
+    }
+    if (part.startsWith("#")) {
+      return el.id === part.slice(1);
+    }
+    return false;
+  });
+}
+
 class FakeElement {
   tagName = "DIV";
+  nodeType = 1;
   type = "";
   value = "";
   checked = false;
   disabled = false;
+  hidden = false;
   textContent = "";
   title = "";
   style: Record<string, string> = {};
   dataset: Record<string, string> = {};
   innerHTML = "";
   removed = false;
-  parentNode: { insertBefore: (el: FakeElement) => void } = { insertBefore: () => {} };
+  parentNode: FakeElement | { insertBefore: (el: FakeElement) => void } = { insertBefore: () => {} };
   attrs: Record<string, string> = {};
   selMap: Record<string, FakeElement[]> = {};
-  classList = { add: () => {}, remove: () => {}, contains: () => false };
+  children: FakeElement[] = [];
+  classList = new FakeClassList();
   private idVal = "";
+  private classNameVal = "";
 
   constructor(tagName = "DIV") {
     this.tagName = tagName;
@@ -64,30 +105,73 @@ class FakeElement {
   get id(): string {
     return this.idVal;
   }
+  get className(): string {
+    return this.classNameVal || this.classList.toString();
+  }
+  set className(v: string) {
+    this.classNameVal = v;
+    this.classList.clear();
+    this.classList.add(...v.split(/\s+/).filter(Boolean));
+  }
+  get firstChild(): FakeElement | null {
+    return this.children[0] ?? null;
+  }
   onIdSet: ((id: string) => void) | undefined;
 
   getAttribute(name: string): string | null {
     return this.attrs[name] ?? null;
   }
+  setAttribute(name: string, value: string): void {
+    this.attrs[name] = value;
+    if (name === "hidden") this.hidden = true;
+  }
   querySelectorAll(sel: string): FakeElement[] {
-    return this.selMap[sel] ?? [];
+    const result: FakeElement[] = [];
+    for (const el of this.selMap[sel] ?? []) {
+      if (!el.removed) result.push(el);
+    }
+    for (const child of this.children) {
+      if (!child.removed && matchesSimpleSelector(child, sel)) result.push(child);
+    }
+    return result;
   }
   querySelector(sel: string): FakeElement | null {
-    const list = this.selMap[sel];
-    return list && list.length > 0 ? list[0] : null;
+    return this.querySelectorAll(sel)[0] ?? null;
   }
   addEventListener(): void {}
   remove(): void {
     this.removed = true;
+    if (Array.isArray(this.children)) {
+      this.children = [];
+    }
   }
   removeAttribute(name: string): void {
+    delete this.attrs[name];
     if (name === "title") this.title = "";
+    if (name === "hidden") this.hidden = false;
   }
-  appendChild(): void {}
+  appendChild(child: FakeElement | { textContent?: string }): void {
+    if (!(child instanceof FakeElement)) {
+      if (child && typeof child.textContent === "string") this.innerHTML += child.textContent;
+      return;
+    }
+    if (!child.removed) this.children.push(child);
+    child.parentNode = this as unknown as FakeElement;
+  }
+  insertBefore(child: FakeElement, ref: FakeElement | null): void {
+    child.parentNode = this;
+    if (!ref) {
+      this.children.push(child);
+      return;
+    }
+    const index = this.children.indexOf(ref);
+    if (index >= 0) this.children.splice(index, 0, child);
+    else this.children.push(child);
+  }
 }
 
 class FakeDocument {
-  body: object | null = { nodeType: 1 };
+  body: FakeElement | null = new FakeElement("BODY");
   listeners: string[] = [];
   questions: FakeElement[] = [];
   submitBtns: FakeElement[] = [];
@@ -113,10 +197,11 @@ class FakeDocument {
     el.onIdSet = (id: string) => {
       this.byId[id] = el;
     };
+    el.parentNode = { insertBefore: (newEl: FakeElement) => { this.body?.appendChild(newEl); } };
     return el;
   }
-  createTextNode(): object {
-    return {};
+  createTextNode(text: string): { nodeType: number; textContent: string } {
+    return { nodeType: 3, textContent: text };
   }
 }
 
@@ -128,17 +213,60 @@ function makeInput(type: string, value: string, checked = false): FakeElement {
   return el;
 }
 
+function makeOptionAnalysis(option: string, existingMark?: string): FakeElement {
+  const li = new FakeElement("LI");
+  li.classList.add("option-analysis");
+  li.attrs["data-option"] = option;
+  if (existingMark !== undefined) {
+    const mark = new FakeElement("SPAN");
+    mark.classList.add("option-mark");
+    mark.textContent = existingMark;
+    li.appendChild(mark);
+  }
+  return li;
+}
+
+function makeAnalysisBlock(options: Array<{ option: string; existingMark?: string }> = [], hidden = true): {
+  block: FakeElement;
+  items: FakeElement[];
+} {
+  const block = new FakeElement("DIV");
+  block.classList.add("answer-analysis");
+  block.attrs["data-answer-analysis"] = "";
+  block.hidden = hidden;
+  if (hidden) block.attrs["hidden"] = "";
+  const items = options.map(({ option, existingMark }) => makeOptionAnalysis(option, existingMark));
+  block.selMap[".option-analysis"] = items;
+  block.selMap[".option-analysis-list"] = [];
+  block.selMap[".knowledge-point"] = [];
+  block.selMap[".answer-explanation"] = [];
+  return { block, items };
+}
+
 function makeQuestion(
   qId: string,
-  parts: { radios?: FakeElement[]; checkboxes?: FakeElement[]; texts?: FakeElement[]; selects?: FakeElement[]; answer?: string },
+  parts: {
+    radios?: FakeElement[];
+    checkboxes?: FakeElement[];
+    texts?: FakeElement[];
+    selects?: FakeElement[];
+    answer?: string;
+    concepts?: string;
+    explanation?: string;
+    analysis?: { block: FakeElement; items: FakeElement[] };
+    analysisBlock?: FakeElement;
+  },
 ): FakeElement {
   const q = new FakeElement("DIV");
   q.attrs["data-q-id"] = qId;
   if (parts.answer !== undefined) q.attrs["data-answer"] = parts.answer;
+  if (parts.concepts !== undefined) q.attrs["data-concepts"] = parts.concepts;
+  if (parts.explanation !== undefined) q.attrs["data-explanation"] = parts.explanation;
   const radios = parts.radios ?? [];
   const checkboxes = parts.checkboxes ?? [];
   const texts = parts.texts ?? [];
   const selects = parts.selects ?? [];
+  const analysisBlock = parts.analysis?.block ?? parts.analysisBlock;
   q.selMap = {
     'input[type="radio"]': radios,
     'input[type="checkbox"]': checkboxes,
@@ -149,15 +277,28 @@ function makeQuestion(
     'input[type="radio"], input[type="checkbox"]': [...radios, ...checkboxes],
     ".result-icon": [],
     ".correct-answer-box, .explanation-box": [],
+    "[data-answer-analysis]": analysisBlock ? [analysisBlock] : [],
   };
+  if (analysisBlock) {
+    q.appendChild(analysisBlock);
+  }
   q.querySelectorAll = (sel: string): FakeElement[] => {
     if (sel === 'input[type="radio"]:checked') return radios.filter(r => r.checked);
     if (sel === 'input[type="checkbox"]:checked') return checkboxes.filter(c => c.checked);
-    return q.selMap[sel] ?? [];
+    if (sel === 'input[type="radio"]') return radios.filter(r => !r.removed);
+    if (sel === 'input[type="checkbox"]') return checkboxes.filter(c => !c.removed);
+    if (sel === 'input[type="text"]') return texts.filter(t => !t.removed);
+    const base = (q.selMap[sel] ?? []).filter((el) => !el.removed);
+    for (const child of q.children) {
+      if (!child.removed && matchesSimpleSelector(child, sel) && !base.includes(child)) {
+        base.push(child);
+      }
+    }
+    return base;
   };
   q.querySelector = (sel: string): FakeElement | null => {
-    const list = q.selMap[sel];
-    return list && list.length > 0 ? list[0] : null;
+    const list = q.querySelectorAll(sel);
+    return list.length > 0 ? list[0] : null;
   };
   return q;
 }
@@ -170,10 +311,16 @@ interface QuizHooks {
   evaluate: () => void;
   key: () => string;
   postMessages: Array<{ action: string; payload: unknown }>;
+  setKatexReady: () => void;
+  mathQueueLength: () => number;
 }
 
 /** 提取 buildHtmlDocument 注入的 <head> 主脚本并用 new Function 沙箱执行 */
-function runHeadScript(doc: FakeDocument, ls: FakeStorage): QuizHooks {
+function runHeadScript(
+  doc: FakeDocument,
+  ls: FakeStorage,
+  opts?: { renderMathInElement?: (target: unknown, options: unknown) => void },
+): QuizHooks {
   const html = buildHtmlDocument("Test", "<div>body</div>", "node-a", "node-a.html");
   const start = html.indexOf("function postToHost");
   assert.ok(start > 0, "head script not found in buildHtmlDocument output");
@@ -193,6 +340,7 @@ function runHeadScript(doc: FakeDocument, ls: FakeStorage): QuizHooks {
     "MutationObserver",
     "console",
     "requestAnimationFrame",
+    "renderMathInElement",
     `${script}
 ;return {
   save: __saveQuizState,
@@ -201,9 +349,20 @@ function runHeadScript(doc: FakeDocument, ls: FakeStorage): QuizHooks {
   check: checkAnswers,
   evaluate: evaluateAnswers,
   key: __quizStateKey,
+  setKatexReady: function() { __katexReady = true; },
+  mathQueueLength: function() { return __katexQueue.length; },
 };`,
   );
-  const hooks = factory(doc, ls, sandboxWindow, { ELEMENT_NODE: 1, TEXT_NODE: 3 }, undefined, console, () => 0) as Record<string, unknown>;
+  const hooks = factory(
+    doc,
+    ls,
+    sandboxWindow,
+    { ELEMENT_NODE: 1, TEXT_NODE: 3 },
+    undefined,
+    console,
+    () => 0,
+    opts?.renderMathInElement,
+  ) as Record<string, unknown>;
   return {
     save: hooks.save as () => void,
     load: hooks.load as () => void,
@@ -212,6 +371,8 @@ function runHeadScript(doc: FakeDocument, ls: FakeStorage): QuizHooks {
     evaluate: hooks.evaluate as () => void,
     key: hooks.key as () => string,
     postMessages,
+    setKatexReady: hooks.setKatexReady as () => void,
+    mathQueueLength: hooks.mathQueueLength as () => number,
   };
 }
 
@@ -431,5 +592,317 @@ describe("quiz-state 守卫一致性", () => {
     const prompt = reviewSpec.buildSystemPrompt({ inputs: { constraints: { reviewType: "quiz" } } } as never);
     assert.ok(prompt.includes("clearQuizState"), "review 子 agent 提示词应告知 clearQuizState 受保护");
     assert.ok(prompt.includes("checkAnswers"), "既有受保护函数名单应保留");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 答案解析展示（TDD：逐项解析 + 考察知识点 + 旧页面兜底）
+// ---------------------------------------------------------------------------
+
+describe("quiz-state 答案解析展示与知识点说明", () => {
+  function setupQuiz(questions: FakeElement[]) {
+    const doc = new FakeDocument();
+    doc.questions = questions;
+    const submit = new FakeElement("BUTTON");
+    submit.classList.add("submit-btn");
+    doc.submitBtns = [submit];
+    const evalBtn = new FakeElement("BUTTON");
+    doc.byId["evaluate-btn"] = evalBtn;
+    const ls = new FakeStorage();
+    const renderCalls: Array<{ target: unknown; options: unknown }> = [];
+    const ctx = runHeadScript(doc, ls, {
+      renderMathInElement: (target, options) => { renderCalls.push({ target, options }); },
+    });
+    return { doc, ctx, renderCalls };
+  }
+
+  it("提交前解析块必须隐藏（模型漏写 hidden 时初始化也会补上）", () => {
+    const analysis = makeAnalysisBlock([{ option: "A" }, { option: "B" }], false);
+    const radioA = makeInput("radio", "A");
+    const radioB = makeInput("radio", "B");
+    const q = makeQuestion("q1", {
+      radios: [radioA, radioB],
+      answer: "B",
+      concepts: "分母定义,分子定义",
+      explanation: "分子在上，分母在下",
+      analysis,
+    });
+    setupQuiz([q]);
+    assert.equal(analysis.block.hidden, true, "初始化后解析块必须 hidden，不能提前泄露答案");
+    assert.ok("hidden" in analysis.block.attrs, "hidden 属性应同步存在");
+  });
+
+  it("单选题答对：提交后也展示解析块，并按 data-answer 归一化每个选项标记", () => {
+    const analysis = makeAnalysisBlock([
+      { option: "A" },
+      { option: "B", existingMark: "✗ 错误" },
+      { option: "C", existingMark: "✓ 正确" },
+      { option: "D" },
+    ]);
+    const radioA = makeInput("radio", "A");
+    const radioB = makeInput("radio", "B", true);
+    const q = makeQuestion("q1", {
+      radios: [radioA, radioB],
+      answer: "B",
+      concepts: "分母定义,分子定义",
+      explanation: "分子在上，分母在下",
+      analysis,
+    });
+    const { ctx } = setupQuiz([q]);
+    ctx.check();
+
+    assert.ok(q.classList.contains("correct"));
+    assert.equal(analysis.block.hidden, false, "答对题也必须展示解析块");
+    assert.ok(!("hidden" in analysis.block.attrs), "hidden 属性应被移除");
+    const [a, b, c, d] = analysis.items;
+    assert.ok(a.classList.contains("option-wrong"));
+    assert.ok(b.classList.contains("option-correct"));
+    assert.ok(c.classList.contains("option-wrong"), "模型写错的 option-correct 类必须被归一化为错误");
+    assert.ok(d.classList.contains("option-wrong"));
+    assert.equal(a.querySelector(".option-mark")?.textContent, "✗ 错误");
+    assert.equal(b.querySelector(".option-mark")?.textContent, "✓ 正确");
+    assert.equal(b.querySelectorAll(".option-mark").length, 1, "已有 option-mark 应复用，不得重复插入");
+    assert.equal(c.querySelector(".option-mark")?.textContent, "✗ 错误");
+    assert.equal(q.querySelectorAll(".correct-answer-box, .explanation-box").length, 0, "有结构化解析块时不应再生成旧兜底卡片");
+  });
+
+  it("单选题答错：提交后展示解析块，正确项与错误项标记准确", () => {
+    const analysis = makeAnalysisBlock([
+      { option: "A" },
+      { option: "B" },
+      { option: "C" },
+      { option: "D" },
+    ]);
+    const radioA = makeInput("radio", "A", true);
+    const radioB = makeInput("radio", "B");
+    const q = makeQuestion("q1", {
+      radios: [radioA, radioB],
+      answer: "B",
+      analysis,
+    });
+    const { ctx } = setupQuiz([q]);
+    ctx.check();
+
+    assert.ok(q.classList.contains("wrong"));
+    assert.equal(analysis.block.hidden, false);
+    assert.ok(analysis.items[0].classList.contains("option-wrong"));
+    assert.ok(analysis.items[1].classList.contains("option-correct"));
+    assert.equal(analysis.items[0].querySelector(".option-mark")?.textContent, "✗ 错误");
+    assert.equal(analysis.items[1].querySelector(".option-mark")?.textContent, "✓ 正确");
+  });
+
+  it("多选题：所有正确项与错误项都展示并按 data-answer 归一化", () => {
+    const analysis = makeAnalysisBlock([
+      { option: "A" },
+      { option: "B" },
+      { option: "C" },
+      { option: "D" },
+    ]);
+    const cbA = makeInput("checkbox", "A", true);
+    const cbB = makeInput("checkbox", "B");
+    const cbC = makeInput("checkbox", "C", true);
+    const cbD = makeInput("checkbox", "D");
+    const q = makeQuestion("q1", {
+      checkboxes: [cbA, cbB, cbC, cbD],
+      answer: "A,C",
+      analysis,
+    });
+    const { ctx } = setupQuiz([q]);
+    ctx.check();
+
+    assert.ok(q.classList.contains("correct"));
+    assert.equal(analysis.block.hidden, false);
+    assert.ok(analysis.items[0].classList.contains("option-correct"));
+    assert.ok(analysis.items[1].classList.contains("option-wrong"));
+    assert.ok(analysis.items[2].classList.contains("option-correct"));
+    assert.ok(analysis.items[3].classList.contains("option-wrong"));
+    assert.equal(analysis.items[0].querySelector(".option-mark")?.textContent, "✓ 正确");
+    assert.equal(analysis.items[2].querySelector(".option-mark")?.textContent, "✓ 正确");
+    assert.equal(analysis.items[1].querySelector(".option-mark")?.textContent, "✗ 错误");
+  });
+
+  it("非选择题：填空/计算题展示静态解析块；开放题 pending 时可展示参考解析", () => {
+    const analysis = makeAnalysisBlock([]);
+    const text = makeInput("text", "");
+    text.value = "5/6";
+    const qFill = makeQuestion("q1", {
+      texts: [text],
+      answer: "5/6",
+      concepts: "分数加法",
+      explanation: "先通分再相加",
+      analysis,
+    });
+
+    const openBlock = makeAnalysisBlock([]);
+    const openText = makeInput("text", "");
+    openText.value = "我的推理过程";
+    const qOpen = makeQuestion("q2", {
+      texts: [openText],
+      concepts: "分数应用",
+      explanation: "设未知数列式",
+      analysis: openBlock,
+    });
+
+    const { ctx } = setupQuiz([qFill, qOpen]);
+    ctx.check();
+
+    assert.ok(qFill.classList.contains("correct"));
+    assert.equal(analysis.block.hidden, false, "填空题也应有答案与解析展示");
+    assert.ok(qOpen.classList.contains("pending"), "无 data-answer 的开放题保持待AI评估");
+    assert.equal(openBlock.block.hidden, false, "开放题有参考解析块时提交后也应展示解析");
+  });
+
+  it("旧页面兜底：只有 data-answer/data-explanation/data-concepts 时，答对与答错都展示卡片与知识点", () => {
+    const radioA = makeInput("radio", "A", true);
+    const radioB = makeInput("radio", "B");
+    const q = makeQuestion("q1", {
+      radios: [radioA, radioB],
+      answer: "B",
+      concepts: "小数乘法,小数点位置",
+      explanation: "先按整数相乘，再数小数位数",
+    });
+    const radioC = makeInput("radio", "C");
+    const radioD = makeInput("radio", "D", true);
+    const qCorrect = makeQuestion("q2", {
+      radios: [radioC, radioD],
+      answer: "D",
+      concepts: "小数乘法",
+      explanation: "看因数一共有几位小数",
+    });
+    const { ctx } = setupQuiz([q, qCorrect]);
+    ctx.check();
+
+    assert.ok(q.classList.contains("wrong"));
+    assert.ok(qCorrect.classList.contains("correct"));
+    for (const question of [q, qCorrect]) {
+      const boxes = question.querySelectorAll(".correct-answer-box, .explanation-box");
+      assert.ok(boxes.length >= 2, "旧页面答对/答错都应生成正确答案与解析卡片");
+      const text = boxes.map((b) => b.innerHTML).join("\n");
+      assert.ok(text.includes("正确答案"), "兜底卡片应包含正确答案标签");
+      assert.ok(text.includes("考察知识点"), "兜底卡片应展示 data-concepts 知识点");
+      assert.ok(text.includes("解析"), "兜底卡片应包含解析");
+    }
+    assert.ok(q.querySelectorAll(".correct-answer-box, .explanation-box").some((b) => b.innerHTML.includes("B")));
+    assert.ok(qWeakIncludes(q, "小数点位置"));
+  });
+
+  it("clearQuizState：重新隐藏静态解析块并移除动态兜底卡片", () => {
+    const analysis = makeAnalysisBlock([{ option: "A" }, { option: "B" }]);
+    const radioA = makeInput("radio", "A", true);
+    const radioB = makeInput("radio", "B");
+    const qStatic = makeQuestion("q1", {
+      radios: [radioA, radioB],
+      answer: "B",
+      analysis,
+    });
+    const radioC = makeInput("radio", "C");
+    const radioD = makeInput("radio", "D", true);
+    const qLegacy = makeQuestion("q2", {
+      radios: [radioC, radioD],
+      answer: "C",
+      concepts: "小数乘法",
+      explanation: "旧解析",
+    });
+    const { ctx } = setupQuiz([qStatic, qLegacy]);
+    ctx.check();
+    assert.equal(analysis.block.hidden, false);
+    assert.ok(qLegacy.querySelectorAll(".correct-answer-box, .explanation-box").length > 0);
+
+    ctx.clear();
+    assert.equal(analysis.block.hidden, true, "清除后静态解析块必须重新隐藏");
+    assert.ok("hidden" in analysis.block.attrs);
+    assert.equal(qLegacy.querySelectorAll(".correct-answer-box, .explanation-box").length, 0, "清除后动态兜底卡片应移除");
+    assert.ok(!qStatic.classList.contains("wrong"));
+    assert.ok(!qLegacy.classList.contains("correct"));
+  });
+
+  it("展示解析后调用 renderMath(document.body)", () => {
+    const analysis = makeAnalysisBlock([{ option: "A" }, { option: "B" }]);
+    const radioA = makeInput("radio", "A", true);
+    const radioB = makeInput("radio", "B");
+    const q = makeQuestion("q1", { radios: [radioA, radioB], answer: "B", analysis });
+    const { doc, ctx, renderCalls } = setupQuiz([q]);
+    ctx.setKatexReady();
+    ctx.check();
+    assert.ok(renderCalls.length >= 1, "checkAnswers 末尾必须调用 renderMath");
+    assert.equal(renderCalls[renderCalls.length - 1].target, doc.body, "应重新渲染整个 body 的 LaTeX");
+  });
+
+  it("选项解析里重复写的「正确/错误」判断词由模板清理，且不改 KaTeX 内容", () => {
+    const textNode = (value: string) => ({ nodeType: 3, nodeValue: value, textContent: value });
+    const katexSpan = (value: string) => {
+      const span = new FakeElement("SPAN");
+      span.classList.add("katex");
+      (span as unknown as { childNodes: unknown[] }).childNodes = [textNode(value)];
+      return span;
+    };
+    const withChildNodes = (el: FakeElement, nodes: unknown[]) => {
+      (el as unknown as { childNodes: unknown[] }).childNodes = nodes;
+      return el;
+    };
+    const childNodeValue = (el: FakeElement, index: number): string => {
+      const nodes = (el as unknown as { childNodes: Array<{ nodeValue?: string }> }).childNodes;
+      return nodes[index]?.nodeValue ?? "";
+    };
+
+    const analysis1 = makeAnalysisBlock([{ option: "A" }, { option: "B" }, { option: "C" }, { option: "D" }]);
+    const [optA, optB, optC, optD] = analysis1.items;
+    withChildNodes(optA, [textNode("A. "), katexSpan("0.10"), textNode("。错误。")]);
+    withChildNodes(optB, [textNode("B. "), katexSpan("10"), textNode("。错误。把 ")]);
+    withChildNodes(optC, [textNode("C. "), katexSpan("1"), textNode("。正确。")]);
+    withChildNodes(optD, [textNode("D. "), katexSpan("0.1"), textNode("。错误。小数点位置点错了。")]);
+    const q1 = makeQuestion("Q1", {
+      radios: [makeInput("radio", "A"), makeInput("radio", "C", true)],
+      answer: "C",
+      analysis: analysis1,
+    });
+
+    const analysis2 = makeAnalysisBlock([{ option: "A" }, { option: "B" }]);
+    withChildNodes(analysis2.items[0], [textNode("A. 正确。"), katexSpan("3 \\times 2 = 6")]);
+    withChildNodes(analysis2.items[1], [textNode("B. 错误。"), textNode("把小数位数数错了。")]);
+    const q2 = makeQuestion("Q2", {
+      radios: [makeInput("radio", "A", true), makeInput("radio", "B")],
+      answer: "A",
+      analysis: analysis2,
+    });
+
+    const analysis3 = makeAnalysisBlock([{ option: "A" }, { option: "B" }]);
+    withChildNodes(analysis3.items[0], [textNode("A. 3 —— 正确。先算 "), textNode("$25 \\times 4$")]);
+    withChildNodes(analysis3.items[1], [textNode("B. 0.3 —— 错误。再算 "), textNode("$25 \\times 4$")]);
+    const q3 = makeQuestion("Q3", {
+      radios: [makeInput("radio", "A", true), makeInput("radio", "B")],
+      answer: "A",
+      analysis: analysis3,
+    });
+
+    const { ctx } = setupQuiz([q1, q2, q3]);
+    ctx.check();
+
+    assert.equal(childNodeValue(optA, 2), "。", "「。错误。」应只保留句号");
+    assert.equal(childNodeValue(optB, 2), "。把 ", "「。错误。把 」应只删判断词与句号");
+    assert.equal(childNodeValue(optC, 2), "。", "「。正确。」应只保留句号");
+    assert.equal(childNodeValue(optD, 2), "。小数点位置点错了。", "句尾解释不得被删");
+    const katexChild = (optA as unknown as { childNodes: Array<{ childNodes: Array<{ nodeValue: string }> }> }).childNodes[1].childNodes[0];
+    assert.equal(katexChild.nodeValue, "0.10", "KaTeX 子树文本不得被清理");
+    assert.equal(childNodeValue(analysis2.items[0], 0), "A. ", "「A. 正确。」应只删判断词");
+    assert.equal(childNodeValue(analysis2.items[1], 0), "B. ", "「B. 错误。」应只删判断词");
+    assert.equal(childNodeValue(analysis3.items[0], 0), "A. 3 先算 ", "「—— 正确。」应被删");
+    assert.equal(childNodeValue(analysis3.items[1], 0), "B. 0.3 再算 ", "「—— 错误。」应被删");
+    assert.equal(analysis1.items[0].querySelector(".option-mark")?.textContent, "✗ 错误", "模板自己的错误标记仍需保留");
+    assert.equal(analysis1.items[2].querySelector(".option-mark")?.textContent, "✓ 正确", "模板自己的正确标记仍需保留");
+  });
+});
+
+function qWeakIncludes(q: FakeElement, needle: string): boolean {
+  return q.querySelectorAll(".correct-answer-box, .explanation-box").some((b) => b.innerHTML.includes(needle));
+}
+
+describe("题页解析样式（移动端可读性）", () => {
+  it("待评估/对错徽标必须整体换行，禁止在窄屏被拆成竖排", () => {
+    const html = buildHtmlDocument("Test", "<div>body</div>", "node-a", "node-a.html");
+    const iconRule = html.match(/\.question \.result-icon\s*\{([^}]*)\}/);
+    assert.ok(iconRule, "模板应保留 .question .result-icon 样式规则");
+    assert.match(iconRule[1], /white-space:\s*nowrap/, "徽标不得被逐字拆行（white-space: nowrap）");
+    assert.match(iconRule[1], /display:\s*inline-block/, "徽标应作为整体 inline-block 换行");
   });
 });

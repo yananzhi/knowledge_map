@@ -89,7 +89,7 @@ export function buildHtmlDocument(title: string, bodyContent: string, nodeId?: s
     .question.correct { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
     .question.wrong { background: #fce4ec; border-left: 4px solid #e91e63; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
     .question.pending { background: #fff8e1; border-left: 4px solid #ff9800; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
-    .question .result-icon { font-weight: bold; margin-left: 8px; }
+    .question .result-icon { font-weight: bold; margin-left: 8px; display: inline-block; white-space: nowrap; }
     .question.correct .result-icon { color: #4caf50; }
     .question.wrong .result-icon { color: #e91e63; }
     .question.pending .result-icon { color: #ff9800; }
@@ -106,6 +106,22 @@ export function buildHtmlDocument(title: string, bodyContent: string, nodeId?: s
     .correct-answer-box .label { font-weight: bold; color: #1565c0; }
     .explanation-box { background: #f3e5f5; border-left: 4px solid #7b1fa2; padding: 8px 12px; margin: 8px 0; border-radius: 4px; font-size: 0.95em; }
     .explanation-box .label { font-weight: bold; color: #6a1b9a; }
+    .answer-analysis { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #1976d2; padding: 10px 14px; margin: 10px 0; border-radius: 6px; font-size: 0.95em; line-height: 1.6; overflow-wrap: anywhere; }
+    .answer-analysis[hidden] { display: none !important; }
+    .answer-analysis-head { font-weight: bold; color: #1565c0; margin-bottom: 6px; }
+    .answer-analysis .knowledge-point { background: #e8f5e9; border-left: 3px solid #43a047; padding: 6px 10px; margin: 6px 0; border-radius: 4px; color: #1b5e20; }
+    .option-analysis-list { list-style: none; padding-left: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+    .option-analysis { padding: 6px 10px; border-radius: 4px; background: #fff; border: 1px solid #e0e0e0; }
+    .option-analysis.option-correct { background: #e8f5e9; border-color: #81c784; }
+    .option-analysis.option-wrong { background: #ffebee; border-color: #ef9a9a; }
+    .option-mark { font-weight: bold; margin-right: 6px; }
+    .option-correct .option-mark { color: #2e7d32; }
+    .option-wrong .option-mark { color: #c62828; }
+    .answer-explanation { background: #f3e5f5; border-left: 3px solid #7b1fa2; padding: 6px 10px; margin: 6px 0 0; border-radius: 4px; }
+    @media (max-width: 600px) {
+      .answer-analysis { padding: 8px 10px; font-size: 0.9em; }
+      .option-analysis { padding: 5px 8px; }
+    }
   </style>
   <script>
     function postToHost(action, payload) {
@@ -138,6 +154,102 @@ export function buildHtmlDocument(title: string, bodyContent: string, nodeId?: s
       }
       return answers;
     }
+    function __answerAnalysisBlocks(root) {
+      var blocks = [];
+      if (!root || !root.querySelectorAll) return blocks;
+      var nested = root.querySelectorAll('[data-answer-analysis]');
+      for (var i = 0; i < nested.length; i++) {
+        if (blocks.indexOf(nested[i]) < 0) blocks.push(nested[i]);
+      }
+      return blocks;
+    }
+    function __setAnswerAnalysisHidden(questionEl, hidden) {
+      var blocks = __answerAnalysisBlocks(questionEl);
+      for (var i = 0; i < blocks.length; i++) {
+        if (hidden) {
+          blocks[i].hidden = true;
+          blocks[i].setAttribute('hidden', '');
+        } else {
+          blocks[i].hidden = false;
+          blocks[i].removeAttribute('hidden');
+        }
+      }
+      return blocks.length;
+    }
+    function __hideAllAnswerAnalyses() {
+      var questions = document.querySelectorAll('[data-q-id]');
+      for (var i = 0; i < questions.length; i++) {
+        __setAnswerAnalysisHidden(questions[i], true);
+      }
+    }
+    function __cleanOptionTextNode(node) {
+      var text = node.nodeValue;
+      if (!text) return;
+      var cleaned = text
+        .replace(/\\s*(?:\\u2014\\u2014|--|\\u2014)\\s*(?:\\u2713|\\u2717)?\\s*(?:\\u6B63\\u786E|\\u9519\\u8BEF)\\s*[。.：:，,]?\\s*/g, ' ')
+        .replace(/^(\\s*[A-D][.、．]\\s*)(?:\\u2713|\\u2717)?\\s*(?:\\u6B63\\u786E|\\u9519\\u8BEF)(?=\\s*(?:[。.：:，,]|$))\\s*[。.：:，,]?\\s*/, '$1')
+        .replace(/^(\\s*[。.：:，,]\\s*)(?:\\u2713|\\u2717)?\\s*(?:\\u6B63\\u786E|\\u9519\\u8BEF)(?=\\s*(?:[。.：:，,]|$))\\s*[。.：:，,]?\\s*/, '$1')
+        .replace(/^(\\s*)(?:\\u2713|\\u2717)?\\s*(?:\\u6B63\\u786E|\\u9519\\u8BEF)(?=\\s*(?:[。.：:，,]|$))\\s*[。.：:，,]?\\s*/, '$1');
+      if (cleaned !== text) node.nodeValue = cleaned;
+    }
+    function __stripDuplicateOptionVerdict(optEl) {
+      var nodes = optEl.childNodes;
+      if (!nodes) return;
+      for (var i = 0; i < nodes.length; i++) {
+        var node = nodes[i];
+        if (node.nodeType === 3) {
+          __cleanOptionTextNode(node);
+        } else if (node.nodeType === 1 && node.childNodes) {
+          if (node.classList && (node.classList.contains('option-mark') || node.classList.contains('katex'))) continue;
+          __stripDuplicateOptionVerdict(node);
+        }
+      }
+    }
+    function __markOptionAnalysis(questionEl, answerAttr) {
+      var correctSet = String(answerAttr || '').split(',')
+        .map(function(v) { return v.trim().toUpperCase(); })
+        .filter(function(v) { return v !== ''; });
+      var blocks = __answerAnalysisBlocks(questionEl);
+      for (var b = 0; b < blocks.length; b++) {
+        var options = blocks[b].querySelectorAll('.option-analysis');
+        for (var i = 0; i < options.length; i++) {
+          var optEl = options[i];
+          var optKey = String(optEl.getAttribute('data-option') || '').trim().toUpperCase();
+          var isCorrect = correctSet.indexOf(optKey) >= 0;
+          optEl.classList.remove('option-correct', 'option-wrong');
+          optEl.classList.add(isCorrect ? 'option-correct' : 'option-wrong');
+          var mark = optEl.querySelector('.option-mark');
+          if (!mark) {
+            mark = document.createElement('span');
+            mark.className = 'option-mark';
+            if (optEl.firstChild) optEl.insertBefore(mark, optEl.firstChild);
+            else optEl.appendChild(mark);
+          }
+          mark.textContent = isCorrect ? '\\u2713 \\u6B63\\u786E' : '\\u2717 \\u9519\\u8BEF';
+          __stripDuplicateOptionVerdict(optEl);
+        }
+      }
+    }
+    function __renderLegacyAnswer(questionEl, answerAttr) {
+      var existingBoxes = questionEl.querySelectorAll('.correct-answer-box, .explanation-box');
+      for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
+      var correctBox = document.createElement('div');
+      correctBox.className = 'correct-answer-box';
+      var correctHtml = '<span class="label">\\u6B63\\u786E\\u7B54\\u6848\\uFF1A</span> ' + escapeHtml(answerAttr);
+      var conceptsAttr = questionEl.getAttribute('data-concepts');
+      if (conceptsAttr && conceptsAttr !== '') {
+        correctHtml += '<div class="knowledge-point"><span class="label">\\u8003\\u5BDF\\u77E5\\u8BC6\\u70B9\\uFF1A</span> ' + escapeHtml(conceptsAttr) + '</div>';
+      }
+      correctBox.innerHTML = correctHtml;
+      questionEl.appendChild(correctBox);
+      var explanationAttr = questionEl.getAttribute('data-explanation');
+      if (explanationAttr && explanationAttr !== '') {
+        var explBox = document.createElement('div');
+        explBox.className = 'explanation-box';
+        explBox.innerHTML = '<span class="label">\\u89E3\\u6790\\uFF1A</span> ' + escapeHtml(explanationAttr);
+        questionEl.appendChild(explBox);
+      }
+    }
     function checkAnswers() {
       var answers = getAnswers();
       var questions = document.querySelectorAll('[data-q-id]');
@@ -153,11 +265,15 @@ export function buildHtmlDocument(title: string, bodyContent: string, nodeId?: s
         q.classList.remove('correct', 'wrong', 'pending');
         var existingIcon = q.querySelector('.result-icon');
         if (existingIcon) existingIcon.remove();
+        var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
+        for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
         var heading = q.querySelector('h3') || q.querySelector('h2') || q.querySelector('p');
         if (!answerAttr || answerAttr === '') {
           q.classList.add('pending');
           pending++;
           if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \\u23F3 \\u5F85AI\\u8BC4\\u4F30'; heading.appendChild(icon); }
+          // Static reference analysis (if the page ships one) is revealed for pending questions too.
+          __setAnswerAnalysisHidden(q, false);
         } else {
           var isCorrect = checkSingleAnswer(userAnswer, answerAttr, q);
           if (isCorrect) {
@@ -168,20 +284,13 @@ export function buildHtmlDocument(title: string, bodyContent: string, nodeId?: s
             q.classList.add('wrong');
             wrong++;
             if (heading) { var icon = document.createElement('span'); icon.className = 'result-icon'; icon.textContent = ' \\u2717'; heading.appendChild(icon); }
-            // Show correct answer and explanation for wrong answers
-            var existingBoxes = q.querySelectorAll('.correct-answer-box, .explanation-box');
-            for (var k = 0; k < existingBoxes.length; k++) { existingBoxes[k].remove(); }
-            var correctBox = document.createElement('div');
-            correctBox.className = 'correct-answer-box';
-            correctBox.innerHTML = '<span class="label">\\u6B63\\u786E\\u7B54\\u6848\\uFF1A</span> ' + escapeHtml(answerAttr);
-            q.appendChild(correctBox);
-            var explanationAttr = q.getAttribute('data-explanation');
-            if (explanationAttr && explanationAttr !== '') {
-              var explBox = document.createElement('div');
-              explBox.className = 'explanation-box';
-              explBox.innerHTML = '<span class="label">\\u89E3\\u6790\\uFF1A</span> ' + escapeHtml(explanationAttr);
-              q.appendChild(explBox);
-            }
+          }
+          // Both correct and wrong answers reveal the full analysis.
+          var staticCount = __setAnswerAnalysisHidden(q, false);
+          if (staticCount > 0) {
+            __markOptionAnalysis(q, answerAttr);
+          } else {
+            __renderLegacyAnswer(q, answerAttr);
           }
         }
       }
@@ -417,6 +526,7 @@ export function buildHtmlDocument(title: string, bodyContent: string, nodeId?: s
         for (var ic = 0; ic < icons.length; ic++) { icons[ic].remove(); }
         var boxes = questions[i].querySelectorAll('.correct-answer-box, .explanation-box');
         for (var b = 0; b < boxes.length; b++) { boxes[b].remove(); }
+        __setAnswerAnalysisHidden(questions[i], true);
       }
       var resultDiv = document.getElementById('quiz-result');
       if (resultDiv) resultDiv.remove();
@@ -435,8 +545,8 @@ export function buildHtmlDocument(title: string, bodyContent: string, nodeId?: s
       var t = e.target;
       if (t && t.tagName && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) __saveQuizState();
     }, true);
-    if (document.body) { __loadQuizState(); }
-    else { document.addEventListener('DOMContentLoaded', __loadQuizState); }
+    if (document.body) { __loadQuizState(); __hideAllAnswerAnalyses(); }
+    else { document.addEventListener('DOMContentLoaded', function() { __loadQuizState(); __hideAllAnswerAnalyses(); }); }
   </script>
 </head>
 <body>${bodyContent}</body>
