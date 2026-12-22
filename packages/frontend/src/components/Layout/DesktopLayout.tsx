@@ -399,7 +399,6 @@ export function DesktopLayout(props: LayoutViewProps) {
             onOpenPage={openPageTab}
             onOpenNote={openNoteTab}
             onLocateNode={handleLocateNode}
-            editMode={editMode}
             onOpenSettings={() => setSettingsOpen(true)}
             onManageModels={props.openModelSettings}
             onOpenHelpPage={(pageId) => handleOpenHelp(pageId)}

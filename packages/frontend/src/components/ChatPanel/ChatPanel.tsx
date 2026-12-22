@@ -90,7 +90,6 @@ interface ChatPanelProps {
   onOpenPage?: (url: string, title?: string) => void;
   onOpenNote?: (nodeId: string, label: string, noteUid: string, readOnly: boolean, scope: NoteScope) => void;
   onLocateNode?: (nodeId: string) => void;
-  editMode?: boolean;
   onOpenSettings?: () => void;
   onManageModels?: (configId?: string) => void;
   /** Open a help/manual page by page_id (e.g. "faq", "settings-guide") */
@@ -253,7 +252,7 @@ function tabToActivePage(tab?: import("../TabBar/TabBar.js").Tab | null): import
   };
 }
 
-export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel({ onMapUpdate, onStreamingChange, selectedNodeId, activeTab, onOpenPage, onOpenNote, onLocateNode, editMode, onOpenSettings, onManageModels, onOpenHelpPage, onActiveSessionChange }, ref) {
+export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel({ onMapUpdate, onStreamingChange, selectedNodeId, activeTab, onOpenPage, onOpenNote, onLocateNode, onOpenSettings, onManageModels, onOpenHelpPage, onActiveSessionChange }, ref) {
   const { t, i18n } = useTranslation();
   const isMobile = useIsMobile();
   // 会话—地图硬绑定（前端半）：本面板只认本图的会话。
@@ -829,29 +828,6 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       playNotifySound(override ?? (reason === "done" ? "done" : "error"));
     }
   }, [onMapUpdate, refreshSessionList, refreshCacheView]);
-
-  // Cancel ongoing chat stream when entering edit mode
-  useEffect(() => {
-    if (editMode && abortRef.current) {
-      abortRef.current.abort();
-      abortRef.current = null;
-      // Application-layer abort channel (same dual-redundancy as handleStop):
-      // fetch abort alone may not tear the connection down (HTTP/2 / proxy),
-      // leaving the backend turn running. Tell the backend explicitly.
-      const sessionId = streamingSessionIdRef.current ?? activeSessionIdRef.current;
-      if (sessionId) {
-        void apiAbortChat(USER_ID, sessionId)
-          .catch((err) => {
-            console.warn("[abort-debug] apiAbortChat failed (best-effort, editMode)", {
-              sessionId, error: err instanceof Error ? err.message : String(err),
-            });
-          });
-      }
-      // The interrupted content persists on the backend (status: interrupted)
-      // and other pages converge via revision polling — no local decoration.
-      completeCurrentMessage("stop");
-    }
-  }, [editMode, completeCurrentMessage]);
 
   // Cancel current stream (user-initiated stop)
   const handleStop = useCallback(() => {

@@ -1,31 +1,24 @@
 /**
- * Cross-functional test C5 — two cancel paths do not crash + correctly clean up
- * abortController / streaming state (no leaked in-flight request).
+ * Cross-functional test C5 — explicit stop cancels the in-flight stream and
+ * cleans up abortController / streaming state (no leaked in-flight request).
  *
  * Guarded invariant: INV-4a (concurrency does not crash).
  * Priority: P1 | Layer: FE
  *
- * ChatPanel has two cancel paths that must both abort the in-flight
- * AbortController and null out abortRef.current:
- *   Path 1 — user clicks "停止生成" button  → handleStop (ChatPanel.tsx ~line 422)
- *   Path 2 — entering edit mode             → editMode useEffect (ChatPanel.tsx ~line 403)
+ * 历史：本文件原先覆盖「用户点停止」和「进入编辑模式」两条取消路径。
+ * 并发改造后进入编辑模式不再取消对话（见 Layout.edit-mode-streaming.test.tsx），
+ * 现在唯一的用户取消路径是停止按钮 → handleStop。
  *
  * abortRef.current is a React ref (internal state, not directly observable).
  * We assert cleanup *indirectly but rigorously* via the AbortController.signal
  * that apiSendMessage receives:
- *   - After a cancel, the captured signal must be `aborted === true` (abort() ran).
- *   - After a cancel, streaming must be false (UI returns to idle), proving
+ *   - After stop, the captured signal must be `aborted === true` (abort() ran).
+ *   - After stop, streaming must be false (UI returns to idle), proving
  *     completeCurrentMessage ran and state was cleaned.
- *   - After a cancel, sending a NEW message must produce a FRESH, non-aborted
+ *   - After stop, sending a NEW message must produce a FRESH, non-aborted
  *     signal — proving the old controller is no longer referenced and a new
  *     AbortController was created (no leaked in-flight request).
- *   - The component must not throw across either path (INV-4a).
- *
- * Coverage dimensions actually exercised here:
- *   1. abort() is invoked on both cancel paths (signal.aborted === true)
- *   2. streaming state is cleared on both paths (UI idle)
- *   3. no leak: new request uses a new, non-aborted controller after cancel
- *   4. no crash on either path (INV-4a)
+ *   - The component must not throw (INV-4a).
  *
  * Mocking strategy mirrors ChatPanel.test.tsx: apiSendMessage is mocked to
  * capture the streaming callbacks AND the AbortSignal (8th positional arg —
@@ -151,7 +144,7 @@ function renderChatPanel(extraProps: Record<string, unknown> = {}) {
     React.createElement(
       DeviceContext.Provider,
       { value: "desktop" as DeviceType },
-      React.createElement(ChatPanel, { editMode: false, ...extraProps }),
+      React.createElement(ChatPanel, extraProps),
     ),
   );
 }
@@ -213,7 +206,7 @@ afterEach(() => {
 // Tests
 // =============================================================================
 
-describe("ChatPanel C5 — two cancel paths abort + clean up (no leak)", () => {
+describe("ChatPanel C5 — explicit stop aborts + cleans up (no leak)", () => {
   // Shared setup: load session-a and start streaming so abortRef.current is set.
   async function startStreaming(): Promise<{ signal: AbortSignal; callbacks: StreamCallbacks }> {
     localStorage.setItem("study_ai_last_session_localhost", "session-a");
@@ -233,7 +226,7 @@ describe("ChatPanel C5 — two cancel paths abort + clean up (no leak)", () => {
   // Path 1: user clicks "停止生成" → handleStop
   // ===========================================================================
 
-  it("Path 1 (stop button): aborts the in-flight controller and clears streaming", async () => {
+  it("stop button: aborts the in-flight controller and clears streaming", async () => {
     const { signal } = await startStreaming();
 
     // Streaming is active: stop button is visible and input disabled
@@ -255,99 +248,6 @@ describe("ChatPanel C5 — two cancel paths abort + clean up (no leak)", () => {
     });
     const textarea = screen.getByPlaceholderText(/输入消息/);
     expect(textarea).not.toBeDisabled();
-  });
-
-  // ===========================================================================
-  // Path 2: entering edit mode → editMode useEffect
-  // ===========================================================================
-
-  it("Path 2 (editMode): aborts the in-flight controller and clears streaming", async () => {
-    // Start streaming in session-a
-    localStorage.setItem("study_ai_last_session_localhost", "session-a");
-    const { rerender } = renderChatPanel();
-    await waitForLoad();
-    await sendMessage("hello");
-    await waitFor(() => {
-      expect(capturedCallbacks).not.toBeNull();
-      expect(capturedSignal).not.toBeNull();
-    });
-    const signal = getSignal();
-
-    // Streaming active
-    expect(signal.aborted).toBe(false);
-    expect(screen.getByTitle("停止生成")).toBeInTheDocument();
-
-    // Rerender with editMode=true → triggers the editMode useEffect which
-    // aborts the controller and nulls abortRef.
-    await act(async () => {
-      rerender(
-        React.createElement(
-          DeviceContext.Provider,
-          { value: "desktop" as DeviceType },
-          React.createElement(ChatPanel, { editMode: true }),
-        ),
-      );
-    });
-
-    // The useEffect aborted the controller captured at send time
-    await waitFor(() => {
-      expect(signal.aborted).toBe(true);
-    });
-
-    // Streaming cleared (completeCurrentMessage("stop") was called)
-    await waitFor(() => {
-      expect(screen.queryByTitle("停止生成")).not.toBeInTheDocument();
-    });
-    const textarea = screen.getByPlaceholderText(/输入消息|AI正在回复/);
-    expect(textarea).toBeInTheDocument();
-  });
-
-  // ===========================================================================
-  // Both paths: no crash — component still responds after cancel
-  // ===========================================================================
-
-  it("both paths: component does not throw and input remains usable after each cancel", async () => {
-    // --- Path 1: stop button ---
-    localStorage.setItem("study_ai_last_session_localhost", "session-a");
-    const { rerender } = renderChatPanel();
-    await waitForLoad();
-
-    await sendMessage("msg-1");
-    await waitFor(() => expect(capturedSignal).not.toBeNull());
-
-    const stopButton = screen.getByTitle("停止生成");
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    // Must not throw
-    await act(async () => {
-      await user.click(stopButton);
-    });
-    await waitFor(() => {
-      expect(screen.queryByTitle("停止生成")).not.toBeInTheDocument();
-    });
-    const ta1 = screen.getByPlaceholderText(/输入消息/);
-    expect(ta1).not.toBeDisabled();
-
-    // --- Path 2: editMode ---
-    // Restart streaming for the edit-mode path
-    await sendMessage("msg-2");
-    await waitFor(() => expect(capturedSignal).not.toBeNull());
-    expect(screen.getByTitle("停止生成")).toBeInTheDocument();
-
-    // Rerender into edit mode — must not throw
-    await act(async () => {
-      rerender(
-        React.createElement(
-          DeviceContext.Provider,
-          { value: "desktop" as DeviceType },
-          React.createElement(ChatPanel, { editMode: true }),
-        ),
-      );
-    });
-    await waitFor(() => {
-      expect(screen.queryByTitle("停止生成")).not.toBeInTheDocument();
-    });
-    const ta2 = screen.getByPlaceholderText(/输入消息|AI正在回复/);
-    expect(ta2).toBeInTheDocument();
   });
 
   // ===========================================================================
@@ -386,60 +286,6 @@ describe("ChatPanel C5 — two cancel paths abort + clean up (no leak)", () => {
     // Old controller stays aborted (no resurrection / leaked reference)
     expect(firstSignal.aborted).toBe(true);
     // Streaming indicator is back (new in-flight request active)
-    expect(screen.getByTitle("停止生成")).toBeInTheDocument();
-  });
-
-  it("no leak: new message after editMode cancel uses a fresh non-aborted controller", async () => {
-    // Start streaming
-    localStorage.setItem("study_ai_last_session_localhost", "session-a");
-    const { rerender } = renderChatPanel();
-    await waitForLoad();
-    await sendMessage("msg-edit");
-    await waitFor(() => expect(capturedSignal).not.toBeNull());
-    const firstSignal = getSignal();
-    expect(firstSignal.aborted).toBe(false);
-
-    // Cancel via edit mode
-    await act(async () => {
-      rerender(
-        React.createElement(
-          DeviceContext.Provider,
-          { value: "desktop" as DeviceType },
-          React.createElement(ChatPanel, { editMode: true }),
-        ),
-      );
-    });
-    await waitFor(() => expect(firstSignal.aborted).toBe(true));
-    await waitFor(() => {
-      expect(screen.queryByTitle("停止生成")).not.toBeInTheDocument();
-    });
-
-    // Exit edit mode so we can send again
-    await act(async () => {
-      rerender(
-        React.createElement(
-          DeviceContext.Provider,
-          { value: "desktop" as DeviceType },
-          React.createElement(ChatPanel, { editMode: false }),
-        ),
-      );
-    });
-    await waitFor(() => {
-      expect(screen.queryByTitle("停止生成")).not.toBeInTheDocument();
-    });
-
-    capturedSignal = null;
-    capturedCallbacks = null;
-
-    await sendMessage("after-edit-cancel");
-    await waitFor(() => {
-      expect(capturedSignal).not.toBeNull();
-    });
-
-    const secondSignal = getSignal();
-    expect(secondSignal).not.toBe(firstSignal);
-    expect(secondSignal.aborted).toBe(false);
-    expect(firstSignal.aborted).toBe(true);
     expect(screen.getByTitle("停止生成")).toBeInTheDocument();
   });
 

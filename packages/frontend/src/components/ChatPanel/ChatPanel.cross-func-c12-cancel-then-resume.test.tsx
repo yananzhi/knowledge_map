@@ -193,7 +193,7 @@ function renderChatPanel(extraProps: Record<string, unknown> = {}) {
     React.createElement(
       DeviceContext.Provider,
       { value: "desktop" as DeviceType },
-      React.createElement(ChatPanel, { editMode: false, ...extraProps }),
+      React.createElement(ChatPanel, extraProps),
     ),
   );
 }

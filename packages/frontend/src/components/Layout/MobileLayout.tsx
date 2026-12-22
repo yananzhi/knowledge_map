@@ -182,7 +182,6 @@ export function MobileLayout(props: LayoutViewProps) {
             }}
             onOpenNote={openNoteTab}
             onLocateNode={handleLocateNode}
-            editMode={editMode}
             onOpenSettings={() => setSettingsOpen(true)}
             onManageModels={props.openModelSettings}
             onOpenHelpPage={(pageId) => handleOpenHelp(pageId)}

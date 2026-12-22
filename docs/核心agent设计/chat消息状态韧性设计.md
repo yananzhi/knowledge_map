@@ -53,7 +53,6 @@ completeCurrentMessage = (reason, updatedNodes?, forceMapRefresh?) => {
 | SSE error 事件 | `"error"` | - | - | 全量 |
 | fetch 异常 | `"error"` | - | - | 全量 |
 | 用户点击停止 | `"stop"` | - | - | 全量 |
-| 进入编辑模式中断 | `"stop"` | - | - | 全量 |
 | Polling 超时 | `"timeout"` | - | - | 全量 |
 
 ## 3. 状态机
@@ -87,11 +86,7 @@ completeCurrentMessage = (reason, updatedNodes?, forceMapRefresh?) => {
   │   catch → completeCurrentMessage("error")
   │   ✅（修复前 ❌ streaming 卡住）
   │
-  ├─ 路径 G: 进入编辑模式中断
-  │   editMode useEffect → completeCurrentMessage("stop")
-  │   ✅（修复前 ❌ 无地图刷新）
-  │
-  └─ 路径 H: Polling 超时
+  └─ 路径 G: Polling 超时
       MAX_POLL_ATTEMPTS exceeded → completeCurrentMessage("timeout")
       ✅
 ```
@@ -138,7 +133,7 @@ completeCurrentMessage = (reason, updatedNodes?, forceMapRefresh?) => {
 | BUG-1 | onError 回调无地图刷新 | `completeCurrentMessage("error")` → 全量刷新 |
 | BUG-2 | handleStop 无地图刷新 | `completeCurrentMessage("stop")` → 全量刷新 |
 | BUG-3 | fetch 异常时 streaming 卡住 | try-catch + `completeCurrentMessage("error")` |
-| BUG-4 | editMode 中断无地图刷新 | `completeCurrentMessage("stop")` → 全量刷新 |
+| BUG-4 | editMode 中断无地图刷新 | 已随「进入编辑模式不再中断对话」移除（并发改造后编辑与 turn 并行） |
 | BUG-5 | polling 恢复无地图刷新 | `completeCurrentMessage("done", undefined, true)` |
 
 ## 6. 测试覆盖
@@ -157,7 +152,7 @@ completeCurrentMessage = (reason, updatedNodes?, forceMapRefresh?) => {
 - onDone(error=true) + updated_nodes → 精确刷新
 - handleStop + late onDone → 不 double-refresh
 - onDone() 无参数 → 不崩溃
-- editMode 中断 → onMapUpdate
+- 进入编辑模式不中断流式 turn（`Layout.edit-mode-streaming.test.tsx`）
 - onIntent 非 chat 类型 → onMapUpdate
 - onIntent chat 类型 → 不刷新
 

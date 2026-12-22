@@ -805,68 +805,13 @@ describe("ChatPanel", () => {
   // accesses prev[prev.length - 1].role without a guard, it would crash with
   // "Cannot read properties of undefined (reading 'role')".
   //
-  // The most likely crash path:
-  //   1. Session A is streaming → abortRef.current is set
-  //   2. User switches to empty session B → allMessages = []
-  //   3. editMode changes to true → useEffect fires, abortRef.current is still set
-  //      → enters the if block → setAllMessages on [] → last is undefined → crash
-  //
   // All setAllMessages callbacks now use optional chaining (last?.role) to
   // safely handle empty arrays.
   // ===========================================================================
 
   describe("setAllMessages callbacks handle empty message array safely", () => {
     // -----------------------------------------------------------------------
-    // 1. editMode useEffect on empty allMessages while streaming does not crash
-    //
-    // This is the PRIMARY crash path: streaming in session A, switch to empty
-    // session B, then editMode changes → useEffect fires with abortRef still
-    // set → setAllMessages callback runs on [] → last.role crashes.
-    // -----------------------------------------------------------------------
-
-    it("editMode useEffect does not crash when allMessages is empty and streaming is active", async () => {
-      // Start in session-a (has messages)
-      localStorage.setItem("study_ai_last_session_localhost", "session-a");
-      const { rerender } = render(
-        React.createElement(
-          DeviceContext.Provider,
-          { value: "desktop" as DeviceType },
-          React.createElement(ChatPanel, { editMode: false }),
-        ),
-      );
-      await waitForLoad();
-
-      // Start streaming in session-a — this sets abortRef.current
-      await sendMessage("hello");
-      await waitFor(() => {
-        expect(capturedCallbacks).not.toBeNull();
-      });
-
-      // Switch to session-b (empty messages → allMessages = [])
-      await switchToSessionB();
-
-      // Now change editMode to true — this triggers the useEffect.
-      // abortRef.current is still set (streaming hasn't been aborted),
-      // so the useEffect enters the if block and calls setAllMessages
-      // on an empty array. Without a guard, last.role crashes.
-      await act(async () => {
-        rerender(
-          React.createElement(
-            DeviceContext.Provider,
-            { value: "desktop" as DeviceType },
-            React.createElement(ChatPanel, { editMode: true }),
-          ),
-        );
-      });
-
-      // If we get here without a TypeError, the bug is fixed.
-      // The component should still be functional.
-      const textarea = screen.getByPlaceholderText(/输入消息|AI正在回复/);
-      expect(textarea).toBeInTheDocument();
-    });
-
-    // -----------------------------------------------------------------------
-    // 2. handleStop on empty allMessages does not crash
+    // 1. handleStop on empty allMessages does not crash
     //
     // If the user clicks "stop" while in an empty session but abortRef
     // is still set from a previous stream, handleStop would also crash.
@@ -901,7 +846,7 @@ describe("ChatPanel", () => {
     });
 
     // -----------------------------------------------------------------------
-    // 3. onChunk on empty allMessages (defense-in-depth)
+    // 2. onChunk on empty allMessages (defense-in-depth)
     //
     // The isStillStreamingSession guard should discard this, but if the
     // guard were absent or the ref update were delayed, the callback
@@ -930,7 +875,7 @@ describe("ChatPanel", () => {
     });
 
     // -----------------------------------------------------------------------
-    // 4. onToolCallStart on empty allMessages (defense-in-depth)
+    // 3. onToolCallStart on empty allMessages (defense-in-depth)
     // -----------------------------------------------------------------------
 
     it("onToolCallStart does not crash when allMessages is empty", async () => {
@@ -2207,40 +2152,6 @@ describe("ChatPanel", () => {
       // no updatedNodes, reason==="done", no forceMapRefresh → no onMapUpdate
       // This is correct: only the fallback tool_results check runs.
       expect(screen.queryByText(/AI正在回复|等待AI回复/)).not.toBeInTheDocument();
-    });
-
-    // -------------------------------------------------------------------
-    // editMode interrupt triggers onMapUpdate
-    // -------------------------------------------------------------------
-    it("editMode interrupt calls onMapUpdate", async () => {
-      const onMapUpdate = vi.fn();
-      let rerender: (ui: React.ReactElement) => void = () => {};
-      localStorage.setItem("study_ai_last_session_localhost", "session-a");
-      const result = render(
-        React.createElement(
-          DeviceContext.Provider,
-          { value: "desktop" as DeviceType },
-          React.createElement(ChatPanel, { onMapUpdate, editMode: false }),
-        ),
-      );
-      rerender = result.rerender;
-      await waitForLoad();
-      await sendMessage("test");
-      await waitFor(() => { expect(capturedCallbacks).not.toBeNull(); });
-
-      // Enter edit mode while streaming
-      await act(async () => {
-        rerender(
-          React.createElement(
-            DeviceContext.Provider,
-            { value: "desktop" as DeviceType },
-            React.createElement(ChatPanel, { onMapUpdate, editMode: true }),
-          ),
-        );
-      });
-
-      // editMode interrupt should call completeCurrentMessage("stop") → onMapUpdate
-      expect(onMapUpdate).toHaveBeenCalled();
     });
 
     // -------------------------------------------------------------------

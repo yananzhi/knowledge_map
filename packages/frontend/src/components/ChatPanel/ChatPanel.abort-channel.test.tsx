@@ -95,7 +95,7 @@ function renderChatPanel() {
     React.createElement(
       DeviceContext.Provider,
       { value: "desktop" as DeviceType },
-      React.createElement(ChatPanel, { editMode: false }),
+      React.createElement(ChatPanel, {}),
     ),
   );
 }
@@ -147,29 +147,4 @@ describe("ChatPanel — handleStop 双保险（controller.abort + apiAbortChat�
     });
   });
 
-  it("F3: 编辑模式中断流式（editMode 进入）→ 同样发应用层 abort（双保险缺口：不只依赖 close 兜底）", async () => {
-    const view = render(
-      React.createElement(
-        DeviceContext.Provider,
-        { value: "desktop" as DeviceType },
-        React.createElement(ChatPanel, { editMode: false }),
-      ),
-    );
-    await sendMessage("hello");
-    await screen.findByTitle("停止生成");
-
-    // 进入编辑模式 → editMode effect 中断流式
-    view.rerender(
-      React.createElement(
-        DeviceContext.Provider,
-        { value: "desktop" as DeviceType },
-        React.createElement(ChatPanel, { editMode: true }),
-      ),
-    );
-
-    await waitFor(() => {
-      expect(abortCalls.length).toBe(1);
-    });
-    expect(abortCalls[0].sessionId).toBeTruthy("editMode 中断也不得丢 sessionId");
-  });
 });
