@@ -6,6 +6,16 @@ import path from "node:path";
 import { CURRENT_DATA_VERSION } from "@knowledge-world/shared";
 import { logWarn, logError } from "./logger.js";
 import type { MapWriteLock } from "./concurrency/write-lock.js";
+import { withGitWorkspaceGate } from "./concurrency/git-workspace-gate.js";
+import {
+  runFileTransaction,
+  type TransactionHooks,
+} from "./concurrency/journal.js";
+import { getMapRevision } from "./concurrency/runtime-state.js";
+import {
+  clearSatisfiedPendingSnapshots,
+  recordPendingSnapshot,
+} from "./git-pending-snapshots.js";
 
 export interface GitCommitInfo {
   hash: string;
@@ -137,9 +147,11 @@ export class GitStateService {
   private gitInstances: Map<string, SimpleGit> = new Map();
   /** Cached result of git availability check. null = not yet checked. */
   private _gitAvailable: boolean | null = null;
+  private readonly transactionHooks?: TransactionHooks;
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, opts?: { transactionHooks?: TransactionHooks }) {
     this.dataDir = dataDir;
+    this.transactionHooks = opts?.transactionHooks;
   }
 
   private userDir(userId: string): string {
@@ -179,8 +191,38 @@ export class GitStateService {
    *  without git, only version-history snapshots are skipped. */
   async autoCommitIfAvailable(userId: string, message: string): Promise<GitCommitInfo | null> {
     if (!(await this.isGitAvailable())) return null;
-    await this.ensureRepo(userId);
-    return this.autoCommit(userId, message);
+    const requestedRevision = getMapRevision(this.userDir(userId));
+    try {
+      const commit = await withGitWorkspaceGate(this.userDir(userId), () =>
+        this.withCommitLock(userId, async () => {
+          await this.ensureRepoUnlocked(userId);
+          return this.autoCommitUnlocked(userId, message);
+        }),
+      );
+      const capturedRevision = getMapRevision(this.userDir(userId));
+      await clearSatisfiedPendingSnapshots(this.dataDir, userId, capturedRevision).catch(
+        (err: unknown) => {
+          logWarn("git-state-service: clearing pending snapshots failed (non-critical)", {
+            userId,
+            err: err instanceof Error ? err.message : String(err),
+          });
+        },
+      );
+      return commit;
+    } catch (err) {
+      await recordPendingSnapshot(this.dataDir, {
+        userId,
+        message,
+        error: err instanceof Error ? err.message : String(err),
+        requestedRevision,
+      }).catch((recordErr: unknown) => {
+        logWarn("git-state-service: recording pending snapshot failed", {
+          userId,
+          err: recordErr instanceof Error ? recordErr.message : String(recordErr),
+        });
+      });
+      throw err;
+    }
   }
 
   /**
@@ -268,11 +310,13 @@ export class GitStateService {
     userId: string,
     fn: (session: GitRepositoryWriteSession) => Promise<T>,
   ): Promise<T> {
-    return this.withCommitLock(userId, () => fn({
-      ensureRepo: () => this.ensureRepoUnlocked(userId),
-      commitPaths: (message, paths) => this.commitPathsUnlocked(userId, message, paths),
-      autoCommit: (message) => this.autoCommitUnlocked(userId, message),
-    }));
+    return withGitWorkspaceGate(this.userDir(userId), () =>
+      this.withCommitLock(userId, () => fn({
+        ensureRepo: () => this.ensureRepoUnlocked(userId),
+        commitPaths: (message, paths) => this.commitPathsUnlocked(userId, message, paths),
+        autoCommit: (message) => this.autoCommitUnlocked(userId, message),
+      })),
+    );
   }
 
   private async commitPathsUnlocked(
@@ -531,18 +575,30 @@ export class GitStateService {
 
   async resetToCommit(userId: string, commitHash: string): Promise<void> {
     const git = this.getGit(userId);
-    await git.reset(["--hard", commitHash]);
+    await withGitWorkspaceGate(this.userDir(userId), () =>
+      this.withCommitLock(userId, async () => {
+        await git.reset(["--hard", commitHash]);
+      }),
+    );
   }
 
   async createTestBranch(userId: string, branchName: string, fromCommitHash: string): Promise<void> {
     const git = this.getGit(userId);
-    await git.checkoutBranch(branchName, fromCommitHash);
+    await withGitWorkspaceGate(this.userDir(userId), () =>
+      this.withCommitLock(userId, async () => {
+        await git.checkoutBranch(branchName, fromCommitHash);
+      }),
+    );
   }
 
   async checkoutBranch(userId: string, branchName: string): Promise<void> {
     const git = this.getGit(userId);
-    // simple-git checkout requires a local branch name that already exists
-    await git.checkout(branchName);
+    await withGitWorkspaceGate(this.userDir(userId), () =>
+      this.withCommitLock(userId, async () => {
+        // simple-git checkout requires a local branch name that already exists
+        await git.checkout(branchName);
+      }),
+    );
   }
 
   async deleteBranch(userId: string, branchName: string): Promise<void> {
@@ -550,7 +606,11 @@ export class GitStateService {
       throw new Error(`Only test_ prefixed branches can be deleted, got: ${branchName}`);
     }
     const git = this.getGit(userId);
-    await git.deleteLocalBranch(branchName);
+    await withGitWorkspaceGate(this.userDir(userId), () =>
+      this.withCommitLock(userId, async () => {
+        await git.deleteLocalBranch(branchName);
+      }),
+    );
   }
 
   async listBranches(userId: string): Promise<string[]> {
@@ -702,6 +762,12 @@ export class GitStateService {
    *  - _version fields are kept at CURRENT_DATA_VERSION to prevent eager re-migration
    */
   async restoreSnapshot(userId: string, targetCommitHash: string): Promise<GitCommitInfo> {
+    return withGitWorkspaceGate(this.userDir(userId), () =>
+      this.restoreSnapshotUnlocked(userId, targetCommitHash),
+    );
+  }
+
+  private async restoreSnapshotUnlocked(userId: string, targetCommitHash: string): Promise<GitCommitInfo> {
     return this.withCommitLock(userId, async () => {
       await this.ensureRepoUnlocked(userId);
 
@@ -710,75 +776,91 @@ export class GitStateService {
 
       // Get target commit file list
       const targetFiles = await this.listFilesAtCommit(userId, targetCommitHash);
+      const preservedPaths = new Set(["config.json", ".gitignore", ".gitkeep"]);
       const targetFileSet = new Set(
-        targetFiles.filter(f =>
-          f !== "config.json" && f !== ".gitignore" && f !== ".gitkeep"
-          && f !== "nodes/_orphan.json" && f !== "nodes/_trash.json" && f !== "nodes/_inbox.json"
-        )
+        targetFiles.filter(
+          (f) =>
+            !preservedPaths.has(f) &&
+            f !== "nodes/_orphan.json" &&
+            f !== "nodes/_trash.json" &&
+            f !== "nodes/_inbox.json",
+        ),
       );
 
       // Get current HEAD file list
       const currentFiles = await this.listFilesAtCommit(userId, "HEAD");
       const currentFileSet = new Set(currentFiles);
 
-      // Delete files that exist now but not in target (skip git metadata and config.json)
-      const filesToDelete = [...currentFileSet].filter(f => !targetFileSet.has(f));
-      for (const filePath of filesToDelete) {
-        const fullPath = path.join(userDir, filePath);
-        await fse.remove(fullPath).catch((err: unknown) => {
-          logWarn("git-state-service: restoreSnapshot — failed to delete file not in target (non-critical)", { userId, filePath, err: err instanceof Error ? err.message : String(err) });
-        });
-      }
+      // Delete files that exist now but not in target; never delete preserved
+      // repository metadata/config/internal files.
+      const filesToDelete = [...currentFileSet].filter(
+        (f) => !preservedPaths.has(f) && !targetFileSet.has(f),
+      );
 
-      // Clean up empty directories left after deletions
+      // Publish the full file-set replacement (deletes + writes) as one journal
+      // transaction so a crash/error cannot leave a half-reverted working tree.
+      // mapDirs is empty: the caller already holds the map write lock + Git gate.
+      await runFileTransaction({
+        dataDir: this.dataDir,
+        mapDirs: [],
+        bumpRevision: false,
+        label: `git-restore:${userId}`,
+        hooks: this.transactionHooks,
+        prepare: async (builder) => {
+          for (const filePath of filesToDelete) {
+            await builder.delete(path.join(userDir, filePath));
+          }
+          for (const filePath of targetFileSet) {
+            const fullPath = path.join(userDir, filePath);
+            if (isImageRepositoryPath(filePath)) {
+              const bytes = await this.readBufferAtCommit(userId, targetCommitHash, filePath);
+              if (bytes === null) {
+                logWarn("git-state-service: restoreSnapshot — failed to read image from target commit", { userId, filePath });
+                continue;
+              }
+              await builder.write(fullPath, bytes);
+              continue;
+            }
+            const content = await this.readFileAtCommit(userId, targetCommitHash, filePath);
+            if (content === null) continue;
+
+            // Preserve _version = CURRENT_DATA_VERSION for map.json, node.json, and mastery.json
+            let finalContent = content;
+            if (
+              filePath === "map.json" ||
+              filePath.match(/^nodes\/[^/]+\/node\.json$/) ||
+              filePath.match(/^nodes\/[^/]+\/mastery\.json$/)
+            ) {
+              try {
+                const json = JSON.parse(content);
+                if (typeof json._version !== "number" || json._version !== CURRENT_DATA_VERSION) {
+                  json._version = CURRENT_DATA_VERSION;
+                  if (filePath === "map.json" && "_migration_failed" in json) {
+                    delete json._migration_failed;
+                  }
+                  if (filePath.match(/^nodes\/[^/]+\/mastery\.json$/)) {
+                    if (json.quiz_count === undefined) json.quiz_count = 0;
+                    if (json.concepts === undefined) json.concepts = [];
+                  }
+                  finalContent = JSON.stringify(json, null, 2);
+                }
+              } catch (err) {
+                logWarn("git-state-service: restoreSnapshot — file not valid JSON, writing as-is", {
+                  userId,
+                  filePath,
+                  err: err instanceof Error ? err.message : String(err),
+                });
+              }
+            }
+            await builder.write(fullPath, finalContent);
+          }
+        },
+      });
+
+      // Clean up empty directories left after deletions (non-critical cosmetic).
       const nodesDir = path.join(userDir, "nodes");
       if (await fse.pathExists(nodesDir)) {
         await cleanEmptyDirs(nodesDir);
-      }
-
-      // Write each file from the target commit. Note images are binary and must
-      // never pass through UTF-8 string decoding.
-      for (const filePath of targetFileSet) {
-        const fullPath = path.join(userDir, filePath);
-        await fse.ensureDir(path.dirname(fullPath));
-        if (isImageRepositoryPath(filePath)) {
-          const bytes = await this.readBufferAtCommit(userId, targetCommitHash, filePath);
-          if (bytes === null) {
-            logWarn("git-state-service: restoreSnapshot — failed to read image from target commit", { userId, filePath });
-            continue;
-          }
-          await fse.writeFile(fullPath, bytes);
-          continue;
-        }
-        const content = await this.readFileAtCommit(userId, targetCommitHash, filePath);
-        if (content === null) continue;
-
-        // Preserve _version = CURRENT_DATA_VERSION for map.json, node.json, and mastery.json
-        let finalContent = content;
-        if (filePath === "map.json" || filePath.match(/^nodes\/[^/]+\/node\.json$/) || filePath.match(/^nodes\/[^/]+\/mastery\.json$/)) {
-          try {
-            const json = JSON.parse(content);
-            if (typeof json._version !== "number" || json._version !== CURRENT_DATA_VERSION) {
-              json._version = CURRENT_DATA_VERSION;
-              // Also clear _migration_failed since we're at current version
-              if (filePath === "map.json" && "_migration_failed" in json) {
-                delete json._migration_failed;
-              }
-              // For mastery.json: ensure V3 fields are present with defaults
-              if (filePath.match(/^nodes\/[^/]+\/mastery\.json$/)) {
-                if (json.quiz_count === undefined) json.quiz_count = 0;
-                if (json.concepts === undefined) json.concepts = [];
-                // last_quiz_at is optional — don't set default
-              }
-              finalContent = JSON.stringify(json, null, 2);
-            }
-          } catch (err) {
-            // Not valid JSON — write as-is
-            logWarn("git-state-service: restoreSnapshot — file not valid JSON, writing as-is", { userId, filePath, err: err instanceof Error ? err.message : String(err) });
-          }
-        }
-
-        await fse.writeFile(fullPath, finalContent, "utf-8");
       }
 
       // Stage all changes and create the revert commit
@@ -867,7 +949,7 @@ export class GitStateService {
         revertedCommitCount = targetIdx >= 0 ? targetIdx : 0;
       }
 
-      const newCommit = await this.restoreSnapshot(userId, targetCommitHash);
+      const newCommit = await this.restoreSnapshotUnlocked(userId, targetCommitHash);
       await options.afterRevert?.();
 
       const warnings: string[] = [];
@@ -889,16 +971,17 @@ export class GitStateService {
     // withCommitLock (via restoreSnapshot) — lock order is write→commit.
     if (mapService) {
       return await mapService.withWriteLock(userId, async () => {
-        const result = await runRevert();
-        // The on-disk tree changed under us; bump revision so polling clients
-        // refresh to the reverted state. bumpRevision is cheap and idempotent-ish
-        // (monotonic counter), safe to call even if nothing visibly changed.
+        const result = await withGitWorkspaceGate(this.userDir(userId), () => runRevert());
+        // The on-disk tree changed under us; bump identity generation so active
+        // old-generation turns reject writes, and bump revision so polling
+        // clients refresh to the reverted state.
+        mapService.bumpMapIncarnation?.(userId);
         mapService.bumpRevision(userId);
         return result;
       });
     }
 
-    return runRevert();
+    return withGitWorkspaceGate(this.userDir(userId), () => runRevert());
   }
 }
 

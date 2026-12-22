@@ -1,4 +1,4 @@
-import { describe, it, beforeEach, afterEach } from "node:test";
+import { describe, it, before, after, beforeEach, afterEach } from "node:test";
 import { removeDirWithRetry } from "../_test-utils.js";
 import assert from "node:assert/strict";
 import fse from "fs-extra";
@@ -10,6 +10,17 @@ import type { LanguageModelV3 } from "@ai-sdk/provider";
 import { CURRENT_DATA_VERSION } from "@knowledge-world/shared";
 
 const TEST_DIR = path.join(process.cwd(), "data-test-profile-trigger");
+
+// Raw tool triggers in this file do not carry an Agent observation context;
+// pin to compat so profile-trigger logic is tested independently.
+const previousConcurrencyMode = process.env.KW_CONCURRENCY_MODE;
+before(() => {
+  process.env.KW_CONCURRENCY_MODE = "compat";
+});
+after(() => {
+  if (previousConcurrencyMode === undefined) delete process.env.KW_CONCURRENCY_MODE;
+  else process.env.KW_CONCURRENCY_MODE = previousConcurrencyMode;
+});
 
 describe("Profile trigger points", () => {
   let mapService: MapService;

@@ -27,6 +27,7 @@ import { ChatService } from "../services/chat-service.js";
 import { GitStateService } from "../services/git-state-service.js";
 import { ReplayLogService } from "../services/replay-log-service.js";
 import { activeTurnRegistry } from "../services/debug/active-turn-registry.js";
+import { sessionTurnRegistry } from "../services/concurrency/session-turn-registry.js";
 
 const TEST_DIR = path.join(process.cwd(), "data-test-chat-abort");
 const MOCK_PORT = 18556;
@@ -139,11 +140,13 @@ describe("Chat Abort API — 应用层显式中止通道", () => {
     });
     registerChatAbortRoute(app);
     await app.ready();
+    sessionTurnRegistry.clear();
   });
 
   afterEach(async () => {
     releaseHeldLock?.();
     releaseHeldLock = null;
+    sessionTurnRegistry.clear();
     const { config } = await import("../config.js");
     (config as any).dataDir = origDataDir;
     activeTurnRegistry.clear();
@@ -195,8 +198,9 @@ describe("Chat Abort API — 应用层显式中止通道", () => {
     const t0 = Date.now();
     const abortRes = await abortReq("user1", index.active_session_id!);
     assert.equal(abortRes.statusCode, 200);
-    const abortBody = abortRes.json() as { aborted: boolean };
+    const abortBody = abortRes.json() as { aborted: boolean; count: number };
     assert.equal(abortBody.aborted, true, "应命中并 abort 活跃 turn");
+    assert.equal(abortBody.count, 1, "应只命中该会话一个活跃 turn");
 
     // SSE 应快速结束（LLM 通话中被掐断），带 error+done
     const res = await resP;
@@ -215,8 +219,9 @@ describe("Chat Abort API — 应用层显式中止通道", () => {
       payload: { session_id: "s_never_exists" },
     });
     assert.equal(res.statusCode, 200);
-    const body = res.json() as { aborted: boolean };
+    const body = res.json() as { aborted: boolean; count: number };
     assert.equal(body.aborted, false, "无活跃 turn 时应返回 aborted:false");
+    assert.equal(body.count, 0, "无活跃 turn 时 count 应为 0");
   });
 
   it("跨户 abort 不命中：userB 杀 userA 的 session → aborted:false，A 的 turn 不受影响", async () => {
@@ -249,15 +254,18 @@ describe("Chat Abort API — 应用层显式中止通道", () => {
     assert.equal(blank.statusCode, 400, "空白 session_id 应 400");
   });
 
-  it("RT6: 排队（等写锁）中 abort → 立即 error+done，不等 holder 完成", async () => {
+  it("RT6: 排队（等会话占位）中 abort → 立即 error+done，不等 holder 完成", async () => {
     await mapService.initUser("user1", [{ id: "math", label: "数学" }]);
     await writeConfig("user1");
 
-    // 手动持锁，让 chat 请求排队
-    let releaseLock: (() => void) | null = null;
-    const gate = new Promise<void>((r) => { releaseLock = r; });
-    releaseHeldLock = releaseLock;
-    const holderP = mapService.withWriteLock("user1", async () => { await gate; });
+    // 预先创建会话并手动占住 session placeholder，让 chat 请求排队
+    const cs = new ChatService(TEST_DIR);
+    await cs.createSession("user1", {});
+    const index = await cs.readIndex("user1");
+    assert.ok(index.active_session_id, "排队请求也应创建会话");
+    const heldLease = sessionTurnRegistry.tryClaim("user1", index.active_session_id!);
+    assert.ok(heldLease, "session placeholder should be free");
+    releaseHeldLock = () => heldLease.release();
 
     const resP = app.inject({
       method: "POST",
@@ -265,13 +273,9 @@ describe("Chat Abort API — 应用层显式中止通道", () => {
       payload: { message: "你好" },
     });
 
-    // 排队中的 turn 也应已注册（等写锁阶段，traceId 未知）
+    // 排队中的 turn 也应已注册（等占位阶段，traceId 未知）
     await waitForEntry("user1");
     assert.equal(activeTurnRegistry.snapshot()[0].traceId, null, "排队阶段尚无 traceId");
-
-    const cs = new ChatService(TEST_DIR);
-    const index = await cs.readIndex("user1");
-    assert.ok(index.active_session_id, "排队请求也应创建会话");
 
     // abort 排队中的 turn —— 应立即结束 SSE，不等 holder
     const t0 = Date.now();
@@ -286,9 +290,9 @@ describe("Chat Abort API — 应用层显式中止通道", () => {
     assert.ok(events.some((e) => e.type === "error"), "abort 应有 error 事件");
     assert.ok(events.some((e) => e.type === "done"), "abort 应有 done 事件");
 
-    // 释放 holder —— 锁机制不受影响
-    releaseLock!();
-    await holderP;
+    // 释放 holder —— 占位机制不受影响
+    releaseHeldLock?.();
+    releaseHeldLock = null;
   });
 
   it("RT7: abort 后立刻发新消息 → 新 turn 正常完成，不被旧 abort 误杀", async () => {
@@ -358,10 +362,13 @@ describe("Chat Abort API — 应用层显式中止通道", () => {
         const resP = app2.inject({ method: "POST", url: "/api/chat/user1", payload: { message: "你好" } });
         await Promise.race([
           resP.catch(() => null),
-          new Promise<void>((r) => setTimeout(r, 1500)),
+          new Promise<void>((r) => setTimeout(r, 500)),
         ]);
-        // 等 handler reject 的微任务沉淀
-        await new Promise<void>((r) => setTimeout(r, 100));
+        // 等 handler reject 的微任务沉淀（重负载下 fsync 事务可能略慢，轮询而非固定短睡）
+        const waitT0 = Date.now();
+        while (Date.now() - waitT0 < 5000 && activeTurnRegistry.snapshot().length > 0) {
+          await new Promise<void>((r) => setTimeout(r, 50));
+        }
       } finally {
         process.removeListener("unhandledRejection", swallow);
         for (const l of runnerListeners) process.on("unhandledRejection", l);
@@ -372,5 +379,79 @@ describe("Chat Abort API — 应用层显式中止通道", () => {
       await app2.close();
       void origGet;
     }
+  });
+
+  it("RT8: real socket disconnect of a queued request removes only the queued waiter, leaving the running holder intact", async () => {
+    await mapService.initUser("user1", [{ id: "math", label: "数学" }]);
+    await writeConfig("user1");
+    const chatService = new ChatService(TEST_DIR);
+    const session = await chatService.createSession("user1", { title: "rt8-queued-disconnect" });
+    const lease = sessionTurnRegistry.tryClaim("user1", session.id);
+    assert.ok(lease, "test holder should claim the session turn slot");
+
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    const address = app.server.address();
+    assert.ok(address && typeof address !== "string");
+    const controller = new AbortController();
+    try {
+      const res = await fetch(`http://127.0.0.1:${address.port}/api/chat/user1`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: "queued-disconnect", session_id: session.id }),
+        signal: controller.signal,
+      });
+      assert.equal(res.status, 200);
+      const reader = res.body!.getReader();
+      const decoder = new TextDecoder();
+      let text = "";
+      const deadline = Date.now() + 5000;
+      while (!text.includes('"queued"')) {
+        if (Date.now() > deadline) assert.fail(`queued event not received: ${text}`);
+        const { value, done } = await reader.read();
+        if (done) assert.fail(`queued stream ended early: ${text}`);
+        text += decoder.decode(value, { stream: true });
+      }
+      assert.ok(activeTurnRegistry.snapshot().some((e) => e.userId === "user1" && e.sessionId === session.id));
+
+      // Abort only the client-side HTTP request (real socket close); the
+      // session holder lease is still held.
+      controller.abort();
+      await reader.cancel().catch(() => undefined);
+      const waitDeadline = Date.now() + 5000;
+      while (
+        Date.now() < waitDeadline
+        && activeTurnRegistry.snapshot().some((e) => e.userId === "user1")
+      ) {
+        await new Promise<void>((r) => setTimeout(r, 25));
+      }
+      assert.equal(
+        activeTurnRegistry.snapshot().filter((e) => e.userId === "user1").length,
+        0,
+        "disconnected queued request must dispose its active-turn entry",
+      );
+      assert.equal(
+        (mockServer as any)._llmRequestCount(),
+        0,
+        "disconnected queued request must not call the LLM",
+      );
+    } finally {
+      lease.release();
+    }
+
+    await new Promise<void>((r) => setTimeout(r, 300));
+    assert.equal(
+      activeTurnRegistry.snapshot().some((e) => e.userId === "user1"),
+      false,
+      "queued request must not start after the holder releases",
+    );
+    const afterRelease = await abortReq("user1", session.id);
+    const afterReleaseBody = afterRelease.json() as { aborted: boolean; count: number };
+    assert.equal(afterReleaseBody.aborted, false);
+    assert.equal(afterReleaseBody.count, 0);
+    assert.equal(
+      (mockServer as any)._llmRequestCount(),
+      0,
+      "no LLM request may be issued by the disconnected queued turn",
+    );
   });
 });

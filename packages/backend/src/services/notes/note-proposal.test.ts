@@ -447,4 +447,28 @@ describe("note proposals (AI change suggestions)", () => {
     });
     assert.equal(dismissedApply.statusCode, 409, dismissedApply.body);
   });
+
+  it("creates a from-answer proposal directly in ready state under the map lock", async () => {
+    await setup("## 公式\n\n底乘高\n");
+    const base = await readNote();
+    const proposal = await noteService.createProposalFromAnswer({
+      requestId: randomUUID(),
+      sessionId: "session-1",
+      answerId: "answer-1",
+      content: "补充一句：面积单位是平方单位。",
+      mode: "append",
+      target: { kind: "existing", nodeId: NOTE_ID, noteUid: NOTE_UID },
+      summary: "从回答追加",
+    });
+    assert.equal(proposal.status, "ready");
+    assert.equal(proposal.proposalId.length > 0, true);
+    const stored = await noteService.getProposal(proposal.proposalId);
+    assert.equal(stored.status, "ready");
+    const applied = await applyProposal(proposal.proposalId, {
+      requestId: randomUUID(),
+      noteUid: NOTE_UID,
+      baseRevision: base.revision,
+    });
+    assert.equal(applied.statusCode, 200, applied.body);
+  });
 });

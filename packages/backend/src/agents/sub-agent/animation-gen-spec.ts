@@ -33,6 +33,7 @@ import { registerSubAgent } from "./registry.js";
 import type { SubAgentSpec, SubAgentRunInput, SubAgentSystemExtras } from "./types.js";
 import { buildDownstreamSkillSection } from "../skills/skill-snapshot.js";
 import { buildSubAgentHtmlTools } from "./shared-html-tools.js";
+import { SubAgentHtmlObservation } from "./html-observation.js";
 import { buildSelfCheckTool } from "./self-check-tool.js";
 import { tool as aiTool, zodSchema } from "ai";
 import { z } from "zod";
@@ -169,7 +170,10 @@ ${input.acceptanceCriteria && input.acceptanceCriteria.length > 0 ? `验收标�
     const mapService = new MapService(dataDir);
 
     // read_html_range：从盘读最新（edit_html 改文件）
-    const htmlTools = buildSubAgentHtmlTools(async () => readHtmlBodyFromDisk(rt.htmlPath));
+    const htmlObs = new SubAgentHtmlObservation();
+    const htmlTools = buildSubAgentHtmlTools(async () => readHtmlBodyFromDisk(rt.htmlPath), {
+      onRead: () => htmlObs.recordFile(userId, input.inputs.nodeId ?? "", rt.htmlPath),
+    });
 
     // self_check：off 时不注册，auto/always 时注册
     const selfCheckTools = rt.selfCheckMode === "off"
@@ -205,6 +209,9 @@ ${input.acceptanceCriteria && input.acceptanceCriteria.length > 0 ? `验收标�
         execute: async (args: z.infer<typeof editHtmlSchema>) => {
           try {
             const currentHtml = await fse.readFile(rt.htmlPath, "utf-8");
+            const editNodeId = input.inputs.nodeId ?? "";
+            const stale = await htmlObs.requireFresh(userId, editNodeId, rt.htmlPath, currentHtml);
+            if (stale) return stale;
             const bodyMatch = currentHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
             // P0-4 保真：不 trim（与 readHtmlBodyFromDisk 一致）。
             const existingBody = bodyMatch ? bodyMatch[1] : currentHtml;
@@ -223,6 +230,7 @@ ${input.acceptanceCriteria && input.acceptanceCriteria.length > 0 ? `验收标�
             const htmlFile = path.basename(rt.htmlPath);
             const newFullHtml = buildHtmlDocument(title, editResult.result, nodeId, htmlFile);
             await mapService.addHtmlFile(userId, nodeId, htmlFile, newFullHtml);
+            await htmlObs.recordFile(userId, editNodeId, rt.htmlPath);
             return `编辑成功: ${editResult.display}`;
           } catch (err) {
             logWarn("animation-gen-spec: edit_html failed", { userId, err: err instanceof Error ? err.message : String(err) });

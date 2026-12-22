@@ -190,6 +190,9 @@ export interface ToolContext {
    */
   htmlObservationTurnStore?: import("../html-observation.js").HtmlObservationStore;
 
+  /** Per-turn node observation store (domain mode strict; design §3.2). */
+  nodeObservationTurnStore?: import("../../services/map/observation-tokens.js").NodeObservationStore;
+
   /** Note tools are only available when this chat turn carries a note target. */
   noteTools?: NoteToolWiring;
 }

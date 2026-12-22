@@ -15,6 +15,7 @@ import { resolveSessionEffectiveLlm } from "../services/session-llm-resolver.js"
 import type { LLMConfig } from "../services/llm/llm.js";
 import { turnRegistry } from "../services/debug/turn-registry.js";
 import { activeTurnRegistry } from "../services/debug/active-turn-registry.js";
+import { sessionTurnRegistry } from "../services/concurrency/session-turn-registry.js";
 import { normalizeActivePage } from "../agents/context.js";
 import { createNoteToolWiring, type NoteToolWiring } from "../agents/tools/context.js";
 import { NoteServiceError, type NoteService } from "../services/notes/note-service.js";
@@ -30,6 +31,49 @@ import {
   requestReplayLogService,
   scopedOr,
 } from "./request-scope.js";
+
+interface SessionTurnRunOptions {
+  readonly timeoutMs: number;
+  readonly holderId?: string | null;
+  readonly signal?: AbortSignal;
+  readonly onWait?: (holder: { sessionId: string } | null) => void;
+  /** Runs after the turn body and before the session lease is released. */
+  readonly beforeRelease?: () => Promise<void>;
+}
+
+/**
+ * Run one chat turn under its physical session placeholder. Same-session turns
+ * queue FIFO (abortable/timeoutable); different sessions may await the LLM
+ * concurrently. Individual data writes still take their own map locks.
+ */
+async function runSessionTurn<T>(
+  userId: string,
+  sessionId: string | null,
+  fn: () => Promise<T>,
+  opts: SessionTurnRunOptions,
+): Promise<T> {
+  if (!sessionId) {
+    throw new Error("chat: active session is not initialized");
+  }
+  const lease = await sessionTurnRegistry.acquire({
+    userId,
+    sessionId,
+    signal: opts.signal,
+    timeoutMs: opts.timeoutMs,
+    ...(opts.onWait
+      ? { onQueued: (holder) => opts.onWait?.({ sessionId: holder.sessionId }) }
+      : {}),
+  });
+  try {
+    return await fn();
+  } finally {
+    try {
+      await opts.beforeRelease?.();
+    } finally {
+      lease.release();
+    }
+  }
+}
 
 export interface ChatSendRouteContext {
   chatService: ChatService;
@@ -199,13 +243,32 @@ export function registerChatSendRoute(
       "X-Accel-Buffering": "no",
     });
 
-    // Abort stream when client disconnects
+    // Abort stream when client disconnects. In Node 20 `IncomingMessage#close`
+    // fires once the request body is fully consumed, so it cannot be used
+    // alone to detect a later client disconnect of an SSE response. Watch the
+    // response close/aborted events and the underlying socket instead.
     const streamAbortController = new AbortController();
+    let clientDisconnected = false;
     const onClientClose = () => {
-      req.log.info({ userId, sessionId: activeSessionId }, "[abort] chat: client connection closed (req.raw close)");
+      if (clientDisconnected) return;
+      clientDisconnected = true;
+      req.log.info({ userId, sessionId: activeSessionId }, "[abort] chat: client connection closed");
       streamAbortController.abort();
     };
-    req.raw.on("close", onClientClose);
+    const onRequestAborted = () => {
+      if (!req.raw.complete) onClientClose();
+    };
+    const onResponseClose = () => {
+      if (!reply.raw.writableEnded) onClientClose();
+    };
+    const responseSocket = reply.raw.socket;
+    const onSocketClose = () => {
+      if (!reply.raw.writableEnded) onClientClose();
+    };
+    req.raw.on("close", onRequestAborted);
+    req.raw.on("aborted", onClientClose);
+    reply.raw.on("close", onResponseClose);
+    responseSocket?.on("close", onSocketClose);
 
     // Normalize active page (single active tab snapshot). Accepts both snake and camel.
     const rawActivePage = (body as Record<string, unknown>).active_page ?? (body as Record<string, unknown>).activePage ?? null;
@@ -360,8 +423,9 @@ export function registerChatSendRoute(
     let turnCompletedNormally = false;
     const lockWaitStartMs = Date.now();
     try {
-      await mapService.withWriteLockTimed(
+      await runSessionTurn(
         userId,
+        activeSessionId ?? null,
         async () => {
           lockAcquired = true;
           // Turn started executing — status polling (GET /turn) flips queued→running.
@@ -483,36 +547,38 @@ export function registerChatSendRoute(
           holderId: activeSessionId,
           // Application-layer abort channel: an explicit abort request (or a
           // client disconnect observed via req.raw close) while this turn is
-          // still queued removes it from the lock queue and rejects here with
+          // still queued removes it from the queue and rejects here with
           // AbortError — handled in the catch below (立即 error+done).
           signal: streamAbortController.signal,
           onWait: (holder) => {
-            // Lock is held by another operation — tell the client it's queued.
+            // Same physical session is busy — tell the client it's queued.
             reply.raw.write(`data: ${JSON.stringify({
               type: "queued",
               holder_session_id: holder?.sessionId ?? null,
               message: holder?.sessionId
-                ? `其他会话正在修改（${holder.sessionId.slice(0, 8)}），已排队等待…`
+                ? `该会话正在进行上一轮回复（${holder.sessionId.slice(0, 8)}），已排队等待…`
                 : "其他操作正在进行，已排队等待…",
             })}\n\n`);
           },
+          // Proposal ready depends on this turn's own writes and terminal
+          // state. Mark ready before releasing the session lease so the next
+          // queued turn cannot start while the card is still pending.
+          beforeRelease: async () => {
+            if (turnCompletedNormally && !streamAbortController.signal.aborted && noteWiring && noteService) {
+              for (const proposalId of noteWiring.createdProposalIds) {
+                try {
+                  await noteService.markProposalReady(proposalId);
+                } catch (markError) {
+                  req.log.error(
+                    { userId, sessionId: activeSessionId, proposalId, err: markError },
+                    "chat: failed to mark a note proposal ready before releasing session lease",
+                  );
+                }
+              }
+            }
+          },
         },
       );
-      // The write lock has been released. Only now may a proposal from this turn
-      // become "ready": a card in another window cannot apply it while the turn
-      // still holds the map. Failures leave it pending for a later status check.
-      if (turnCompletedNormally && !streamAbortController.signal.aborted && noteWiring && noteService) {
-        for (const proposalId of noteWiring.createdProposalIds) {
-          try {
-            await noteService.markProposalReady(proposalId);
-          } catch (markError) {
-            req.log.error(
-              { userId, sessionId: activeSessionId, proposalId, err: markError },
-              "chat: failed to mark a note proposal ready after releasing the lock",
-            );
-          }
-        }
-      }
     } catch (err) {
       // Lock acquire timed out (LockAcquireTimeoutError) — never held the lock.
       if (!lockAcquired && err instanceof LockAcquireTimeoutError) {
@@ -568,7 +634,10 @@ export function registerChatSendRoute(
       }
     }
 
-    req.raw.removeListener("close", onClientClose);
+    req.raw.removeListener("close", onRequestAborted);
+    req.raw.removeListener("aborted", onClientClose);
+    reply.raw.removeListener("close", onResponseClose);
+    responseSocket?.removeListener("close", onSocketClose);
     // Turn is over (done/error/abort/lock-timeout — every path above converges
     // here). Remove the turn from the abort registry so a later abort request
     // for the same session does NOT hit this stale controller.

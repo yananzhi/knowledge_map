@@ -174,16 +174,19 @@ export function makePlanTools(ctx: ToolContext): Record<string, AgentToolDef> {
           }
 
           // Multi-step mode: create viz/ directory and _plan.json (original behavior)
-          const nodeDir = path.join(dataDir, userId, "nodes", args.node_id);
-          const vizDir = path.join(nodeDir, "viz");
-          await fse.ensureDir(vizDir);
-          await fse.writeJson(path.join(vizDir, "_plan.json"), {
-            node_id: args.node_id,
-            knowledge_desc: args.knowledge_desc,
-            plan_text: plan,
-            visualizations,
-            created_at: new Date().toISOString(),
-          }, { spaces: 2 });
+          await mapService.writeNodeAuxFile(
+            userId,
+            args.node_id,
+            "viz/_plan.json",
+            `${JSON.stringify({
+              node_id: args.node_id,
+              knowledge_desc: args.knowledge_desc,
+              plan_text: plan,
+              visualizations,
+              created_at: new Date().toISOString(),
+            }, null, 2)}\n`,
+            { label: "plan-tools:viz_plan" },
+          );
 
           const vizSummary = visualizations.map(v => `- ${v.title} (${v.viz_id})`).join("\n");
           return {

@@ -40,16 +40,25 @@ export const readHtmlRangeToolSchema = z.object({
  *  - For read-write sub-agents: reads from disk each time (file may have changed). */
 export type GetBodyContent = () => Promise<string>;
 
+export interface SubAgentHtmlReadOpts {
+  /** Called after each successful read so the subagent can observe the page. */
+  readonly onRead?: () => Promise<void>;
+}
+
 /** Build search_html and read_html_range tool definitions for a sub-agent.
  *  @param getBodyContent - Callback returning the current HTML body content.
  *  @returns Object with search_html and read_html_range tool definitions. */
-export function buildSubAgentHtmlTools(getBodyContent: GetBodyContent) {
+export function buildSubAgentHtmlTools(
+  getBodyContent: GetBodyContent,
+  opts: SubAgentHtmlReadOpts = {},
+) {
   return {
     search_html: aiTool({
       description: "搜索 HTML 中的文本/代码片段，返回匹配行及上下文（含行号）。匹配多时自动精简为行号索引+区域分布，此时用 read_html_range 按行号读完整代码。",
       inputSchema: zodSchema(searchHtmlToolSchema),
       execute: async (args: z.infer<typeof searchHtmlToolSchema>) => {
         const bodyContent = await getBodyContent();
+        await opts.onRead?.();
         const result = searchInHtml(bodyContent, args.query, {
           contextLines: args.context_lines,
           caseSensitive: args.case_sensitive,
@@ -74,6 +83,7 @@ export function buildSubAgentHtmlTools(getBodyContent: GetBodyContent) {
       inputSchema: zodSchema(readHtmlRangeToolSchema),
       execute: async (args: z.infer<typeof readHtmlRangeToolSchema>) => {
         const bodyContent = await getBodyContent();
+        await opts.onRead?.();
         const result = readHtmlRange(bodyContent, args.start_line, args.end_line);
         const truncationNote = result.truncatedBy === "chars"
           ? " [已截断：达6000字符上限，请缩小行号窗口]"

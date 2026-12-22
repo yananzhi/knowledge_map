@@ -4,8 +4,34 @@ import { randomUUID } from "node:crypto";
 import { wouldCreateCycle } from "../agents/path-guard.js";
 import { resolveIdConflicts, NODE_ID_RE } from "./node-id-utils.js";
 import { isAbsoluteAnyPlatform } from "../path-safety.js";
-import { WriteLock, type LockHolder, type MapWriteLock } from "./concurrency/write-lock.js";
+import {
+  LockAcquireTimeoutError,
+  WriteLock,
+  abortError,
+  type LockHolder,
+  type MapWriteLock,
+} from "./concurrency/write-lock.js";
 import { atomicRename } from "./concurrency/atomic-rename.js";
+import { MapBusyError, MapIsolatedError } from "./concurrency/errors.js";
+import { runFileTransaction, type TransactionHooks } from "./concurrency/journal.js";
+import { defaultLockManager, hasHeld, INTERACTIVE_LOCK_TIMEOUT_MS } from "./concurrency/lock-manager.js";
+import { isDomainConcurrencyEnabled } from "./concurrency/mode.js";
+import { assertTurnMapGenerationCurrent } from "./concurrency/map-generation.js";
+import {
+  bumpMapIncarnation,
+  bumpMapRevision,
+  bumpNodeIncarnation,
+  captureReadState,
+  getMapIncarnation,
+  getMapIsolation,
+  getMapRevision,
+  getNodeIncarnation,
+  isMapIsolated,
+  isStableRead,
+} from "./concurrency/runtime-state.js";
+import { makeLockKey, resolvePhysicalPath, toScopeKey, type LockKey } from "./concurrency/scope-key.js";
+import { computeNodeDomainsFromDisk } from "./map/domains.js";
+import type { NodeObservationSnapshot } from "./map/observation-tokens.js";
 
 // Re-exported for backward compatibility (routes/tests import these from map-service).
 export { LockAcquireTimeoutError } from "./concurrency/write-lock.js";
@@ -46,11 +72,28 @@ import {
 import { upgradeSingleNodeData, upgradeSingleConfigData } from "./data-migrators.js";
 import { logWarn } from "./logger.js";
 import { remapHtmlUrls, remapExtraJsonIds } from "./share/remap.js";
-import { collectNotePackage, writeNotePackageToDirectory } from "./notes/note-package.js";
+import { collectNotePackage, validateNotePackage, writeNotePackageToDirectory, type NotePackage } from "./notes/note-package.js";
 import { cleanupNoteRuntimeForDeletedNodes } from "./notes/note-delete-cleanup.js";
 
 /** Lock types and the write-lock primitive live in ./concurrency/write-lock.js.
  *  MapService composes a WriteLock and delegates; see {@link writeLock}. */
+
+/**
+ * Domain-mode holder diagnostics shared across MapService instances/aliases.
+ * Keyed by canonical physical map dir (same key the map gate uses). The
+ * legacy WriteLock holder map is not consulted in domain mode because the
+ * legacy lock is bypassed there.
+ */
+const domainWriteHolders = new Map<string, LockHolder>();
+
+/** Domain-mode per-map write diagnostics (holder + pending acquire count) for
+ *  snapshotLocks and queue-length UI parity with the retired legacy lock. */
+const domainWriteStates = new Map<string, {
+  userId: string;
+  holding: boolean;
+  holder: LockHolder | null;
+  pending: number;
+}>();
 
 // HTML discovery + tree helpers live in ./map/*.js. Re-exported here for backward
 // compatibility (agents/tools.ts, tests import them from map-service).
@@ -80,6 +123,33 @@ export {
   type ArchivePageResult,
 } from "./map/html-archive.js";
 import { collectSubtreeIds, topologicalSortForClone } from "./map/tree-utils.js";
+
+/** Extract declared top-level keys from a Zod object schema (best effort). */
+function schemaShapeKeys(schema: unknown): Set<string> {
+  if (typeof schema === "object" && schema !== null && "shape" in schema) {
+    const shape = (schema as { shape?: unknown }).shape;
+    if (typeof shape === "object" && shape !== null) {
+      return new Set(Object.keys(shape as Record<string, unknown>));
+    }
+  }
+  return new Set();
+}
+
+function unknownObjectFields(
+  existing: unknown,
+  schemaKeys: ReadonlySet<string>,
+): Record<string, unknown> {
+  if (!isRecordLike(existing)) return {};
+  const unknown: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(existing)) {
+    if (!schemaKeys.has(key)) unknown[key] = value;
+  }
+  return unknown;
+}
+
+function isRecordLike(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 const TRASH_CAP = 50;
 const TRASH_EXPIRY_DAYS = 30;
@@ -140,6 +210,52 @@ export class HasReferrersError extends Error {
   }
 }
 
+/** Raised when guidance generation could not commit because its basis changed twice. */
+export class GuidanceStaleError extends Error {
+  readonly code = "GUIDANCE_STALE" as const;
+  constructor(userId: string, nodeId: string) {
+    super(`map-service: guidance basis for "${nodeId}" (user ${userId}) changed before commit`);
+    this.name = "GuidanceStaleError";
+  }
+}
+
+/** Raised when a domain-mode read targets a user whose map has not been initialized. */
+export interface ForkImportEntryPlan {
+  readonly id: string;
+  readonly node: KnowledgeNode;
+  readonly allowNoteCreation: boolean;
+  readonly htmlFiles: ReadonlyArray<{ filename: string; content: string }>;
+  readonly note?: NotePackage;
+}
+
+export interface ForkImportPlan {
+  readonly entries: readonly ForkImportEntryPlan[];
+  readonly rootParentId: string;
+  readonly rootNewIds: readonly string[];
+  readonly orphanLinks: ReadonlyArray<{ linkId: string; targetId: string }>;
+  readonly newIds: ReadonlySet<string>;
+}
+
+export class MapNotInitializedError extends Error {
+  readonly code = "MAP_NOT_INITIALIZED" as const;
+  constructor(readonly userId: string) {
+    super(`map-service: map for user "${userId}" is not initialized`);
+    this.name = "MapNotInitializedError";
+  }
+}
+
+/** Raised inside the protected write critical section when expected_revision is stale. */
+export class RevisionConflictError extends Error {
+  readonly code = "REVISION_CONFLICT" as const;
+  constructor(
+    readonly currentRevision: number,
+    readonly expectedRevision: number,
+  ) {
+    super(`revision conflict: expected ${expectedRevision}, current ${currentRevision}`);
+    this.name = "RevisionConflictError";
+  }
+}
+
 /**
  * 在已读入的地图快照里反查 nodeId 的父（按各节点 `children` 索引）。
  *
@@ -158,6 +274,11 @@ function findParentInSnapshot(
   return undefined;
 }
 
+export interface MapServiceOptions {
+  /** Test-only transaction hooks (crash injection); production leaves unset. */
+  readonly transactionHooks?: TransactionHooks;
+}
+
 export class MapService {
   /** Per-user FIFO write lock (concurrency primitive). Delegated to from
    *  {@link withWriteLock}/{@link withWriteLockTimed}/{@link getLockHolder}/
@@ -167,21 +288,20 @@ export class MapService {
   private readonly dataVersionStates = new Map<string, DataVersionState>();
   private _lastDataVersionState: DataVersionState = DEFAULT_DATA_VERSION_STATE;
 
-  /** In-memory content revision counter per user, for frontend sync polling.
-   *  Bumped at logical-operation boundaries (chat turn end, direct REST write,
-   *  share import) — NOT on every writeNode/writeMap, so polling clients don't
-   *  see a half-built tree mid-turn. Intentionally NOT persisted: on backend
-   *  restart it resets to 0, and any frontend that cached a value > 0 will see
-   *  the mismatch and refresh once (correct, since data may have changed). This
-   *  avoids touching the on-disk data schema (no CURRENT_DATA_VERSION bump). */
-  private readonly mapRevisions = new Map<string, number>();
+  /** Content revisions live in the shared per-physical-map runtime registry
+   *  (concurrency/runtime-state.ts), keyed by the canonical map directory, so
+   *  multiple MapService instances on the same data directory observe one
+   *  counter (design §3.1/§3.3, T07). Intentionally NOT persisted: resets on
+   *  backend restart; clients refresh once when the counter moves. */
 
   /** The root data directory (exposed so routes can access it for non-MapService operations) */
   readonly dataDir: string;
+  private readonly transactionHooks: TransactionHooks | undefined;
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, options: MapServiceOptions = {}) {
     this.dataDir = dataDir;
     this.writeLock = writeLockForDataDir(dataDir);
+    this.transactionHooks = options.transactionHooks;
   }
 
   /** Get the data version detected by the most recently accessed map. */
@@ -194,17 +314,37 @@ export class MapService {
     return this._lastDataVersionState.migrationFailed;
   }
 
-  /** Current content revision for a user (default 0). In-memory only. */
+  /** Current content revision for a user (default 0). Shared across instances
+   *  bound to the same physical map directory; in-memory only. */
   getRevision(userId: string): number {
-    return this.mapRevisions.get(userId) ?? 0;
+    return getMapRevision(this.userDir(userId));
   }
 
   /** Bump the content revision for a user by 1 and return the new value.
    *  Called at logical-operation boundaries after map data has changed. */
   bumpRevision(userId: string): number {
-    const next = (this.mapRevisions.get(userId) ?? 0) + 1;
-    this.mapRevisions.set(userId, next);
-    return next;
+    return bumpMapRevision(this.userDir(userId));
+  }
+
+  /** Current map identity generation (incremented by whole-map revert). */
+  getMapIncarnation(userId: string): number {
+    return getMapIncarnation(this.userDir(userId));
+  }
+
+  /** Bump map identity generation after a whole-map revert/rollback. */
+  bumpMapIncarnation(userId: string): number {
+    return bumpMapIncarnation(this.userDir(userId));
+  }
+
+  /** Reject reads/writes for maps isolated after an unrecoverable transaction. */
+  private assertMapUsable(userId: string, operation: string): void {
+    const mapDir = this.userDir(userId);
+    if (!isMapIsolated(mapDir)) return;
+    const record = getMapIsolation(mapDir);
+    throw new MapIsolatedError(
+      `map-service: ${operation} rejected — map "${mapDir}" is isolated (operation ${record?.txId ?? "unknown"}: ${record?.reason ?? "unknown"})`,
+      { operationId: record?.txId ?? null },
+    );
   }
 
   /** Resolve the most recently accessed version for legacy diagnostics and tests. */
@@ -251,27 +391,291 @@ export class MapService {
     return this.rememberDataVersionState(userId, raw);
   }
 
-  /** Serialize write operations for a given user. Delegates to {@link writeLock}.
-   *  Reentrant within the same async context; waits forever for the lock. */
+  /** Canonical per-map gate key shared by all MapService instances/aliases. */
+  private mapGateKey(userId: string): LockKey {
+    return makeLockKey("gate", toScopeKey(resolvePhysicalPath(this.userDir(userId))), "");
+  }
+
+  /** Coordinator gate acquisition (shared reads / exclusive writes), reentrant
+   *  inside an already-held transaction context. */
+  private async withMapGate<T>(
+    userId: string,
+    mode: "shared" | "exclusive",
+    fn: () => Promise<T>,
+    opts: { timeoutMs?: number; signal?: AbortSignal; label?: string } = {},
+  ): Promise<T> {
+    // Compat mode (stages 0–3 default): legacy whole-turn/user lock stays the
+    // only outer serializer; the coordinator gate is opt-in via domain mode so
+    // existing contracts (e.g. note reads not waiting for a chat turn lock)
+    // remain unchanged. Stage 4 flips the default and retires the legacy layer.
+    if (!isDomainConcurrencyEnabled()) {
+      return await fn();
+    }
+    return defaultLockManager.withLocks(
+      [{ key: this.mapGateKey(userId), mode }],
+      {
+        timeoutMs: opts.timeoutMs ?? INTERACTIVE_LOCK_TIMEOUT_MS,
+        signal: opts.signal,
+        label: opts.label ?? "map-service",
+      },
+      async () => await fn(),
+    );
+  }
+
+  /** Protected stable read (design §3.3): shared gate + publish vector check,
+   *  retry once, then fall back to the exclusive gate. Compat mode keeps the
+   *  legacy unlocked read path. */
+  private async protectedRead<T>(
+    userId: string,
+    fn: () => Promise<T>,
+    label = "protected-read",
+  ): Promise<T> {
+    if (!isDomainConcurrencyEnabled()) return await fn();
+    const mapDir = this.userDir(userId);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const before = captureReadState([mapDir]);
+      const value = await this.withMapGate(userId, "shared", fn, { label });
+      const after = captureReadState([mapDir]);
+      if (isStableRead(before, after)) return value;
+    }
+    return this.withMapGate(userId, "exclusive", fn, { label: `${label}:exclusive` });
+  }
+
+  /**
+   * Public stable-read boundary for routes that read raw files outside the
+   * typed MapService API (e.g. static page serving). In domain mode this
+   * waits for in-flight publications and validates publish state; compat mode
+   * keeps the legacy unlocked read.
+   */
+  async withStableRead<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+    this.assertMapUsable(userId, "stableRead");
+    return this.protectedRead(userId, fn, "route-stable-read");
+  }
+
+  private translateGateBusy(userId: string, err: unknown): never {
+    if (err instanceof MapBusyError) {
+      if (err.reason === "aborted") throw abortError("write lock wait aborted by abort signal");
+      throw new LockAcquireTimeoutError(userId, err.waitedMs, this.getLockHolder(userId));
+    }
+    throw err;
+  }
+
+  private domainHolderKey(userId: string): string {
+    return toScopeKey(resolvePhysicalPath(this.userDir(userId)));
+  }
+
+  private domainWriteState(userId: string): {
+    userId: string;
+    holding: boolean;
+    holder: LockHolder | null;
+    pending: number;
+  } {
+    const key = this.domainHolderKey(userId);
+    let state = domainWriteStates.get(key);
+    if (!state) {
+      state = { userId, holding: false, holder: null, pending: 0 };
+      domainWriteStates.set(key, state);
+    }
+    state.userId = userId;
+    return state;
+  }
+
+  /** Serialize write operations for a given user. Delegates to {@link writeLock}
+   *  for dual-track legacy serialization, then takes the coordinator's exclusive
+   *  per-map gate around the callback (design §3.1 legacy < gate ordering).
+   *  Reentrant within the same async context. */
   async withWriteLock<T>(userId: string, fn: () => Promise<T>, holderId?: string): Promise<T> {
-    return this.writeLock.withWriteLock(userId, fn, holderId);
+    if (isDomainConcurrencyEnabled()) {
+      assertTurnMapGenerationCurrent(userId, getMapIncarnation(this.userDir(userId)));
+      const gateKey = this.mapGateKey(userId);
+      if (hasHeld([gateKey], "exclusive")) return await fn();
+      const writeState = this.domainWriteState(userId);
+      writeState.pending++;
+      let acquired = false;
+      try {
+        return await this.withMapGate(
+          userId,
+          "exclusive",
+          async () => {
+            acquired = true;
+            writeState.pending = Math.max(0, writeState.pending - 1);
+            const holderKey = this.domainHolderKey(userId);
+            writeState.holding = true;
+            if (holderId) {
+              const holder = { sessionId: holderId, acquiredAt: Date.now() };
+              writeState.holder = holder;
+              domainWriteHolders.set(holderKey, holder);
+            }
+            try {
+              return await fn();
+            } finally {
+              writeState.holding = false;
+              writeState.holder = null;
+              if (holderId) {
+                const current = domainWriteHolders.get(holderKey);
+                if (current?.sessionId === holderId) domainWriteHolders.delete(holderKey);
+              }
+            }
+          },
+          { label: holderId ? `write:${holderId}` : "write" },
+        );
+      } catch (err) {
+        this.translateGateBusy(userId, err);
+      } finally {
+        if (!acquired) writeState.pending = Math.max(0, writeState.pending - 1);
+      }
+    }
+    return this.writeLock.withWriteLock(
+      userId,
+      async () => {
+        assertTurnMapGenerationCurrent(userId, getMapIncarnation(this.userDir(userId)));
+        try {
+          return await this.withMapGate(userId, "exclusive", fn, {
+            label: holderId ? `write:${holderId}` : "write",
+          });
+        } catch (err) {
+          this.translateGateBusy(userId, err);
+        }
+      },
+      holderId,
+    );
   }
 
   /** Same as {@link withWriteLock} but with a bounded wait; rejects with
-   *  {@link LockAcquireTimeoutError} on timeout. Delegates to {@link writeLock}.
-   *  Optional `signal`: aborting it while queued rejects with AbortError
-   *  immediately (application-layer abort channel — see write-lock.ts). */
+   *  {@link LockAcquireTimeoutError} on timeout. Optional `signal`: aborting it
+   *  while queued rejects with AbortError immediately (application-layer abort
+   *  channel — see write-lock.ts). */
   async withWriteLockTimed<T>(
     userId: string,
     fn: () => Promise<T>,
     opts: { timeoutMs?: number; holderId?: string; onWait?: (holder: LockHolder | null) => void; signal?: AbortSignal } = {},
   ): Promise<T> {
-    return this.writeLock.withWriteLockTimed(userId, fn, opts);
+    if (isDomainConcurrencyEnabled()) {
+      assertTurnMapGenerationCurrent(userId, getMapIncarnation(this.userDir(userId)));
+      const gateKey = this.mapGateKey(userId);
+      if (hasHeld([gateKey], "exclusive")) return await fn();
+      const writeState = this.domainWriteState(userId);
+      writeState.pending++;
+      let acquired = false;
+      try {
+        return await this.withMapGate(
+          userId,
+          "exclusive",
+          async () => {
+            acquired = true;
+            writeState.pending = Math.max(0, writeState.pending - 1);
+            const holderKey = this.domainHolderKey(userId);
+            writeState.holding = true;
+            if (opts.holderId) {
+              const holder = {
+                sessionId: opts.holderId,
+                acquiredAt: Date.now(),
+              };
+              writeState.holder = holder;
+              domainWriteHolders.set(holderKey, holder);
+            }
+            try {
+              return await fn();
+            } finally {
+              writeState.holding = false;
+              writeState.holder = null;
+              if (opts.holderId) {
+                const current = domainWriteHolders.get(holderKey);
+                if (current?.sessionId === opts.holderId) domainWriteHolders.delete(holderKey);
+              }
+            }
+          },
+          {
+            timeoutMs: Math.min(opts.timeoutMs ?? INTERACTIVE_LOCK_TIMEOUT_MS, INTERACTIVE_LOCK_TIMEOUT_MS),
+            signal: opts.signal,
+            label: opts.holderId ? `turn:${opts.holderId}` : "write-timed",
+          },
+        );
+      } catch (err) {
+        if (err instanceof MapBusyError) {
+          if (err.reason === "aborted") {
+            throw abortError("write lock wait aborted by abort signal");
+          }
+          const timeoutMs = Math.min(
+            opts.timeoutMs ?? INTERACTIVE_LOCK_TIMEOUT_MS,
+            INTERACTIVE_LOCK_TIMEOUT_MS,
+          );
+          throw new LockAcquireTimeoutError(userId, timeoutMs, this.getLockHolder(userId));
+        }
+        this.translateGateBusy(userId, err);
+      } finally {
+        if (!acquired) writeState.pending = Math.max(0, writeState.pending - 1);
+      }
+    }
+    return this.writeLock.withWriteLockTimed(
+      userId,
+      async () => {
+        assertTurnMapGenerationCurrent(userId, getMapIncarnation(this.userDir(userId)));
+        try {
+          return await this.withMapGate(userId, "exclusive", fn, {
+            timeoutMs: Math.min(opts.timeoutMs ?? INTERACTIVE_LOCK_TIMEOUT_MS, INTERACTIVE_LOCK_TIMEOUT_MS),
+            signal: opts.signal,
+            label: opts.holderId ? `turn:${opts.holderId}` : "write-timed",
+          });
+        } catch (err) {
+          this.translateGateBusy(userId, err);
+        }
+      },
+      opts,
+    );
+  }
+
+  /**
+   * Protected revisioned write: expected_revision check, business write and
+   * revision bump all run inside one legacy+gate exclusive critical section
+   * (design T07/I7). Invalid/non-numeric expected_revision skips the check to
+   * preserve the existing REST/MCP compatibility contract.
+   */
+  async withRevisionedWrite<T>(
+    userId: string,
+    opts: {
+      expectedRevision?: unknown;
+      holderId?: string;
+      bumpRevision?: boolean;
+      signal?: AbortSignal;
+    },
+    fn: () => Promise<T>,
+  ): Promise<T> {
+    const run = async () => {
+      let expected: number | null = null;
+      if (opts.expectedRevision !== undefined && opts.expectedRevision !== null) {
+        const parsed =
+          typeof opts.expectedRevision === "number"
+            ? opts.expectedRevision
+            : Number(opts.expectedRevision);
+        if (Number.isFinite(parsed)) expected = parsed;
+      }
+      if (expected !== null) {
+        const current = this.getRevision(userId);
+        if (current !== expected) {
+          logWarn("map-service: optimistic revision conflict", { userId, expected, current });
+          throw new RevisionConflictError(current, expected);
+        }
+      }
+      const value = await fn();
+      if (opts.bumpRevision !== false) this.bumpRevision(userId);
+      return value;
+    };
+    if (opts.signal) {
+      return this.withWriteLockTimed(userId, run, {
+        holderId: opts.holderId ?? "revisioned-write",
+        signal: opts.signal,
+      });
+    }
+    return this.withWriteLock(userId, run, opts.holderId ?? "revisioned-write");
   }
 
   /** Who currently holds the write lock for this user (if anyone). Delegates to
    *  {@link writeLock}. */
   getLockHolder(userId: string): LockHolder | null {
+    if (isDomainConcurrencyEnabled()) {
+      return domainWriteHolders.get(this.domainHolderKey(userId)) ?? null;
+    }
     return this.writeLock.getLockHolder(userId);
   }
 
@@ -284,6 +688,29 @@ export class MapService {
     acquiredAt: number | null;
     queueLength: number;
   }> {
+    if (isDomainConcurrencyEnabled()) {
+      const dataDirPrefix = `${toScopeKey(resolvePhysicalPath(this.dataDir))}${path.sep}`;
+      const out: Array<{
+        userId: string;
+        holding: boolean;
+        holderSessionId: string | null;
+        acquiredAt: number | null;
+        queueLength: number;
+      }> = [];
+      for (const [key, state] of domainWriteStates) {
+        if (!key.startsWith(dataDirPrefix) && key !== toScopeKey(resolvePhysicalPath(this.dataDir))) {
+          continue;
+        }
+        out.push({
+          userId: state.userId,
+          holding: state.holding,
+          holderSessionId: state.holder?.sessionId ?? null,
+          acquiredAt: state.holder?.acquiredAt ?? null,
+          queueLength: state.pending,
+        });
+      }
+      return out;
+    }
     return this.writeLock.snapshotLocks();
   }
 
@@ -324,6 +751,39 @@ export class MapService {
     return path.join(this.nodeDir(userId, nodeId), "mastery.json");
   }
 
+  /** Atomic single-file JSON publish preserving fs-extra's `spaces: 2` byte format. */
+  private async writeJsonFileAtomic(target: string, value: unknown): Promise<void> {
+    const dir = path.dirname(target);
+    await fse.ensureDir(dir);
+    const tmp = path.join(
+      dir,
+      `.${path.basename(target)}.tmp-${process.pid}-${Date.now()}-${Math.floor(Math.random() * 1e9)}`,
+    );
+    try {
+      await fse.writeJson(tmp, value, { spaces: 2 });
+      await atomicRename(tmp, target);
+    } finally {
+      await fse.remove(tmp).catch(() => undefined);
+    }
+  }
+
+  /** Verify the live node directory exists before writing node-scoped accessory
+   *  files. Compat mode keeps the legacy create-on-write behavior (stages 0-3);
+   *  domain mode enforces I4: accessory writes never resurrect a missing live dir. */
+  private async requireLiveNode(
+    userId: string,
+    nodeId: string,
+    operation: string,
+  ): Promise<KnowledgeNode | null> {
+    try {
+      return await this.readNode(userId, nodeId);
+    } catch (err) {
+      if (err instanceof MapIsolatedError) throw err;
+      if (!isDomainConcurrencyEnabled()) return null;
+      throw new Error(`map-service: ${operation} node "${nodeId}" does not exist`, { cause: err });
+    }
+  }
+
   private trashPath(userId: string): string {
     return path.join(this.nodesDir(userId), "_trash.json");
   }
@@ -341,12 +801,20 @@ export class MapService {
   }
 
   async readMap(userId: string): Promise<MapRoot> {
+    this.assertMapUsable(userId, "readMap");
+    return this.withMapGate(userId, "shared", async () => await this.readMapUnlocked(userId));
+  }
+
+  private async readMapUnlocked(userId: string): Promise<MapRoot> {
     const raw: unknown = await fse.readJson(this.mapPath(userId));
     this.rememberDataVersionState(userId, raw);
     return MapRootSchema.parse(raw);
   }
 
-  async writeMap(userId: string, data: MapRoot): Promise<void> {
+  private async prepareMapWrite(
+    userId: string,
+    data: MapRoot,
+  ): Promise<{ path: string; value: MapRoot; content: string }> {
     const state = await this.ensureDataVersionState(userId);
     const effectiveDataVersion = state.migrationFailed ? state.detectedVersion : CURRENT_DATA_VERSION;
     const parsed = MapRootSchema.parse({
@@ -354,11 +822,41 @@ export class MapService {
       _version: effectiveDataVersion,
       _migration_failed: state.migrationFailed ? true : undefined,
     });
-    await fse.ensureDir(this.userDir(userId));
-    await fse.writeJson(this.mapPath(userId), parsed, { spaces: 2 });
+    return {
+      path: this.mapPath(userId),
+      value: parsed,
+      content: JSON.stringify(parsed, null, 2),
+    };
+  }
+
+  async writeMap(userId: string, data: MapRoot): Promise<void> {
+    this.assertMapUsable(userId, "writeMap");
+    await this.withWriteLock(userId, async () => {
+      const prepared = await this.prepareMapWrite(userId, data);
+      await this.writeJsonFileAtomic(prepared.path, prepared.value);
+    }, "writeMap");
   }
 
   async readNode(userId: string, nodeId: string): Promise<KnowledgeNode> {
+    this.assertMapUsable(userId, "readNode");
+    return this.withMapGate(userId, "shared", async () => await this.readNodeUnlocked(userId, nodeId));
+  }
+
+  /**
+   * Lock-free node metadata read for note endpoints. Note bodies live outside
+   * the map lock tree and node.json is replaced atomically; reads must not
+   * block behind a long map write (or fail with MAP_BUSY). In compat mode
+   * readNode is already gate-free, so behavior is unchanged.
+   */
+  async readNodeForNote(userId: string, nodeId: string): Promise<KnowledgeNode> {
+    this.assertMapUsable(userId, "readNodeForNote");
+    if (!isDomainConcurrencyEnabled()) {
+      return this.readNode(userId, nodeId);
+    }
+    return this.readNodeUnlocked(userId, nodeId);
+  }
+
+  private async readNodeUnlocked(userId: string, nodeId: string): Promise<KnowledgeNode> {
     const state = await this.ensureDataVersionState(userId);
     const effectiveDataVersion = state.migrationFailed ? state.detectedVersion : CURRENT_DATA_VERSION;
     const rawNode = await fse.readJson(this.nodePath(userId, nodeId));
@@ -382,8 +880,37 @@ export class MapService {
     return { ...nodeData, ...masteryData };
   }
 
+  /** Domain mode: publish node.json + mastery.json as one journal transaction. */
+  private async writeNodeTransactional(
+    userId: string,
+    node: KnowledgeNode,
+    allowNoteCreation: boolean,
+    label: string,
+  ): Promise<void> {
+    const prep = await this.prepareNodeWrite(userId, node, allowNoteCreation);
+    await runFileTransaction({
+      dataDir: this.dataDir,
+      mapDirs: [this.userDir(userId)],
+      gateMode: "exclusive",
+      bumpRevision: false,
+      label,
+      hooks: this.transactionHooks,
+      prepare: async (builder) => {
+        await builder.mkdir(path.dirname(prep.nodePath));
+        await builder.write(prep.nodePath, prep.nodeContent);
+        await builder.write(prep.masteryPath, prep.masteryContent);
+      },
+    });
+  }
+
   async writeNode(userId: string, node: KnowledgeNode): Promise<void> {
-    await this.writeNodeInternal(userId, node, false);
+    await this.withWriteLock(userId, async () => {
+      if (isDomainConcurrencyEnabled()) {
+        await this.writeNodeTransactional(userId, node, false, `map-service:writeNode:${userId}:${node.id}`);
+        return;
+      }
+      await this.writeNodeInternal(userId, node, false);
+    }, "writeNode");
   }
 
   /**
@@ -391,28 +918,132 @@ export class MapService {
    * note manifest/body bytes and assigned a fresh note_uid.
    */
   async writeNodeForImport(userId: string, node: KnowledgeNode): Promise<void> {
-    await this.writeNodeInternal(userId, node, true);
+    await this.withWriteLock(userId, async () => {
+      if (isDomainConcurrencyEnabled()) {
+        await this.writeNodeTransactional(
+          userId,
+          node,
+          true,
+          `map-service:writeNodeForImport:${userId}:${node.id}`,
+        );
+        return;
+      }
+      await this.writeNodeInternal(userId, node, true);
+    }, "writeNodeForImport");
   }
 
-  private async writeNodeInternal(
+  /**
+   * Write an auxiliary file inside an existing live node directory under the
+   * map write lock. Prevents delete/crash races from resurrecting a node
+   * directory (I4) and replaces scattered direct fse.writeJson calls from
+   * agent flow / plan tools. Paths are confined to the node directory and the
+   * write is atomic (tmp in same directory + atomicRename).
+   */
+  async writeNodeAuxFile(
+    userId: string,
+    nodeId: string,
+    relPath: string,
+    content: string,
+    opts: { label?: string } = {},
+  ): Promise<void> {
+    await this.withWriteLock(userId, async () => {
+      this.assertMapUsable(userId, "writeNodeAuxFile");
+      const nodeDir = this.nodeDir(userId, nodeId);
+      if (!(await fse.pathExists(path.join(nodeDir, "node.json")))) {
+        throw new Error(`map-service: writeNodeAuxFile 节点 "${nodeId}" 不存在，拒绝写入辅助文件`);
+      }
+      const target = this.resolveNodeAuxPath(nodeDir, relPath);
+      const parentDir = path.dirname(target);
+      await fse.ensureDir(parentDir);
+      const tmpPath = path.join(
+        parentDir,
+        `.${path.basename(target)}.aux-${process.pid}-${Date.now()}`,
+      );
+      try {
+        await fse.writeFile(tmpPath, content, "utf-8");
+        await atomicRename(tmpPath, target);
+      } catch (err) {
+        await fse.remove(tmpPath).catch(() => undefined);
+        throw err;
+      }
+    }, opts.label ?? "writeNodeAuxFile");
+  }
+
+  /**
+   * Remove an auxiliary file only if the node directory is still live. Missing
+   * nodes/files are a no-op (never resurrect the node directory).
+   */
+  async removeNodeAuxFile(
+    userId: string,
+    nodeId: string,
+    relPath: string,
+    opts: { label?: string } = {},
+  ): Promise<boolean> {
+    return await this.withWriteLock(userId, async () => {
+      this.assertMapUsable(userId, "removeNodeAuxFile");
+      const nodeDir = this.nodeDir(userId, nodeId);
+      if (!(await fse.pathExists(path.join(nodeDir, "node.json")))) return false;
+      const target = this.resolveNodeAuxPath(nodeDir, relPath);
+      if (!(await fse.pathExists(target))) return false;
+      await fse.remove(target);
+      return true;
+    }, opts.label ?? "removeNodeAuxFile");
+  }
+
+  private resolveNodeAuxPath(nodeDir: string, relPath: string): string {
+    const segments = relPath.split(/[\\/]+/);
+    if (
+      relPath.length === 0 ||
+      relPath.startsWith("/") ||
+      relPath.startsWith("\\") ||
+      segments.some((segment) => segment === "" || segment === "." || segment === "..")
+    ) {
+      throw new Error(`map-service: illegal auxiliary node path "${relPath}"`);
+    }
+    const target = path.resolve(nodeDir, ...segments);
+    const rel = path.relative(path.resolve(nodeDir), target);
+    if (rel.startsWith("..") || path.isAbsolute(rel) || rel === "") {
+      throw new Error(`map-service: auxiliary node path escapes node directory "${relPath}"`);
+    }
+    return target;
+  }
+
+  /** Purely plan the node/mastery file contents for a write (no disk writes). */
+  private async prepareNodeWrite(
     userId: string,
     node: KnowledgeNode,
     allowNoteCreation: boolean,
-  ): Promise<void> {
+    existingRawOverride?: { node?: unknown; mastery?: unknown },
+  ): Promise<{
+    nodePath: string;
+    masteryPath: string;
+    nodeValue: object;
+    masteryValue: object;
+    nodeContent: string;
+    masteryContent: string;
+  }> {
+    this.assertMapUsable(userId, "writeNode");
     const state = await this.ensureDataVersionState(userId);
     const effectiveDataVersion = state.migrationFailed ? state.detectedVersion : CURRENT_DATA_VERSION;
     const nodePath = this.nodePath(userId, node.id);
+    const targetPathExisted = existingRawOverride
+      ? existingRawOverride.node !== undefined
+      : await fse.pathExists(nodePath);
+    const existingNodeRaw: unknown = existingRawOverride
+      ? existingRawOverride.node
+      : targetPathExisted
+        ? await fse.readJson(nodePath)
+        : undefined;
     let noteUid = node.note_uid;
-    if (await fse.pathExists(nodePath)) {
-      const existingRaw: unknown = await fse.readJson(nodePath);
-      if (isRecord(existingRaw) && existingRaw.node_type === "page:note") {
-        if (node.node_type !== "page:note" || typeof existingRaw.note_uid !== "string") {
+    if (targetPathExisted) {
+      if (isRecord(existingNodeRaw) && existingNodeRaw.node_type === "page:note") {
+        if (node.node_type !== "page:note" || typeof existingNodeRaw.note_uid !== "string") {
           throw new Error(`map-service: note identity for "${node.id}" cannot be changed`);
         }
-        if (noteUid !== undefined && noteUid !== existingRaw.note_uid) {
+        if (noteUid !== undefined && noteUid !== existingNodeRaw.note_uid) {
           throw new Error(`map-service: note_uid for "${node.id}" is immutable`);
         }
-        noteUid = existingRaw.note_uid;
+        noteUid = existingNodeRaw.note_uid;
       } else if (node.node_type === "page:note") {
         throw new Error(`map-service: an existing non-note node "${node.id}" cannot become a note`);
       }
@@ -430,13 +1061,19 @@ export class MapService {
     // existing on-disk guidance instead of letting the schema default (null) wipe it.
     let guidanceToWrite: NodeGuidance | null | undefined = guidance;
     if (effectiveDataVersion >= 7 && guidanceToWrite === undefined) {
-      try {
-        const existingRaw = await fse.readJson(this.nodePath(userId, node.id)) as { guidance?: NodeGuidance | null };
-        guidanceToWrite = existingRaw.guidance ?? null;
-      } catch (err) {
-        // existing node.json unreadable — default guidance to null (non-critical)
-        logWarn("map-service: writeNode — existing node.json unreadable, guidance defaults to null", { userId, nodeId: node.id, err: err instanceof Error ? err.message : String(err) });
+      if (isRecord(existingNodeRaw)) {
+        guidanceToWrite = (existingNodeRaw.guidance as NodeGuidance | null | undefined) ?? null;
+      } else if (targetPathExisted) {
         guidanceToWrite = null;
+      } else {
+        try {
+          const existingRaw = await fse.readJson(this.nodePath(userId, node.id)) as { guidance?: NodeGuidance | null };
+          guidanceToWrite = existingRaw.guidance ?? null;
+        } catch (err) {
+          // existing node.json unreadable — default guidance to null (non-critical)
+          logWarn("map-service: writeNode — existing node.json unreadable, guidance defaults to null", { userId, nodeId: node.id, err: err instanceof Error ? err.message : String(err) });
+          guidanceToWrite = null;
+        }
       }
     }
 
@@ -445,25 +1082,35 @@ export class MapService {
       ...(effectiveDataVersion >= 7 ? { guidance: guidanceToWrite ?? null } : {}),
       _version: effectiveDataVersion,
     }) as KnowledgeNode;
-    await fse.ensureDir(this.nodeDir(userId, parsed.id));
-    // 原子发布：同目录 tmp 写完后 rename 覆盖（与 TaskBatch §6 同模式）。
-    // 根因：直写 writeJson 时并发读会抓到半截 JSON（C7 变体A 高负载 flaky 红）。
-    // mastery.json 读侧有 fail-open 兜底（不可读→空 mastery），只原子化 node.json。
-    const nodeDir = this.nodeDir(userId, parsed.id);
-    const tmpPath = path.join(
-      nodeDir,
-      `node.json.tmp-${process.pid}-${Date.now()}-${Math.floor(Math.random() * 1e9)}`,
-    );
-    try {
-      await fse.writeJson(tmpPath, parsed, { spaces: 2 });
-      await atomicRename(tmpPath, this.nodePath(userId, parsed.id));
-    } finally {
-      // 发布失败残留 tmp：尽力清（不清也无害：目录扫描只认 .html/node.json）。
-      await fse.remove(tmpPath).catch(() => {});
+    // Domain mode preserves unknown raw content fields across writes (design
+    // §3.2 C(X) includes unknown content fields; schema output is not a reason
+    // to drop data written by a newer/older reader).
+    let unknownNodeFields: Record<string, unknown> = {};
+    const masterySchema = resolveMasterySchema(effectiveDataVersion);
+    let unknownMasteryFields: Record<string, unknown> = {};
+    if (isDomainConcurrencyEnabled()) {
+      try {
+        const rawExistingNode: unknown = existingRawOverride
+          ? existingRawOverride.node
+          : await fse.readJson(this.nodePath(userId, parsed.id));
+        unknownNodeFields = unknownObjectFields(rawExistingNode, schemaShapeKeys(schema));
+      } catch {
+        // new node or unreadable existing: no unknown fields to preserve
+      }
+      try {
+        const rawExistingMastery: unknown = existingRawOverride
+          ? existingRawOverride.mastery
+          : await fse.readJson(this.masteryPath(userId, parsed.id));
+        unknownMasteryFields = unknownObjectFields(
+          rawExistingMastery,
+          schemaShapeKeys(masterySchema),
+        );
+      } catch {
+        // mastery absent/unreadable: read side treats it as empty
+      }
     }
 
     // Use version-aware mastery schema for writing
-    const masterySchema = resolveMasterySchema(effectiveDataVersion);
     const masteryObj: Record<string, unknown> = {
       mastery, last_topic, first_learn, last_review,
       _version: effectiveDataVersion,
@@ -473,11 +1120,40 @@ export class MapService {
       masteryObj.last_quiz_at = last_quiz_at;
       masteryObj.concepts = concepts ?? [];
     }
-    await fse.writeJson(
-      this.masteryPath(userId, parsed.id),
-      masterySchema.parse(masteryObj),
-      { spaces: 2 }
+    const nodeValue = { ...unknownNodeFields, ...parsed };
+    const masteryValue = { ...unknownMasteryFields, ...masterySchema.parse(masteryObj) };
+    return {
+      nodePath: this.nodePath(userId, parsed.id),
+      masteryPath: this.masteryPath(userId, parsed.id),
+      nodeValue,
+      masteryValue,
+      nodeContent: JSON.stringify(nodeValue, null, 2),
+      masteryContent: JSON.stringify(masteryValue, null, 2),
+    };
+  }
+
+  private async writeNodeInternal(
+    userId: string,
+    node: KnowledgeNode,
+    allowNoteCreation: boolean,
+  ): Promise<void> {
+    const prepared = await this.prepareNodeWrite(userId, node, allowNoteCreation);
+    const nodeDir = path.dirname(prepared.nodePath);
+    await fse.ensureDir(nodeDir);
+    // 原子发布：同目录 tmp 写完后 rename 覆盖（与 TaskBatch §6 同模式）。
+    // 根因：直写 writeJson 时并发读会抓到半截 JSON（C7 变体A 高负载 flaky 红）。
+    const tmpPath = path.join(
+      nodeDir,
+      `node.json.tmp-${process.pid}-${Date.now()}-${Math.floor(Math.random() * 1e9)}`,
     );
+    try {
+      await fse.writeFile(tmpPath, prepared.nodeContent, "utf-8");
+      await atomicRename(tmpPath, prepared.nodePath);
+    } finally {
+      // 发布失败残留 tmp：尽力清（不清也无害：目录扫描只认 .html/node.json）。
+      await fse.remove(tmpPath).catch(() => {});
+    }
+    await this.writeJsonFileAtomic(prepared.masteryPath, prepared.masteryValue);
   }
 
   /** Load the full tree: root + all nodes resolved recursively, with has_html/html_files runtime field */
@@ -490,14 +1166,121 @@ export class MapService {
     target_label?: string;
     note_source_id?: string;
   }> }> {
-    let root: MapRoot;
+    this.assertMapUsable(userId, "readFullMap");
     try {
-      root = await this.readMap(userId);
-    } catch {
+      return await this.protectedRead(
+        userId,
+        async () => await this.readFullMapUnlocked(userId),
+        "readFullMap",
+      );
+    } catch (err) {
+      if (err instanceof MapIsolatedError || err instanceof MapBusyError) throw err;
+      // Domain mode: readFullMap is a pure read; missing or unreadable maps
+      // are reported to the caller (routes initialize at their own boundary).
+      if (isDomainConcurrencyEnabled()) {
+        if (!(await fse.pathExists(this.mapPath(userId)))) {
+          throw new MapNotInitializedError(userId);
+        }
+        throw err;
+      }
       logWarn("map-service: map.json not found, initializing default template", { userId });
-      await this.initUser(userId, DEFAULT_SUBJECTS);
-      root = await this.readMap(userId);
+      await this.ensureUserInitialized(userId);
+      return await this.protectedRead(
+        userId,
+        async () => await this.readFullMapUnlocked(userId),
+        "readFullMap:init",
+      );
     }
+  }
+
+  /**
+   * Stable read boundary for tool reads: take the parsed node and its raw
+   * semantic domain snapshot inside the same protected read (same gate, same
+   * generation/bytes), so a tool response can never be observed against a
+   * newer state than the data it returned (design §3.2/§3.3).
+   */
+  async getNodeWithObservation(
+    userId: string,
+    nodeId: string,
+  ): Promise<{ node: KnowledgeNode; observation: NodeObservationSnapshot }> {
+    this.assertMapUsable(userId, "getNodeWithObservation");
+    return this.protectedRead(
+      userId,
+      async () => {
+        const mapDir = this.userDir(userId);
+        const physicalMapDir = resolvePhysicalPath(mapDir);
+        const node = await this.readNodeUnlocked(userId, nodeId);
+        const tokens = await computeNodeDomainsFromDisk(this.nodeDir(userId, nodeId));
+        return {
+          node,
+          observation: {
+            mapKey: toScopeKey(physicalMapDir),
+            nodeId,
+            mapIncarnation: getMapIncarnation(mapDir),
+            nodeIncarnation: getNodeIncarnation(mapDir, nodeId),
+            content: tokens.content,
+            structure: tokens.structure,
+          },
+        };
+      },
+      "getNodeWithObservation",
+    );
+  }
+
+  /**
+   * Explicit idempotent map initialization entry (request boundary). Under the
+   * write lock, re-check whether a concurrent first caller already created the
+   * map before overwriting it (concurrent first opens must initialize once).
+   */
+  async ensureUserInitialized(userId: string, subjects = DEFAULT_SUBJECTS): Promise<void> {
+    this.assertMapUsable(userId, "ensureUserInitialized");
+    if (await fse.pathExists(this.mapPath(userId))) return;
+    await this.withWriteLock(
+      userId,
+      async () => {
+        if (await fse.pathExists(this.mapPath(userId))) return;
+        await this.initUser(userId, subjects);
+      },
+      "ensureUserInitialized",
+    );
+  }
+
+  /**
+   * Read the raw semantic domain snapshot for one node under a protected read
+   * (C/S digests + map/node identity generations). Used by observation reads
+   * and tool pre-write validation (design §3.2).
+   */
+  async getNodeObservation(userId: string, nodeId: string): Promise<NodeObservationSnapshot> {
+    this.assertMapUsable(userId, "getNodeObservation");
+    return this.protectedRead(
+      userId,
+      async () => {
+        const mapDir = this.userDir(userId);
+        const physicalMapDir = resolvePhysicalPath(mapDir);
+        const tokens = await computeNodeDomainsFromDisk(this.nodeDir(userId, nodeId));
+        return {
+          mapKey: toScopeKey(physicalMapDir),
+          nodeId,
+          mapIncarnation: getMapIncarnation(mapDir),
+          nodeIncarnation: getNodeIncarnation(mapDir, nodeId),
+          content: tokens.content,
+          structure: tokens.structure,
+        };
+      },
+      "getNodeObservation",
+    );
+  }
+
+  private async readFullMapUnlocked(userId: string): Promise<MapRoot & { nodes: Record<string, KnowledgeNode & {
+    has_html: boolean;
+    has_note: boolean;
+    html_file?: string;
+    html_files: string[];
+    is_link: boolean;
+    target_label?: string;
+    note_source_id?: string;
+  }> }> {
+    const root = await this.readMap(userId);
     const nodes: Record<string, KnowledgeNode & {
       has_html: boolean;
       has_note: boolean;
@@ -630,11 +1413,186 @@ export class MapService {
     userId: string,
     parentId: string,
     node: Omit<Partial<KnowledgeNode>, "link_target"> & { id: string; label: string },
+    options: {
+      /** Additional files published in the same transaction (e.g. idempotency receipt). */
+      extraWrites?: ReadonlyArray<{ path: string; content: string | Buffer }>;
+    } = {},
   ): Promise<void> {
     if (node.node_type === "page:note" || node.note_uid !== undefined) {
       throw new Error("map-service: notes must be created through addNoteNode");
     }
-    await this.addNodeInternal(userId, parentId, node);
+    await this.addNodeInternal(userId, parentId, node, {
+      extraWrites: options.extraWrites,
+    });
+  }
+
+  /**
+   * MCP batch addition: add a topologically ordered list of new nodes plus
+   * their initial HTML pages. Domain mode plans and publishes every node,
+   * parent children update, root map entry and page file as one journal
+   * transaction (T09); compat keeps the legacy per-item addNode/addHtmlFile.
+   */
+  async addBatchNodesWithHtml(
+    userId: string,
+    items: ReadonlyArray<{
+      parentId: string;
+      nodeId: string;
+      label: string;
+      status?: KnowledgeNode["status"];
+      filename: string;
+      content: string;
+    }>,
+    options: {
+      /** Additional files published in the same transaction (e.g. idempotency receipt). */
+      extraWrites?: ReadonlyArray<{ path: string; content: string | Buffer }>;
+    } = {},
+  ): Promise<void> {
+    if (items.length === 0) return;
+    await this.withWriteLock(
+      userId,
+      async () => {
+        if (!isDomainConcurrencyEnabled()) {
+          for (const item of items) {
+            await this.addNode(userId, item.parentId, {
+              id: item.nodeId,
+              label: item.label,
+              ...(item.status ? { status: item.status } : {}),
+            });
+            await this.addHtmlFile(userId, item.nodeId, item.filename, item.content);
+          }
+          for (const extra of options.extraWrites ?? []) {
+            await fse.ensureDir(path.dirname(extra.path));
+            await fse.writeFile(extra.path, extra.content);
+          }
+          return;
+        }
+        const newNodes = new Map<string, KnowledgeNode>();
+        const existingParents = new Map<string, KnowledgeNode>();
+        const dirtyParents = new Set<string>();
+        let mapSnapshot: MapRoot | undefined;
+        let mapDirty = false;
+        const version = this.effectiveDataVersionFor(userId);
+
+        for (const item of items) {
+          if (item.nodeId === "root") {
+            throw new Error(`map-service: addNode refuses reserved id "root"`);
+          }
+          if (newNodes.has(item.nodeId)) {
+            throw new Error(`map-service: duplicate batch node id "${item.nodeId}"`);
+          }
+          if (await fse.pathExists(this.nodeDir(userId, item.nodeId))) {
+            throw new Error(`map-service: node id "${item.nodeId}" already exists`);
+          }
+          let parent: KnowledgeNode | undefined;
+          if (item.parentId !== "root") {
+            parent = newNodes.get(item.parentId);
+            if (!parent) {
+              parent = existingParents.get(item.parentId);
+              if (!parent) {
+                try {
+                  parent = await this.readNode(userId, item.parentId);
+                } catch (err) {
+                  if (err instanceof MapIsolatedError) throw err;
+                  throw new Error(`map-service: parent node "${item.parentId}" does not exist`, {
+                    cause: err,
+                  });
+                }
+                if (isLinkNode(parent)) {
+                  throw new Error(
+                    `map-service: soft-link "${parent.label}" is a leaf and cannot contain nodes`,
+                  );
+                }
+                existingParents.set(item.parentId, parent);
+              }
+            }
+          }
+          const node: KnowledgeNode = {
+            id: item.nodeId,
+            label: item.label,
+            ...(item.parentId === "root" ? {} : { parent: item.parentId }),
+            status: item.status ?? "unvisited",
+            children: [],
+            relations: [],
+            level: "general",
+            tags: [],
+            node_type: "knowledge",
+            html_files: [item.filename],
+            primary_html_file: null,
+            link_target: null,
+            guidance: null,
+            _version: version,
+          };
+          newNodes.set(item.nodeId, node);
+          if (parent) {
+            if (!parent.children.includes(item.nodeId)) parent.children.push(item.nodeId);
+            if (!newNodes.has(parent.id)) dirtyParents.add(parent.id);
+          } else {
+            if (!mapSnapshot) mapSnapshot = await this.readMap(userId);
+            mapSnapshot.children.push({
+              id: item.nodeId,
+              label: item.label,
+              ref: `nodes/${item.nodeId}/node.json`,
+            });
+            mapDirty = true;
+          }
+        }
+
+        const steps: Array<{ path: string; content: string | Buffer }> = [];
+        for (const item of items) {
+          const node = newNodes.get(item.nodeId)!;
+          const prep = await this.prepareNodeWrite(userId, node, false);
+          steps.push(
+            { path: prep.nodePath, content: prep.nodeContent },
+            { path: prep.masteryPath, content: prep.masteryContent },
+            { path: path.join(this.nodeDir(userId, item.nodeId), item.filename), content: item.content },
+          );
+        }
+        for (const parentId of [...dirtyParents].sort()) {
+          const parent = existingParents.get(parentId);
+          if (!parent) continue;
+          const prep = await this.prepareNodeWrite(userId, parent, false);
+          steps.push(
+            { path: prep.nodePath, content: prep.nodeContent },
+            { path: prep.masteryPath, content: prep.masteryContent },
+          );
+        }
+        if (mapDirty && mapSnapshot) {
+          const preparedMap = await this.prepareMapWrite(userId, mapSnapshot);
+          steps.push({ path: preparedMap.path, content: preparedMap.content });
+        }
+        for (const extra of options.extraWrites ?? []) {
+          steps.push({ path: extra.path, content: extra.content });
+        }
+
+        await runFileTransaction({
+          dataDir: this.dataDir,
+          mapDirs: [this.userDir(userId)],
+          gateMode: "exclusive",
+          bumpRevision: false,
+          label: `map-service:addBatchNodesWithHtml:${userId}`,
+          hooks: this.transactionHooks,
+          prepare: async (builder) => {
+            const madeDirs = new Set<string>();
+            const ensureBuilderDir = async (dir: string): Promise<void> => {
+              if (madeDirs.has(dir)) return;
+              madeDirs.add(dir);
+              await builder.mkdir(dir);
+            };
+            for (const item of items) {
+              await ensureBuilderDir(this.nodeDir(userId, item.nodeId));
+            }
+            for (const step of steps) {
+              await ensureBuilderDir(path.dirname(step.path));
+              await builder.write(step.path, step.content);
+            }
+          },
+        });
+        for (const newId of newNodes.keys()) {
+          bumpNodeIncarnation(this.userDir(userId), newId);
+        }
+      },
+      "addBatchNodesWithHtml",
+    );
   }
 
   /** Create note metadata through the dedicated note service boundary. */
@@ -662,7 +1620,12 @@ export class MapService {
     userId: string,
     parentId: string,
     node: Omit<Partial<KnowledgeNode>, "link_target"> & { id: string; label: string },
-    options: { rejectExisting?: boolean; allowNoteCreation?: boolean } = {},
+    options: {
+      rejectExisting?: boolean;
+      allowNoteCreation?: boolean;
+      /** Additional files to publish in the same transaction (inbox index etc.). */
+      extraWrites?: ReadonlyArray<{ path: string; content: string | Buffer }>;
+    } = {},
   ): Promise<void> {
     await this.ensureDataVersionState(userId);
     if (node.id === "root") {
@@ -672,8 +1635,12 @@ export class MapService {
       throw new Error("map-service: addNode does not accept link_target; use addLinkNode");
     }
 
+    const existedBefore = await fse.pathExists(this.nodeDir(userId, node.id));
     const fullNode: KnowledgeNode = {
       ...node,
+      // I1: non-root nodes mirror their actual parent in node.json; root-level
+      // nodes omit the field. Existing callers often omitted `parent` (F8).
+      ...(parentId === "root" ? {} : { parent: parentId }),
       status: node.status ?? "unvisited",
       children: node.children ?? [],
       relations: node.relations ?? [],
@@ -696,6 +1663,7 @@ export class MapService {
         try {
           parent = await this.readNode(userId, parentId);
         } catch (err) {
+          if (err instanceof MapIsolatedError) throw err;
           throw new Error(`map-service: parent node "${parentId}" does not exist`, { cause: err });
         }
         if (parent && isLinkNode(parent)) {
@@ -703,7 +1671,66 @@ export class MapService {
         }
       }
 
+      if (isDomainConcurrencyEnabled()) {
+        // One journal transaction publishes node + mastery + parent/root index
+        // + resolved orphan cleanup atomically (T09 composite operation).
+        const nodePrep = await this.prepareNodeWrite(
+          userId,
+          fullNode,
+          options.allowNoteCreation === true,
+        );
+        const steps: Array<{ path: string; content: string | Buffer }> = [
+          { path: nodePrep.nodePath, content: nodePrep.nodeContent },
+          { path: nodePrep.masteryPath, content: nodePrep.masteryContent },
+        ];
+        if (parentId === "root") {
+          const map = await this.readMap(userId);
+          if (!map.children.some((child) => child.id === node.id)) {
+            map.children.push({ id: node.id, label: node.label, ref: `nodes/${node.id}/node.json` });
+          }
+          steps.push({ path: this.mapPath(userId), content: JSON.stringify(map, null, 2) });
+        } else if (parent) {
+          if (!parent.children.includes(node.id)) parent.children.push(node.id);
+          const parentPrep = await this.prepareNodeWrite(userId, parent, false);
+          steps.push(
+            { path: parentPrep.nodePath, content: parentPrep.nodeContent },
+            { path: parentPrep.masteryPath, content: parentPrep.masteryContent },
+          );
+        }
+        const orphan = await this.readOrphan(userId);
+        const kept = orphan.entries.filter((entry) => {
+          const resolved = /^link_target missing: (.+)$/.exec(entry.reason ?? "");
+          return !(resolved && resolved[1] === node.id);
+        });
+        if (kept.length !== orphan.entries.length) {
+          steps.push({
+            path: this.orphanPath(userId),
+            content: JSON.stringify({ ...orphan, entries: kept }, null, 2),
+          });
+        }
+        for (const extra of options.extraWrites ?? []) {
+          steps.push({ path: extra.path, content: extra.content });
+        }
+        await runFileTransaction({
+          dataDir: this.dataDir,
+          mapDirs: [this.userDir(userId)],
+          gateMode: "exclusive",
+          bumpRevision: false,
+          label: `map-service:addNode:${userId}:${node.id}`,
+          hooks: this.transactionHooks,
+          prepare: async (builder) => {
+            await builder.mkdir(this.nodeDir(userId, node.id));
+            for (const step of steps) {
+              await builder.write(step.path, step.content);
+            }
+          },
+        });
+        if (!existedBefore) bumpNodeIncarnation(this.userDir(userId), node.id);
+        return;
+      }
       await this.writeNodeInternal(userId, fullNode, options.allowNoteCreation === true);
+      // New node / re-created same ID gets a fresh identity generation.
+      if (!existedBefore) bumpNodeIncarnation(this.userDir(userId), node.id);
       if (parentId === "root") {
         const map = await this.readMap(userId);
         if (!map.children.some((child) => child.id === node.id)) {
@@ -715,6 +1742,10 @@ export class MapService {
         await this.writeNode(userId, parent);
       }
       await this.clearResolvedLinkOrphansFor(userId, new Set([node.id]));
+      for (const extra of options.extraWrites ?? []) {
+        await fse.ensureDir(path.dirname(extra.path));
+        await fse.writeFile(extra.path, extra.content);
+      }
     });
   }
 
@@ -732,8 +1763,28 @@ export class MapService {
     filename: string,
     content: string,
     opts: { allowBindingChange?: boolean } = {},
+    nodeOverride?: KnowledgeNode,
   ): Promise<void> {
-    await this.addHtmlFiles(userId, nodeId, [{ filename, content }], opts);
+    await this.addHtmlFiles(userId, nodeId, [{ filename, content }], opts, nodeOverride);
+  }
+
+  /**
+   * Update a node's metadata and add/overwrite its HTML page in one journal
+   * transaction (domain mode). Compat writes metadata then calls addHtmlFile.
+   */
+  async writeNodeAndAddHtmlFile(
+    userId: string,
+    node: KnowledgeNode,
+    filename: string,
+    content: string,
+    opts: { allowBindingChange?: boolean } = {},
+  ): Promise<void> {
+    if (!isDomainConcurrencyEnabled()) {
+      await this.writeNode(userId, node);
+      await this.addHtmlFile(userId, node.id, filename, content, opts);
+      return;
+    }
+    await this.addHtmlFiles(userId, node.id, [{ filename, content }], opts, node);
   }
 
   /** 批量写入页面文件（同一把写锁内完成）。
@@ -744,6 +1795,7 @@ export class MapService {
     nodeId: string,
     files: ReadonlyArray<{ filename: string; content: string | Buffer }>,
     opts: { allowBindingChange?: boolean } = {},
+    nodeOverride?: KnowledgeNode,
   ): Promise<void> {
     if (files.length === 0) return;
     await this.withWriteLock(userId, async () => {
@@ -755,8 +1807,12 @@ export class MapService {
       if (target && isLinkNode(target)) {
         throw new Error(`map-service: 软链接「${target.label}」无独立页面，请去真节点「${target.link_target}」编辑`);
       }
+      const domain = isDomainConcurrencyEnabled();
+      if (domain && !target) {
+        throw new Error(`map-service: addHtmlFiles node "${nodeId}" does not exist`);
+      }
       const nodeDir = this.nodeDir(userId, nodeId);
-      await fse.ensureDir(nodeDir);
+      if (!domain) await fse.ensureDir(nodeDir);
 
       if (!opts.allowBindingChange) {
         const diskFiles = await findHtmlFiles(nodeDir);
@@ -777,6 +1833,37 @@ export class MapService {
         if (file.filename.split(/[/\\]/).includes("..") || isAbsoluteAnyPlatform(file.filename)) {
           throw new Error(`拒绝写入非法文件名 "${file.filename}"`);
         }
+      }
+
+      if (domain) {
+        const fileMap = new Map<string, string | Buffer>();
+        for (const file of files) fileMap.set(file.filename, file.content);
+        const node = nodeOverride ?? await this.readNode(userId, nodeId);
+        for (const filename of fileMap.keys()) {
+          if (!node.html_files.includes(filename)) node.html_files.push(filename);
+        }
+        const prep = await this.prepareNodeWrite(userId, node, false);
+        await runFileTransaction({
+          dataDir: this.dataDir,
+          mapDirs: [this.userDir(userId)],
+          gateMode: "exclusive",
+          bumpRevision: false,
+          label: `map-service:addHtmlFiles:${userId}:${nodeId}`,
+          hooks: this.transactionHooks,
+          prepare: async (builder) => {
+            for (const [filename, content] of fileMap) {
+              const targetPath = path.join(nodeDir, filename);
+              await builder.mkdir(path.dirname(targetPath));
+              await builder.write(targetPath, content);
+            }
+            await builder.write(prep.nodePath, prep.nodeContent);
+            await builder.write(prep.masteryPath, prep.masteryContent);
+          },
+        });
+        return;
+      }
+
+      for (const file of files) {
         await fse.writeFile(path.join(nodeDir, file.filename), file.content);
       }
 
@@ -842,6 +1929,7 @@ export class MapService {
       }
       const primaryBefore = pickBoundOrDerivedPrimary({ primary_html_file: boundPrimary }, diskFiles0, nodeId);
 
+      const domain = isDomainConcurrencyEnabled();
       let working = [...diskFiles0];
       const usedNames = new Set(await findArchivedHtmlFiles(nodeDir));
       const results: ArchivePageResult[] = [];
@@ -872,7 +1960,7 @@ export class MapService {
             });
           }
 
-          await fse.ensureDir(archiveDirOf(nodeDir));
+          if (!domain) await fse.ensureDir(archiveDirOf(nodeDir));
           let destName = filename;
           if (usedNames.has(destName)) {
             const base = filename.replace(/\.html$/i, "");
@@ -882,7 +1970,7 @@ export class MapService {
           }
           const from = path.join(nodeDir, filename);
           const to = path.join(archiveDirOf(nodeDir), destName);
-          await fse.move(from, to); // 同卷 rename：原子性最好
+          if (!domain) await fse.move(from, to); // 同卷 rename：原子性最好
           usedNames.add(destName);
           moved.push({ from, to, filename });
           working = working.filter((f) => f !== filename);
@@ -897,18 +1985,43 @@ export class MapService {
         }
 
         // 写后断言（fail-closed）：防"并发 / 未来规则分歧"导致展示页被顺手换掉
-        const primaryAfter = pickBoundOrDerivedPrimary(
-          { primary_html_file: boundPrimary },
-          await findHtmlFiles(nodeDir),
-          nodeId,
-        );
+        const primaryAfter = domain
+          ? pickBoundOrDerivedPrimary({ primary_html_file: boundPrimary }, working, nodeId)
+          : pickBoundOrDerivedPrimary(
+              { primary_html_file: boundPrimary },
+              await findHtmlFiles(nodeDir),
+              nodeId,
+            );
         if (!opts.allowBindingChange && primaryAfter !== primaryBefore) {
           throw new Error(
             `archive post-check failed: primary page changed ${primaryBefore ?? "null"} → ${primaryAfter ?? "null"}`,
           );
         }
 
-        if (moved.length > 0) {
+        if (domain) {
+          if (moved.length > 0) {
+            const node = await this.readNode(userId, nodeId);
+            const archivedNames = moved.map((m) => m.filename);
+            node.html_files = node.html_files.filter((f) => !archivedNames.includes(f));
+            const prep = await this.prepareNodeWrite(userId, node, false);
+            await runFileTransaction({
+              dataDir: this.dataDir,
+              mapDirs: [this.userDir(userId)],
+              gateMode: "exclusive",
+              bumpRevision: false,
+              label: `map-service:archiveHtmlFiles:${userId}:${nodeId}`,
+              hooks: this.transactionHooks,
+              prepare: async (builder) => {
+                await builder.mkdir(archiveDirOf(nodeDir));
+                for (const move of moved) {
+                  await builder.rename(move.from, move.to);
+                }
+                await builder.write(prep.nodePath, prep.nodeContent);
+                await builder.write(prep.masteryPath, prep.masteryContent);
+              },
+            });
+          }
+        } else if (moved.length > 0) {
           const node = await this.readNode(userId, nodeId);
           const archivedNames = moved.map((m) => m.filename);
           // 只摘被归档的条目，不做磁盘重扫（重扫会把历史孤儿"升格"为页面）
@@ -928,8 +2041,8 @@ export class MapService {
 
         return results.map((r) => (r.archived ? { ...r, primaryAfter } : r));
       } catch (err) {
-        // 回滚：把已移动的文件移回顶层（尽力而为，逐个留痕）
-        for (const m of [...moved].reverse()) {
+        // 回滚：把已移动的文件移回顶层（尽力而为，逐个留痕）；domain 事务未提交前无移动
+        if (!domain) for (const m of [...moved].reverse()) {
           try {
             await fse.move(m.to, m.from);
           } catch (rollbackErr) {
@@ -1006,11 +2119,36 @@ export class MapService {
 
       const displayBefore = pickBoundOrDerivedPrimary({ primary_html_file: boundBefore }, diskFiles0, nodeId);
       const htmlFilesAfter = [...registeredBefore, ...toAdopt.filter((f) => !registeredBefore.includes(f))];
-      await this.writeNode(userId, {
+      const nextNode = {
         ...nodeBefore,
         html_files: htmlFilesAfter,
         ...(decision.writeBinding ? { primary_html_file: decision.nextPrimary } : {}),
-      });
+      };
+      if (isDomainConcurrencyEnabled()) {
+        // Domain mode: evaluate the display-page assertion before writing so
+        // a divergence rejects with zero visible change (no transient node
+        // write followed by a rollback write).
+        const displayAfter = pickBoundOrDerivedPrimary(
+          { primary_html_file: decision.writeBinding ? decision.nextPrimary : boundBefore },
+          diskFiles0,
+          nodeId,
+        );
+        if (displayAfter !== displayBefore) {
+          throw new Error(
+            `adopt post-check failed: primary page changed ${displayBefore ?? "null"} → ${displayAfter ?? "null"}`,
+          );
+        }
+        await this.writeNode(userId, nextNode);
+        return {
+          nodeId,
+          filenames: toAdopt,
+          htmlFiles: htmlFilesAfter,
+          primaryBefore: displayBefore,
+          primaryAfter: displayAfter,
+          bindingWritten: decision.writeBinding,
+        };
+      }
+      await this.writeNode(userId, nextNode);
 
       const displayAfter = pickBoundOrDerivedPrimary(
         { primary_html_file: decision.writeBinding ? decision.nextPrimary : boundBefore },
@@ -1045,6 +2183,56 @@ export class MapService {
       await this.writeNode(userId, node);
     });
     return this.readNode(userId, nodeId);
+  }
+
+  /**
+   * Patch raw mastery.json fields under the map write lock (no node.json
+   * rewrite, no ensureDir on a missing node dir in domain mode). Unknown raw
+   * mastery fields are preserved; domain mode refuses malformed mastery.json.
+   */
+  async updateMasteryFields(
+    userId: string,
+    nodeId: string,
+    patch: { mastery?: string; last_topic?: string; last_review?: string },
+    opts: { createIfMissing?: boolean } = {},
+  ): Promise<boolean> {
+    this.assertMapUsable(userId, "updateMastery");
+    return this.withWriteLock(
+      userId,
+      async () => {
+        const node = await this.requireLiveNode(userId, nodeId, "updateMastery");
+        if (!node) return false;
+        const masteryPath = this.masteryPath(userId, nodeId);
+        let mastery: Record<string, unknown> = {};
+        try {
+          const raw: unknown = await fse.readJson(masteryPath);
+          if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+            throw new Error("mastery.json is not a JSON object");
+          }
+          mastery = raw as Record<string, unknown>;
+        } catch (err) {
+          const code = (err as NodeJS.ErrnoException).code;
+          if (code === "ENOENT") {
+            if (opts.createIfMissing === false) return false;
+          } else if (isDomainConcurrencyEnabled()) {
+            throw err;
+          } else {
+            logWarn("map-service: updateMasteryFields resetting unreadable mastery", {
+              userId,
+              nodeId,
+              err: err instanceof Error ? err.message : String(err),
+            });
+          }
+        }
+        if (patch.mastery !== undefined) mastery.mastery = patch.mastery;
+        if (patch.last_topic !== undefined) mastery.last_topic = patch.last_topic;
+        if (patch.last_review !== undefined) mastery.last_review = patch.last_review;
+        mastery._version = CURRENT_DATA_VERSION;
+        await this.writeJsonFileAtomic(masteryPath, mastery);
+        return true;
+      },
+      "updateMastery",
+    );
   }
 
   /** Rename a node's label (display name) without changing its id.
@@ -1103,6 +2291,200 @@ export class MapService {
       const oldDir = this.nodeDir(userId, oldId);
       const newDir = this.nodeDir(userId, newId);
       const idMap = new Map<string, string>([[oldId, newId]]);
+
+      if (isDomainConcurrencyEnabled() && !(await fse.pathExists(newDir))) {
+        const sourceNode = await this.readNode(userId, oldId);
+        const rawOldNode: unknown = await fse.readJson(this.nodePath(userId, oldId));
+        let rawOldMastery: unknown;
+        try {
+          rawOldMastery = await fse.readJson(this.masteryPath(userId, oldId));
+        } catch {
+          rawOldMastery = undefined;
+        }
+        const movedNode: KnowledgeNode = {
+          ...sourceNode,
+          id: newId,
+          ...(newLabel !== undefined ? { label: newLabel } : {}),
+          children: [...sourceNode.children],
+          relations: [...sourceNode.relations],
+        };
+        const movedPrep = await this.prepareNodeWrite(userId, movedNode, true, {
+          node: rawOldNode,
+          mastery: rawOldMastery,
+        });
+
+        // Content overrides for files inside the moved directory.
+        const overrides = new Map<string, string | Buffer>();
+        overrides.set("node.json", movedPrep.nodeContent);
+        overrides.set("mastery.json", movedPrep.masteryContent);
+        for (const htmlFile of movedNode.html_files) {
+          const rel = htmlFile.split(/[\\/]/).join("/");
+          try {
+            const content = await fse.readFile(path.join(oldDir, ...rel.split("/")), "utf-8");
+            const remapped = remapHtmlUrls(content, idMap, userId);
+            if (remapped !== content) overrides.set(rel, remapped);
+          } catch {
+            logWarn("map-service: renameNodeId skipping unreadable html", { userId, oldId, htmlFile });
+          }
+        }
+        for (const jsonFile of ["wrongbook.json", "quiz-evaluation.json"] as const) {
+          try {
+            const oldPath = path.join(oldDir, jsonFile);
+            if (!(await fse.pathExists(oldPath))) continue;
+            const raw = await fse.readFile(oldPath, "utf-8");
+            const remapped = remapExtraJsonIds(raw, idMap);
+            if (remapped !== raw) overrides.set(jsonFile, remapped);
+          } catch {
+            logWarn("map-service: renameNodeId skipping unreadable extra json", { userId, oldId, jsonFile });
+          }
+        }
+
+        // Build mutable copies of every other affected node (readNode keeps mastery fields).
+        const mutated = new Map<string, KnowledgeNode>();
+        const getMutable = async (id: string): Promise<KnowledgeNode | undefined> => {
+          const existing = mutated.get(id);
+          if (existing) return existing;
+          try {
+            const source = await this.readNode(userId, id);
+            const copy: KnowledgeNode = {
+              ...source,
+              children: [...source.children],
+              relations: [...source.relations],
+            };
+            mutated.set(id, copy);
+            return copy;
+          } catch {
+            return undefined;
+          }
+        };
+
+        const writes = new Map<string, string | Buffer>();
+        const map = await this.readMap(userId);
+        const rootEntry = map.children.find((c) => c.id === oldId);
+        if (rootEntry) {
+          rootEntry.id = newId;
+          rootEntry.ref = `nodes/${newId}/node.json`;
+          if (newLabel !== undefined) rootEntry.label = newLabel;
+          const mapPrep = await this.prepareMapWrite(userId, map);
+          writes.set(mapPrep.path, mapPrep.content);
+        }
+
+        const treeParentIds = new Set<string>();
+        for (const [id, n] of Object.entries(allNodes)) {
+          if (id === oldId) continue;
+          if (Array.isArray(n.children) && n.children.includes(oldId)) treeParentIds.add(id);
+        }
+        if (sourceNode.parent) treeParentIds.add(sourceNode.parent);
+        for (const pid of treeParentIds) {
+          const existing = mutated.get(pid) ?? allNodes[pid];
+          if (!existing) {
+            logWarn("map-service: renameNodeId skipping missing parent", { userId, oldId, parentId: pid });
+            continue;
+          }
+          if (existing.children.includes(oldId)) {
+            const parent = await getMutable(pid);
+            if (parent) {
+              parent.children = parent.children.map((c) => (c === oldId ? newId : c));
+            }
+          }
+        }
+
+        for (const childId of sourceNode.children) {
+          const existing = mutated.get(childId) ?? allNodes[childId];
+          if (!existing) {
+            logWarn("map-service: renameNodeId skipping missing child", { userId, oldId, childId });
+            continue;
+          }
+          if (existing.parent === oldId) {
+            const child = await getMutable(childId);
+            if (child) child.parent = newId;
+          }
+        }
+
+        for (const id of Object.keys(allNodes)) {
+          if (id === oldId) continue;
+          const n = allNodes[id];
+          const hasRel = Array.isArray(n.relations) && n.relations.includes(oldId);
+          const hasLink = isLinkNode(n) && n.link_target === oldId;
+          if (!hasRel && !hasLink) continue;
+          const neighbor = await getMutable(id);
+          if (!neighbor) {
+            logWarn("map-service: renameNodeId skipping unreadable neighbor", { userId, oldId, id });
+            continue;
+          }
+          if (neighbor.relations.includes(oldId)) {
+            neighbor.relations = neighbor.relations.map((r) => (r === oldId ? newId : r));
+          }
+          if (isLinkNode(neighbor) && neighbor.link_target === oldId) {
+            neighbor.link_target = newId;
+          }
+        }
+
+        for (const [id, changed] of mutated) {
+          if (id === oldId || id === newId) continue;
+          const prep = await this.prepareNodeWrite(userId, changed, false);
+          writes.set(prep.nodePath, prep.nodeContent);
+          writes.set(prep.masteryPath, prep.masteryContent);
+        }
+
+        // Snapshot the old directory tree and plan new-dir copies (never write into
+        // a freshly renamed directory: every new target must start absent).
+        const dirs: string[] = [];
+        const files: Array<{ rel: string; content: string | Buffer }> = [];
+        const consumed = new Set<string>();
+        const walk = async (absDir: string, relDir: string): Promise<void> => {
+          const entries = await fse.readdir(absDir, { withFileTypes: true });
+          entries.sort((a, b) => a.name.localeCompare(b.name));
+          for (const entry of entries) {
+            const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
+            const abs = path.join(absDir, entry.name);
+            if (entry.isDirectory()) {
+              dirs.push(rel);
+              await walk(abs, rel);
+            } else if (entry.isFile()) {
+              const override = overrides.get(rel);
+              const content = override !== undefined ? override : await fse.readFile(abs);
+              if (override !== undefined) consumed.add(rel);
+              files.push({ rel, content });
+            } else {
+              logWarn("map-service: renameNodeId skipping unsupported entry", {
+                userId,
+                oldId,
+                rel,
+              });
+            }
+          }
+        };
+        await walk(oldDir, "");
+        for (const [rel, content] of overrides) {
+          if (!consumed.has(rel)) files.push({ rel, content });
+        }
+
+        await runFileTransaction({
+          dataDir: this.dataDir,
+          mapDirs: [this.userDir(userId)],
+          gateMode: "exclusive",
+          bumpRevision: false,
+          label: `map-service:renameNodeId:${userId}:${oldId}->${newId}`,
+          hooks: this.transactionHooks,
+          prepare: async (builder) => {
+            await builder.mkdir(newDir);
+            for (const rel of dirs) {
+              await builder.mkdir(path.join(newDir, ...rel.split("/")));
+            }
+            for (const file of files) {
+              await builder.write(path.join(newDir, ...file.rel.split("/")), file.content);
+            }
+            for (const [target, content] of writes) {
+              await builder.write(target, content);
+            }
+            await builder.delete(oldDir);
+          },
+        });
+        bumpNodeIncarnation(this.userDir(userId), oldId);
+        bumpNodeIncarnation(this.userDir(userId), newId);
+        return { oldId, newId };
+      }
 
       // 1. Move the whole node directory (html files, wrongbook.json, quiz-evaluation.json,
       //    mastery.json all travel with it). A leftover orphan directory at newDir (e.g. from
@@ -1217,6 +2599,9 @@ export class MapService {
         }
       }
 
+      // 8. Identity generations: old ID is retired, new ID is freshly born.
+      bumpNodeIncarnation(this.userDir(userId), oldId);
+      bumpNodeIncarnation(this.userDir(userId), newId);
       return { oldId, newId };
     });
   }
@@ -1254,6 +2639,97 @@ export class MapService {
       const staleParentIds = [declaredParentId, treeParentId].filter(
         (p, i, arr): p is string => !!p && p !== "root" && p !== newParentId && arr.indexOf(p) === i,
       );
+
+      if (isDomainConcurrencyEnabled()) {
+        // Plan every affected file first, then publish node + new/old parent
+        // children + map.json root index as one journal transaction (T09).
+        const writes = new Map<string, string>();
+        const addPreparedNode = async (n: KnowledgeNode): Promise<void> => {
+          const prep = await this.prepareNodeWrite(userId, n, false);
+          writes.set(prep.nodePath, prep.nodeContent);
+          writes.set(prep.masteryPath, prep.masteryContent);
+        };
+        node.parent = newParentId === "root" ? undefined : newParentId;
+        await addPreparedNode(node);
+
+        const parentCache = new Map<string, KnowledgeNode>();
+        const dirtyParents = new Set<string>();
+        const getParentForWrite = async (parentId: string): Promise<KnowledgeNode | null> => {
+          const cached = parentCache.get(parentId);
+          if (cached) return cached;
+          try {
+            const loaded = await this.readNode(userId, parentId);
+            parentCache.set(parentId, loaded);
+            return loaded;
+          } catch {
+            return null;
+          }
+        };
+
+        let mapDirty = false;
+        let mapSnapshot: MapRoot | undefined;
+        const getMapSnapshot = async (): Promise<MapRoot> => {
+          if (!mapSnapshot) mapSnapshot = await this.readMap(userId);
+          return mapSnapshot;
+        };
+
+        // Apply root/new-parent additions, then old-parent removals on the same
+        // in-memory state so both root index operations collapse into one write.
+        if (newParentId === "root") {
+          const map = await getMapSnapshot();
+          if (!map.children.some((c) => c.id === nodeId)) {
+            map.children.push({ id: node.id, label: node.label, ref: `nodes/${node.id}/node.json` });
+            mapDirty = true;
+          }
+        } else {
+          const newParent = await getParentForWrite(newParentId);
+          if (newParent && !newParent.children.includes(nodeId)) {
+            newParent.children.push(nodeId);
+            dirtyParents.add(newParentId);
+          }
+        }
+        for (const staleParentId of staleParentIds) {
+          const oldParent = await getParentForWrite(staleParentId);
+          if (!oldParent) {
+            logWarn("map-service: moveNode old parent missing", { userId, nodeId, oldParentId: staleParentId });
+            continue;
+          }
+          if (oldParent.children.includes(nodeId)) {
+            oldParent.children = oldParent.children.filter((c) => c !== nodeId);
+            dirtyParents.add(staleParentId);
+          }
+        }
+        if (!declaredParentId || declaredParentId === "root") {
+          const map = await getMapSnapshot();
+          if (map.children.some((c) => c.id === nodeId)) {
+            map.children = map.children.filter((c) => c.id !== nodeId);
+            mapDirty = true;
+          }
+        }
+        for (const parentId of [...dirtyParents].sort()) {
+          const parent = parentCache.get(parentId);
+          if (parent) await addPreparedNode(parent);
+        }
+        if (mapDirty) {
+          const preparedMap = await this.prepareMapWrite(userId, await getMapSnapshot());
+          writes.set(preparedMap.path, preparedMap.content);
+        }
+        await runFileTransaction({
+          dataDir: this.dataDir,
+          mapDirs: [this.userDir(userId)],
+          gateMode: "exclusive",
+          bumpRevision: false,
+          label: `map-service:moveNode:${userId}:${nodeId}`,
+          hooks: this.transactionHooks,
+          prepare: async (builder) => {
+            for (const [targetPath, content] of writes) {
+              await builder.mkdir(path.dirname(targetPath));
+              await builder.write(targetPath, content);
+            }
+          },
+        });
+        return { oldParentId };
+      }
 
       // Update node's parent
       node.parent = newParentId === "root" ? undefined : newParentId;
@@ -1347,6 +2823,14 @@ export class MapService {
     sourceNodeId: string,
     targetParentId: string,
     holderId?: string,
+    options: {
+      /** Additional files published in the same clone transaction (e.g. receipt). */
+      extraWrites?: (result: {
+        idMap: Record<string, string>;
+        clonedCount: number;
+        htmlCount: number;
+      }) => ReadonlyArray<{ path: string; content: string | Buffer }>;
+    } = {},
   ): Promise<{ idMap: Record<string, string>; clonedCount: number; htmlCount: number }> {
     return this.withWriteLock(userId, async () => {
       const fullMap = await this.readFullMap(userId);
@@ -1377,6 +2861,152 @@ export class MapService {
 
       // Topological sort: clone parents before children
       const sortedIds = topologicalSortForClone(allNodes, sourceNodeId);
+
+      if (isDomainConcurrencyEnabled()) {
+        const writes = new Map<string, string | Buffer>();
+        const clonedRootTargets = new Set<string>();
+        let rootClonedNode: KnowledgeNode | undefined;
+        let htmlCount = 0;
+        for (const originalId of sortedIds) {
+          const newId = idMap.get(originalId)!;
+          const sourceNode = await this.readNode(userId, originalId);
+          const sourceDir = this.nodeDir(userId, originalId);
+          const targetDir = this.nodeDir(userId, newId);
+          clonedRootTargets.add(targetDir);
+          const isRealNote = sourceNode.node_type === "page:note" && !isLinkNode(sourceNode);
+          if (isRealNote && !sourceNode.note_uid) {
+            throw new Error(`note node "${originalId}" has no note_uid and cannot be cloned`);
+          }
+          const nextNoteUid = isRealNote ? randomUUID() : undefined;
+          const clonedNode: KnowledgeNode = {
+            ...KnowledgeNodeSchema.parse(sourceNode),
+            id: newId,
+            parent: originalId === sourceNodeId
+              ? (targetParentId === "root" ? undefined : targetParentId)
+              : (sourceNode.parent ? (idMap.get(sourceNode.parent) ?? sourceNode.parent) : undefined),
+            children: sourceNode.children.map((c) => idMap.get(c) ?? c),
+            status: "unvisited",
+            relations: sourceNode.relations
+              .map((r) => idMap.get(r) ?? r)
+              .filter((r): r is string => r !== undefined),
+            link_target: sourceNode.link_target
+              ? (idMap.get(sourceNode.link_target) ?? sourceNode.link_target)
+              : null,
+            ...(nextNoteUid ? { note_uid: nextNoteUid } : {}),
+            _version: CURRENT_DATA_VERSION,
+          };
+          if (originalId === sourceNodeId) rootClonedNode = clonedNode;
+          const prep = await this.prepareNodeWrite(userId, clonedNode, isRealNote);
+          writes.set(prep.nodePath, prep.nodeContent);
+          writes.set(prep.masteryPath, prep.masteryContent);
+
+          if (isRealNote) {
+            const notePackage = await collectNotePackage(sourceDir);
+            const validated = validateNotePackage(notePackage);
+            writes.set(path.join(targetDir, "note.md"), validated.bodyBytes);
+            for (const entry of validated.assetsToWrite) {
+              const rel = entry.path.startsWith("./") ? entry.path.slice(2) : entry.path;
+              writes.set(path.join(targetDir, ...rel.split("/")), entry.bytes);
+            }
+          }
+
+          for (const htmlFile of sourceNode.html_files) {
+            try {
+              const content = await fse.readFile(path.join(sourceDir, htmlFile), "utf-8");
+              const remapped = remapHtmlUrls(content, idMap, userId);
+              writes.set(path.join(targetDir, ...htmlFile.split(/[\\/]/)), remapped);
+              htmlCount++;
+            } catch {
+              logWarn("map-service: cloneSubtree skipping unreadable html", {
+                userId,
+                originalId,
+                htmlFile,
+              });
+            }
+          }
+
+          for (const jsonFile of ["wrongbook.json", "quiz-evaluation.json"] as const) {
+            try {
+              const sourcePath = path.join(sourceDir, jsonFile);
+              if (await fse.pathExists(sourcePath)) {
+                const raw = await fse.readFile(sourcePath, "utf-8");
+                writes.set(path.join(targetDir, jsonFile), remapExtraJsonIds(raw, idMap));
+              }
+            } catch {
+              logWarn("map-service: cloneSubtree skipping unreadable extra json", {
+                userId,
+                originalId,
+                jsonFile,
+              });
+            }
+          }
+        }
+
+        const newRootId = idMap.get(sourceNodeId)!;
+        if (targetParentId === "root") {
+          const map = await this.readMap(userId);
+          if (!map.children.some((c) => c.id === newRootId)) {
+            map.children.push({
+              id: newRootId,
+              label: rootClonedNode?.label ?? newRootId,
+              ref: `nodes/${newRootId}/node.json`,
+            });
+          }
+          const mapPrep = await this.prepareMapWrite(userId, map);
+          writes.set(mapPrep.path, mapPrep.content);
+        } else {
+          const targetParent = await this.readNode(userId, targetParentId);
+          if (!targetParent.children.includes(newRootId)) {
+            targetParent.children.push(newRootId);
+            const parentPrep = await this.prepareNodeWrite(userId, targetParent, false);
+            writes.set(parentPrep.nodePath, parentPrep.nodeContent);
+            writes.set(parentPrep.masteryPath, parentPrep.masteryContent);
+          }
+        }
+
+        const plannedResult = {
+          idMap: Object.fromEntries(idMap),
+          clonedCount: sortedIds.length,
+          htmlCount,
+        };
+        for (const extra of options.extraWrites?.(plannedResult) ?? []) {
+          writes.set(extra.path, extra.content);
+        }
+
+        await runFileTransaction({
+          dataDir: this.dataDir,
+          mapDirs: [this.userDir(userId)],
+          gateMode: "exclusive",
+          bumpRevision: false,
+          label: `map-service:cloneSubtree:${userId}:${sourceNodeId}`,
+          hooks: this.transactionHooks,
+          prepare: async (builder) => {
+            const dirsToCreate = new Set<string>();
+            for (const target of writes.keys()) {
+              for (const rootDir of clonedRootTargets) {
+                const prefix = rootDir + path.sep;
+                if (!target.startsWith(prefix)) continue;
+                dirsToCreate.add(rootDir);
+                let current = path.dirname(target);
+                while (current.length > rootDir.length) {
+                  dirsToCreate.add(current);
+                  current = path.dirname(current);
+                }
+              }
+            }
+            for (const dir of [...dirsToCreate].sort((a, b) => a.length - b.length)) {
+              await builder.mkdir(dir);
+            }
+            for (const [target, content] of writes) {
+              await builder.write(target, content);
+            }
+          },
+        });
+        for (const newId of idMap.values()) {
+          bumpNodeIncarnation(this.userDir(userId), newId);
+        }
+        return plannedResult;
+      }
 
       let clonedCount = 0;
       let htmlCount = 0;
@@ -1481,7 +3111,19 @@ export class MapService {
           }
         }
 
-        return { idMap: Object.fromEntries(idMap), clonedCount, htmlCount };
+        const compatResult = {
+          idMap: Object.fromEntries(idMap),
+          clonedCount,
+          htmlCount,
+        };
+        for (const extra of options.extraWrites?.(compatResult) ?? []) {
+          await fse.ensureDir(path.dirname(extra.path));
+          await fse.writeFile(extra.path, extra.content);
+        }
+        for (const newId of idMap.values()) {
+          bumpNodeIncarnation(this.userDir(userId), newId);
+        }
+        return compatResult;
       } catch (error) {
         for (const directory of createdDirs.reverse()) {
           await fse.remove(directory).catch((cleanupError: unknown) => {
@@ -1505,6 +3147,7 @@ export class MapService {
 
   /** Read quiz-evaluation.json from an exam node. Returns null if not found. */
   async readQuizEvaluation(userId: string, nodeId: string): Promise<QuizEvaluationFile | null> {
+    this.assertMapUsable(userId, "readQuizEvaluation");
     const filePath = this.quizEvalPath(userId, nodeId);
     try {
       if (!(await fse.pathExists(filePath))) return null;
@@ -1517,12 +3160,45 @@ export class MapService {
   }
 
   /** Write quiz-evaluation.json to an exam node */
-  async writeQuizEvaluation(userId: string, nodeId: string, data: QuizEvaluationFile): Promise<void> {
+  async writeQuizEvaluation(
+    userId: string,
+    nodeId: string,
+    data: QuizEvaluationFile,
+    parentUpdate?: { nodeId: string; node: KnowledgeNode },
+  ): Promise<void> {
+    this.assertMapUsable(userId, "writeQuizEvaluation");
     await this.withWriteLock(userId, async () => {
+      const node = await this.requireLiveNode(userId, nodeId, "writeQuizEvaluation");
+      if (node && isLinkNode(node)) {
+        throw new Error(`map-service: 软链接「${node.label}」无独立页面，不能写入 quiz-evaluation.json`);
+      }
       const parsed = QuizEvaluationFileSchema.parse(data);
-      await fse.ensureDir(this.nodeDir(userId, nodeId));
-      await fse.writeJson(this.quizEvalPath(userId, nodeId), parsed, { spaces: 2 });
-    });
+      if (isDomainConcurrencyEnabled() && parentUpdate) {
+        // Evaluation file + parent mastery write in one journal transaction.
+        const parentPrep = await this.prepareNodeWrite(userId, parentUpdate.node, false);
+        await runFileTransaction({
+          dataDir: this.dataDir,
+          mapDirs: [this.userDir(userId)],
+          gateMode: "exclusive",
+          bumpRevision: false,
+          label: `map-service:quizEvaluation:${userId}:${nodeId}`,
+          hooks: this.transactionHooks,
+          prepare: async (builder) => {
+            await builder.mkdir(this.nodeDir(userId, nodeId));
+            await builder.write(
+              this.quizEvalPath(userId, nodeId),
+              JSON.stringify(parsed, null, 2),
+            );
+            await builder.mkdir(path.dirname(parentPrep.nodePath));
+            await builder.write(parentPrep.nodePath, parentPrep.nodeContent);
+            await builder.write(parentPrep.masteryPath, parentPrep.masteryContent);
+          },
+        });
+        return;
+      }
+      await this.writeJsonFileAtomic(this.quizEvalPath(userId, nodeId), parsed);
+      if (parentUpdate) await this.writeNode(userId, parentUpdate.node);
+    }, "writeQuizEvaluation");
   }
 
   // --- Wrongbook operations ---
@@ -1533,6 +3209,7 @@ export class MapService {
 
   /** Read wrongbook.json from a wrongbook node. Returns null if not found. */
   async readWrongbook(userId: string, nodeId: string): Promise<WrongBookFile | null> {
+    this.assertMapUsable(userId, "readWrongbook");
     const filePath = this.wrongbookPath(userId, nodeId);
     try {
       if (!(await fse.pathExists(filePath))) return null;
@@ -1546,11 +3223,15 @@ export class MapService {
 
   /** Write wrongbook.json to a wrongbook node */
   async writeWrongbook(userId: string, nodeId: string, data: WrongBookFile): Promise<void> {
+    this.assertMapUsable(userId, "writeWrongbook");
     await this.withWriteLock(userId, async () => {
+      const node = await this.requireLiveNode(userId, nodeId, "writeWrongbook");
+      if (node && isLinkNode(node)) {
+        throw new Error(`map-service: 软链接「${node.label}」无独立页面，不能写入 wrongbook.json`);
+      }
       const parsed = WrongBookFileSchema.parse(data);
-      await fse.ensureDir(this.nodeDir(userId, nodeId));
-      await fse.writeJson(this.wrongbookPath(userId, nodeId), parsed, { spaces: 2 });
-    });
+      await this.writeJsonFileAtomic(this.wrongbookPath(userId, nodeId), parsed);
+    }, "writeWrongbook");
   }
 
   // --- Node guidance operations (V7+: embedded in node.json) ---
@@ -1675,6 +3356,102 @@ export class MapService {
   /** Get or generate node guidance. If guidance.json exists and is up-to-date,
    *  returns cached data. Otherwise, generates via LLM and persists.
    *  Uses a generation lock per userId/nodeId to prevent duplicate LLM calls. */
+  private async collectGuidanceBasis(
+    userId: string,
+    nodeId: string,
+  ): Promise<{
+    node: KnowledgeNode;
+    input: import("../agents/generate-node-guidance.js").NodeGuidanceInput;
+    mapIncarnation: number;
+    nodeIncarnation: number;
+  }> {
+    return this.withMapGate(userId, "shared", async () => {
+      const node = await this.readNode(userId, nodeId);
+      const childDist = await this.computeChildStatusDistribution(userId, node.children);
+      const weakConcepts = await this.readWeakConcepts(userId, nodeId);
+      const latestScore = await this.readLatestScore(userId, nodeId);
+      const input: import("../agents/generate-node-guidance.js").NodeGuidanceInput = {
+        label: node.label,
+        node_type: node.node_type,
+        status: node.status,
+        mastery: node.mastery ?? null,
+        last_topic: node.last_topic ?? null,
+        children: [...node.children],
+        child_status_distribution: childDist,
+        weak_concepts: weakConcepts,
+        latest_score: latestScore,
+      };
+      const mapDir = this.userDir(userId);
+      return {
+        node,
+        input,
+        mapIncarnation: getMapIncarnation(mapDir),
+        nodeIncarnation: getNodeIncarnation(mapDir, nodeId),
+      };
+    });
+  }
+
+  /**
+   * Re-check the exact generation basis (semantic inputs + map/node incarnation)
+   * under the exclusive write lock right before persisting; a changed basis
+   * discards the LLM result instead of writing stale guidance (design §5).
+   */
+  private async tryCommitGuidance(
+    userId: string,
+    nodeId: string,
+    basis: {
+      input: import("../agents/generate-node-guidance.js").NodeGuidanceInput;
+      mapIncarnation: number;
+      nodeIncarnation: number;
+    },
+    result: { words: GuidanceWord[] },
+  ): Promise<{ committed: boolean; guidance?: NodeGuidance }> {
+    return this.withWriteLock(
+      userId,
+      async () => {
+        const mapDir = this.userDir(userId);
+        if (
+          getMapIncarnation(mapDir) !== basis.mapIncarnation ||
+          getNodeIncarnation(mapDir, nodeId) !== basis.nodeIncarnation
+        ) {
+          return { committed: false };
+        }
+        let fresh: Awaited<ReturnType<MapService["collectGuidanceBasis"]>>;
+        try {
+          fresh = await this.collectGuidanceBasis(userId, nodeId);
+        } catch (err) {
+          logWarn("map-service: guidance commit could not re-read basis; discarding", {
+            userId,
+            nodeId,
+            err: err instanceof Error ? err.message : String(err),
+          });
+          return { committed: false };
+        }
+        if (JSON.stringify(fresh.input) !== JSON.stringify(basis.input)) {
+          return { committed: false };
+        }
+        const generatedFor: NodeGuidanceGeneratedFor = {
+          status: fresh.input.status,
+          mastery: fresh.input.mastery,
+          last_topic: fresh.input.last_topic,
+          child_count: fresh.input.children.length,
+          child_status_distribution: fresh.input.child_status_distribution,
+          weak_concepts: fresh.input.weak_concepts,
+          latest_score: fresh.input.latest_score,
+          node_type: fresh.input.node_type,
+        };
+        const guidance: NodeGuidance = {
+          words: result.words,
+          generated_at: new Date().toISOString(),
+          generated_for: generatedFor,
+        };
+        await this.writeGuidance(userId, nodeId, guidance);
+        return { committed: true, guidance };
+      },
+      "guidance-commit",
+    );
+  }
+
   async getOrGenerateGuidance(
     userId: string,
     nodeId: string,
@@ -1689,58 +3466,64 @@ export class MapService {
     }
 
     // Collect current node state for comparison (guidance is now embedded in the node)
-    const currentNode = await this.readNode(userId, nodeId);
-    const existing = currentNode.guidance ?? null;
-    const childDist = await this.computeChildStatusDistribution(userId, currentNode.children);
-    const weakConcepts = await this.readWeakConcepts(userId, nodeId);
-    const latestScore = await this.readLatestScore(userId, nodeId);
+    const initial = await this.collectGuidanceBasis(userId, nodeId);
+    const existing = initial.node.guidance ?? null;
 
-    if (!this.needsRegeneration(existing, currentNode, childDist, weakConcepts, latestScore)) {
+    if (
+      !this.needsRegeneration(
+        existing,
+        initial.node,
+        initial.input.child_status_distribution,
+        initial.input.weak_concepts,
+        initial.input.latest_score,
+      )
+    ) {
       return { guidance: existing!, isFallback: false, regenerated: false };
     }
 
     // Need to generate — lock this node
-    const genPromise = (async () => {
-      const input: import("../agents/generate-node-guidance.js").NodeGuidanceInput = {
-        label: currentNode.label,
-        node_type: currentNode.node_type,
-        status: currentNode.status,
-        mastery: currentNode.mastery ?? null,
-        last_topic: currentNode.last_topic ?? null,
-        children: currentNode.children,
-        child_status_distribution: childDist,
-        weak_concepts: weakConcepts,
-        latest_score: latestScore,
-      };
-
-      const result = await generateFn(input);
-
-      const generatedFor: NodeGuidanceGeneratedFor = {
-        status: currentNode.status,
-        mastery: currentNode.mastery ?? null,
-        last_topic: currentNode.last_topic ?? null,
-        child_count: currentNode.children.length,
-        child_status_distribution: childDist,
-        weak_concepts: weakConcepts,
-        latest_score: latestScore,
-        node_type: currentNode.node_type,
-      };
-
-      const guidance: NodeGuidance = {
-        words: result.words,
-        generated_at: new Date().toISOString(),
-        generated_for: generatedFor,
-      };
-      await this.writeGuidance(userId, nodeId, guidance);
-      return guidance;
+    const inner = (async (): Promise<{ guidance: NodeGuidance; status: KnowledgeNode["status"] }> => {
+      let basis = initial;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (attempt > 0) {
+          basis = await this.collectGuidanceBasis(userId, nodeId);
+          const cached = basis.node.guidance ?? null;
+          if (
+            !this.needsRegeneration(
+              cached,
+              basis.node,
+              basis.input.child_status_distribution,
+              basis.input.weak_concepts,
+              basis.input.latest_score,
+            )
+          ) {
+            return { guidance: cached!, status: basis.node.status };
+          }
+        }
+        const result = await generateFn(basis.input);
+        const commit = await this.tryCommitGuidance(userId, nodeId, basis, result);
+        if (commit.committed && commit.guidance) {
+          return { guidance: commit.guidance, status: basis.node.status };
+        }
+        logWarn("map-service: guidance generation basis changed before commit; discarding", {
+          userId,
+          nodeId,
+          attempt,
+        });
+      }
+      throw new GuidanceStaleError(userId, nodeId);
     })();
 
-    this.guidanceGenLocks.set(lockKey, genPromise);
+    const tracked = inner.then((entry) => entry.guidance);
+    // Mark the tracked promise as handled when no concurrent caller observes it,
+    // so a stale-basis rejection does not surface as an unhandledRejection.
+    void tracked.catch(() => undefined);
+    this.guidanceGenLocks.set(lockKey, tracked);
 
     try {
-      const guidance = await genPromise;
+      const { guidance, status } = await inner;
       // Check if result matches fallback content
-      const fallback = getNodeFallback(currentNode.status);
+      const fallback = getNodeFallback(status);
       const isFallback = guidance.words.every((w) =>
         fallback.some((f) => f.text === w.text && f.message === w.message),
       );
@@ -1812,6 +3595,10 @@ export class MapService {
    *  Throws if all candidate IDs are occupied.
    *  Returns the new wrongbook node ID. */
   async createWrongbookNode(userId: string, parentNodeId: string): Promise<string> {
+    return this.withWriteLock(userId, async () => await this.createWrongbookNodeImpl(userId, parentNodeId), "createWrongbookNode");
+  }
+
+  private async createWrongbookNodeImpl(userId: string, parentNodeId: string): Promise<string> {
     const parent = await this.readNode(userId, parentNodeId);
 
     // Build candidate suffix list: -wrongbook, -wb-alt, -wb-alt-b, -wb-alt-c, ... (-wb-alt-z)
@@ -1861,14 +3648,27 @@ export class MapService {
       _version: this.effectiveDataVersionFor(userId),
     };
 
-    await this.addNode(userId, parentNodeId, wrongbookNode);
-
-    // Initialize empty wrongbook.json
-    await this.writeWrongbook(userId, wrongbookId, {
+    const initialWrongbook = WrongBookFileSchema.parse({
       _version: 1,
       parent_node_id: parentNodeId,
       entries: [],
     });
+    if (isDomainConcurrencyEnabled()) {
+      // Create wrongbook node + initial wrongbook.json atomically.
+      await this.addNodeInternal(userId, parentNodeId, wrongbookNode, {
+        extraWrites: [
+          {
+            path: this.wrongbookPath(userId, wrongbookId),
+            content: JSON.stringify(initialWrongbook, null, 2),
+          },
+        ],
+      });
+      return wrongbookId;
+    }
+    await this.addNode(userId, parentNodeId, wrongbookNode);
+
+    // Initialize empty wrongbook.json
+    await this.writeWrongbook(userId, wrongbookId, initialWrongbook);
 
     return wrongbookId;
   }
@@ -1876,6 +3676,7 @@ export class MapService {
   // --- Trash operations ---
 
   async readTrash(userId: string): Promise<Trash> {
+    this.assertMapUsable(userId, "readTrash");
     try {
       const raw = await fse.readJson(this.trashPath(userId));
       return TrashSchema.parse(raw);
@@ -1885,13 +3686,17 @@ export class MapService {
   }
 
   private async writeTrash(userId: string, trash: Trash): Promise<void> {
+    this.assertMapUsable(userId, "writeTrash");
     const parsed = TrashSchema.parse(trash);
-    await fse.ensureDir(this.nodesDir(userId));
-    await fse.writeJson(this.trashPath(userId), parsed, { spaces: 2 });
+    await this.writeJsonFileAtomic(this.trashPath(userId), parsed);
   }
 
   /** Move a node to trash: move entire folder + update parent */
   async moveToTrash(userId: string, nodeId: string): Promise<boolean> {
+    return this.withWriteLock(userId, async () => await this.moveToTrashImpl(userId, nodeId), "moveToTrash");
+  }
+
+  private async moveToTrashImpl(userId: string, nodeId: string): Promise<boolean> {
     const nodeDir = this.nodeDir(userId, nodeId);
     if (!(await fse.pathExists(nodeDir))) {
       return false;
@@ -1905,9 +3710,69 @@ export class MapService {
       return false;
     }
 
+    const trashTarget = path.join(this.trashDir(userId), nodeId);
+    if (isDomainConcurrencyEnabled() && !(await fse.pathExists(trashTarget))) {
+      // Plan node dir rename + parent/root index + trash index as one journal
+      // transaction (T09; a crash leaves either the old or the new state).
+      const steps: Array<{ path: string; content: string }> = [];
+      if (node.parent) {
+        try {
+          const parent = await this.readNode(userId, node.parent);
+          parent.children = parent.children.filter((c) => c !== nodeId);
+          const prep = await this.prepareNodeWrite(userId, parent, false);
+          steps.push(
+            { path: prep.nodePath, content: prep.nodeContent },
+            { path: prep.masteryPath, content: prep.masteryContent },
+          );
+        } catch {
+          logWarn("map-service: moveToTrash parent missing", { userId, nodeId, parent: node.parent });
+        }
+      } else {
+        try {
+          const map = await this.readMap(userId);
+          map.children = map.children.filter((c) => c.id !== nodeId);
+          const prep = await this.prepareMapWrite(userId, map);
+          steps.push({ path: prep.path, content: prep.content });
+        } catch {
+          logWarn("map-service: moveToTrash failed to update map.json", { userId, nodeId });
+        }
+      }
+      const trash = await this.readTrash(userId);
+      trash.entries.unshift({
+        id: node.id,
+        label: node.label,
+        deleted_at: new Date().toISOString(),
+      } as TrashEntry);
+      await this.enforceTrashLimits(trash);
+      steps.push({
+        path: this.trashPath(userId),
+        content: JSON.stringify(TrashSchema.parse(trash), null, 2),
+      });
+      await runFileTransaction({
+        dataDir: this.dataDir,
+        mapDirs: [this.userDir(userId)],
+        gateMode: "exclusive",
+        bumpRevision: false,
+        label: `map-service:moveToTrash:${userId}:${nodeId}`,
+        hooks: this.transactionHooks,
+        prepare: async (builder) => {
+          await builder.mkdir(this.trashDir(userId));
+          await builder.rename(nodeDir, trashTarget);
+          for (const step of steps) {
+            await builder.mkdir(path.dirname(step.path));
+            await builder.write(step.path, step.content);
+          }
+        },
+      });
+      bumpNodeIncarnation(this.userDir(userId), nodeId);
+      await this.cleanupNoteRuntime(userId, [nodeId]);
+      return true;
+    }
+
     // Move entire node folder to _trash/
     await fse.ensureDir(this.trashDir(userId));
-    await fse.move(nodeDir, path.join(this.trashDir(userId), nodeId), { overwrite: true });
+    await fse.move(nodeDir, trashTarget, { overwrite: true });
+    bumpNodeIncarnation(this.userDir(userId), nodeId);
 
     // Update parent's children
     if (node.parent) {
@@ -1946,6 +3811,11 @@ export class MapService {
 
   /** Idempotently finish moveToTrash's metadata/tree steps after its directory move committed. */
   async ensureNodeTrashed(userId: string, nodeId: string): Promise<void> {
+    this.assertMapUsable(userId, "ensureNodeTrashed");
+    await this.withWriteLock(userId, async () => await this.ensureNodeTrashedImpl(userId, nodeId), "ensureNodeTrashed");
+  }
+
+  private async ensureNodeTrashedImpl(userId: string, nodeId: string): Promise<void> {
     await this.ensureDataVersionState(userId);
     const trashNodeDir = path.join(this.trashDir(userId), nodeId);
     const nodeFile = path.join(trashNodeDir, "node.json");
@@ -1978,10 +3848,15 @@ export class MapService {
       await this.enforceTrashLimits(trash);
       await this.writeTrash(userId, trash);
     }
+    bumpNodeIncarnation(this.userDir(userId), nodeId);
   }
 
   /** Restore a node from trash: move folder back + rebuild parent references */
   async restoreFromTrash(userId: string, nodeId: string): Promise<boolean> {
+    return this.withWriteLock(userId, async () => await this.restoreFromTrashImpl(userId, nodeId), "restoreFromTrash");
+  }
+
+  private async restoreFromTrashImpl(userId: string, nodeId: string): Promise<boolean> {
     const trash = await this.readTrash(userId);
     const entryIdx = trash.entries.findIndex((e) => e.id === nodeId);
     if (entryIdx === -1) return false;
@@ -1993,7 +3868,77 @@ export class MapService {
     if (!(await fse.pathExists(trashNodeDir))) {
       return false;
     }
-    await fse.move(trashNodeDir, this.nodeDir(userId, nodeId), { overwrite: true });
+    const liveNodeDir = this.nodeDir(userId, nodeId);
+    if (isDomainConcurrencyEnabled() && !(await fse.pathExists(liveNodeDir))) {
+      const effectiveDataVersion = this.effectiveDataVersionFor(userId);
+      let node: KnowledgeNode;
+      try {
+        const raw: unknown = await fse.readJson(path.join(trashNodeDir, "node.json"));
+        if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+          throw new Error("trash node.json is not an object");
+        }
+        const schema = resolveNodeSchema(effectiveDataVersion);
+        const nodeData = this.migrationFailedFor(userId)
+          ? raw
+          : upgradeSingleNodeData(raw as Record<string, unknown>);
+        node = schema.parse(nodeData) as KnowledgeNode;
+      } catch {
+        logWarn("map-service: restoreFromTrash failed to read restored node", { userId, nodeId });
+        return false;
+      }
+      const steps: Array<{ path: string; content: string }> = [];
+      if (node.parent) {
+        try {
+          const parent = await this.readNode(userId, node.parent);
+          if (!parent.children.includes(nodeId)) parent.children.push(nodeId);
+          const prep = await this.prepareNodeWrite(userId, parent, false);
+          steps.push(
+            { path: prep.nodePath, content: prep.nodeContent },
+            { path: prep.masteryPath, content: prep.masteryContent },
+          );
+        } catch {
+          logWarn("map-service: restoreFromTrash parent missing", { userId, nodeId, parent: node.parent });
+        }
+      } else {
+        try {
+          const map = await this.readMap(userId);
+          if (!map.children.some((c) => c.id === nodeId)) {
+            map.children.push({ id: node.id, label: node.label, ref: `nodes/${node.id}/node.json` });
+          }
+          const prep = await this.prepareMapWrite(userId, map);
+          steps.push({ path: prep.path, content: prep.content });
+        } catch {
+          logWarn("map-service: restoreFromTrash failed to update map.json", { userId, nodeId });
+        }
+      }
+      const nextTrash = {
+        ...trash,
+        entries: trash.entries.filter((_, index) => index !== entryIdx),
+      };
+      steps.push({
+        path: this.trashPath(userId),
+        content: JSON.stringify(TrashSchema.parse(nextTrash), null, 2),
+      });
+      await runFileTransaction({
+        dataDir: this.dataDir,
+        mapDirs: [this.userDir(userId)],
+        gateMode: "exclusive",
+        bumpRevision: false,
+        label: `map-service:restoreFromTrash:${userId}:${nodeId}`,
+        hooks: this.transactionHooks,
+        prepare: async (builder) => {
+          await builder.mkdir(path.dirname(liveNodeDir));
+          await builder.rename(trashNodeDir, liveNodeDir);
+          for (const step of steps) {
+            await builder.mkdir(path.dirname(step.path));
+            await builder.write(step.path, step.content);
+          }
+        },
+      });
+      bumpNodeIncarnation(this.userDir(userId), nodeId);
+      return true;
+    }
+    await fse.move(trashNodeDir, liveNodeDir, { overwrite: true });
 
     // Read node to find parent
     let node: KnowledgeNode;
@@ -2029,20 +3974,48 @@ export class MapService {
 
     trash.entries.splice(entryIdx, 1);
     await this.writeTrash(userId, trash);
+    bumpNodeIncarnation(this.userDir(userId), nodeId);
     return true;
   }
 
   /** 从回收站彻底删除：真节点连带同在 trash 的 link 一并清盘；link 只清自身。 */
   async permanentDelete(userId: string, nodeId: string): Promise<boolean> {
+    return this.withWriteLock(userId, async () => await this.permanentDeleteImpl(userId, nodeId), "permanentDelete");
+  }
+
+  private async permanentDeleteImpl(userId: string, nodeId: string): Promise<boolean> {
     const trash = await this.readTrash(userId);
     const entryIdx = trash.entries.findIndex((e) => e.id === nodeId);
     if (entryIdx === -1) return false;
 
     const trashNodeDir = path.join(this.trashDir(userId), nodeId);
+    const nextTrash = {
+      ...trash,
+      entries: trash.entries.filter((_, index) => index !== entryIdx),
+    };
+    if (isDomainConcurrencyEnabled()) {
+      await runFileTransaction({
+        dataDir: this.dataDir,
+        mapDirs: [this.userDir(userId)],
+        gateMode: "exclusive",
+        bumpRevision: false,
+        label: `map-service:permanentDelete:${userId}:${nodeId}`,
+        hooks: this.transactionHooks,
+        prepare: async (builder) => {
+          await builder.delete(trashNodeDir);
+          await builder.write(
+            this.trashPath(userId),
+            JSON.stringify(TrashSchema.parse(nextTrash), null, 2),
+          );
+        },
+      });
+      bumpNodeIncarnation(this.userDir(userId), nodeId);
+      return true;
+    }
     await fse.remove(trashNodeDir);
 
-    trash.entries.splice(entryIdx, 1);
-    await this.writeTrash(userId, trash);
+    await this.writeTrash(userId, nextTrash);
+    bumpNodeIncarnation(this.userDir(userId), nodeId);
     return true;
   }
 
@@ -2065,10 +4038,792 @@ export class MapService {
    *  link 永远是叶子（node_type 固定 knowledge，无页面、无独立进度）。
    *  id 缺省时服务端派生（`{target}-link`，冲突按 `-n2` 递增，与导入冲突后缀同方案）。
    *  返回最终落盘的 linkId。 */
+  /**
+   * Create an intermediate node under parentId, move the listed direct
+   * children under it, and optionally write the new node's HTML page in one
+   * journal transaction (domain mode). Compat keeps the legacy public writes.
+   */
+  /**
+   * combine_pages shape 2 (in-node): write the merged page and archive every
+   * other top-level page in one journal transaction (domain mode). Compat
+   * keeps addHtmlFile then archiveHtmlFiles under the same write lock.
+   */
+  async combineNodePages(
+    userId: string,
+    nodeId: string,
+    filename: string,
+    content: string,
+  ): Promise<{ archived: string[]; topFilesCount: number }> {
+    if (filename.split(/[/\\]/).includes("..") || isAbsoluteAnyPlatform(filename)) {
+      throw new Error(`拒绝写入非法文件名 "${filename}"`);
+    }
+    return this.withWriteLock(userId, async () => {
+      const node = await this.readNode(userId, nodeId);
+      if (node.node_type === "page:note") {
+        throw new Error(`map-service: note node "${nodeId}" cannot combine HTML pages`);
+      }
+      if (isLinkNode(node)) {
+        throw new Error(`map-service: soft link "${node.label}" has no independent HTML page`);
+      }
+      const nodeDir = this.nodeDir(userId, nodeId);
+      const topFiles = await findHtmlFiles(nodeDir);
+      if (topFiles.length < 2) {
+        throw new Error(
+          `节点「${nodeId}」当前只有 ${topFiles.length} 个页面，不需要合页（节点内合一只用于多页节点）`,
+        );
+      }
+      const stale = topFiles.filter((f) => f !== filename);
+      if (!isDomainConcurrencyEnabled()) {
+        await this.addHtmlFile(userId, nodeId, filename, content, {
+          allowBindingChange: true,
+        });
+        const results =
+          stale.length > 0 ? await this.archiveHtmlFiles(userId, nodeId, stale) : [];
+        return {
+          archived: results.filter((r) => r.archived).map((r) => r.filename),
+          topFilesCount: topFiles.length,
+        };
+      }
+
+      const filesAfterWrite = [...new Set([...topFiles, filename])].sort();
+      const boundPrimary = node.primary_html_file ?? null;
+      const primaryBefore = pickBoundOrDerivedPrimary(
+        { primary_html_file: boundPrimary },
+        filesAfterWrite,
+        nodeId,
+      );
+      let working = [...filesAfterWrite];
+      const usedNames = new Set(await findArchivedHtmlFiles(nodeDir));
+      const moved: Array<{ from: string; to: string; filename: string }> = [];
+      const archived: string[] = [];
+      for (const staleFile of stale) {
+        const plan = planArchive(working, nodeId, staleFile, [...usedNames], boundPrimary);
+        if (!plan.isTopLevel) continue;
+        if (plan.bindingChanges) {
+          throw new PrimaryPageArchiveError({
+            nodeId,
+            filename: staleFile,
+            currentPrimary: plan.currentPrimary,
+            nextPrimary: plan.nextPrimary,
+          });
+        }
+        let destName = staleFile;
+        if (usedNames.has(destName)) {
+          const base = staleFile.replace(/\.html$/i, "");
+          let idx = 2;
+          while (usedNames.has(`${base}-${idx}.html`)) idx++;
+          destName = `${base}-${idx}.html`;
+        }
+        usedNames.add(destName);
+        moved.push({
+          from: path.join(nodeDir, staleFile),
+          to: path.join(archiveDirOf(nodeDir), destName),
+          filename: staleFile,
+        });
+        working = working.filter((f) => f !== staleFile);
+        archived.push(staleFile);
+      }
+      const primaryAfter = pickBoundOrDerivedPrimary(
+        { primary_html_file: boundPrimary },
+        working,
+        nodeId,
+      );
+      if (primaryAfter !== primaryBefore) {
+        throw new Error(
+          `archive post-check failed: primary page changed ${primaryBefore ?? "null"} → ${primaryAfter ?? "null"}`,
+        );
+      }
+      const htmlFiles = [...node.html_files];
+      if (!htmlFiles.includes(filename)) htmlFiles.push(filename);
+      const nextNode: KnowledgeNode = {
+        ...node,
+        html_files: htmlFiles.filter((f) => !archived.includes(f)),
+      };
+      const prep = await this.prepareNodeWrite(userId, nextNode, false);
+      await runFileTransaction({
+        dataDir: this.dataDir,
+        mapDirs: [this.userDir(userId)],
+        gateMode: "exclusive",
+        bumpRevision: false,
+        label: `map-service:combineNodePages:${userId}:${nodeId}`,
+        hooks: this.transactionHooks,
+        prepare: async (builder) => {
+          await builder.mkdir(archiveDirOf(nodeDir));
+          for (const move of moved) {
+            await builder.rename(move.from, move.to);
+          }
+          await builder.write(path.join(nodeDir, filename), content);
+          await builder.write(prep.nodePath, prep.nodeContent);
+          await builder.write(prep.masteryPath, prep.masteryContent);
+        },
+      });
+      return { archived, topFilesCount: topFiles.length };
+    }, "combineNodePages");
+  }
+
+  /**
+   * Merge sibling source nodes into a new node and move sources to trash.
+   * `copySourcePages` mirrors merge_nodes (all top-level source pages are
+   * copied with unique names); `newPage` mirrors combine_pages shape 1 (the
+   * caller supplies the merged page). Domain mode plans node creation, page
+   * writes, child reparenting, link relinking, parent children update, source
+   * dir renames and trash index as one journal transaction.
+   */
+  /**
+   * Fork-import a parsed share package in one journal transaction (domain).
+   * The caller (ShareService) has already resolved conflicting IDs and remapped
+   * node/HTML/note contents while holding the map write lock.
+   */
+  async applyForkImport(userId: string, plan: ForkImportPlan): Promise<void> {
+    await this.withWriteLock(userId, async () => {
+      const writes = new Map<string, string | Buffer>();
+      const nodeDirs = new Set<string>();
+      for (const entry of plan.entries) {
+        const nodeDir = this.nodeDir(userId, entry.id);
+        nodeDirs.add(nodeDir);
+        const htmlNames = entry.htmlFiles
+          .map((f) => f.filename)
+          .filter((name) => name.endsWith(".html"));
+        const htmlFiles = [...entry.node.html_files];
+        for (const file of entry.htmlFiles) {
+          if (!htmlFiles.includes(file.filename)) htmlFiles.push(file.filename);
+        }
+        let primary = entry.node.primary_html_file;
+        if (!primary && htmlNames.length > 0) {
+          primary = pickPrimaryHtmlFile([...htmlNames].sort(), entry.id);
+        }
+        const nodeForWrite: KnowledgeNode = {
+          ...entry.node,
+          html_files: htmlFiles,
+          primary_html_file: primary ?? null,
+        };
+        const prep = await this.prepareNodeWrite(
+          userId,
+          nodeForWrite,
+          entry.allowNoteCreation,
+        );
+        writes.set(prep.nodePath, prep.nodeContent);
+        writes.set(prep.masteryPath, prep.masteryContent);
+        if (entry.note) {
+          const validated = validateNotePackage(entry.note);
+          writes.set(path.join(nodeDir, "note.md"), validated.bodyBytes);
+          for (const asset of validated.assetsToWrite) {
+            const rel = asset.path.startsWith("./") ? asset.path.slice(2) : asset.path;
+            writes.set(path.join(nodeDir, ...rel.split("/")), asset.bytes);
+          }
+        }
+        for (const file of entry.htmlFiles) {
+          if (
+            file.filename.split(/[/\\]/).includes("..") ||
+            isAbsoluteAnyPlatform(file.filename)
+          ) {
+            throw new Error(`拒绝写入非法文件名 "${file.filename}"`);
+          }
+          writes.set(path.join(nodeDir, ...file.filename.split(/[\\/]/)), file.content);
+        }
+      }
+
+      if (plan.rootParentId === "root") {
+        const map = await this.readMap(userId);
+        const entriesById = new Map(plan.entries.map((entry) => [entry.id, entry.node]));
+        for (const newId of plan.rootNewIds) {
+          if (!map.children.some((c) => c.id === newId)) {
+            map.children.push({
+              id: newId,
+              label: entriesById.get(newId)?.label ?? newId,
+              ref: `nodes/${newId}/node.json`,
+            });
+          }
+        }
+        const mapPrep = await this.prepareMapWrite(userId, map);
+        writes.set(mapPrep.path, mapPrep.content);
+      } else {
+        const parent = await this.readNode(userId, plan.rootParentId);
+        if (isLinkNode(parent)) {
+          throw new Error(
+            `forkSubtree: 软链接「${parent.label}」是叶子，不能在其下导入`,
+          );
+        }
+        for (const newId of plan.rootNewIds) {
+          if (!parent.children.includes(newId)) parent.children.push(newId);
+        }
+        const prep = await this.prepareNodeWrite(userId, parent, false);
+        writes.set(prep.nodePath, prep.nodeContent);
+        writes.set(prep.masteryPath, prep.masteryContent);
+      }
+
+      const orphan = await this.readOrphan(userId);
+      const orphanEntries = [...orphan.entries];
+      for (const link of plan.orphanLinks) {
+        if (orphanEntries.some((e) => e.id === link.linkId)) continue;
+        orphanEntries.push({
+          id: link.linkId,
+          reason: `link_target missing: ${link.targetId}`,
+          detected_at: new Date().toISOString(),
+        });
+      }
+      const kept = orphanEntries.filter((e) => {
+        const m = /^link_target missing: (.+)$/.exec(e.reason ?? "");
+        return !(m && plan.newIds.has(m[1]));
+      });
+      if (kept.length !== orphan.entries.length) {
+        writes.set(
+          this.orphanPath(userId),
+          JSON.stringify(OrphanSchema.parse({ ...orphan, entries: kept }), null, 2),
+        );
+      }
+
+      await runFileTransaction({
+        dataDir: this.dataDir,
+        mapDirs: [this.userDir(userId)],
+        gateMode: "exclusive",
+        bumpRevision: false,
+        label: `map-service:applyForkImport:${userId}`,
+        hooks: this.transactionHooks,
+        prepare: async (builder) => {
+          for (const dir of nodeDirs) {
+            await builder.mkdir(dir);
+          }
+          const subDirs = new Set<string>();
+          for (const target of writes.keys()) {
+            for (const nodeDir of nodeDirs) {
+              const prefix = nodeDir + path.sep;
+              if (!target.startsWith(prefix)) continue;
+              let dir = path.dirname(target);
+              while (dir.length > nodeDir.length) {
+                subDirs.add(dir);
+                dir = path.dirname(dir);
+              }
+            }
+          }
+          for (const dir of [...subDirs].sort((a, b) => a.length - b.length)) {
+            await builder.mkdir(dir);
+          }
+          for (const [target, content] of writes) {
+            await builder.write(target, content);
+          }
+        },
+      });
+      for (const newId of plan.newIds) {
+        bumpNodeIncarnation(this.userDir(userId), newId);
+      }
+    }, "applyForkImport");
+  }
+
+  async mergeNodes(
+    userId: string,
+    req: {
+      nodeIds: readonly string[];
+      mergedNodeId: string;
+      mergedNodeLabel: string;
+      copySourcePages: boolean;
+      newPage?: { filename: string; content: string };
+    },
+  ): Promise<{
+    copied: string[];
+    renamed: Array<{ from: string; to: string }>;
+    sourceCount: number;
+    parentId: string;
+  }> {
+    if (req.nodeIds.length < 2) {
+      throw new Error("合并至少需要两个源节点");
+    }
+    if (!NODE_ID_RE.test(req.mergedNodeId) || req.mergedNodeId === "root") {
+      throw new Error(`illegal node id "${req.mergedNodeId}"`);
+    }
+    if (req.newPage) {
+      const filename = req.newPage.filename;
+      if (filename.split(/[/\\]/).includes("..") || isAbsoluteAnyPlatform(filename)) {
+        throw new Error(`拒绝写入非法文件名 "${filename}"`);
+      }
+    }
+    await this.ensureDataVersionState(userId);
+    return this.withWriteLock(userId, async () => {
+      const sourceNodes: KnowledgeNode[] = [];
+      for (const nid of req.nodeIds) {
+        try {
+          sourceNodes.push(await this.readNode(userId, nid));
+        } catch {
+          throw new Error(`源节点「${nid}」不存在`);
+        }
+      }
+      const parentId = sourceNodes[0].parent;
+      if (!parentId) throw new Error("根级学科节点不能合并");
+      for (const n of sourceNodes) {
+        if (n.parent !== parentId) {
+          throw new Error(
+            `节点「${n.id}」的父节点与其他不同，只能合并同一父节点下的兄弟节点`,
+          );
+        }
+      }
+      let mergedNodeExists = false;
+      try {
+        await this.readNode(userId, req.mergedNodeId);
+        mergedNodeExists = true;
+      } catch {
+        // Expected: the merged node does not exist yet. An orphan directory
+        // without node.json is allowed (its files are not promoted).
+      }
+      if (mergedNodeExists) {
+        throw new Error(`节点「${req.mergedNodeId}」已存在`);
+      }
+
+      const mergedChildren: string[] = [];
+      const mergedTags: string[] = [];
+      const mergedRelations: string[] = [];
+      for (const n of sourceNodes) {
+        for (const c of n.children) if (!mergedChildren.includes(c)) mergedChildren.push(c);
+        for (const t of n.tags) if (!mergedTags.includes(t)) mergedTags.push(t);
+        for (const r of n.relations) if (!mergedRelations.includes(r)) mergedRelations.push(r);
+      }
+      const sourceNodeType = sourceNodes[0].node_type ?? "knowledge";
+      const mergedNodeType = sourceNodes.every(
+        (n) => (n.node_type ?? "knowledge") === sourceNodeType,
+      )
+        ? sourceNodeType
+        : "knowledge";
+
+      // Copy source top-level pages (merge_nodes semantics).
+      const copied: string[] = [];
+      const renamed: Array<{ from: string; to: string }> = [];
+      const pageFiles: Array<{ filename: string; content: Buffer }> = [];
+      if (req.copySourcePages) {
+        const newDir = this.nodeDir(userId, req.mergedNodeId);
+        const usedNames = new Set<string>(
+          (await fse.pathExists(newDir)) ? await findHtmlFiles(newDir) : [],
+        );
+        for (const n of sourceNodes) {
+          const srcDir = this.nodeDir(userId, n.id);
+          const htmlFiles = await findHtmlFiles(srcDir);
+          for (const hf of htmlFiles) {
+            let targetName = hf;
+            if (usedNames.has(targetName)) {
+              const base = hf.replace(/\.html$/i, "");
+              let idx = 2;
+              while (usedNames.has(`${base}-${idx}.html`)) idx++;
+              targetName = `${base}-${idx}.html`;
+              renamed.push({ from: `${n.id}/${hf}`, to: targetName });
+            }
+            usedNames.add(targetName);
+            pageFiles.push({
+              filename: targetName,
+              content: await fse.readFile(path.join(srcDir, hf)),
+            });
+            copied.push(targetName);
+          }
+        }
+      }
+
+      const newNode: KnowledgeNode = {
+        id: req.mergedNodeId,
+        label: req.mergedNodeLabel,
+        parent: parentId,
+        status: "unvisited",
+        children: [...mergedChildren],
+        relations: [...mergedRelations],
+        level: sourceNodes[0].level,
+        grade: sourceNodes[0].grade,
+        tags: [...mergedTags],
+        node_type: mergedNodeType,
+        html_files: req.copySourcePages
+          ? [...copied]
+          : req.newPage
+            ? [req.newPage.filename]
+            : [],
+        primary_html_file: null,
+        link_target: null,
+        guidance: null,
+        _version: this.effectiveDataVersionFor(userId),
+      };
+
+      const sourceIds = sourceNodes.map((n) => n.id);
+      const trashTargets = sourceIds.map((id) => path.join(this.trashDir(userId), id));
+      const canUseTransaction =
+        isDomainConcurrencyEnabled() &&
+        !(await Promise.all(trashTargets.map((target) => fse.pathExists(target)))).some(Boolean);
+
+      if (canUseTransaction) {
+        const mutated = new Map<string, KnowledgeNode>();
+        const getMutable = async (id: string): Promise<KnowledgeNode | undefined> => {
+          const existing = mutated.get(id);
+          if (existing) return existing;
+          try {
+            const source = await this.readNode(userId, id);
+            const copy: KnowledgeNode = {
+              ...source,
+              children: [...source.children],
+              relations: [...source.relations],
+            };
+            mutated.set(id, copy);
+            return copy;
+          } catch {
+            return undefined;
+          }
+        };
+        for (const childId of mergedChildren) {
+          const child = mutated.get(childId) ?? (await getMutable(childId));
+          if (!child) {
+            logWarn("map-service: mergeNodes child missing (skipped)", {
+              userId,
+              childId,
+              mergedNodeId: req.mergedNodeId,
+            });
+            continue;
+          }
+          if (child.parent !== req.mergedNodeId) child.parent = req.mergedNodeId;
+        }
+        const linkIds = new Set<string>();
+        for (const source of sourceNodes) {
+          let referrers: Array<{ linkId: string }> = [];
+          try {
+            referrers = await this.findReferrers(userId, source.id);
+          } catch (err) {
+            logWarn("map-service: mergeNodes referrer lookup failed", {
+              userId,
+              sourceId: source.id,
+              err: err instanceof Error ? err.message : String(err),
+            });
+            continue;
+          }
+          for (const ref of referrers) {
+            if (sourceIds.includes(ref.linkId)) continue;
+            linkIds.add(ref.linkId);
+          }
+        }
+        for (const linkId of linkIds) {
+          const link = await getMutable(linkId);
+          if (!link || !isLinkNode(link)) continue;
+          link.link_target = req.mergedNodeId;
+        }
+        const parent = await this.readNode(userId, parentId);
+        parent.children = parent.children.filter((c) => !sourceIds.includes(c));
+        if (!parent.children.includes(req.mergedNodeId)) {
+          parent.children.push(req.mergedNodeId);
+        }
+        const parentPrep = await this.prepareNodeWrite(userId, parent, false);
+
+        const trash = await this.readTrash(userId);
+        const deletedAt = new Date().toISOString();
+        for (const n of sourceNodes) {
+          trash.entries.unshift({ id: n.id, label: n.label, deleted_at: deletedAt } as TrashEntry);
+        }
+        await this.enforceTrashLimits(trash);
+
+        const newPrep = await this.prepareNodeWrite(userId, newNode, false);
+        const newDir = this.nodeDir(userId, req.mergedNodeId);
+        const steps: Array<{ path: string; content: string | Buffer }> = [
+          { path: newPrep.nodePath, content: newPrep.nodeContent },
+          { path: newPrep.masteryPath, content: newPrep.masteryContent },
+        ];
+        for (const page of pageFiles) {
+          steps.push({ path: path.join(newDir, page.filename), content: page.content });
+        }
+        if (req.newPage) {
+          steps.push({
+            path: path.join(newDir, req.newPage.filename),
+            content: req.newPage.content,
+          });
+        }
+        for (const [id, changed] of mutated) {
+          if (sourceIds.includes(id)) continue;
+          const prep = await this.prepareNodeWrite(userId, changed, false);
+          steps.push(
+            { path: prep.nodePath, content: prep.nodeContent },
+            { path: prep.masteryPath, content: prep.masteryContent },
+          );
+        }
+        steps.push(
+          { path: parentPrep.nodePath, content: parentPrep.nodeContent },
+          { path: parentPrep.masteryPath, content: parentPrep.masteryContent },
+          {
+            path: this.trashPath(userId),
+            content: JSON.stringify(TrashSchema.parse(trash), null, 2),
+          },
+        );
+
+        await runFileTransaction({
+          dataDir: this.dataDir,
+          mapDirs: [this.userDir(userId)],
+          gateMode: "exclusive",
+          bumpRevision: false,
+          label: `map-service:mergeNodes:${userId}:${req.mergedNodeId}`,
+          hooks: this.transactionHooks,
+          prepare: async (builder) => {
+            await builder.mkdir(this.trashDir(userId));
+            for (let i = 0; i < sourceNodes.length; i++) {
+              const source = sourceNodes[i]!;
+              await builder.rename(
+                this.nodeDir(userId, source.id),
+                trashTargets[i]!,
+              );
+            }
+            await builder.mkdir(newDir);
+            const pageDirs = new Set<string>();
+            for (const page of pageFiles) {
+              const dir = path.dirname(path.join(newDir, page.filename));
+              if (dir !== newDir) pageDirs.add(dir);
+            }
+            if (req.newPage) {
+              const dir = path.dirname(path.join(newDir, req.newPage.filename));
+              if (dir !== newDir) pageDirs.add(dir);
+            }
+            for (const dir of [...pageDirs].sort((a, b) => a.length - b.length)) {
+              await builder.mkdir(dir);
+            }
+            for (const step of steps) {
+              await builder.write(step.path, step.content);
+            }
+          },
+        });
+        bumpNodeIncarnation(this.userDir(userId), req.mergedNodeId);
+        for (const id of sourceIds) bumpNodeIncarnation(this.userDir(userId), id);
+        if (sourceIds.length > 0) await this.cleanupNoteRuntime(userId, sourceIds);
+        return {
+          copied,
+          renamed,
+          sourceCount: sourceNodes.length,
+          parentId,
+        };
+      }
+
+      // Compat or trash-target collision fallback: legacy ordered writes.
+      const addNodeFields: KnowledgeNode = { ...newNode, html_files: [] };
+      await this.addNode(userId, parentId, addNodeFields);
+      if (req.copySourcePages && pageFiles.length > 0) {
+        await this.addHtmlFiles(userId, req.mergedNodeId, pageFiles, {
+          allowBindingChange: true,
+        });
+      } else if (req.newPage) {
+        await this.addHtmlFile(
+          userId,
+          req.mergedNodeId,
+          req.newPage.filename,
+          req.newPage.content,
+          { allowBindingChange: true },
+        );
+      }
+      for (const childId of mergedChildren) {
+        try {
+          const child = await this.readNode(userId, childId);
+          child.parent = req.mergedNodeId;
+          await this.writeNode(userId, child);
+        } catch (err) {
+          logWarn("map-service: mergeNodes child reparent skipped", {
+            userId,
+            childId,
+            merged_node_id: req.mergedNodeId,
+            err: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+      for (const source of sourceNodes) {
+        try {
+          const referrers = await this.findReferrers(userId, source.id);
+          for (const r of referrers) {
+            try {
+              const link = await this.readNode(userId, r.linkId);
+              link.link_target = req.mergedNodeId;
+              await this.writeNode(userId, link);
+            } catch (err) {
+              logWarn("map-service: mergeNodes link relink skipped", {
+                userId,
+                linkId: r.linkId,
+                merged_node_id: req.mergedNodeId,
+                err: err instanceof Error ? err.message : String(err),
+              });
+            }
+          }
+        } catch (err) {
+          logWarn("map-service: mergeNodes link relink lookup failed", {
+            userId,
+            sourceId: source.id,
+            err: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+      for (const source of sourceNodes) {
+        await this.moveToTrashImpl(userId, source.id);
+      }
+      return {
+        copied,
+        renamed,
+        sourceCount: sourceNodes.length,
+        parentId,
+      };
+    }, "mergeNodes");
+  }
+
+  async addIntermediateNode(
+    userId: string,
+    parentId: string,
+    input: {
+      id: string;
+      label: string;
+      childIds: readonly string[];
+      html?: { filename: string; content: string };
+    },
+  ): Promise<void> {
+    if (!NODE_ID_RE.test(input.id) || input.id === "root") {
+      throw new Error(`illegal node id "${input.id}"`);
+    }
+    await this.ensureDataVersionState(userId);
+    await this.withWriteLock(userId, async () => {
+      let parent: KnowledgeNode;
+      try {
+        parent = await this.readNode(userId, parentId);
+      } catch {
+        throw new Error(`父节点「${parentId}」不存在`);
+      }
+      if (isLinkNode(parent)) {
+        throw new Error(`软链接「${parent.label}」是叶子，不能在其下建节点`);
+      }
+      for (const cid of input.childIds) {
+        if (!parent.children.includes(cid)) {
+          throw new Error(`「${cid}」不是「${parentId}」的子节点`);
+        }
+      }
+      if (await fse.pathExists(this.nodeDir(userId, input.id))) {
+        throw new Error(`节点「${input.id}」已存在`);
+      }
+      if (input.html) {
+        const filename = input.html.filename;
+        if (
+          filename.split(/[/\\]/).includes("..") ||
+          isAbsoluteAnyPlatform(filename)
+        ) {
+          throw new Error(`拒绝写入非法文件名 "${filename}"`);
+        }
+      }
+
+      const newNode: KnowledgeNode = {
+        id: input.id,
+        label: input.label,
+        parent: parentId,
+        children: [...input.childIds],
+        status: "unvisited",
+        relations: [],
+        level: parent.level,
+        grade: parent.grade,
+        tags: [],
+        node_type: "knowledge",
+        html_files: input.html ? [input.html.filename] : [],
+        primary_html_file: null,
+        link_target: null,
+        guidance: null,
+        _version: this.effectiveDataVersionFor(userId),
+      };
+
+      if (!isDomainConcurrencyEnabled()) {
+        const addNodeInput: KnowledgeNode = { ...newNode, html_files: [] };
+        await this.addNode(userId, parentId, addNodeInput);
+        if (input.html) {
+          await this.addHtmlFile(
+            userId,
+            input.id,
+            input.html.filename,
+            input.html.content,
+          );
+        }
+        const childNodes: KnowledgeNode[] = [];
+        for (const cid of input.childIds) {
+          try {
+            const child = await this.readNode(userId, cid);
+            child.parent = input.id;
+            childNodes.push(child);
+          } catch (err) {
+            logWarn("map-service: addIntermediateNode child missing (skipped)", {
+              userId,
+              childId: cid,
+              err: err instanceof Error ? err.message : String(err),
+            });
+          }
+        }
+        for (const child of childNodes) await this.writeNode(userId, child);
+        const latestParent = await this.readNode(userId, parentId);
+        latestParent.children = latestParent.children.filter(
+          (c) => !input.childIds.includes(c),
+        );
+        if (!latestParent.children.includes(input.id)) {
+          latestParent.children.push(input.id);
+        }
+        await this.writeNode(userId, latestParent);
+        bumpNodeIncarnation(this.userDir(userId), input.id);
+        return;
+      }
+
+      const childPrepList: Array<{
+        nodePath: string;
+        nodeContent: string;
+        masteryPath: string;
+        masteryContent: string;
+      }> = [];
+      for (const cid of input.childIds) {
+        let child: KnowledgeNode;
+        try {
+          child = await this.readNode(userId, cid);
+        } catch (err) {
+          logWarn("map-service: addIntermediateNode child missing (skipped)", {
+            userId,
+            childId: cid,
+            err: err instanceof Error ? err.message : String(err),
+          });
+          continue;
+        }
+        child.parent = input.id;
+        childPrepList.push(await this.prepareNodeWrite(userId, child, false));
+      }
+      const newPrep = await this.prepareNodeWrite(userId, newNode, false);
+      parent.children = parent.children.filter((c) => !input.childIds.includes(c));
+      if (!parent.children.includes(input.id)) parent.children.push(input.id);
+      const parentPrep = await this.prepareNodeWrite(userId, parent, false);
+
+      const nodeDir = this.nodeDir(userId, input.id);
+      const steps: Array<{ path: string; content: string | Buffer }> = [
+        { path: newPrep.nodePath, content: newPrep.nodeContent },
+        { path: newPrep.masteryPath, content: newPrep.masteryContent },
+      ];
+      if (input.html) {
+        steps.push({
+          path: path.join(nodeDir, input.html.filename),
+          content: input.html.content,
+        });
+      }
+      steps.push(
+        { path: parentPrep.nodePath, content: parentPrep.nodeContent },
+        { path: parentPrep.masteryPath, content: parentPrep.masteryContent },
+      );
+      for (const prep of childPrepList) {
+        steps.push(
+          { path: prep.nodePath, content: prep.nodeContent },
+          { path: prep.masteryPath, content: prep.masteryContent },
+        );
+      }
+      await runFileTransaction({
+        dataDir: this.dataDir,
+        mapDirs: [this.userDir(userId)],
+        gateMode: "exclusive",
+        bumpRevision: false,
+        label: `map-service:addIntermediateNode:${userId}:${input.id}`,
+        hooks: this.transactionHooks,
+        prepare: async (builder) => {
+          await builder.mkdir(nodeDir);
+          for (const step of steps) {
+            await builder.write(step.path, step.content);
+          }
+        },
+      });
+      bumpNodeIncarnation(this.userDir(userId), input.id);
+    }, "addIntermediateNode");
+  }
+
   async addLinkNode(
     userId: string,
     parentId: string,
     link: { id?: string; label: string; link_target: string; children?: string[] },
+    options: {
+      /** Additional files published in the same transaction (e.g. idempotency receipt). */
+      extraWrites?: ReadonlyArray<{ path: string; content: string | Buffer }>;
+    } = {},
   ): Promise<{ linkId: string }> {
     if (link.id === "root") {
       throw new Error(`map-service: addLinkNode 拒绝保留 id "root"（与地图根冲突）`);
@@ -2141,6 +4896,52 @@ export class MapService {
         link_target: link.link_target,
         _version: effectiveDataVersion,
       };
+
+      if (isDomainConcurrencyEnabled()) {
+        const nodePrep = await this.prepareNodeWrite(userId, fullNode, false);
+        const steps: Array<{ path: string; content: string | Buffer }> = [
+          { path: nodePrep.nodePath, content: nodePrep.nodeContent },
+          { path: nodePrep.masteryPath, content: nodePrep.masteryContent },
+        ];
+        if (parentId === "root") {
+          const map = await this.readMap(userId);
+          if (!map.children.some((c) => c.id === linkId)) {
+            map.children.push({ id: linkId, label: link.label, ref: `nodes/${linkId}/node.json` });
+          }
+          const mapPrep = await this.prepareMapWrite(userId, map);
+          steps.push({ path: mapPrep.path, content: mapPrep.content });
+        } else {
+          const parent = await this.readNode(userId, parentId);
+          if (!parent.children.includes(linkId)) {
+            parent.children.push(linkId);
+          }
+          const parentPrep = await this.prepareNodeWrite(userId, parent, false);
+          steps.push(
+            { path: parentPrep.nodePath, content: parentPrep.nodeContent },
+            { path: parentPrep.masteryPath, content: parentPrep.masteryContent },
+          );
+        }
+        for (const extra of options.extraWrites ?? []) {
+          steps.push({ path: extra.path, content: extra.content });
+        }
+        await runFileTransaction({
+          dataDir: this.dataDir,
+          mapDirs: [this.userDir(userId)],
+          gateMode: "exclusive",
+          bumpRevision: false,
+          label: `map-service:addLinkNode:${userId}:${linkId}`,
+          hooks: this.transactionHooks,
+          prepare: async (builder) => {
+            await builder.mkdir(this.nodeDir(userId, linkId));
+            for (const step of steps) {
+              await builder.write(step.path, step.content);
+            }
+          },
+        });
+        bumpNodeIncarnation(this.userDir(userId), linkId);
+        return { linkId };
+      }
+
       await this.writeNode(userId, fullNode);
 
       if (parentId === "root") {
@@ -2156,6 +4957,11 @@ export class MapService {
         }
         await this.writeNode(userId, parent);
       }
+      for (const extra of options.extraWrites ?? []) {
+        await fse.ensureDir(path.dirname(extra.path));
+        await fse.writeFile(extra.path, extra.content);
+      }
+      bumpNodeIncarnation(this.userDir(userId), linkId);
       return { linkId };
     });
   }
@@ -2196,6 +5002,117 @@ export class MapService {
         toTrash = refs.map((r) => r.linkId);
       } else {
         throw new HasReferrersError(refs);
+      }
+      if (isDomainConcurrencyEnabled()) {
+        const linkNodes: KnowledgeNode[] = [];
+        let canUseSingleTransaction = true;
+        for (const linkId of toTrash) {
+          const linkNode = await this.readNode(userId, linkId).catch(() => null);
+          if (
+            !linkNode ||
+            !(await fse.pathExists(this.nodeDir(userId, linkId))) ||
+            (await fse.pathExists(path.join(this.trashDir(userId), linkId)))
+          ) {
+            canUseSingleTransaction = false;
+            break;
+          }
+          linkNodes.push(linkNode);
+        }
+        if (
+          canUseSingleTransaction &&
+          (await fse.pathExists(path.join(this.trashDir(userId), nodeId)))
+        ) {
+          canUseSingleTransaction = false;
+        }
+        if (canUseSingleTransaction) {
+          // Plan all directory renames + parent/map child removals + trash index
+          // as one journal transaction (T06/T09 cascade delete atomicity).
+          const now = new Date().toISOString();
+          const trash = await this.readTrash(userId);
+          for (const linkNode of linkNodes) {
+            trash.entries.unshift({ id: linkNode.id, label: linkNode.label, deleted_at: now });
+          }
+          trash.entries.unshift({ id: node.id, label: node.label, deleted_at: now });
+          await this.enforceTrashLimits(trash);
+
+          const steps: Array<{ path: string; content: string }> = [];
+          const parentCache = new Map<string, KnowledgeNode>();
+          const dirtyParents = new Set<string>();
+          let mapSnapshot: MapRoot | undefined;
+          let mapDirty = false;
+          const trashItems = [...linkNodes, node];
+          for (const item of trashItems) {
+            if (item.parent) {
+              let parent = parentCache.get(item.parent);
+              if (!parent) {
+                parent = await this.readNode(userId, item.parent).catch(() => null) ?? undefined;
+                if (parent) parentCache.set(item.parent, parent);
+              }
+              if (!parent) {
+                logWarn("map-service: deleteNode cascade parent missing", {
+                  userId,
+                  nodeId: item.id,
+                  parent: item.parent,
+                });
+                continue;
+              }
+              if (parent.children.includes(item.id)) {
+                parent.children = parent.children.filter((childId) => childId !== item.id);
+                dirtyParents.add(item.parent);
+              }
+            } else {
+              if (!mapSnapshot) mapSnapshot = await this.readMap(userId);
+              if (mapSnapshot.children.some((entry) => entry.id === item.id)) {
+                mapSnapshot.children = mapSnapshot.children.filter((entry) => entry.id !== item.id);
+                mapDirty = true;
+              }
+            }
+          }
+          for (const parentId of [...dirtyParents].sort()) {
+            const parent = parentCache.get(parentId);
+            if (!parent) continue;
+            const prep = await this.prepareNodeWrite(userId, parent, false);
+            steps.push(
+              { path: prep.nodePath, content: prep.nodeContent },
+              { path: prep.masteryPath, content: prep.masteryContent },
+            );
+          }
+          if (mapDirty && mapSnapshot) {
+            const preparedMap = await this.prepareMapWrite(userId, mapSnapshot);
+            steps.push({ path: preparedMap.path, content: preparedMap.content });
+          }
+          steps.push({
+            path: this.trashPath(userId),
+            content: JSON.stringify(TrashSchema.parse(trash), null, 2),
+          });
+          const renameIds = [...toTrash, nodeId];
+          await runFileTransaction({
+            dataDir: this.dataDir,
+            mapDirs: [this.userDir(userId)],
+            gateMode: "exclusive",
+            bumpRevision: false,
+            label: `map-service:deleteNode:${userId}:${nodeId}`,
+            hooks: this.transactionHooks,
+            prepare: async (builder) => {
+              await builder.mkdir(this.trashDir(userId));
+              for (const idToTrash of renameIds) {
+                await builder.rename(
+                  this.nodeDir(userId, idToTrash),
+                  path.join(this.trashDir(userId), idToTrash),
+                );
+              }
+              for (const step of steps) {
+                await builder.mkdir(path.dirname(step.path));
+                await builder.write(step.path, step.content);
+              }
+            },
+          });
+          for (const idToTrash of renameIds) {
+            bumpNodeIncarnation(this.userDir(userId), idToTrash);
+          }
+          await this.cleanupNoteRuntime(userId, renameIds);
+          return { trashed: [nodeId, ...toTrash] };
+        }
       }
       for (const linkId of toTrash) {
         await this.moveToTrash(userId, linkId);
@@ -2317,6 +5234,7 @@ export class MapService {
   // --- Inbox operations ---
 
   async readInbox(userId: string): Promise<Inbox> {
+    this.assertMapUsable(userId, "readInbox");
     try {
       const raw = await fse.readJson(this.inboxPath(userId));
       return InboxSchema.parse(raw);
@@ -2326,13 +5244,17 @@ export class MapService {
   }
 
   private async writeInbox(userId: string, inbox: Inbox): Promise<void> {
+    this.assertMapUsable(userId, "writeInbox");
     const parsed = InboxSchema.parse(inbox);
-    await fse.ensureDir(this.nodesDir(userId));
-    await fse.writeJson(this.inboxPath(userId), parsed, { spaces: 2 });
+    await this.writeJsonFileAtomic(this.inboxPath(userId), parsed);
   }
 
   /** Add a node to inbox (staging area) */
   async addToInbox(userId: string, node: KnowledgeNode): Promise<boolean> {
+    return this.withWriteLock(userId, async () => await this.addToInboxImpl(userId, node), "addToInbox");
+  }
+
+  private async addToInboxImpl(userId: string, node: KnowledgeNode): Promise<boolean> {
     const inbox = await this.readInbox(userId);
     if (inbox.entries.length >= INBOX_CAP) return false;
     // Store only node.json schema fields in inbox (no pages/mastery)
@@ -2343,6 +5265,10 @@ export class MapService {
 
   /** Move a node from inbox to the knowledge tree */
   async moveFromInbox(userId: string, nodeId: string, parentId: string): Promise<boolean> {
+    return this.withWriteLock(userId, async () => await this.moveFromInboxImpl(userId, nodeId, parentId), "moveFromInbox");
+  }
+
+  private async moveFromInboxImpl(userId: string, nodeId: string, parentId: string): Promise<boolean> {
     const inbox = await this.readInbox(userId);
     const entryIdx = inbox.entries.findIndex((e) => e.id === nodeId);
     if (entryIdx === -1) return false;
@@ -2357,6 +5283,13 @@ export class MapService {
       last_review: undefined,
     };
     inbox.entries.splice(entryIdx, 1);
+    if (isDomainConcurrencyEnabled()) {
+      const inboxContent = JSON.stringify(InboxSchema.parse(inbox), null, 2);
+      await this.addNodeInternal(userId, parentId, node, {
+        extraWrites: [{ path: this.inboxPath(userId), content: inboxContent }],
+      });
+      return true;
+    }
     await this.writeInbox(userId, inbox);
 
     await this.addNode(userId, parentId, node);
@@ -2366,6 +5299,7 @@ export class MapService {
   // --- Orphan detection ---
 
   async readOrphan(userId: string): Promise<OrphanType> {
+    this.assertMapUsable(userId, "readOrphan");
     try {
       const raw = await fse.readJson(this.orphanPath(userId));
       return OrphanSchema.parse(raw);
@@ -2375,13 +5309,17 @@ export class MapService {
   }
 
   private async writeOrphan(userId: string, orphan: OrphanType): Promise<void> {
+    this.assertMapUsable(userId, "writeOrphan");
     const parsed = OrphanSchema.parse(orphan);
-    await fse.ensureDir(this.nodesDir(userId));
-    await fse.writeJson(this.orphanPath(userId), parsed, { spaces: 2 });
+    await this.writeJsonFileAtomic(this.orphanPath(userId), parsed);
   }
 
   /** V15：记录目标缺失的软链接（导入 C 情形）。幂等（同 id 不重复记）。 */
   async recordOrphanLink(userId: string, linkId: string, targetId: string): Promise<void> {
+    await this.withWriteLock(userId, async () => await this.recordOrphanLinkImpl(userId, linkId, targetId), "recordOrphanLink");
+  }
+
+  private async recordOrphanLinkImpl(userId: string, linkId: string, targetId: string): Promise<void> {
     const orphan = await this.readOrphan(userId);
     if (orphan.entries.some((e) => e.id === linkId)) return;
     orphan.entries.push({
@@ -2396,6 +5334,10 @@ export class MapService {
    *  条目按 reason 中的 targetId 匹配，与 link 是否仍存在无关（link 已删的条目同样是垃圾，一并清）。 */
   async clearResolvedLinkOrphansFor(userId: string, newIds: Set<string>): Promise<void> {
     if (newIds.size === 0) return;
+    await this.withWriteLock(userId, async () => await this.clearResolvedLinkOrphansForImpl(userId, newIds), "clearResolvedLinkOrphansFor");
+  }
+
+  private async clearResolvedLinkOrphansForImpl(userId: string, newIds: Set<string>): Promise<void> {
     const orphan = await this.readOrphan(userId);
     if (orphan.entries.length === 0) return;
     const kept = orphan.entries.filter((e) => {
@@ -2409,6 +5351,10 @@ export class MapService {
 
   /** Detect orphan nodes (parent references non-existent node) and record in _orphan.json */
   async detectOrphans(userId: string): Promise<OrphanEntry[]> {
+    return this.withWriteLock(userId, async () => await this.detectOrphansImpl(userId), "detectOrphans");
+  }
+
+  private async detectOrphansImpl(userId: string): Promise<OrphanEntry[]> {
     const nodesDir = this.nodesDir(userId);
     const allNodeIds: string[] = [];
     try {
@@ -2567,6 +5513,104 @@ export class MapService {
       }
       const sortedIds = [...allDeleteIds].sort((a, b) => (depthMap.get(b) ?? 0) - (depthMap.get(a) ?? 0));
 
+      if (isDomainConcurrencyEnabled()) {
+        const mutated = new Map<string, KnowledgeNode>();
+        const getMutable = async (id: string): Promise<KnowledgeNode | undefined> => {
+          const existing = mutated.get(id);
+          if (existing) return existing;
+          try {
+            const source = await this.readNode(userId, id);
+            const copy: KnowledgeNode = {
+              ...source,
+              children: [...source.children],
+              relations: [...source.relations],
+            };
+            mutated.set(id, copy);
+            return copy;
+          } catch {
+            return undefined;
+          }
+        };
+
+        for (const nodeId of allDeleteIds) {
+          const node = allNodes[nodeId];
+          if (!node || !node.parent) continue;
+          if (allDeleteIds.has(node.parent)) continue;
+          const parent = await getMutable(node.parent);
+          if (!parent) {
+            logWarn("map-service: batchPermanentDelete failed to update surviving parent", {
+              userId,
+              nodeId,
+              parent: node.parent,
+            });
+            continue;
+          }
+          parent.children = parent.children.filter((c) => !allDeleteIds.has(c));
+        }
+
+        const survivingNodeIds = Object.keys(allNodes).filter((id) => !allDeleteIds.has(id));
+        for (const survivorId of survivingNodeIds) {
+          const existing = mutated.get(survivorId) ?? allNodes[survivorId];
+          if (!existing) continue;
+          if (!existing.relations.some((r) => allDeleteIds.has(r))) continue;
+          const node = await getMutable(survivorId);
+          if (!node) {
+            logWarn("map-service: batchPermanentDelete failed to clean relations for surviving node", {
+              userId,
+              survivorId,
+            });
+            continue;
+          }
+          node.relations = node.relations.filter((r) => !allDeleteIds.has(r));
+        }
+
+        const writes = new Map<string, string | Buffer>();
+        for (const [id, node] of mutated) {
+          const prep = await this.prepareNodeWrite(userId, node, false);
+          writes.set(prep.nodePath, prep.nodeContent);
+          writes.set(prep.masteryPath, prep.masteryContent);
+          void id;
+        }
+        try {
+          const map = await this.readMap(userId);
+          map.children = map.children.filter((c) => !allDeleteIds.has(c.id));
+          const mapPrep = await this.prepareMapWrite(userId, map);
+          writes.set(mapPrep.path, mapPrep.content);
+        } catch {
+          logWarn("map-service: batchPermanentDelete failed to update map.json", { userId });
+        }
+
+        await runFileTransaction({
+          dataDir: this.dataDir,
+          mapDirs: [this.userDir(userId)],
+          gateMode: "exclusive",
+          bumpRevision: false,
+          label: `map-service:batchPermanentDelete:${userId}`,
+          hooks: this.transactionHooks,
+          prepare: async (builder) => {
+            for (const nodeId of sortedIds) {
+              const dir = this.nodeDir(userId, nodeId);
+              if (await fse.pathExists(dir)) {
+                await builder.delete(dir);
+              }
+            }
+            for (const [target, content] of writes) {
+              await builder.write(target, content);
+            }
+          },
+        });
+        await this.cleanupNoteRuntime(userId, [...allDeleteIds]);
+        for (const deletedId of allDeleteIds) {
+          bumpNodeIncarnation(this.userDir(userId), deletedId);
+        }
+        return {
+          deletedCount: allDeleteIds.size,
+          explicitCount: explicitNodeIds.filter((id) => allDeleteIds.has(id)).length,
+          cascadeCount,
+          deletedIds: [...allDeleteIds],
+        };
+      }
+
       // Delete node directories from disk
       for (const nodeId of sortedIds) {
         const dir = this.nodeDir(userId, nodeId);
@@ -2615,6 +5659,9 @@ export class MapService {
       }
 
       await this.cleanupNoteRuntime(userId, [...allDeleteIds]);
+      for (const deletedId of allDeleteIds) {
+        bumpNodeIncarnation(this.userDir(userId), deletedId);
+      }
 
       return {
         deletedCount: allDeleteIds.size,
@@ -2625,16 +5672,18 @@ export class MapService {
     }, holderId);
   }
 
-  /** Initialize a new user's data directory with the default map structure */
+  /** Initialize a new user's data directory with the default map structure.
+   *  Stage 1: initialization goes through the coordinator as one exclusive
+   *  transaction (multiple files published under a single DECIDED/DONE), while
+   *  remaining under the legacy user lock for dual-track serialization. */
   async initUser(userId: string, subjects: { id: string; label: string }[]): Promise<void> {
-    await fse.ensureDir(this.nodesDir(userId));
-
-    for (const subject of subjects) {
-      const nodeDir = this.nodeDir(userId, subject.id);
-      await fse.ensureDir(nodeDir);
-      await fse.writeJson(
-        this.nodePath(userId, subject.id),
-        KnowledgeNodeSchema.parse({
+    this.assertMapUsable(userId, "initUser");
+    await this.withWriteLock(userId, async () => {
+      const state = await this.ensureDataVersionState(userId);
+      const effectiveDataVersion = state.migrationFailed ? state.detectedVersion : CURRENT_DATA_VERSION;
+      const nodeWrites: Array<{ dir: string; nodeContent: string; masteryContent: string }> = [];
+      for (const subject of subjects) {
+        const parsedNode = KnowledgeNodeSchema.parse({
           id: subject.id,
           label: subject.label,
           status: "unvisited",
@@ -2642,30 +5691,49 @@ export class MapService {
           relations: [],
           level: "general",
           tags: [],
-        }),
-        { spaces: 2 }
-      );
-      await fse.writeJson(this.masteryPath(userId, subject.id), {}, { spaces: 2 });
-    }
+        });
+        nodeWrites.push({
+          dir: this.nodeDir(userId, subject.id),
+          nodeContent: JSON.stringify(parsedNode, null, 2),
+          masteryContent: JSON.stringify({}, null, 2),
+        });
+      }
 
-    // Create map.json
-    const map: MapRoot = {
-      id: "root",
-      label: "知识地图",
-      _version: CURRENT_DATA_VERSION,
-      _migration_failed: false,
-      children: subjects.map((s) => ({
-        id: s.id,
-        label: s.label,
-        ref: `nodes/${s.id}/node.json`,
-      })),
-    };
-    await this.writeMap(userId, map);
+      const parsedMap = MapRootSchema.parse({
+        id: "root",
+        label: "知识地图",
+        _version: effectiveDataVersion,
+        _migration_failed: state.migrationFailed ? true : undefined,
+        children: subjects.map((s) => ({
+          id: s.id,
+          label: s.label,
+          ref: `nodes/${s.id}/node.json`,
+        })),
+      });
+      const trash = TrashSchema.parse({ entries: [] });
+      const inbox = InboxSchema.parse({ entries: [] });
+      const orphan = OrphanSchema.parse({ entries: [] });
 
-    // Initialize special files
-    await this.writeTrash(userId, { entries: [] });
-    await this.writeInbox(userId, { entries: [] });
-    await this.writeOrphan(userId, { entries: [] });
+      await runFileTransaction({
+        dataDir: this.dataDir,
+        mapDirs: [this.userDir(userId)],
+        gateMode: "exclusive",
+        bumpRevision: false,
+        label: `map-service:initUser:${userId}`,
+        prepare: async (builder) => {
+          await builder.mkdir(this.nodesDir(userId));
+          for (const item of nodeWrites) {
+            await builder.mkdir(item.dir);
+            await builder.write(path.join(item.dir, "node.json"), item.nodeContent);
+            await builder.write(path.join(item.dir, "mastery.json"), item.masteryContent);
+          }
+          await builder.write(this.mapPath(userId), JSON.stringify(parsedMap, null, 2));
+          await builder.write(this.trashPath(userId), JSON.stringify(trash, null, 2));
+          await builder.write(this.inboxPath(userId), JSON.stringify(inbox, null, 2));
+          await builder.write(this.orphanPath(userId), JSON.stringify(orphan, null, 2));
+        },
+      });
+    });
   }
 }
 

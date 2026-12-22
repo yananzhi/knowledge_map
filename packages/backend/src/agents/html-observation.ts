@@ -19,10 +19,12 @@
  */
 
 import { createHash } from "node:crypto";
+import { isDomainConcurrencyEnabled } from "../services/concurrency/mode.js";
 
-/** body 内容哈希（sha1 足够做变更检测，非安全用途）。 */
+/** 展示页文件完整字节的语义摘要（design §3.2 v1f：稳定 SHA-256，覆盖 head+body）。
+ *  函数名 bodyHash 保留以兼容调用方与单测；工具层传入的是完整文件内容。 */
 export function bodyHash(body: string): string {
-  return createHash("sha1").update(body, "utf-8").digest("hex");
+  return createHash("sha256").update(body, "utf-8").digest("hex");
 }
 
 /** 展示页粒度 key。filename 须是归一后的展示页文件名（含 .html）。 */
@@ -131,7 +133,11 @@ export class HtmlObservationGate {
 
   observe(key: string, body: string, stat: FileStatSnapshot): void {
     this.turnStore?.observe(key, body, stat);
-    HtmlObservationGate.processStore.observe(key, body, stat);
+    // Domain mode: observations are strictly per-turn; never publish to the
+    // process-wide fallback (a child agent must not borrow another turn's read).
+    if (!isDomainConcurrencyEnabled()) {
+      HtmlObservationGate.processStore.observe(key, body, stat);
+    }
   }
 
   /** edit/insert 执行前调用。bodyNow/statNow 取执行时刻盘上最新。 */
@@ -139,6 +145,10 @@ export class HtmlObservationGate {
     const turnHit = this.turnStore?.get(key);
     if (turnHit) {
       return this.turnStore!.requireFresh(key, bodyNow, statNow);
+    }
+    if (isDomainConcurrencyEnabled()) {
+      if (this.lenientNoRecord) return { ok: true };
+      return { ok: false, code: "FS_NOT_OBSERVED", remedy: REMEDY_NOT_OBSERVED };
     }
     const procHit = HtmlObservationGate.processStore.get(key);
     if (procHit) {

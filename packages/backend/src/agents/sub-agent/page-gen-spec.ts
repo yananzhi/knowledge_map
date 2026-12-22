@@ -27,6 +27,7 @@ import type { SubAgentSpec, SubAgentRunResult, SubAgentRunInput, SubAgentSystemE
 import { buildDownstreamSkillSection } from "../skills/skill-snapshot.js";
 import { usageToMetrics } from "./runner.js";
 import { buildSubAgentHtmlTools } from "./shared-html-tools.js";
+import { SubAgentHtmlObservation } from "./html-observation.js";
 import { buildSelfCheckTool } from "./self-check-tool.js";
 import { buildDispatchChildTool } from "./dispatch-child-tool.js";
 import { tool as aiTool, zodSchema } from "ai";
@@ -316,8 +317,11 @@ ${input.acceptanceCriteria && input.acceptanceCriteria.length > 0 ? `验收标�
       : undefined;
 
     // search_html / read_html_range：从盘读最新（edit_html 改文件）
+    const htmlObs = new SubAgentHtmlObservation();
     const htmlTools = rt.htmlPath
-      ? buildSubAgentHtmlTools(async () => readHtmlBodyFromDisk(rt.htmlPath!))
+      ? buildSubAgentHtmlTools(async () => readHtmlBodyFromDisk(rt.htmlPath!), {
+          onRead: () => htmlObs.recordFile(userId, input.inputs.nodeId ?? "", rt.htmlPath!),
+        })
       : { search_html: aiTool({ description: "（create_node 前不可用）搜索 HTML", inputSchema: zodSchema(z.object({})), execute: async () => "尚未生成 HTML，请先 create_node" }),
           read_html_range: aiTool({ description: "（create_node 前不可用）读取 HTML", inputSchema: zodSchema(z.object({})), execute: async () => "尚未生成 HTML，请先 create_node" }) };
 
@@ -445,6 +449,9 @@ ${input.acceptanceCriteria && input.acceptanceCriteria.length > 0 ? `验收标�
           if (!rt.htmlPath) return "尚未 create_node，无法 edit_html";
           try {
             const currentHtml = await fse.readFile(rt.htmlPath, "utf-8");
+            const editNodeId = input.inputs.nodeId ?? "";
+            const stale = await htmlObs.requireFresh(userId, editNodeId, rt.htmlPath, currentHtml);
+            if (stale) return stale;
             const bodyMatch = currentHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
             // P0-4 保真：不 trim（与 readHtmlBodyFromDisk 一致）。
             const existingBody = bodyMatch ? bodyMatch[1] : currentHtml;
@@ -458,7 +465,6 @@ ${input.acceptanceCriteria && input.acceptanceCriteria.length > 0 ? `验收标�
               return `编辑失败: ${editResult.display}${hint ? "。提示：" + hint : ""}`;
             }
             // 题页结构契约（同本 spec create_node）：本页为题页时，新正文零 data-q-id 直接拒绝，不写盘。
-            const editNodeId = input.inputs.nodeId ?? "";
             const resolvedEditType = resolveTargetNodeType(input, editNodeId);
             if (resolvedEditType.ok && resolvedEditType.nodeType && isQuizNode(resolvedEditType.nodeType)) {
               const validation = validateQuizBodyHtml(editResult.result);
@@ -470,6 +476,7 @@ ${input.acceptanceCriteria && input.acceptanceCriteria.length > 0 ? `验收标�
             const htmlFile = path.basename(rt.htmlPath);
             const newFullHtml = buildHtmlDocument(title, editResult.result, nodeId, htmlFile);
             await mapService.addHtmlFile(userId, nodeId, htmlFile, newFullHtml);
+            await htmlObs.recordFile(userId, editNodeId, rt.htmlPath);
             return `编辑成功: ${editResult.display}`;
           } catch (err) {
             logWarn("page-gen-spec: edit_html failed", { userId, err: err instanceof Error ? err.message : String(err) });

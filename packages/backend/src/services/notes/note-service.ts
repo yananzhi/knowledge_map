@@ -531,7 +531,10 @@ export class NoteService {
     readonly proposedMarkdown: string;
     readonly summary?: string;
     readonly source?: NoteProposalSource;
+    /** Internal: from-answer proposals can be born ready in one write. */
+    readonly initialStatus?: "pending" | "ready";
   }): Promise<NoteProposal> {
+    return this.withMapLock(async () => {
     if (!isValidNodeId(input.nodeId)) throw this.error("INVALID_NOTE", "节点 ID 无效", 400);
     if (!this.options.canWrite) throw this.error("NOTE_READ_ONLY", "当前地图为只读状态，不能生成原地修改建议", 403);
     const proposedMarkdown = normalizeNoteMarkdown(input.proposedMarkdown);
@@ -566,7 +569,7 @@ export class NoteService {
     const record: StoredNoteProposal = {
       proposalId: randomUUID(),
       kind: "change",
-      status: "pending",
+      status: input.initialStatus ?? "pending",
       scope: { userId: this.options.scope.userId, mapId: this.options.scope.mapId },
       target,
       baseRevision: snapshot.revision,
@@ -580,6 +583,7 @@ export class NoteService {
     };
     await this.writeProposal(record);
     return mapProposal(record);
+    }, false);
   }
 
   async createNewNoteProposal(input: {
@@ -590,7 +594,9 @@ export class NoteService {
     readonly summary?: string;
     readonly source?: NoteProposalSource;
     readonly chatImages?: readonly { readonly image: ChatImage; readonly alt?: string }[];
+    readonly initialStatus?: "pending" | "ready";
   }): Promise<NoteProposal> {
+    return this.withMapLock(async () => {
     if (!this.options.canWrite) {
       throw this.error("NOTE_READ_ONLY", "当前地图为只读状态，不能生成新建建议", 403, input.requestId);
     }
@@ -671,7 +677,7 @@ export class NoteService {
     const record: StoredNoteProposal = {
       proposalId: randomUUID(),
       kind: "create",
-      status: "pending",
+      status: input.initialStatus ?? "pending",
       scope: { userId: this.options.scope.userId, mapId: this.options.scope.mapId },
       baseRevision: null,
       baseMarkdown: "",
@@ -688,6 +694,7 @@ export class NoteService {
     };
     await this.writeProposal(record);
     return mapProposal(record);
+    }, false);
   }
 
   async getProposal(proposalId: string): Promise<NoteProposal> {
@@ -710,21 +717,22 @@ export class NoteService {
       | { readonly kind: "new"; readonly parentId: string; readonly title: string };
     readonly summary?: string;
   }): Promise<NoteProposal> {
+    return this.withMapLock(async () => {
     const source: NoteProposalSource = {
       sessionId: input.sessionId,
       answerId: input.answerId,
       requestId: input.requestId,
     };
     if (input.target.kind === "new") {
-      const proposal = await this.createNewNoteProposal({
+      return this.createNewNoteProposal({
         parentId: input.target.parentId,
         title: input.target.title,
         markdown: input.content,
         requestId: input.requestId,
         summary: input.summary?.trim() || "从回答新建笔记",
         source,
+        initialStatus: "ready",
       });
-      return this.markProposalReady(proposal.proposalId);
     }
     const snapshot = await this.readNote(input.target.nodeId, input.target.noteUid);
     if (snapshot.linkSourceId) {
@@ -733,45 +741,50 @@ export class NoteService {
     const proposedMarkdown = input.mode === "replace"
       ? input.content
       : `${snapshot.markdown}${snapshot.markdown.endsWith("\n") ? "\n" : "\n\n"}${input.content}`;
-    const proposal = await this.createChangeProposal({
+    return this.createChangeProposal({
       nodeId: input.target.nodeId,
       noteUid: input.target.noteUid,
       baseRevision: snapshot.revision,
       proposedMarkdown,
       summary: input.summary?.trim() || "从回答写入笔记",
       source,
+      initialStatus: "ready",
     });
-    return this.markProposalReady(proposal.proposalId);
+    });
   }
 
-  /** Mark a pending proposal ready after the chat turn released the map write lock. */
+  /** Mark a pending proposal ready (serialized with dismiss/apply/other writers). */
   async markProposalReady(proposalId: string): Promise<NoteProposal> {
-    const proposal = await this.readProposal(proposalId);
-    if (proposal.status !== "pending") return mapProposal(proposal);
-    const updated: StoredNoteProposal = {
-      ...proposal,
-      status: "ready",
-      updatedAt: this.now().toISOString(),
-    };
-    await this.writeProposal(updated);
-    return mapProposal(updated);
+    return this.withMapLock(async () => {
+      const proposal = await this.readProposal(proposalId);
+      if (proposal.status !== "pending") return mapProposal(proposal);
+      const updated: StoredNoteProposal = {
+        ...proposal,
+        status: "ready",
+        updatedAt: this.now().toISOString(),
+      };
+      await this.writeProposal(updated);
+      return mapProposal(updated);
+    }, false);
   }
 
   async dismissProposal(proposalId: string): Promise<NoteProposal> {
-    const proposal = await this.readProposal(proposalId);
-    if (proposal.status === "applying") {
-      throw this.error("NOTE_CONFLICT", "建议正在应用，请先查询结果", 409);
-    }
-    if (proposal.status === "applied" || proposal.status === "unchanged" || proposal.status === "dismissed" || proposal.status === "invalid") {
-      return mapProposal(proposal);
-    }
-    const updated: StoredNoteProposal = {
-      ...proposal,
-      status: "dismissed",
-      updatedAt: this.now().toISOString(),
-    };
-    await this.writeProposal(updated);
-    return mapProposal(updated);
+    return this.withMapLock(async () => {
+      const proposal = await this.readProposal(proposalId);
+      if (proposal.status === "applying") {
+        throw this.error("NOTE_CONFLICT", "建议正在应用，请先查询结果", 409);
+      }
+      if (proposal.status === "applied" || proposal.status === "unchanged" || proposal.status === "dismissed" || proposal.status === "invalid") {
+        return mapProposal(proposal);
+      }
+      const updated: StoredNoteProposal = {
+        ...proposal,
+        status: "dismissed",
+        updatedAt: this.now().toISOString(),
+      };
+      await this.writeProposal(updated);
+      return mapProposal(updated);
+    }, false);
   }
 
   async applyProposal(
@@ -2360,7 +2373,7 @@ export class NoteService {
 
   private async readNode(nodeId: string): Promise<KnowledgeNode> {
     try {
-      return await this.options.mapService.readNode(this.options.dirKey, nodeId);
+      return await this.options.mapService.readNodeForNote(this.options.dirKey, nodeId);
     } catch {
       throw this.error("NOTE_NOT_FOUND", "节点不存在或无法读取", 404);
     }

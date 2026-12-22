@@ -29,6 +29,7 @@ import { logWarn } from "../../services/logger.js";
 import { PAGE_ANSWER_ANALYSIS_TOOL_HINT } from "../answer-analysis-spec.js";
 import { isQuizNode, validateQuizBodyHtml, describeQuizContractViolation } from "../sub-agent/quiz-guard.js";
 import { reconcileProfileAwait, reconcileProfileFireAndForget } from "./utils.js";
+import { recordNodeObservation, requireNodeObservation } from "./node-observation.js";
 import {
   createNodeInputSchema,
   createNodeArgsSchema,
@@ -51,12 +52,7 @@ import {
 } from "../tools-schemas.js";
 import type { ToolContext } from "./context.js";
 import type { ToolResult, AgentToolDef } from "./types.js";
-import {
-  copySourcePagesInto,
-  createMergedNode,
-  finalizeMerge,
-  planMerge,
-} from "./map-merge.js";
+import { planMerge } from "./map-merge.js";
 
 // ---------------------------------------------------------------------------
 // Factory
@@ -88,18 +84,14 @@ async function executeCombinePagesInNode(
     }
     const filename = normalizeHtmlFileName(args.html_filename, args.node_id);
     const htmlContent = buildHtmlDocument(node.label, args.html, args.node_id, filename);
-    // 先写整合页（规范名 ⇒ 显示页），再归档旧页（显示页已定，归档不换页）。
-    await mapService.addHtmlFile(userId, args.node_id, filename, htmlContent, {
-      allowBindingChange: true,
-    });
-    const stale = topFiles.filter((f) => f !== filename);
-    const archived: string[] = [];
-    if (stale.length > 0) {
-      const results = await mapService.archiveHtmlFiles(userId, args.node_id, stale);
-      for (const r of results) {
-        if (r.archived) archived.push(r.filename);
-      }
-    }
+    // Atomic write of the merged page + archive of stale pages (one transaction).
+    const combined = await mapService.combineNodePages(
+      userId,
+      args.node_id,
+      filename,
+      htmlContent,
+    );
+    const archived = combined.archived;
     reconcileProfileFireAndForget(ctx.profileService, userId, "combine_pages");
     return {
       success: true,
@@ -325,6 +317,9 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
           if (prereqCreated.length > 0) prereqBits.push(`新建前置 ${prereqCreated.length} 个`);
           if (prereqSkipped.length > 0) prereqBits.push(`跳过 ${prereqSkipped.length} 个（${prereqSkipped.join("、")}）`);
 
+          // New node / new links are now observed for this turn.
+          await recordNodeObservation(ctx, args.node_id);
+
           const result: ToolResult = {
             success: true,
             result: "success",
@@ -371,39 +366,32 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
         }
         const args = parsed.data;
         try {
-          // Check node exists
-          const node = await mapService.readNode(userId, args.node_id).catch(() => null);
-          if (!node) {
-            return { success: false, result: "error", display: `节点「${args.node_id}」不存在` };
-          }
+          return await mapService.withWriteLock<ToolResult>(userId, async () => {
+            // Check node exists under the write lock (latest state).
+            const node = await mapService.readNode(userId, args.node_id).catch(() => null);
+            if (!node) {
+              return { success: false, result: "error", display: `节点「${args.node_id}」不存在` };
+            }
 
-          // Reject mastery update for unvisited nodes — must first set status via update_status
-          if (node.status === "unvisited") {
-            return {
-              success: false,
-              result: "error",
-              display: `节点「${node.label}」(${args.node_id}) 还未被访问（status=unvisited），不能更新学习描述。请先调用 update_status 将节点状态改为 mastered 或 need_review，再更新学习描述。`,
-            };
-          }
+            const observationError = await requireNodeObservation(ctx, args.node_id, ["C"]);
+            if (observationError) return observationError;
 
-          // Read and update mastery.json
-          const nodeDir = path.join(dataDir, userId, "nodes", args.node_id);
-          const masteryPath = path.join(nodeDir, "mastery.json");
-          let mastery: Record<string, unknown> = {};
-          try {
-            mastery = await fse.readJson(masteryPath);
-          } catch (err) {
-            // mastery.json does not exist yet — start with empty object
-            logWarn("tools: update_mastery mastery.json not found, initializing", { userId, node_id: args.node_id, err: err instanceof Error ? err.message : String(err) });
-          }
+            // Reject mastery update for unvisited nodes — must first set status via update_status
+            if (node.status === "unvisited") {
+              return {
+                success: false,
+                result: "error",
+                display: `节点「${node.label}」(${args.node_id}) 还未被访问（status=unvisited），不能更新学习描述。请先调用 update_status 将节点状态改为 mastered 或 need_review，再更新学习描述。`,
+              };
+            }
 
-          if (args.mastery !== undefined) mastery.mastery = args.mastery;
-          if (args.last_topic !== undefined) mastery.last_topic = args.last_topic;
-
-          mastery._version = CURRENT_DATA_VERSION;
-          await fse.writeJson(masteryPath, mastery, { spaces: 2 });
-
-          return { success: true, result: "success" };
+            await mapService.updateMasteryFields(userId, args.node_id, {
+              mastery: args.mastery,
+              last_topic: args.last_topic,
+            });
+            await recordNodeObservation(ctx, args.node_id);
+            return { success: true, result: "success" };
+          }, "update_mastery");
         } catch (err) {
           return { success: false, result: "error", display: `更新学习描述失败: ${err instanceof Error ? err.message : String(err)}` };
         }
@@ -424,47 +412,38 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
         }
         const args = parsed.data;
         try {
-          const node = await mapService.readNode(userId, args.node_id).catch(() => null);
-          if (!node) {
-            return { success: false, result: "error", display: `节点「${args.node_id}」不存在` };
-          }
-
-          if (!isValidTransition(node.status, args.new_status)) {
-            return {
-              success: false,
-              result: "error",
-              display: `「${node.label}」不能从${node.status}变为${args.new_status}`,
-            };
-          }
-
-          const updated = await mapService.updateNodeStatus(userId, args.node_id, args.new_status);
-
-          // Update mastery.json timestamps (inside writeLock via updateNodeStatus already,
-          // but mastery.json is separate so direct write is safe)
-          const nodeDir = path.join(dataDir, userId, "nodes", args.node_id);
-          const masteryPath = path.join(nodeDir, "mastery.json");
-          try {
-            const mastery = await fse.readJson(masteryPath);
-            const now = new Date().toISOString();
-            if (args.new_status === "need_review" || args.new_status === "mastered") {
-              mastery.last_review = now;
+          const toolResult = await mapService.withWriteLock<ToolResult>(userId, async () => {
+            const node = await mapService.readNode(userId, args.node_id).catch(() => null);
+            if (!node) {
+              return { success: false, result: "error", display: `节点「${args.node_id}」不存在` };
             }
-            mastery._version = CURRENT_DATA_VERSION;
-            await fse.writeJson(masteryPath, mastery, { spaces: 2 });
-          } catch (err) {
-            // skip if mastery.json doesn't exist
-            logWarn("tools: update_status mastery.json update skipped", { userId, node_id: args.node_id, err: err instanceof Error ? err.message : String(err) });
-          }
 
-                    // #3 触发点：节点学习状态变更 → await reconcile（mastery 派生直接依赖状态）
+            const observationError = await requireNodeObservation(ctx, args.node_id, ["C"]);
+            if (observationError) return observationError;
+
+            if (!isValidTransition(node.status, args.new_status)) {
+              return {
+                success: false,
+                result: "error",
+                display: `「${node.label}」不能从${node.status}变为${args.new_status}`,
+              };
+            }
+
+            // updateNodeStatus writes node.json + mastery.json (including
+            // last_review) in one journal transaction in domain mode.
+            const updated = await mapService.updateNodeStatus(userId, args.node_id, args.new_status);
+            await recordNodeObservation(ctx, args.node_id);
+            return {
+              success: true,
+              result: "success",
+              display: `「${updated.label}」已标记为${args.new_status}`,
+              updated_nodes: [args.node_id],
+            };
+          }, "update_status");
+
+          // #3 触发点：节点学习状态变更 → await reconcile（mastery 派生直接依赖状态）
           await reconcileProfileAwait(ctx.profileService, userId, "update_status");
-
-          return {
-            success: true,
-            result: "success",
-            display: `「${updated.label}」已标记为${args.new_status}`,
-            updated_nodes: [args.node_id],
-          };
+          return toolResult;
         } catch (err) {
           return { success: false, result: "error", display: `更新状态失败: ${err instanceof Error ? err.message : String(err)}` };
         }
@@ -556,26 +535,35 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
         }
         const args = parsed.data;
         try {
-          const node = await mapService.readNode(userId, args.node_id).catch(() => null);
-          if (!node) {
-            return { success: false, result: "error", display: `节点「${args.node_id}」不存在` };
-          }
-          const newParent = await mapService.readNode(userId, args.new_parent_id).catch(() => null);
-          if (!newParent) {
-            return { success: false, result: "error", display: `新父节点「${args.new_parent_id}」不存在` };
-          }
+          const toolResult = await mapService.withWriteLock<ToolResult>(userId, async () => {
+            const node = await mapService.readNode(userId, args.node_id).catch(() => null);
+            if (!node) {
+              return { success: false, result: "error", display: `节点「${args.node_id}」不存在` };
+            }
+            const newParent = await mapService.readNode(userId, args.new_parent_id).catch(() => null);
+            if (!newParent) {
+              return { success: false, result: "error", display: `新父节点「${args.new_parent_id}」不存在` };
+            }
 
-          const { oldParentId } = await mapService.moveNode(userId, args.node_id, args.new_parent_id);
+            const observationError = await requireNodeObservation(ctx, args.node_id, ["S"]);
+            if (observationError) return observationError;
+
+            const { oldParentId } = await mapService.moveNode(userId, args.node_id, args.new_parent_id);
+            await recordNodeObservation(ctx, args.node_id);
+
+            return {
+              success: true,
+              result: "success",
+              display: `已将「${node.label}」移至「${newParent.label}」下`,
+              updated_nodes: [args.node_id, args.new_parent_id, ...(oldParentId && oldParentId !== args.new_parent_id ? [oldParentId] : [])],
+            };
+          }, "move_node");
 
           // #4 触发点：节点移动（树结构变化）→ 后台 reconcile
-          reconcileProfileFireAndForget(ctx.profileService, userId, "move_node");
-
-          return {
-            success: true,
-            result: "success",
-            display: `已将「${node.label}」移至「${newParent.label}」下`,
-            updated_nodes: [args.node_id, args.new_parent_id, ...(oldParentId && oldParentId !== args.new_parent_id ? [oldParentId] : [])],
-          };
+          if (toolResult.success) {
+            reconcileProfileFireAndForget(ctx.profileService, userId, "move_node");
+          }
+          return toolResult;
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           // mapService.moveNode 用英文消息区分失败类型，这里翻成中文提示
@@ -604,39 +592,49 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
         }
         const args = parsed.data;
         try {
-          if (args.source_id === args.target_id) {
-            return { success: false, result: "error", display: "不允许自关联" };
-          }
+          return await mapService.withWriteLock<ToolResult>(userId, async () => {
+            if (args.source_id === args.target_id) {
+              return { success: false, result: "error", display: "不允许自关联" };
+            }
 
-          const source = await mapService.readNode(userId, args.source_id).catch(() => null);
-          if (!source) {
-            return { success: false, result: "error", display: `节点「${args.source_id}」不存在` };
-          }
-          const target = await mapService.readNode(userId, args.target_id).catch(() => null);
-          if (!target) {
-            return { success: false, result: "error", display: `节点「${args.target_id}」不存在` };
-          }
+            const source = await mapService.readNode(userId, args.source_id).catch(() => null);
+            if (!source) {
+              return { success: false, result: "error", display: `节点「${args.source_id}」不存在` };
+            }
+            const target = await mapService.readNode(userId, args.target_id).catch(() => null);
+            if (!target) {
+              return { success: false, result: "error", display: `节点「${args.target_id}」不存在` };
+            }
 
-          // Check duplicate
-          if (source.relations.includes(args.target_id)) {
-            return { success: false, result: "error", display: `「${source.label}」已关联「${target.label}」` };
-          }
+            // Both endpoints' content domains must have been observed.
+            for (const nodeId of [args.source_id, args.target_id]) {
+              const observationError = await requireNodeObservation(ctx, nodeId, ["C"]);
+              if (observationError) return observationError;
+            }
 
-          // Bidirectional: add to both
-          source.relations.push(args.target_id);
-          await mapService.writeNode(userId, source);
+            // Check duplicate against the latest state read under the lock.
+            if (source.relations.includes(args.target_id)) {
+              return { success: false, result: "error", display: `「${source.label}」已关联「${target.label}」` };
+            }
 
-          if (!target.relations.includes(args.source_id)) {
-            target.relations.push(args.source_id);
-            await mapService.writeNode(userId, target);
-          }
+            // Bidirectional: add to both
+            source.relations.push(args.target_id);
+            await mapService.writeNode(userId, source);
 
-          return {
-            success: true,
-            result: "success",
-            display: `已关联「${source.label}」与「${target.label}」`,
-            updated_nodes: [args.source_id, args.target_id],
-          };
+            if (!target.relations.includes(args.source_id)) {
+              target.relations.push(args.source_id);
+              await mapService.writeNode(userId, target);
+            }
+            await recordNodeObservation(ctx, args.source_id);
+            await recordNodeObservation(ctx, args.target_id);
+
+            return {
+              success: true,
+              result: "success",
+              display: `已关联「${source.label}」与「${target.label}」`,
+              updated_nodes: [args.source_id, args.target_id],
+            };
+          }, "add_relation");
         } catch (err) {
           return { success: false, result: "error", display: `建立关联失败: ${err instanceof Error ? err.message : String(err)}` };
         }
@@ -657,6 +655,7 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
         }
         const args = parsed.data;
         try {
+          return await mapService.withWriteLock<ToolResult>(userId, async () => {
           let node = await mapService.readNode(userId, args.node_id).catch(() => null);
           if (!node && args.operation_id) {
             try {
@@ -668,6 +667,10 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
           }
           if (!node) {
             return { success: false, result: "error", display: `节点「${args.node_id}」不存在` };
+          }
+          if (!args.operation_id) {
+            const observationError = await requireNodeObservation(ctx, args.node_id, ["S"]);
+            if (observationError) return observationError;
           }
 
           let trashed: string[];
@@ -731,6 +734,7 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
               : `已移除「${node.label}」（30天内可恢复）。注意：与该节点的关联关系已一并移除。`,
             updated_nodes: [...trashed, ...relationCleanupNodeIds],
           };
+          }, "delete_node");
         } catch (err) {
           return { success: false, result: "error", display: `删除节点失败: ${err instanceof Error ? err.message : String(err)}` };
         }
@@ -767,6 +771,7 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
             label,
             link_target: args.target_id,
           });
+          await recordNodeObservation(ctx, linkId);
           reconcileProfileFireAndForget(ctx.profileService, userId, "create_link_node");
           return {
             success: true,
@@ -794,10 +799,13 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
         }
         const args = parsed.data;
         try {
+          const toolResult = await mapService.withWriteLock<ToolResult>(userId, async () => {
           const node = await mapService.readNode(userId, args.node_id).catch(() => null);
           if (!node) {
             return { success: false, result: "error", display: `节点「${args.node_id}」不存在` };
           }
+          const observationError = await requireNodeObservation(ctx, args.node_id, ["C"]);
+          if (observationError) return observationError;
 
           if (node.node_type === "page:note" && args.html !== undefined) {
             return { success: false, result: "error", display: "Markdown note nodes cannot be overwritten through HTML tools" };
@@ -889,7 +897,7 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
             changes.push(`类型改为${args.node_type}`);
           }
 
-          if (hasMetaUpdate) {
+          if (hasMetaUpdate && !(hasHtmlUpdate && args.html)) {
             await mapService.writeNode(userId, node);
           }
 
@@ -961,9 +969,18 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
             // switch_display_page=true 是"我确实要让新页面成为显示页"的显式声明，
             // 与数据层不变量（addHtmlFiles 的 allowBindingChange）对齐；
             // guard 已用同一个参数放行，未声明时这里会因不变量抛错（双保险）。
-            await mapService.addHtmlFile(userId, args.node_id, filename, finalHtml, {
-              allowBindingChange: args.switch_display_page === true,
-            });
+            const writeOpts = { allowBindingChange: args.switch_display_page === true };
+            if (hasMetaUpdate) {
+              await mapService.writeNodeAndAddHtmlFile(
+                userId,
+                node,
+                filename,
+                finalHtml,
+                writeOpts,
+              );
+            } else {
+              await mapService.addHtmlFile(userId, args.node_id, filename, finalHtml, writeOpts);
+            }
             htmlLink = `/api/pages/${userId}/${args.node_id}/${filename}`;
             // 阶段 4：真的新增了页面时，回执必须说出"用户看到的页面"有没有变
             if (target.isNewFile) changes.push(describeHtmlWriteOutcome(target));
@@ -978,9 +995,14 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
           if (htmlLink && htmlTarget) {
             result.data = { html_file: htmlTarget.filename, link: htmlLink };
           }
-          // #4 触发点：节点更新（label/内容）→ 后台 reconcile
-          reconcileProfileFireAndForget(ctx.profileService, userId, "update_node");
+          await recordNodeObservation(ctx, args.node_id);
           return result;
+          }, "update_node");
+          // #4 触发点：节点更新（label/内容）→ 后台 reconcile
+          if (toolResult.success) {
+            reconcileProfileFireAndForget(ctx.profileService, userId, "update_node");
+          }
+          return toolResult;
         } catch (err) {
           return { success: false, result: "error", display: `更新节点失败: ${err instanceof Error ? err.message : String(err)}` };
         }
@@ -1034,12 +1056,13 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
           if (!planned.ok) {
             return { success: false, result: "error", display: planned.display };
           }
-          const plan = planned.plan;
-
-          await createMergedNode(mapService, userId, args, plan);
-          // 结构合并：各源页按字节复制进合并节点（同名唯一化，显式登记 html_files）
-          const { copied, renamed } = await copySourcePagesInto(mapService, userId, dataDir, args, plan);
-          await finalizeMerge(mapService, userId, args, plan);
+          const merged = await mapService.mergeNodes(userId, {
+            nodeIds: args.node_ids,
+            mergedNodeId: args.merged_node_id,
+            mergedNodeLabel: args.merged_node_label,
+            copySourcePages: true,
+          });
+          const { copied, renamed } = merged;
           const planLinkNote = await remapPlanLinksToMerged(args.node_ids, args.merged_node_id, "merge_nodes");
 
           // #4 触发点：节点合并 → 后台 reconcile
@@ -1060,8 +1083,8 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
           return {
             success: true,
             result: "success",
-            display: `已合并${plan.sourceNodes.length}个节点为「${args.merged_node_label}」（仅结构合并：未整合各源页内容）${pageNote}${renameNote}${planLinkNote}`,
-            updated_nodes: [args.merged_node_id, plan.parentId, ...args.node_ids],
+            display: `已合并${merged.sourceCount}个节点为「${args.merged_node_label}」（仅结构合并：未整合各源页内容）${pageNote}${renameNote}${planLinkNote}`,
+            updated_nodes: [args.merged_node_id, merged.parentId, ...args.node_ids],
           };
         } catch (err) {
           return { success: false, result: "error", display: `合并节点失败: ${err instanceof Error ? err.message : String(err)}` };
@@ -1129,19 +1152,17 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
           if (!planned.ok) {
             return { success: false, result: "error", display: planned.display };
           }
-          const plan = planned.plan;
-
-          await createMergedNode(mapService, userId, args, plan);
-
           // 整合页：新建的合并节点目录此刻是空的，所以这里**不能**用"复用当前主文件"的缺省规则
           // （unlike update_node）；缺省名 = {merged_node_id}.html，并显式声明会改变显示页面。
           const filename = normalizeHtmlFileName(args.html_filename, args.merged_node_id);
           const htmlContent = buildHtmlDocument(args.merged_node_label, args.html, args.merged_node_id, filename);
-          await mapService.addHtmlFile(userId, args.merged_node_id, filename, htmlContent, {
-            allowBindingChange: true,
+          const merged = await mapService.mergeNodes(userId, {
+            nodeIds: args.node_ids,
+            mergedNodeId: args.merged_node_id,
+            mergedNodeLabel: args.merged_node_label,
+            copySourcePages: false,
+            newPage: { filename, content: htmlContent },
           });
-
-          await finalizeMerge(mapService, userId, args, plan);
           const planLinkNote = await remapPlanLinksToMerged(args.node_ids, args.merged_node_id, "combine_pages");
 
           // #4 触发点：节点合并 → 后台 reconcile
@@ -1150,8 +1171,8 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
           return {
             success: true,
             result: "success",
-            display: `已把 ${plan.sourceNodes.length} 个页面的内容整合为一页「${args.merged_node_label}」（${filename}）；源节点已移入回收站（30天内可恢复），用户不会再看到分页${planLinkNote}`,
-            updated_nodes: [args.merged_node_id, plan.parentId, ...args.node_ids],
+            display: `已把 ${merged.sourceCount} 个页面的内容整合为一页「${args.merged_node_label}」（${filename}）；源节点已移入回收站（30天内可恢复），用户不会再看到分页${planLinkNote}`,
+            updated_nodes: [args.merged_node_id, merged.parentId, ...args.node_ids],
           };
         } catch (err) {
           return { success: false, result: "error", display: `整合页面失败: ${err instanceof Error ? err.message : String(err)}` };
@@ -1219,52 +1240,31 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
             logWarn("tools: add_intermediate_node duplicate check — id does not exist (expected)", { userId, intermediate_node_id: args.intermediate_node_id, err: err instanceof Error ? err.message : String(err) });
           }
 
-          // Create intermediate node
-          await mapService.addNode(userId, args.parent_id, {
-            id: args.intermediate_node_id,
-            label: args.intermediate_node_label,
-            parent: args.parent_id,
-            status: "unvisited",
-            children: args.child_ids,
-            relations: [],
-            level: parent.level,
-            grade: parent.grade,
-            tags: [],
-            node_type: "knowledge",
-            html_files: [],
-            _version: CURRENT_DATA_VERSION,
-          });
-
-          // Write optional HTML（同源推导：新节点无旧页面 → 落 {nodeId}.html，与旧行为一致）
+          // One transactional write: intermediate node + optional page + child
+          // reparent + parent children update.
+          let html: { filename: string; content: string } | undefined;
           if (args.html) {
             const target = await resolveHtmlWriteTarget({
               nodeDir: path.join(dataDir, userId, "nodes", args.intermediate_node_id),
               nodeId: args.intermediate_node_id,
               htmlFilename: args.html_filename,
             });
-            const htmlContent = buildHtmlDocument(args.intermediate_node_label, args.html, args.intermediate_node_id, target.filename);
-            await mapService.addHtmlFile(userId, args.intermediate_node_id, target.filename, htmlContent);
+            html = {
+              filename: target.filename,
+              content: buildHtmlDocument(
+                args.intermediate_node_label,
+                args.html,
+                args.intermediate_node_id,
+                target.filename,
+              ),
+            };
           }
-
-          // Reparent children to intermediate node
-          for (const cid of args.child_ids) {
-            try {
-              const child = await mapService.readNode(userId, cid);
-              child.parent = args.intermediate_node_id;
-              await mapService.writeNode(userId, child);
-            } catch (err) {
-              // skip child reparent failure
-              logWarn("tools: add_intermediate_node child reparent skipped", { userId, childId: cid, intermediate_node_id: args.intermediate_node_id, err: err instanceof Error ? err.message : String(err) });
-            }
-          }
-
-          // Update parent: remove child_ids, add intermediate_node_id
-          const updatedParent = await mapService.readNode(userId, args.parent_id);
-          updatedParent.children = updatedParent.children.filter((c) => !args.child_ids.includes(c));
-          if (!updatedParent.children.includes(args.intermediate_node_id)) {
-            updatedParent.children.push(args.intermediate_node_id);
-          }
-          await mapService.writeNode(userId, updatedParent);
+          await mapService.addIntermediateNode(userId, args.parent_id, {
+            id: args.intermediate_node_id,
+            label: args.intermediate_node_label,
+            childIds: args.child_ids,
+            ...(html ? { html } : {}),
+          });
 
           return {
             success: true,

@@ -1,0 +1,27 @@
+{
+  "id": "concurrency-e2-observation",
+  "name": "E2 真实观察门：旧观察拒绝与重读后提交",
+  "description": "Real agent reads a node, a concurrent writer modifies a C-domain field before update_node; first write rejects stale, agent re-reads and succeeds preserving the concurrent change. Second step changes the parent edge (S domain) and an update_node label write based on the prior read still succeeds.",
+  "mode": "real",
+  "user_id": "e2user",
+  "steps": [
+    {
+      "user_message": "请先调用 get_node 读取节点 reading-e2 的完整信息，然后把该节点的 label 更新为「E2观察标签一」。如果 update_node 因观察过期或 stale 被拒绝，请重新调用 get_node 读取最新节点后再重试，直到成功。完成后简短说明结果。",
+      "selected_node_id": "reading-e2"
+    },
+    {
+      "user_message": "请先调用 get_node 读取节点 reading-e2 的完整信息，然后把该节点的 label 更新为「E2观察标签二」。完成后简短说明结果。",
+      "selected_node_id": "reading-e2"
+    }
+  ],
+  "initial_data": [
+    {
+      "id": "reading-e2",
+      "label": "E2 初始标签",
+      "parent": "chinese",
+      "status": "unvisited",
+      "html_filename": "reading-e2.html",
+      "html": "<html><head><title>E2 初始页面</title></head><body><h1>E2 初始页面</h1><p id=\"e2-mark\">original-head-body</p></body></html>"
+    }
+  ]
+}

@@ -5,6 +5,9 @@ import fse from "fs-extra";
 import { createAgentTools } from "../tools.js";
 import { MapService } from "../../services/map-service.js";
 import { removeDirWithRetry } from "../../_test-utils.js";
+import { pinCompatConcurrencyMode } from "../../_test-compat-mode.js";
+
+pinCompatConcurrencyMode();
 
 const TEST_DIR = path.join(process.cwd(), `data-test-note-agent-guard-${process.pid}`);
 const USER = "note-guard-user";

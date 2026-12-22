@@ -16,6 +16,17 @@ const TEST_DIR = path.join(process.cwd(), "data-test-tools");
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const mapService = new MapService(TEST_DIR);
+// This file drives raw tool executors without an Agent turn/observation
+// context and asserts legacy compat semantics; domain observation/concurrency
+// behavior is covered by stage2-* tests and real E2. Pin this file to compat.
+const previousConcurrencyMode = process.env.KW_CONCURRENCY_MODE;
+before(() => {
+  process.env.KW_CONCURRENCY_MODE = "compat";
+});
+after(() => {
+  if (previousConcurrencyMode === undefined) delete process.env.KW_CONCURRENCY_MODE;
+  else process.env.KW_CONCURRENCY_MODE = previousConcurrencyMode;
+});
 
 /**
  * M13：html 链（search_html / read_html_range / edit_html / explore_html / review_page）

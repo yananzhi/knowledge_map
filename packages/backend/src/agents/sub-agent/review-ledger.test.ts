@@ -127,6 +127,7 @@ describe("runner review ledger (P3)", () => {
 
     const model = createMockModel({
       multiRound: [
+        { toolCalls: [{ toolName: "search_bounded", args: { query: "anim-ledger" } }] },
         { toolCalls: [{ toolName: "edit_html", args: { old_string: '<div id="anim-ledger">', new_string: '<div id="anim-ledger2">' } }] },
         { text: "⚠️ 审核发现 1 个问题，已修复 1 个\n- 已修复：容器 id" },
       ],

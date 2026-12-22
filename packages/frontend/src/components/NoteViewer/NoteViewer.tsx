@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { NoteRevision, NoteScope, NoteSnapshot, SelectionContext } from "@knowledge-world/shared";
-import { apiReadNote, apiReadNoteAsset, apiSaveNote, NoteApiError } from "../../services/api/index.js";
+import { apiDeleteNode, apiReadNote, apiReadNoteAsset, apiSaveNote, NoteApiError } from "../../services/api/index.js";
 import {
   deleteNoteDraft,
   listNoteDraftsForNote,
@@ -75,6 +75,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
   const [readOnly, setReadOnly] = useState(initialReadOnly);
   const [saveState, setSaveState] = useState<NoteSaveState>("idle");
   const [saveError, setSaveError] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const [editorSource, setEditorSource] = useState("");
   const [editorToken, setEditorToken] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -1131,6 +1132,26 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
     });
   }, [enqueueDraft]);
 
+  const handleDeleteNote = useCallback(async () => {
+    if (deleting) return;
+    const confirmed = typeof window === "undefined" || window.confirm(
+      t("note.deleteConfirm", "确定将该笔记移到回收站吗？"),
+    );
+    if (!confirmed) return;
+    setDeleting(true);
+    try {
+      await apiDeleteNode(scope.userId, nodeId);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("kw:map-refresh-request"));
+      }
+      onNavigateBack?.();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDeleting(false);
+    }
+  }, [deleting, nodeId, onNavigateBack, scope.userId, t]);
+
   useNoteRevisionHeartbeat({
     enabled: phase === "ready" && active && snapshot !== null,
     paused: historyOpen || conflictViewOpen || syncStopped,
@@ -1205,6 +1226,17 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
               >
                 {t("note.download")}
               </button>
+              {snapshot.canWrite && (
+                <button
+                  type="button"
+                  className="note-viewer-button"
+                  data-testid="note-delete"
+                  disabled={deleting}
+                  onClick={() => void handleDeleteNote()}
+                >
+                  {deleting ? t("note.deleting", "删除中…") : t("note.delete", "移到回收站")}
+                </button>
+              )}
               <button
                 type="button"
                 className="note-viewer-button"

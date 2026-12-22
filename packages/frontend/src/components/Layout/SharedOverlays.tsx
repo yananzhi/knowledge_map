@@ -11,6 +11,7 @@ import { NodeSearch } from "../NodeSearch/NodeSearch.js";
 import { GuidancePopover } from "../GuidancePopover/GuidancePopover.js";
 import { PrivacyPolicy } from "../PrivacyPolicy/PrivacyPolicy.js";
 import { SelectionMenu } from "../SelectionMenu/SelectionMenu.js";
+import { TrashLauncher } from "../TrashPanel/TrashLauncher.js";
 import { getCurrentMapId } from "../../services/map-scope.js";
 import type { LayoutViewProps } from "./types.js";
 
@@ -343,6 +344,7 @@ export function SharedOverlays({
         setMobileView={setMobileView}
       />
 
+      <TrashLauncher onRestored={() => refreshMap()} />
     </>
   );
 }

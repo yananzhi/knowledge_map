@@ -6,7 +6,7 @@
  * 契约：node_type 为 page:quiz/page:exercise 且传入 html 时，
  * 正文必须含 ≥1 个 data-q-id 元素，且 body 不得覆盖框架核心函数。
  */
-import { describe, it, beforeEach, afterEach } from "node:test";
+import { describe, it, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fse from "fs-extra";
 import path from "node:path";
@@ -87,6 +87,18 @@ function pageGenInput(nodeId: string): SubAgentRunInput {
     runtime: { selfCheckMode: "off" },
   };
 }
+
+// Raw tool executors in this file assert legacy compat quiz-contract behavior
+// without an Agent turn observation context; domain observation is covered by
+// stage2 / E2 tests. Pin this file to compat explicitly.
+const previousConcurrencyMode = process.env.KW_CONCURRENCY_MODE;
+before(() => {
+  process.env.KW_CONCURRENCY_MODE = "compat";
+});
+after(() => {
+  if (previousConcurrencyMode === undefined) delete process.env.KW_CONCURRENCY_MODE;
+  else process.env.KW_CONCURRENCY_MODE = previousConcurrencyMode;
+});
 
 describe("题页结构契约入口校验", () => {
   beforeEach(async () => {

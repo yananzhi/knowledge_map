@@ -1,6 +1,6 @@
 import { ChatService } from "../../services/chat-service.js";
 import { createHash } from "node:crypto";
-import { LockAcquireTimeoutError } from "../../services/concurrency/write-lock.js";
+import { sessionTurnRegistry } from "../../services/concurrency/session-turn-registry.js";
 import { activeTurnRegistry, type ActiveTurnRegistry } from "../../services/debug/active-turn-registry.js";
 import { logWarn } from "../../services/logger.js";
 import type { MapService } from "../../services/map-service.js";
@@ -44,8 +44,12 @@ export function buildMainAgentExecutor(ctx: MainAgentExecutorContext): MainAgent
     if (signal.aborted || registry.statusByUserSession(ctx.userId, ctx.sessionId) !== "idle") {
       return { status: "retry_wait", report: "原会话正在使用或任务已停止。" };
     }
+    const lease = sessionTurnRegistry.tryClaim(ctx.userId, ctx.sessionId);
+    if (!lease) {
+      return { status: "retry_wait", report: "原会话正在使用或任务已停止。" };
+    }
     try {
-      return await ctx.mapService.withWriteLockTimed(ctx.userId, async (): Promise<MainAgentHandoffResult> => {
+      return await (async (): Promise<MainAgentHandoffResult> => {
         if (signal.aborted || registry.statusByUserSession(ctx.userId, ctx.sessionId) !== "idle") {
           return { status: "retry_wait", report: "原会话正在使用或任务已停止。" };
         }
@@ -119,11 +123,12 @@ export function buildMainAgentExecutor(ctx: MainAgentExecutorContext): MainAgent
           signal.removeEventListener("abort", abort);
           entry.dispose();
         }
-      }, { timeoutMs: ctx.lockTimeoutMs ?? 5000 });
+      })();
     } catch (err) {
-      if (err instanceof LockAcquireTimeoutError) return { status: "retry_wait", report: "地图正忙，稍后重试。" };
       logWarn("main-agent-executor: 启动交接失败", { userId: ctx.userId, batchId: ctx.batchId, taskId: task.id, attemptId, err: err instanceof Error ? err.message : String(err) });
       return { status: "retry_wait", report: "无法启动交接，请稍后重试。" };
+    } finally {
+      lease.release();
     }
   };
 }

@@ -3,7 +3,7 @@ import fse from "fs-extra";
 import path from "node:path";
 import { validateSafePath, isValidNodeId, isValidUserId } from "../agents/path-guard.js";
 import { PAGE_BASENAME_REGEX } from "../services/map/page-filename.js";
-import { requestDataDir, scopedRoute } from "./request-scope.js";
+import { requestDataDir, requestMapService, scopedRoute } from "./request-scope.js";
 
 // 顶层页面与 viz/ 子目录页面的 basename 规则相同（子目录由路由决定）。
 // 规则本体在 `services/map/page-filename.ts`（写侧"认领孤儿页"必须与这里同源，
@@ -61,54 +61,64 @@ async function servePage(
     ? path.join("nodes", nodeId, subDir, fileName)
     : path.join("nodes", nodeId, fileName);
 
-  let filePath = await resolveReadablePage(dataDir, userId, relativePath);
-  let servedFromArchive = false;
+  type PageReadResult = {
+    filePath: string;
+    servedFromArchive: boolean;
+    content: string;
+  } | null;
 
-  // V15 软链接代理：link 目录本身无页面，URL 形状不变，就地换到 target 同名文件。
-  // （读 node.json 判定 link_target；目标缺失/非法则自然落到 404。）
-  if (!filePath && !subDir) {
-    try {
-      const raw = (await fse.readJson(
-        path.join(dataDir, userId, "nodes", nodeId, "node.json"),
-      )) as { link_target?: unknown };
-      if (typeof raw?.link_target === "string" && raw.link_target) {
-        const peer = await resolveReadablePage(dataDir, userId, path.join("nodes", raw.link_target, fileName));
-        if (peer) {
-          req.log.info({ userId, nodeId, link_target: raw.link_target, fileName }, "pages: served via link_target proxy");
-          filePath = peer;
+  let resolved: PageReadResult;
+  try {
+    resolved = await requestMapService(req).withStableRead<PageReadResult>(userId, async () => {
+      let filePath = await resolveReadablePage(dataDir, userId, relativePath);
+      let servedFromArchive = false;
+
+      // V15 软链接代理：link 目录本身无页面，URL 形状不变，就地换到 target 同名文件。
+      // （读 node.json 判定 link_target；目标缺失/非法则自然落到 404。）
+      if (!filePath && !subDir) {
+        try {
+          const raw = (await fse.readJson(
+            path.join(dataDir, userId, "nodes", nodeId, "node.json"),
+          )) as { link_target?: unknown };
+          if (typeof raw?.link_target === "string" && raw.link_target) {
+            const peer = await resolveReadablePage(dataDir, userId, path.join("nodes", raw.link_target, fileName));
+            if (peer) {
+              req.log.info({ userId, nodeId, link_target: raw.link_target, fileName }, "pages: served via link_target proxy");
+              filePath = peer;
+            }
+          }
+        } catch {
+          // node.json 不可读 ⇒ 按普通缺失处理（下方 404）
         }
       }
-    } catch {
-      // node.json 不可读 ⇒ 按普通缺失处理（下方 404）
-    }
-  }
 
-  // 顶层找不到 ⇒ 去 archive/ 兜底（仅 root 页面；viz/ 是 legacy 路由，语义不动）。
-  // 注意：文件名正则仍只校验 basename ⇒ 归档**不会**让非法名字变得可访问。
-  if (!filePath && !subDir) {
-    filePath = await resolveReadablePage(dataDir, userId, path.join("nodes", nodeId, ARCHIVE_SUBDIR, fileName));
-    servedFromArchive = filePath !== null;
-  }
+      // 顶层找不到 ⇒ 去 archive/ 兜底（仅 root 页面；viz/ 是 legacy 路由，语义不动）。
+      // 注意：文件名正则仍只校验 basename ⇒ 归档**不会**让非法名字变得可访问。
+      if (!filePath && !subDir) {
+        filePath = await resolveReadablePage(dataDir, userId, path.join("nodes", nodeId, ARCHIVE_SUBDIR, fileName));
+        servedFromArchive = filePath !== null;
+      }
 
-  if (!filePath) {
-    req.log.warn({ userId, nodeId, fileName, subDir }, "pages: file not found");
-    return reply.code(404).send({ error: "Page not found" });
-  }
-
-  if (servedFromArchive) {
-    // 老链接命中归档页：留痕便于排查"这个页面为什么还在"
-    req.log.info({ userId, nodeId, fileName }, "pages: served archived page (top-level miss)");
-  }
-
-  try {
-    const content = await fse.readFile(filePath, "utf-8");
-    reply.type("text/html; charset=utf-8");
-    reply.header("Cache-Control", "no-cache, no-store, must-revalidate");
-    return reply.send(content);
+      if (!filePath) return null;
+      const content = await fse.readFile(filePath, "utf-8");
+      return { filePath, servedFromArchive, content };
+    });
   } catch (err) {
     req.log.error({ userId, nodeId, fileName, subDir, err }, "pages: failed to read page file");
     return reply.code(500).send({ error: "Failed to read page" });
   }
+
+  if (!resolved) {
+    req.log.warn({ userId, nodeId, fileName, subDir }, "pages: file not found");
+    return reply.code(404).send({ error: "Page not found" });
+  }
+  if (resolved.servedFromArchive) {
+    // 老链接命中归档页：留痕便于排查"这个页面为什么还在"
+    req.log.info({ userId, nodeId, fileName }, "pages: served archived page (top-level miss)");
+  }
+  reply.type("text/html; charset=utf-8");
+  reply.header("Cache-Control", "no-cache, no-store, must-revalidate");
+  return reply.send(resolved.content);
 }
 
 export async function pageRoutes(app: FastifyInstance): Promise<void> {
@@ -153,15 +163,17 @@ export async function pageRoutes(app: FastifyInstance): Promise<void> {
       req.log.warn({ userId, count: body.files.length }, "pages: POST /api/pages/:userId/versions validation failed: too many files");
       return reply.code(400).send({ error: `files must not exceed ${PAGE_VERSIONS_BATCH_CAP} items` });
     }
-    const versions: Record<string, string | null> = {};
-    for (const entry of body.files) {
+    const files: unknown[] = body.files;
+    const versions = await requestMapService(req).withStableRead<Record<string, string | null>>(userId, async () => {
+    const out: Record<string, string | null> = {};
+    for (const entry of files) {
       const nodeId = (entry as { nodeId?: unknown })?.nodeId;
       const file = (entry as { file?: unknown })?.file;
       if (typeof nodeId !== "string" || typeof file !== "string") continue;
       const key = `${nodeId}/${file}`;
       try {
         if (!isValidNodeId(nodeId) || !BATCH_FILE_REGEX.test(file)) {
-          versions[key] = null;
+          out[key] = null;
           continue;
         }
         // V15：link 无独立文件，版本取自目标同名文件（否则 poller 误报 needsRefresh）
@@ -179,21 +191,23 @@ export async function pageRoutes(app: FastifyInstance): Promise<void> {
         const relativePath = path.join("nodes", dirNodeId, file);
         const guardResult = validateSafePath(dataDir, userId, relativePath, "read");
         if (!guardResult.safe) {
-          versions[key] = null;
+          out[key] = null;
           continue;
         }
         const fullPath = path.join(dataDir, userId, relativePath);
         if (!(await fse.pathExists(fullPath))) {
-          versions[key] = null;
+          out[key] = null;
           continue;
         }
         const stat = await fse.stat(fullPath);
-        versions[key] = `${stat.mtimeMs}-${stat.size}`;
+        out[key] = `${stat.mtimeMs}-${stat.size}`;
       } catch (err) {
         req.log.warn({ userId, nodeId, file, err }, "pages: version stat failed, reporting null");
-        versions[key] = null;
+        out[key] = null;
       }
     }
+    return out;
+    });
     return { versions };
   });
 }

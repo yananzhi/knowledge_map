@@ -118,6 +118,42 @@ export async function apiBatchDeleteNodes(
   return transport.request("map:batchDelete", params) as Promise<BatchDeleteResponse>;
 }
 
+export interface TrashEntryView {
+  id: string;
+  label: string;
+  deleted_at: string;
+}
+
+export async function apiGetTrash(
+  userId: string,
+  transport: Transport = defaultTransport(),
+): Promise<{ entries: TrashEntryView[] }> {
+  return transport.request("map:getTrash", {
+    _url: `/api/map/${encodeURIComponent(userId)}/trash`,
+    userId,
+  }) as Promise<{ entries: TrashEntryView[] }>;
+}
+
+export async function apiRestoreNode(
+  userId: string,
+  nodeId: string,
+  expectedRevision?: number,
+  transport: Transport = defaultTransport(),
+): Promise<{ ok: boolean; restored: boolean; skipped: string[] }> {
+  const params: Record<string, unknown> = {
+    _url: `/api/map/${encodeURIComponent(userId)}/nodes/${encodeURIComponent(nodeId)}/restore`,
+    _method: "POST",
+    userId,
+    node_id: nodeId,
+  };
+  if (expectedRevision !== undefined) params.expected_revision = expectedRevision;
+  return transport.request("map:restoreNode", params) as Promise<{
+    ok: boolean;
+    restored: boolean;
+    skipped: string[];
+  }>;
+}
+
 /** 软链接引用者（删除真节点被拒时后端随 409 返回，供二次确认弹窗列出）。 */
 export interface LinkReferrer {
   linkId: string;

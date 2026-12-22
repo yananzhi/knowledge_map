@@ -31,7 +31,8 @@ import { logWarn } from "./logger.js";
 import { LearningPlanService, findInProgressGoalMatch } from "./learning-plan-service.js";
 import { buildContainerOrder, collectPlanLinks } from "./share/plan-links.js";
 import { containerLabel, deriveContainerId, rewritePlanLinks } from "./share/plan-import.js";
-import type { MapService } from "./map-service.js";
+import type { MapService, ForkImportEntryPlan, ForkImportPlan } from "./map-service.js";
+import { isDomainConcurrencyEnabled } from "./concurrency/mode.js";
 
 import { sanitizeId, NODE_ID_RE } from "./node-id-utils.js";
 import { remapHtmlUrls, remapExtraJsonIds } from "./share/remap.js";
@@ -90,6 +91,7 @@ export interface ShareMapService {
   ): Promise<void>;
   nodeDir(userId: string, nodeId: string): string;
   withWriteLock<T>(userId: string, fn: () => Promise<T>): Promise<T>;
+  applyForkImport?(userId: string, plan: ForkImportPlan): Promise<void>;
   bumpRevision(userId: string): void;
   /** V15：记录目标缺失的软链接（导入 C 情形置灰）。 */
   recordOrphanLink(userId: string, linkId: string, targetId: string): Promise<void>;
@@ -1910,6 +1912,99 @@ export class ShareService {
       let missingNoteAssets = 0;
       let externalNoteImages = 0;
       const sortedIds = topologicalSort(pkg);
+
+      const applyForkImport = this.mapService.applyForkImport;
+      if (applyForkImport && isDomainConcurrencyEnabled()) {
+        const planned: ForkImportEntryPlan[] = [];
+        let htmlCount = 0;
+        let noteCount = 0;
+        let noteAssetCount = 0;
+        let missingNoteAssets = 0;
+        let externalNoteImages = 0;
+        let linkCount = 0;
+        const orphanLinks: Array<{ linkId: string; targetId: string }> = [];
+        const newIds = new Set(idMap.values());
+        for (const originalId of sortedIds) {
+          const entry = pkg.nodes.get(originalId);
+          if (!entry) continue;
+          const newId = idMap.get(originalId) ?? originalId;
+          if (entry.node.parent && !pkg.nodes.has(entry.node.parent)) {
+            logWarn("share-service: forkSubtree — orphan parent outside package, node kept top-level", {
+              userId,
+              nodeId: originalId,
+              parent: entry.node.parent,
+            });
+          }
+          const isRootLevelNode = rootLevelIds.includes(originalId);
+          const remappedBase = remapNode(
+            entry.node,
+            originalId,
+            idMap,
+            isRootLevelNode ? parentId : undefined,
+          );
+          remappedBase.status = "unvisited";
+          const remappedNode = isRealNoteNode(remappedBase)
+            ? { ...remappedBase, note_uid: randomUUID() }
+            : remappedBase;
+          const htmlEntries = [...entry.htmlFiles].map(([filename, content]) => ({
+            filename,
+            content: remapHtmlUrls(content, idMap, userId),
+          }));
+          htmlCount += htmlEntries.length;
+          let notePackage: NotePackage | undefined;
+          if (entry.note) {
+            notePackage = remapNotePackageLinks(entry.note.notePackage, idMap, {
+              rewriteUrl: (url) => rewriteShareNoteLink(url, idMap, userId),
+            }).notePackage;
+            noteCount++;
+            noteAssetCount += entry.note.assets.size;
+            missingNoteAssets += entry.note.manifest.missing_asset_count;
+            externalNoteImages += entry.note.manifest.external_image_count;
+          }
+          if (isLinkNode(entry.node)) {
+            linkCount++;
+            const targetId =
+              idMap.get(entry.node.link_target as string) ??
+              (entry.node.link_target as string);
+            if (!fullMap.nodes[targetId] && !newIds.has(targetId)) {
+              logWarn("share-service: forkSubtree — link 目标缺失，记 orphan", {
+                userId,
+                linkId: newId,
+                targetId,
+              });
+              orphanLinks.push({ linkId: newId, targetId });
+            }
+          }
+          planned.push({
+            id: newId,
+            node: remappedNode,
+            allowNoteCreation: isRealNoteNode(remappedNode),
+            htmlFiles: htmlEntries,
+            ...(notePackage ? { note: notePackage } : {}),
+          });
+        }
+        const rootNewIds = rootLevelIds
+          .map((originalId) => idMap.get(originalId))
+          .filter((id): id is string => typeof id === "string");
+        await applyForkImport.call(this.mapService, userId, {
+          entries: planned,
+          rootParentId: parentId,
+          rootNewIds,
+          orphanLinks,
+          newIds,
+        });
+        return {
+          id_map: Object.fromEntries(idMap),
+          imported_count: pkg.nodes.size,
+          html_count: htmlCount,
+          link_count: linkCount,
+          orphan_link_count: orphanLinks.length,
+          note_count: noteCount,
+          note_asset_count: noteAssetCount,
+          missing_note_assets: missingNoteAssets,
+          external_note_images: externalNoteImages,
+        };
+      }
 
       for (const originalId of sortedIds) {
         const entry = pkg.nodes.get(originalId);

@@ -5,6 +5,9 @@ import fse from "fs-extra";
 import path from "node:path";
 import { MapService } from "./map-service.js";
 import { createAgentTools } from "../agents/tools.js";
+import { pinCompatConcurrencyMode } from "../_test-compat-mode.js";
+
+pinCompatConcurrencyMode();
 
 /**
  * G1 — 删除节点后 relations 级联清理（agent 路径 + 用户路径对照）

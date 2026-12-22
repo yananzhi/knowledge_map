@@ -5,6 +5,7 @@ import fse from "fs-extra";
 import type { TaskNode } from "@knowledge-world/shared";
 import { MapService } from "../../services/map-service.js";
 import { ActiveTurnRegistry } from "../../services/debug/active-turn-registry.js";
+import { sessionTurnRegistry } from "../../services/concurrency/session-turn-registry.js";
 import { buildMainAgentExecutor } from "./main-agent-executor.js";
 import { TestContext } from "../test-context.js";
 import { createMockModel } from "../mock-llm.js";
@@ -28,6 +29,7 @@ describe("主 Agent 交接执行器", () => {
         llmConfig: { protocol: "openai", provider: "mock", model: "mock-model", api_key: "test-key", base_url: "http://localhost:1234/v1" },
         mapService: ctx.mapService,
         modelOverride: createMockModel({ multiRound: [
+          { toolCalls: [{ toolName: "get_node", args: { node_id: "a" } }] },
           { toolCalls: [{ toolName: "move_node", args: { node_id: "a", new_parent_id: "b" } }] },
           { toolCalls: [{ toolName: "finish_handoff", args: { report: "已移动" } }] },
           { text: "完成" },
@@ -170,6 +172,34 @@ describe("主 Agent 交接执行器", () => {
     assert.equal(result.status, "retry_wait");
     assert.equal(runs, 0);
     active.dispose();
+  });
+
+  it("同一会话占位被占时返回 retry_wait，不执行 runFlow", async () => {
+    const dir = path.join(process.cwd(), `data-test-main-executor-lease-${process.pid}-${Date.now()}`);
+    const ctx = new TestContext(dir);
+    try {
+      await ctx.initUser("u", [{ id: "a", label: "A" }, { id: "b", label: "B" }]);
+      const session = await ctx.chatService.createSession("u");
+      const held = sessionTurnRegistry.tryClaim("u", session.id);
+      assert.ok(held, "session placeholder should be free");
+      let runs = 0;
+      const execute = buildMainAgentExecutor({
+        userId: "u", dataDir: dir, batchId: "batch", sessionId: session.id, userRequest: "整理地图",
+        llmConfig: { protocol: "openai", provider: "mock", model: "mock", api_key: "key", base_url: "http://mock" },
+        mapService: ctx.mapService, registry: new ActiveTurnRegistry(), sessionExists: async () => true,
+        runFlow: async () => { runs++; },
+      });
+      try {
+        const result = await execute({ task, attemptId: "attempt", signal: new AbortController().signal });
+        assert.equal(result.status, "retry_wait");
+        assert.equal(runs, 0);
+        assert.equal(sessionTurnRegistry.state("u", session.id).holder?.turnId, held.turnId);
+      } finally {
+        held.release();
+      }
+    } finally {
+      await removeDirWithRetry(dir);
+    }
   });
 
   it("用户确认后目标节点被修改时，不再执行删除", async () => {

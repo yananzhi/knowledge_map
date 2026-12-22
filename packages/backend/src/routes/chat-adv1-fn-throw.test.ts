@@ -107,6 +107,6 @@ describe("ADV1 chat fn post-flow error still emits done", () => {
     // logged server-side, and does NOT emit a late error after done (client sees
     // a normal turn end). This is the correct behavior post-fix.
     assert.ok(types.includes("done"), "done should be present (from agent flow): " + JSON.stringify(types));
-    assert.ok(!types.includes("error"), "no late error after done (post-flow failure is server-side only): " + JSON.stringify(types));
+    assert.ok(!types.includes("error"), "no late error after done (post-flow failure is server-side only): " + JSON.stringify(events));
   });
 });

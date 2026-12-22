@@ -24,6 +24,7 @@ import {
 } from "../skills/review/methodology.js";
 import { buildSubAgentHtmlTools } from "./shared-html-tools.js";
 import { buildEditHtmlTool } from "./edit-html-tool.js";
+import { SubAgentHtmlObservation } from "./html-observation.js";
 import path from "node:path";
 import { readHtmlBodyFromDisk } from "../html-io.js";
 
@@ -157,7 +158,10 @@ HTML文件：${input.inputs.filename ?? ""}
     const htmlFile = input.inputs.filename ?? path.basename(rt.htmlPath);
 
     // search_html / read_html_range：每次从盘读最新（edit_html 会改文件）
-    const htmlTools = buildSubAgentHtmlTools(async () => readHtmlBodyFromDisk(rt.htmlPath));
+    const htmlObs = new SubAgentHtmlObservation();
+    const htmlTools = buildSubAgentHtmlTools(async () => readHtmlBodyFromDisk(rt.htmlPath), {
+      onRead: () => htmlObs.recordFile(input.ctx.userId, nodeId, rt.htmlPath),
+    });
 
     return {
       ...htmlTools,
@@ -171,6 +175,8 @@ HTML文件：${input.inputs.filename ?? ""}
         userId: input.ctx.userId,
         dataDir: input.ctx.dataDir,
         onEditApplied: () => { rt.reviewState.editsApplied++; },
+        observation: htmlObs,
+        observationNodeId: nodeId,
       }),
     };
   },

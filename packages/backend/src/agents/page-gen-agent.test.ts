@@ -11,7 +11,7 @@
  * 不跑真实 LLM（那是 test-real 的事），用 createMockModel multiRound 模拟工具序列。
  */
 
-import { describe, it, beforeEach, afterEach } from "node:test";
+import { describe, it, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import fse from "fs-extra";
@@ -21,6 +21,17 @@ import { TaskBatchService } from "../services/task-batch-service.js";
 import { MapService } from "../services/map-service.js";
 import { removeDirWithRetry } from "../_test-utils.js";
 import type { LLMConfig } from "../services/llm/llm.js";
+
+// Legacy mock page-gen flow asserts compat HTML-observation behavior; domain
+// observation is covered by real subagent replay (336) and subagent tests.
+const previousConcurrencyMode = process.env.KW_CONCURRENCY_MODE;
+before(() => {
+  process.env.KW_CONCURRENCY_MODE = "compat";
+});
+after(() => {
+  if (previousConcurrencyMode === undefined) delete process.env.KW_CONCURRENCY_MODE;
+  else process.env.KW_CONCURRENCY_MODE = previousConcurrencyMode;
+});
 
 const TEST_DIR = path.join(process.cwd(), `data-test-pagegen-agent-${process.pid}-${Date.now()}`);
 const MOCK_LLM_CONFIG: LLMConfig = {

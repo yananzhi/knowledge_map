@@ -19,6 +19,9 @@ import type { PageCaptureResult } from "../capture/capture-page.js";
 import type { VisualReviewDeps } from "./run-visual-review.js";
 import { runVisualReview } from "./run-visual-review.js";
 import { runVisualFix } from "./fix-runner.js";
+import { pinCompatConcurrencyMode } from "../../../_test-compat-mode.js";
+
+pinCompatConcurrencyMode();
 
 const TEST_DIR = path.join(process.cwd(), "data-test", "visual-review-fix-runner");
 const USER = "u1";

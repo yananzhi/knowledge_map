@@ -72,6 +72,91 @@ describe("Pages API", () => {
     assert.equal(res.body, "<h1>Light Travel</h1>");
   });
 
+  it("waits for an in-progress map write before serving a page in domain mode", async () => {
+    const nodeDir = path.join(DATA_DIR, "default", "nodes", "math-intro");
+    await fse.ensureDir(nodeDir);
+    await fse.writeFile(path.join(nodeDir, "math-intro.html"), "<h1>Stable</h1>");
+    const svc = (app as unknown as { mapService: MapService }).mapService;
+    const prevMode = process.env.KW_CONCURRENCY_MODE;
+    process.env.KW_CONCURRENCY_MODE = "domain";
+    try {
+      let release!: () => void;
+      const hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let entered!: () => void;
+      const lockEntered = new Promise<void>((resolve) => {
+        entered = resolve;
+      });
+      const writer = svc.withWriteLock("default", async () => {
+        entered();
+        await hold;
+      });
+      await lockEntered;
+
+      const readPromise = app.inject({
+        method: "GET",
+        url: "/api/pages/default/math-intro/math-intro.html",
+      });
+      const early = await Promise.race([
+        readPromise.then(() => "settled" as const),
+        new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 80)),
+      ]);
+      assert.equal(early, "timeout", "page read must wait while an exclusive write gate is held");
+
+      release();
+      const res = await readPromise;
+      await writer;
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body, "<h1>Stable</h1>");
+    } finally {
+      if (prevMode === undefined) delete process.env.KW_CONCURRENCY_MODE;
+      else process.env.KW_CONCURRENCY_MODE = prevMode;
+    }
+  });
+
+  it("waits for an in-progress map write before answering version polling in domain mode", async () => {
+    const nodeDir = path.join(DATA_DIR, "default", "nodes", "math-intro");
+    await fse.ensureDir(nodeDir);
+    await fse.writeFile(path.join(nodeDir, "math-intro.html"), "<h1>Stable</h1>");
+    const svc = (app as unknown as { mapService: MapService }).mapService;
+    const prevMode = process.env.KW_CONCURRENCY_MODE;
+    process.env.KW_CONCURRENCY_MODE = "domain";
+    try {
+      let release!: () => void;
+      const hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let entered!: () => void;
+      const lockEntered = new Promise<void>((resolve) => {
+        entered = resolve;
+      });
+      const writer = svc.withWriteLock("default", async () => {
+        entered();
+        await hold;
+      });
+      await lockEntered;
+      const pollPromise = app.inject({
+        method: "POST",
+        url: "/api/pages/default/versions",
+        payload: { files: [{ nodeId: "math-intro", file: "math-intro.html" }] },
+      });
+      const early = await Promise.race([
+        pollPromise.then(() => "settled" as const),
+        new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 80)),
+      ]);
+      assert.equal(early, "timeout", "version poll must wait while an exclusive write gate is held");
+      release();
+      const res = await pollPromise;
+      await writer;
+      assert.equal(res.statusCode, 200, res.body);
+      assert.equal(typeof res.json().versions["math-intro/math-intro.html"], "string");
+    } finally {
+      if (prevMode === undefined) delete process.env.KW_CONCURRENCY_MODE;
+      else process.env.KW_CONCURRENCY_MODE = prevMode;
+    }
+  });
+
   it("returns 404 for missing root page", async () => {
     const res = await app.inject({
       method: "GET",

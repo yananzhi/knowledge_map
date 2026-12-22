@@ -25,7 +25,6 @@ export async function quizRoutes(app: FastifyInstance): Promise<void> {
 
     const dataDir = requestDataDir(req);
     const actionsDir = path.join(dataDir, userId);
-    await fse.ensureDir(actionsDir);
     const actionsPath = path.join(actionsDir, "actions.jsonl");
 
     const record = {
@@ -37,7 +36,10 @@ export async function quizRoutes(app: FastifyInstance): Promise<void> {
     };
 
     try {
-      await fse.appendFile(actionsPath, JSON.stringify(record) + "\n", "utf-8");
+      await requestMapService(req).withWriteLock(userId, async () => {
+        await fse.ensureDir(actionsDir);
+        await fse.appendFile(actionsPath, JSON.stringify(record) + "\n", "utf-8");
+      }, "quiz-result");
     } catch (err) {
       req.log.error({ userId, node_id, err }, "quiz: failed to write actions.jsonl");
       return reply.code(500).send({ error: "Failed to record quiz result" });

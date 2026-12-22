@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import fse from "fs-extra";
 import path from "node:path";
-import { runCase, type CaseResult } from "../test-cases/_runner/run-case.js";
+import {
+  runCase,
+  type CaseResult,
+  type RunCaseOptions,
+} from "../test-cases/_runner/run-case.js";
 import { assertThenSave } from "../test-cases/_runner/deferred-save.js";
 import { loadTestConfig, resolveActiveRealLLM, type RealLLMDirect } from "../test-cases/_runner/test-config.js";
 import type { RealMode } from "../test-cases/_runner/recording-model.js";
@@ -87,9 +91,14 @@ export async function dirContainsText(dir: string, needle: string): Promise<bool
 // Run helper
 // ---------------------------------------------------------------------------
 
+export interface RealCaseEventHookOptions {
+  readonly onEvent?: RunCaseOptions["onEvent"];
+  readonly onToolExecuted?: RunCaseOptions["onToolExecuted"];
+}
+
 export async function runRealCase(
   caseId: string,
-  options?: { realMode?: RealMode; introGenerationMode?: "simple" | "single-file"; reviewAnimationMode?: "off" | "auto" | "always"; deferSave?: boolean; strictToolResults?: boolean; visualReview?: boolean; visualReviewMode?: "off" | "auto" | "always" },
+  options?: { realMode?: RealMode; introGenerationMode?: "simple" | "single-file"; reviewAnimationMode?: "off" | "auto" | "always"; deferSave?: boolean; strictToolResults?: boolean; visualReview?: boolean; visualReviewMode?: "off" | "auto" | "always" } & RealCaseEventHookOptions,
 ): Promise<CaseResult> {
   await resolveRealLLMConfig();
   const caseDir = getCaseDir(caseId);
@@ -102,6 +111,8 @@ export async function runRealCase(
     strictToolResults: options?.strictToolResults,
     visualReview: options?.visualReview,
     visualReviewMode: options?.visualReviewMode,
+    onEvent: options?.onEvent,
+    onToolExecuted: options?.onToolExecuted,
   });
 }
 
@@ -115,7 +126,7 @@ export async function runRealCase(
  */
 export async function runRealCaseAndSaveOnPass(
   caseId: string,
-  options: { realMode?: RealMode; introGenerationMode?: "simple" | "single-file"; reviewAnimationMode?: "off" | "auto" | "always"; strictToolResults?: boolean; visualReviewMode?: "off" | "auto" | "always" },
+  options: { realMode?: RealMode; introGenerationMode?: "simple" | "single-file"; reviewAnimationMode?: "off" | "auto" | "always"; strictToolResults?: boolean; visualReviewMode?: "off" | "auto" | "always" } & RealCaseEventHookOptions,
   assertions: (result: CaseResult) => Promise<void> | void,
 ): Promise<CaseResult> {
   const result = await runRealCase(caseId, { ...options, deferSave: true });

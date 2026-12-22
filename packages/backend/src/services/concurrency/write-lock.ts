@@ -76,6 +76,8 @@ export interface MapWriteLock {
   withWriteLock<T>(userId: string, fn: () => Promise<T>, holderId?: string): Promise<T>;
   /** Bump the content revision counter for a user (surfaces to polling clients). */
   bumpRevision(userId: string): number;
+  /** Optional: bump map identity generation after a whole-map revert/rollback. */
+  bumpMapIncarnation?(userId: string): number;
 }
 
 /** Per-user write lock: FIFO queue + reentrance tracking + holder observation. */

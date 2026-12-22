@@ -68,6 +68,8 @@ export interface BoundedHtmlToolsDeps {
   readonly readBudget: ReadBudget;
   /** 读视觉报告（调用方接 readVisualReviewReport；null = 无报告）。永不抛错。 */
   readonly getVisualReport: () => Promise<VisualReviewReport | null>;
+  /** Called after each successful page read (observation recording). */
+  readonly onRead?: () => Promise<void>;
 }
 
 export function buildBoundedHtmlTools(deps: BoundedHtmlToolsDeps) {
@@ -77,6 +79,7 @@ export function buildBoundedHtmlTools(deps: BoundedHtmlToolsDeps) {
       inputSchema: zodSchema(searchBoundedSchema),
       execute: async (args: z.infer<typeof searchBoundedSchema>) => {
         const bodyContent = await deps.getBodyContent();
+        await deps.onRead?.();
         const clampedMax = Math.min(args.max_matches ?? BOUNDED_SEARCH_MAX_MATCHES, BOUNDED_SEARCH_MAX_MATCHES);
         const clampedCtx = Math.min(args.context_lines ?? BOUNDED_SEARCH_CONTEXT_LINES, BOUNDED_SEARCH_CONTEXT_LINES);
         const result = searchInHtml(bodyContent, args.query, {
@@ -108,6 +111,7 @@ export function buildBoundedHtmlTools(deps: BoundedHtmlToolsDeps) {
         // 单次 60 行钳制 + 全轮 120 行钳制，先到先停。
         const allowed = Math.min(requested, BOUNDED_READ_MAX_LINES_PER_CALL, remaining);
         const bodyContent = await deps.getBodyContent();
+        await deps.onRead?.();
         const result = readHtmlRange(bodyContent, args.start_line, args.start_line + allowed - 1);
         deps.readBudget.usedLines += (result.endLine - result.startLine + 1);
         const clampNotes: string[] = [];

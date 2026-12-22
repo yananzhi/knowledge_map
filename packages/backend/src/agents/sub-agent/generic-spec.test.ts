@@ -185,6 +185,7 @@ describe("generic-spec (P2)", () => {
 
     const model = createMockModel({
       multiRound: [
+        { toolCalls: [{ toolName: "search_bounded", args: { query: "anim-g" } }] },
         { toolCalls: [{ toolName: "edit_html", args: { old_string: '<div id="anim-g">', new_string: '<div id="anim-g2">' } }] },
         { text: "⚠️ 审核发现 1 个问题，已修复 1 个\n- 已修复：容器 id" },
       ],

@@ -1,7 +1,9 @@
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
+import fse from "fs-extra";
 import Fastify from "fastify";
+import { resolveInternalPaths } from "../services/concurrency/internal-paths.js";
 import { removeDirWithRetry } from "../_test-utils.js";
 import { MapService } from "../services/map-service.js";
 import { mapRoutes } from "./map.js";
@@ -115,5 +117,59 @@ describe("MCP batch routes", () => {
     assert.equal(applied.statusCode, 409);
     assert.equal(applied.json().code, "REVISION_CONFLICT");
     await assert.rejects(() => mapService.readNode(USER_ID, "math-trig"));
+  });
+
+  it("applies a batch in one domain transaction and persists an idempotency receipt", async () => {
+    const prevMode = process.env.KW_CONCURRENCY_MODE;
+    process.env.KW_CONCURRENCY_MODE = "domain";
+    try {
+      const preview = await app.inject({
+        method: "POST",
+        url: `/api/mcp/v1/users/${USER_ID}/batch/preview`,
+        headers: { "x-kw-mcp-token": TOKEN },
+        payload: { items },
+      });
+      assert.equal(preview.statusCode, 200, preview.body);
+      const previewBody = preview.json() as { preview_token: string; revision: number };
+      assert.equal(previewBody.revision, 0);
+
+      const applyPayload = {
+        preview_token: previewBody.preview_token,
+        idempotency_key: "domain-batch-v1",
+        items,
+        confirm: true,
+      };
+      const applied = await app.inject({
+        method: "POST",
+        url: `/api/mcp/v1/users/${USER_ID}/batch/apply`,
+        headers: { "x-kw-mcp-token": TOKEN },
+        payload: applyPayload,
+      });
+      assert.equal(applied.statusCode, 200, applied.body);
+      assert.equal(applied.json().revision, 1);
+      assert.equal((await mapService.readNode(USER_ID, "math-trig-sine")).label, "正弦");
+      const html = await fse.readFile(
+        path.join(TEST_DIR, USER_ID, "nodes", "math-trig-sine", "math-trig-sine.html"),
+        "utf-8",
+      );
+      assert.ok(html.includes("正弦"));
+
+      const receiptDir = path.join(resolveInternalPaths(TEST_DIR).receiptsRoot, "mcp-batch");
+      const receiptFiles = await fse.readdir(receiptDir);
+      assert.equal(receiptFiles.length, 1);
+      const receipt = await fse.readJson(path.join(receiptDir, receiptFiles[0]!));
+      assert.equal(receipt.version, 1);
+      assert.equal(receipt.userId, USER_ID);
+      assert.equal(receipt.idempotencyKey, "domain-batch-v1");
+      assert.deepEqual(receipt.result, applied.json());
+      assert.equal(receipt.requestHash.length, 64);
+
+      const paths = resolveInternalPaths(TEST_DIR);
+      assert.deepEqual(await fse.readdir(paths.journalRoot).catch(() => []), []);
+      assert.deepEqual(await fse.readdir(paths.stagingRoot).catch(() => []), []);
+    } finally {
+      if (prevMode === undefined) delete process.env.KW_CONCURRENCY_MODE;
+      else process.env.KW_CONCURRENCY_MODE = prevMode;
+    }
   });
 });

@@ -1,5 +1,15 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
-import { HasReferrersError } from "../services/map-service.js";
+import type { FastifyInstance } from "fastify";
+import fse from "fs-extra";
+import path from "node:path";
+import { HasReferrersError, MapNotInitializedError, RevisionConflictError } from "../services/map-service.js";
+import { writeJsonAtomic } from "../services/concurrency/fs-atomic.js";
+import {
+  hashIdempotencyRequest,
+  IdempotencyKeyReusedError,
+  idempotencyReceiptPath,
+  readIdempotencyReceipt,
+  type IdempotencyReceipt,
+} from "../services/idempotency-receipts.js";
 import { LearningPlanService } from "../services/learning-plan-service.js";
 import { ConfigService } from "../services/config-service.js";
 import { CURRENT_DATA_VERSION, getNodeFallback, type GuidanceWord } from "@knowledge-world/shared";
@@ -16,6 +26,15 @@ import {
 } from "./request-scope.js";
 
 export async function mapRoutes(app: FastifyInstance): Promise<void> {
+  // Optimistic-revision checks moved into MapService.withRevisionedWrite so
+  // the check, the write and the revision bump share one exclusive gate
+  // critical section (design §3.3/T07). Omitted/undefined/non-numeric
+  // expected_revision still skips the check for backward compatibility.
+  const sendRevisionConflict = (
+    reply: { code: (status: number) => { send: (body: unknown) => unknown } },
+    err: RevisionConflictError,
+  ) => reply.code(409).send({ error: "revision_conflict", current_revision: err.currentRevision });
+
   /** Optimistic-concurrency check for destructive REST edits (scheme B).
    *  If the client sends `expected_revision` (the revision it read when it last
    *  loaded the map), verify it still matches the current in-memory revision.
@@ -27,26 +46,18 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
    *  Returns an error string if the check fails (caller sends 409), or null if
    *  the operation may proceed. Omitted/undefined expected_revision skips the
    *  check (backward-compatible with clients that don't send it). */
-  const checkRevision = (
-    req: FastifyRequest,
-    userId: string,
-    expectedRevision: unknown,
-  ): { conflict: true; current: number } | null => {
-    if (expectedRevision === undefined || expectedRevision === null) return null;
-    const expected = typeof expectedRevision === "number" ? expectedRevision : Number(expectedRevision);
-    if (!Number.isFinite(expected)) return null;
-    const current = requestMapService(req).getRevision(userId);
-    if (current !== expected) {
-      logWarn("map: optimistic revision conflict", { userId, expected, current });
-      return { conflict: true, current };
-    }
-    return null;
-  };
-
   scopedRoute(app, "get", "/api/map/:userId", async (req, reply) => {
     const { userId } = req.params as { userId: string };
     try {
-      const data = await requestMapService(req).readFullMap(userId);
+      const mapService = requestMapService(req);
+      let data: Awaited<ReturnType<typeof mapService.readFullMap>>;
+      try {
+        data = await mapService.readFullMap(userId);
+      } catch (err) {
+        if (!(err instanceof MapNotInitializedError)) throw err;
+        await mapService.ensureUserInitialized(userId);
+        data = await mapService.readFullMap(userId);
+      }
       reply.header("Cache-Control", "no-cache, no-store, must-revalidate");
       return data;
     } catch (err) {
@@ -64,8 +75,14 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
     }
 
     try {
-      const stats = await requestMapService(req).getStats(userId);
-      return stats;
+      const mapService = requestMapService(req);
+      try {
+        return await mapService.getStats(userId);
+      } catch (err) {
+        if (!(err instanceof MapNotInitializedError)) throw err;
+        await mapService.ensureUserInitialized(userId);
+        return await mapService.getStats(userId);
+      }
     } catch (err) {
       req.log.error({ userId, err }, "map: GET /api/map/:userId/stats failed");
       return reply.code(500).send({ error: "Failed to compute stats" });
@@ -95,7 +112,26 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
     const body = req.body as {
       parentId: string;
       node: { id: string; label: string; parent?: string; status?: string };
+      expected_revision?: unknown;
+      idempotency_key?: unknown;
     };
+    const rawIdempotencyKey =
+      body.idempotency_key ??
+      (typeof req.headers["idempotency-key"] === "string"
+        ? req.headers["idempotency-key"]
+        : undefined);
+    let idempotencyKey: string | undefined;
+    if (rawIdempotencyKey !== undefined) {
+      if (
+        typeof rawIdempotencyKey !== "string" ||
+        rawIdempotencyKey.length === 0 ||
+        rawIdempotencyKey.length > 256
+      ) {
+        req.log.warn({ userId, idempotencyKey: rawIdempotencyKey }, "map: POST nodes invalid idempotency_key");
+        return reply.code(400).send({ error: "invalid idempotency_key" });
+      }
+      idempotencyKey = rawIdempotencyKey;
+    }
     const node = {
       id: body.node.id,
       label: body.node.label,
@@ -114,11 +150,103 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
       guidance: null as null,
       _version: CURRENT_DATA_VERSION,
     };
+    const receiptFile = idempotencyKey
+      ? idempotencyReceiptPath(requestDataDir(req), "rest-add-node", userId, idempotencyKey)
+      : null;
+    const requestHash = idempotencyKey
+      ? hashIdempotencyRequest({
+          parentId: body.parentId,
+          node: {
+            id: node.id,
+            label: node.label,
+            parent: node.parent ?? null,
+            status: node.status,
+          },
+          expected_revision: body.expected_revision ?? null,
+        })
+      : "";
+    const receiptFor = (): IdempotencyReceipt<{ ok: true }> => ({
+      version: 1,
+      namespace: "rest-add-node",
+      userId,
+      idempotencyKey: idempotencyKey!,
+      requestHash,
+      response: { ok: true },
+      createdAt: new Date().toISOString(),
+    });
+    const replayOrConflict = (receipt: IdempotencyReceipt<{ ok: true }>): { ok: true } => {
+      if (receipt.requestHash !== requestHash) throw new IdempotencyKeyReusedError();
+      return receipt.response;
+    };
+    const parseExpected = (): number | null => {
+      if (body.expected_revision === undefined || body.expected_revision === null) return null;
+      const parsed =
+        typeof body.expected_revision === "number"
+          ? body.expected_revision
+          : Number(body.expected_revision);
+      return Number.isFinite(parsed) ? parsed : null;
+    };
     try {
-      await mapService.addNode(userId, body.parentId, node);
-      mapService.bumpRevision(userId);
+      if (idempotencyKey && receiptFile) {
+        const existingBeforeLock = await readIdempotencyReceipt<{ ok: true }>(receiptFile, {
+          namespace: "rest-add-node",
+          userId,
+          idempotencyKey,
+        });
+        if (existingBeforeLock) return replayOrConflict(existingBeforeLock);
+
+        let replayed: { ok: true } | null = null;
+        await mapService.withWriteLock(
+          userId,
+          async () => {
+            const existing = await readIdempotencyReceipt<{ ok: true }>(receiptFile, {
+              namespace: "rest-add-node",
+              userId,
+              idempotencyKey,
+            });
+            if (existing) {
+              replayed = replayOrConflict(existing);
+              return;
+            }
+            const expected = parseExpected();
+            if (expected !== null) {
+              const current = mapService.getRevision(userId);
+              if (current !== expected) {
+                throw new RevisionConflictError(current, expected);
+              }
+            }
+            await mapService.addNode(userId, body.parentId, node, {
+              extraWrites: [
+                {
+                  path: receiptFile,
+                  content: JSON.stringify(receiptFor(), null, 2),
+                },
+              ],
+            });
+            mapService.bumpRevision(userId);
+          },
+          "rest-add-node-idempotent",
+        );
+        return replayed ?? { ok: true };
+      }
+
+      await mapService.withRevisionedWrite(
+        userId,
+        { expectedRevision: body.expected_revision, holderId: "rest-add-node" },
+        async () => {
+          await mapService.addNode(userId, body.parentId, node);
+        },
+      );
       return { ok: true };
     } catch (err) {
+      if (err instanceof RevisionConflictError) {
+        req.log.warn({ userId, nodeId: body.node.id, err: err.message }, "map: POST nodes revision_conflict");
+        return sendRevisionConflict(reply, err);
+      }
+      if (err instanceof IdempotencyKeyReusedError) {
+        req.log.warn({ userId, nodeId: body.node.id, idempotencyKey }, "map: POST nodes idempotency_conflict");
+        return reply.code(409).send({ error: "idempotency_conflict", code: "IDEMPOTENCY_KEY_REUSED" });
+      }
       req.log.error({ userId, nodeId: body.node.id, parentId: body.parentId, err }, "map: POST /api/map/:userId/nodes failed");
       return reply.code(500).send({ error: "Failed to add node" });
     }
@@ -133,22 +261,30 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
       if (body.label !== undefined) {
         // Rename label (display name) without changing id. This is a tree write, so
         // guard with optimistic-revision check + git snapshot like move/clone/delete.
-        const conflict = checkRevision(req, userId, body.expected_revision);
-        if (conflict) {
-          return reply.code(409).send({ error: "revision_conflict", current_revision: conflict.current });
-        }
-        await gitStateService.autoCommitIfAvailable(userId, `pre-rename-label: ${nodeId}`);
-        await mapService.renameNodeLabel(userId, nodeId, body.label);
-        mapService.bumpRevision(userId);
+        await mapService.withRevisionedWrite(
+          userId,
+          { expectedRevision: body.expected_revision, holderId: "rest-edit" },
+          async () => {
+            await gitStateService.autoCommitIfAvailable(userId, `pre-rename-label: ${nodeId}`);
+            await mapService.renameNodeLabel(userId, nodeId, body.label!);
+          },
+        );
         return { ok: true };
       }
       if (body.status) {
-        const updated = await mapService.updateNodeStatus(userId, nodeId, body.status as "unvisited" | "mastered" | "need_review");
-        mapService.bumpRevision(userId);
+        const updated = await mapService.withRevisionedWrite(
+          userId,
+          { expectedRevision: body.expected_revision, holderId: "rest-edit" },
+          async () => await mapService.updateNodeStatus(userId, nodeId, body.status as "unvisited" | "mastered" | "need_review"),
+        );
         return updated;
       }
       return { ok: true };
     } catch (err) {
+      if (err instanceof RevisionConflictError) {
+        req.log.warn({ userId, nodeId, err: err.message }, "map: PUT node revision_conflict");
+        return sendRevisionConflict(reply, err);
+      }
       req.log.error({ userId, nodeId, err }, "map: PUT /api/map/:userId/nodes/:nodeId failed");
       const msg = err instanceof Error ? err.message : "Failed to update node";
       if (msg.includes("not found")) return reply.code(404).send({ error: msg });
@@ -175,20 +311,22 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
       req.log.warn({ userId, nodeId, new_id: body.new_id }, "map: POST rename-id validation failed: illegal new_id");
       return reply.code(400).send({ error: `illegal new_id "${body.new_id}" (must match /^[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*$/)` });
     }
-
-    const conflict = checkRevision(req, userId, body.expected_revision);
-    if (conflict) {
-      return reply.code(409).send({ error: "revision_conflict", current_revision: conflict.current });
-    }
+    const newId = body.new_id;
 
     try {
-      const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `pre-rename-id: ${nodeId} → ${body.new_id}`);
-      const result = await mapService.renameNodeId(userId, nodeId, body.new_id, body.new_label);
-      mapService.bumpRevision(userId);
+      const { result, commitInfo } = await mapService.withRevisionedWrite(
+        userId,
+        { expectedRevision: body.expected_revision, holderId: "rest-edit" },
+        async () => {
+          const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `pre-rename-id: ${nodeId} → ${newId}`);
+          const result = await mapService.renameNodeId(userId, nodeId, newId, body.new_label);
+          return { result, commitInfo };
+        },
+      );
       // 改名联动：学习计划里存的是旧 id 直链，重写为新 id（best-effort，不阻塞改名响应；
       // UI 临时节点转正与任何未来的 rename-id 调用都走这里，LLM/界面两条入口通吃）
       try {
-        await new LearningPlanService(mapService).remapNodeIds(userId, { [nodeId]: body.new_id });
+        await new LearningPlanService(mapService).remapNodeIds(userId, { [nodeId]: newId });
       } catch (remapErr) {
         logWarn("map: rename-id remap plan links failed", {
           userId,
@@ -197,7 +335,11 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
       }
       return { ok: true, ...result, commit_hash: commitInfo?.hash ?? null };
     } catch (err) {
-      req.log.error({ userId, nodeId, new_id: body.new_id, err }, "map: POST rename-id failed");
+      if (err instanceof RevisionConflictError) {
+        req.log.warn({ userId, nodeId, err: err.message }, "map: rename-id revision_conflict");
+        return sendRevisionConflict(reply, err);
+      }
+      req.log.error({ userId, nodeId, new_id: newId, err }, "map: POST rename-id failed");
       const msg = err instanceof Error ? err.message : "Rename-id failed";
       if (msg.includes("illegal") || msg.includes("invalid")) return reply.code(400).send({ error: msg });
       if (msg.includes("exists") || msg.includes("conflict")) return reply.code(409).send({ error: msg });
@@ -220,20 +362,21 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
       req.log.warn({ userId, count: body.node_ids.length }, "map: POST batch-delete validation failed: too many node_ids");
       return reply.code(400).send({ error: "node_ids must not exceed 200 items" });
     }
-
-    const conflict = checkRevision(req, userId, body.expected_revision);
-    if (conflict) {
-      return reply.code(409).send({ error: "revision_conflict", current_revision: conflict.current });
-    }
+    const nodeIds = body.node_ids;
 
     try {
-      // Git commit before deletion — snapshot so nodes can be restored
-      const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `pre-batch-delete: snapshot before deleting ${body.node_ids.length} nodes`);
-
-      const result = await mapService.batchPermanentDelete(userId, body.node_ids, "rest-edit", {
-        force: body.force === true ? true : Array.isArray(body.force) ? body.force : undefined,
-      });
-      mapService.bumpRevision(userId);
+      const { result, commitInfo } = await mapService.withRevisionedWrite(
+        userId,
+        { expectedRevision: body.expected_revision, holderId: "rest-edit" },
+        async () => {
+          // Git commit before deletion — snapshot so nodes can be restored
+          const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `pre-batch-delete: snapshot before deleting ${nodeIds.length} nodes`);
+          const result = await mapService.batchPermanentDelete(userId, nodeIds, "rest-edit", {
+            force: body.force === true ? true : Array.isArray(body.force) ? body.force : undefined,
+          });
+          return { result, commitInfo };
+        },
+      );
       // 删除联动：清除学习计划中指向已删节点的直链（best-effort，不阻塞删除响应）
       try {
         await new LearningPlanService(mapService).detachNodesFromPlans(userId, result.deletedIds);
@@ -245,6 +388,10 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
       }
       return { ok: true, ...result, commit_hash: commitInfo?.hash ?? null };
     } catch (err) {
+      if (err instanceof RevisionConflictError) {
+        req.log.warn({ userId, node_ids: body.node_ids, err: err.message }, "map: batch-delete revision_conflict");
+        return sendRevisionConflict(reply, err);
+      }
       if (err instanceof HasReferrersError) {
         req.log.warn({ userId, node_ids: body.node_ids, referrers: err.referrers }, "map: POST batch-delete blocked by referrers");
         return reply.code(409).send({
@@ -272,19 +419,25 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
       req.log.warn({ userId, nodeId, body }, "map: POST move validation failed: new_parent_id missing");
       return reply.code(400).send({ error: "new_parent_id is required" });
     }
-
-    const conflict = checkRevision(req, userId, body.expected_revision);
-    if (conflict) {
-      return reply.code(409).send({ error: "revision_conflict", current_revision: conflict.current });
-    }
+    const newParentId = body.new_parent_id;
 
     try {
-      // Git commit before move — snapshot so tree can be restored
-      const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `pre-move: 移动 ${nodeId} → ${body.new_parent_id}`);
-      const result = await mapService.moveNode(userId, nodeId, body.new_parent_id, "rest-edit");
-      mapService.bumpRevision(userId);
-      return { ok: true, moved_node_id: nodeId, ...result, new_parent_id: body.new_parent_id, commit_hash: commitInfo?.hash ?? null };
+      const { result, commitInfo } = await mapService.withRevisionedWrite(
+        userId,
+        { expectedRevision: body.expected_revision, holderId: "rest-edit" },
+        async () => {
+          // Git commit before move — snapshot so tree can be restored
+          const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `pre-move: 移动 ${nodeId} → ${newParentId}`);
+          const result = await mapService.moveNode(userId, nodeId, newParentId, "rest-edit");
+          return { result, commitInfo };
+        },
+      );
+      return { ok: true, moved_node_id: nodeId, ...result, new_parent_id: newParentId, commit_hash: commitInfo?.hash ?? null };
     } catch (err) {
+      if (err instanceof RevisionConflictError) {
+        req.log.warn({ userId, nodeId, err: err.message }, "map: move revision_conflict");
+        return sendRevisionConflict(reply, err);
+      }
       req.log.error({ userId, nodeId, new_parent_id: body.new_parent_id, err }, "map: POST move failed");
       const msg = err instanceof Error ? err.message : "Move failed";
       if (msg.includes("cycle")) return reply.code(409).send({ error: msg });
@@ -300,25 +453,153 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
     const { userId, nodeId } = req.params as { userId: string; nodeId: string };
     const mapService = requestMapService(req);
     const gitStateService = requestGitService(req);
-    const body = req.body as { target_parent_id?: string; expected_revision?: unknown };
+    const body = req.body as {
+      target_parent_id?: string;
+      expected_revision?: unknown;
+      idempotency_key?: unknown;
+    };
 
     if (!body.target_parent_id) {
       req.log.warn({ userId, nodeId, body }, "map: POST clone validation failed: target_parent_id missing");
       return reply.code(400).send({ error: "target_parent_id is required" });
     }
-
-    const conflict = checkRevision(req, userId, body.expected_revision);
-    if (conflict) {
-      return reply.code(409).send({ error: "revision_conflict", current_revision: conflict.current });
+    const targetParentId = body.target_parent_id;
+    const rawIdempotencyKey =
+      body.idempotency_key ??
+      (typeof req.headers["idempotency-key"] === "string"
+        ? req.headers["idempotency-key"]
+        : undefined);
+    let idempotencyKey: string | undefined;
+    if (rawIdempotencyKey !== undefined) {
+      if (
+        typeof rawIdempotencyKey !== "string" ||
+        rawIdempotencyKey.length === 0 ||
+        rawIdempotencyKey.length > 256
+      ) {
+        req.log.warn({ userId, idempotencyKey: rawIdempotencyKey }, "map: POST clone invalid idempotency_key");
+        return reply.code(400).send({ error: "invalid idempotency_key" });
+      }
+      idempotencyKey = rawIdempotencyKey;
     }
 
     try {
-      // Git commit before clone — snapshot so tree can be restored
-      const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `pre-clone: 复制 ${nodeId} → ${body.target_parent_id}`);
-      const result = await mapService.cloneSubtree(userId, nodeId, body.target_parent_id, "rest-edit");
-      mapService.bumpRevision(userId);
+      if (idempotencyKey) {
+        const receiptFile = idempotencyReceiptPath(
+          requestDataDir(req),
+          "rest-clone",
+          userId,
+          idempotencyKey,
+        );
+        const requestHash = hashIdempotencyRequest({
+          nodeId,
+          target_parent_id: targetParentId,
+          expected_revision: body.expected_revision ?? null,
+        });
+        type CloneResponse = {
+          ok: true;
+          idMap: Record<string, string>;
+          clonedCount: number;
+          htmlCount: number;
+          commit_hash: string | null;
+        };
+        const receiptFor = (
+          result: { idMap: Record<string, string>; clonedCount: number; htmlCount: number },
+          commitHash: string | null,
+        ): IdempotencyReceipt<CloneResponse> => ({
+          version: 1,
+          namespace: "rest-clone",
+          userId,
+          idempotencyKey: idempotencyKey!,
+          requestHash,
+          response: { ok: true, ...result, commit_hash: commitHash },
+          createdAt: new Date().toISOString(),
+        });
+        const replayOrConflict = (receipt: IdempotencyReceipt<CloneResponse>): CloneResponse => {
+          if (receipt.requestHash !== requestHash) throw new IdempotencyKeyReusedError();
+          return receipt.response;
+        };
+
+        const existingBeforeLock = await readIdempotencyReceipt<CloneResponse>(receiptFile, {
+          namespace: "rest-clone",
+          userId,
+          idempotencyKey,
+        });
+        if (existingBeforeLock) return replayOrConflict(existingBeforeLock);
+
+        let replayed: CloneResponse | null = null;
+        let response: CloneResponse | null = null;
+        await mapService.withWriteLock(
+          userId,
+          async () => {
+            const existing = await readIdempotencyReceipt<CloneResponse>(receiptFile, {
+              namespace: "rest-clone",
+              userId,
+              idempotencyKey,
+            });
+            if (existing) {
+              replayed = replayOrConflict(existing);
+              return;
+            }
+            if (body.expected_revision !== undefined && body.expected_revision !== null) {
+              const parsed =
+                typeof body.expected_revision === "number"
+                  ? body.expected_revision
+                  : Number(body.expected_revision);
+              if (Number.isFinite(parsed)) {
+                const current = mapService.getRevision(userId);
+                if (current !== parsed) throw new RevisionConflictError(current, parsed);
+              }
+            }
+            // Git commit before clone — snapshot so tree can be restored. The
+            // snapshot hash is known before the clone transaction and is stored
+            // in the same-transaction receipt.
+            const commitInfo = await gitStateService.autoCommitIfAvailable(
+              userId,
+              `pre-clone: 复制 ${nodeId} → ${targetParentId}`,
+            );
+            const commitHash = commitInfo?.hash ?? null;
+            const result = await mapService.cloneSubtree(
+              userId,
+              nodeId,
+              targetParentId,
+              "rest-edit",
+              {
+                extraWrites: (planned) => [
+                  {
+                    path: receiptFile,
+                    content: JSON.stringify(receiptFor(planned, commitHash), null, 2),
+                  },
+                ],
+              },
+            );
+            response = { ok: true, ...result, commit_hash: commitHash };
+            mapService.bumpRevision(userId);
+          },
+          "rest-clone-idempotent",
+        );
+        return replayed ?? response;
+      }
+
+      const { result, commitInfo } = await mapService.withRevisionedWrite(
+        userId,
+        { expectedRevision: body.expected_revision, holderId: "rest-edit" },
+        async () => {
+          // Git commit before clone — snapshot so tree can be restored
+          const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `pre-clone: 复制 ${nodeId} → ${targetParentId}`);
+          const result = await mapService.cloneSubtree(userId, nodeId, targetParentId, "rest-edit");
+          return { result, commitInfo };
+        },
+      );
       return { ok: true, ...result, commit_hash: commitInfo?.hash ?? null };
     } catch (err) {
+      if (err instanceof RevisionConflictError) {
+        req.log.warn({ userId, nodeId, err: err.message }, "map: clone revision_conflict");
+        return sendRevisionConflict(reply, err);
+      }
+      if (err instanceof IdempotencyKeyReusedError) {
+        req.log.warn({ userId, nodeId, idempotencyKey }, "map: POST clone idempotency_conflict");
+        return reply.code(409).send({ error: "idempotency_conflict", code: "IDEMPOTENCY_KEY_REUSED" });
+      }
       req.log.error({ userId, nodeId, target_parent_id: body.target_parent_id, err }, "map: POST clone failed");
       const msg = err instanceof Error ? err.message : "Clone failed";
       if (msg.includes("cycle")) return reply.code(409).send({ error: msg });
@@ -335,7 +616,13 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
     const { userId, parentId } = req.params as { userId: string; parentId: string };
     const mapService = requestMapService(req);
     const gitStateService = requestGitService(req);
-    const body = req.body as { target_id?: string; label?: string; link_id?: string; expected_revision?: unknown };
+    const body = req.body as {
+      target_id?: string;
+      label?: string;
+      link_id?: string;
+      expected_revision?: unknown;
+      idempotency_key?: unknown;
+    };
 
     if (!body.target_id) {
       req.log.warn({ userId, parentId, body }, "map: POST link validation failed: target_id missing");
@@ -357,22 +644,159 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
       req.log.warn({ userId, link_id: body.link_id }, "map: POST link validation failed: illegal link_id");
       return reply.code(400).send({ error: `illegal link_id "${body.link_id}"` });
     }
-
-    const conflict = checkRevision(req, userId, body.expected_revision);
-    if (conflict) {
-      return reply.code(409).send({ error: "revision_conflict", current_revision: conflict.current });
+    const rawIdempotencyKey =
+      body.idempotency_key ??
+      (typeof req.headers["idempotency-key"] === "string"
+        ? req.headers["idempotency-key"]
+        : undefined);
+    let idempotencyKey: string | undefined;
+    if (rawIdempotencyKey !== undefined) {
+      if (
+        typeof rawIdempotencyKey !== "string" ||
+        rawIdempotencyKey.length === 0 ||
+        rawIdempotencyKey.length > 256
+      ) {
+        req.log.warn({ userId, idempotencyKey: rawIdempotencyKey }, "map: POST link invalid idempotency_key");
+        return reply.code(400).send({ error: "invalid idempotency_key" });
+      }
+      idempotencyKey = rawIdempotencyKey;
     }
 
     try {
-      const { linkId } = await mapService.addLinkNode(userId, parentId, {
-        id: body.link_id,
-        label: body.label.trim(),
-        link_target: body.target_id,
-      });
-      const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `post-create-link: ${linkId} → ${body.target_id}`);
-      mapService.bumpRevision(userId);
+      if (idempotencyKey) {
+        const receiptFile = idempotencyReceiptPath(
+          requestDataDir(req),
+          "rest-add-link",
+          userId,
+          idempotencyKey,
+        );
+        const requestHash = hashIdempotencyRequest({
+          parentId,
+          target_id: body.target_id,
+          label: body.label!.trim(),
+          link_id: body.link_id ?? null,
+          expected_revision: body.expected_revision ?? null,
+        });
+        type LinkResponse = { ok: true; link_id: string; commit_hash: string | null };
+        const receiptFor = (linkId: string, commitHash: string | null): IdempotencyReceipt<LinkResponse> => ({
+          version: 1,
+          namespace: "rest-add-link",
+          userId,
+          idempotencyKey: idempotencyKey!,
+          requestHash,
+          response: { ok: true, link_id: linkId, commit_hash: commitHash },
+          createdAt: new Date().toISOString(),
+        });
+        const replayOrConflict = (receipt: IdempotencyReceipt<LinkResponse>): LinkResponse => {
+          if (receipt.requestHash !== requestHash) throw new IdempotencyKeyReusedError();
+          return receipt.response;
+        };
+
+        const existingBeforeLock = await readIdempotencyReceipt<LinkResponse>(receiptFile, {
+          namespace: "rest-add-link",
+          userId,
+          idempotencyKey,
+        });
+        if (existingBeforeLock) return replayOrConflict(existingBeforeLock);
+
+        let replayed: LinkResponse | null = null;
+        let response: LinkResponse | null = null;
+        await mapService.withWriteLock(
+          userId,
+          async () => {
+            const existing = await readIdempotencyReceipt<LinkResponse>(receiptFile, {
+              namespace: "rest-add-link",
+              userId,
+              idempotencyKey,
+            });
+            if (existing) {
+              replayed = replayOrConflict(existing);
+              return;
+            }
+            if (body.expected_revision !== undefined && body.expected_revision !== null) {
+              const parsed =
+                typeof body.expected_revision === "number"
+                  ? body.expected_revision
+                  : Number(body.expected_revision);
+              if (Number.isFinite(parsed)) {
+                const current = mapService.getRevision(userId);
+                if (current !== parsed) throw new RevisionConflictError(current, parsed);
+              }
+            }
+            let linkId = body.link_id;
+            if (!linkId) {
+              const base = `${body.target_id}-link`;
+              linkId = base;
+              let n = 2;
+              while (
+                await fse.pathExists(
+                  path.join(requestDataDir(req), userId, "nodes", linkId),
+                )
+              ) {
+                linkId = `${base}-n${n++}`;
+              }
+            }
+            await mapService.addLinkNode(
+              userId,
+              parentId,
+              {
+                id: linkId,
+                label: body.label!.trim(),
+                link_target: body.target_id!,
+              },
+              {
+                extraWrites: [
+                  {
+                    path: receiptFile,
+                    content: JSON.stringify(receiptFor(linkId, null), null, 2),
+                  },
+                ],
+              },
+            );
+            const commitInfo = await gitStateService.autoCommitIfAvailable(
+              userId,
+              `post-create-link: ${linkId} → ${body.target_id}`,
+            );
+            response = { ok: true, link_id: linkId, commit_hash: commitInfo?.hash ?? null };
+            try {
+              await writeJsonAtomic(receiptFile, receiptFor(linkId, response.commit_hash));
+            } catch (receiptErr) {
+              logWarn("map: POST link could not update receipt commit_hash", {
+                userId,
+                linkId,
+                err: receiptErr instanceof Error ? receiptErr.message : String(receiptErr),
+              });
+            }
+            mapService.bumpRevision(userId);
+          },
+          "rest-add-link-idempotent",
+        );
+        return replayed ?? response;
+      }
+
+      const { linkId, commitInfo } = await mapService.withRevisionedWrite(
+        userId,
+        { expectedRevision: body.expected_revision, holderId: "rest-edit" },
+        async () => {
+          const { linkId } = await mapService.addLinkNode(userId, parentId, {
+            id: body.link_id,
+            label: body.label!.trim(),
+            link_target: body.target_id!,
+          });
+          const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `post-create-link: ${linkId} → ${body.target_id}`);
+          return { linkId, commitInfo };
+        },
+      );
       return { ok: true, link_id: linkId, commit_hash: commitInfo?.hash ?? null };
     } catch (err) {
+      if (err instanceof RevisionConflictError) {
+        req.log.warn({ userId, parentId, err: err.message }, "map: link revision_conflict");
+        return sendRevisionConflict(reply, err);
+      }
+      if (err instanceof IdempotencyKeyReusedError) {
+        req.log.warn({ userId, parentId, idempotencyKey }, "map: POST link idempotency_conflict");
+        return reply.code(409).send({ error: "idempotency_conflict", code: "IDEMPOTENCY_KEY_REUSED" });
+      }
       req.log.error({ userId, parentId, target_id: body.target_id, err }, "map: POST link failed");
       const msg = err instanceof Error ? err.message : "Create link failed";
       if (msg.includes("不存在")) return reply.code(404).send({ error: msg });
@@ -389,15 +813,16 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
     // ?force=true 快捷；body.force 可传 true 或确认过的 linkId 数组（名单制防间隙多删）
     const force = query.force === "true" || body.force === true ? true : Array.isArray(body.force) ? body.force : undefined;
 
-    const conflict = checkRevision(req, userId, body.expected_revision);
-    if (conflict) {
-      return reply.code(409).send({ error: "revision_conflict", current_revision: conflict.current });
-    }
-
     try {
-      const result = await mapService.deleteNode(userId, nodeId, force === undefined ? undefined : { force });
-      const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `post-delete: 删除 ${nodeId}${force ? "（force 连带）" : ""}`);
-      mapService.bumpRevision(userId);
+      const { result, commitInfo } = await mapService.withRevisionedWrite(
+        userId,
+        { expectedRevision: body.expected_revision, holderId: "rest-edit" },
+        async () => {
+          const result = await mapService.deleteNode(userId, nodeId, force === undefined ? undefined : { force });
+          const commitInfo = await gitStateService.autoCommitIfAvailable(userId, `post-delete: 删除 ${nodeId}${force ? "（force 连带）" : ""}`);
+          return { result, commitInfo };
+        },
+      );
       // 删除联动：清除学习计划中指向已删节点的直链（best-effort）
       try {
         await new LearningPlanService(mapService).detachNodesFromPlans(userId, result.trashed);
@@ -409,6 +834,10 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
       }
       return { ok: true, ...result, commit_hash: commitInfo?.hash ?? null };
     } catch (err) {
+      if (err instanceof RevisionConflictError) {
+        req.log.warn({ userId, nodeId, err: err.message }, "map: DELETE node revision_conflict");
+        return sendRevisionConflict(reply, err);
+      }
       if (err instanceof HasReferrersError) {
         req.log.warn({ userId, nodeId, referrers: err.referrers }, "map: DELETE node blocked by referrers");
         return reply.code(409).send({
@@ -423,6 +852,67 @@ export async function mapRoutes(app: FastifyInstance): Promise<void> {
       const msg = err instanceof Error ? err.message : "Delete failed";
       if (msg.includes("不存在")) return reply.code(404).send({ error: msg });
       if (msg.includes("子节点")) return reply.code(400).send({ error: msg });
+      return reply.code(500).send({ error: msg });
+    }
+  });
+
+  // --- Trash listing endpoint ---
+  scopedRoute(app, "get", "/api/map/:userId/trash", async (req, reply) => {
+    const { userId } = req.params as { userId: string };
+    const mapService = requestMapService(req);
+    try {
+      const trash = await mapService.withStableRead(userId, () => mapService.readTrash(userId));
+      return { entries: trash.entries };
+    } catch (err) {
+      req.log.error({ userId, err }, "map: GET /api/map/:userId/trash failed");
+      return reply.code(500).send({ error: err instanceof Error ? err.message : "Read trash failed" });
+    }
+  });
+
+  // --- Restore node from trash endpoint ---
+  scopedRoute(app, "post", "/api/map/:userId/nodes/:nodeId/restore", async (req, reply) => {
+    const { userId, nodeId } = req.params as { userId: string; nodeId: string };
+    const mapService = requestMapService(req);
+    const gitStateService = requestGitService(req);
+    const body = (req.body ?? {}) as { expected_revision?: unknown };
+    try {
+      const { result } = await mapService.withRevisionedWrite(
+        userId,
+        { expectedRevision: body.expected_revision, holderId: "rest-edit" },
+        async () => {
+          const result = await mapService.restoreNode(userId, nodeId);
+          const commitInfo = await gitStateService.autoCommitIfAvailable(
+            userId,
+            `post-restore: 恢复 ${nodeId}`,
+          );
+          return { result, commitInfo };
+        },
+      );
+      if (!result.restored) {
+        req.log.warn({ userId, nodeId }, "map: restore node not found in trash");
+        return reply.code(404).send({
+          error: "NODE_NOT_IN_TRASH",
+          code: "NODE_NOT_IN_TRASH",
+          restored: false,
+          skipped: result.skipped,
+        });
+      }
+      return {
+        ok: true,
+        node_id: nodeId,
+        restored: true,
+        skipped: result.skipped,
+      };
+    } catch (err) {
+      if (err instanceof RevisionConflictError) {
+        req.log.warn({ userId, nodeId, err: err.message }, "map: restore revision_conflict");
+        return sendRevisionConflict(reply, err);
+      }
+      req.log.error({ userId, nodeId, err }, "map: POST /api/map/:userId/nodes/:nodeId/restore failed");
+      const msg = err instanceof Error ? err.message : "Restore failed";
+      if (msg.includes("不存在") || msg.includes("not found")) {
+        return reply.code(409).send({ error: msg });
+      }
       return reply.code(500).send({ error: msg });
     }
   });

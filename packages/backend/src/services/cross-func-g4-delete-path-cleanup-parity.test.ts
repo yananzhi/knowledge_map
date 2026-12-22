@@ -5,6 +5,9 @@ import fse from "fs-extra";
 import path from "node:path";
 import { MapService } from "./map-service.js";
 import { createAgentTools } from "../agents/tools.js";
+import { pinCompatConcurrencyMode } from "../_test-compat-mode.js";
+
+pinCompatConcurrencyMode();
 
 /**
  * G4 — agent delete_node 与用户 batchPermanentDelete 清理范围对照

@@ -11,7 +11,9 @@ import { config } from "./config.js";
 import path from "node:path";
 import { createApp } from "./app.js";
 import { installFatalHandlers } from "./services/fatal-error-handler.js";
+import { startConcurrencyRuntime } from "./services/concurrency/startup.js";
 import { runStartupMaintenance } from "./services/knowledge-maps/startup-maintenance.js";
+import { retryPendingSnapshots } from "./services/git-pending-snapshots.js";
 import { resolveSharedSettingsForUser } from "./services/knowledge-maps/request-scope.js";
 import { detectUserLayout } from "./services/knowledge-maps/layout-migration.js";
 import { startPeriodicCleanup } from "./services/tmp-cleanup-service.js";
@@ -39,6 +41,19 @@ installFatalHandlers({
       .finally(() => process.exit(1));
   },
 });
+
+// Concurrency runtime: acquire data-root ownership and recover journals BEFORE
+// seeding, data maintenance, route access or background resumption (design §4.2).
+try {
+  const runtime = await startConcurrencyRuntime(config.dataDir);
+  if (runtime.recovery.failed.length > 0 || runtime.recovery.isolatedMaps.length > 0) {
+    app.log.warn({ recovery: runtime.recovery }, "concurrency runtime started with isolated/failed maps");
+  }
+} catch (err) {
+  app.log.error({ err }, "concurrency runtime startup failed");
+  await app.close().catch(() => undefined);
+  process.exit(1);
+}
 
 // Seed data initialization: populate default user on first run
 const seedDir = resolveSeedDir();
@@ -82,27 +97,26 @@ if (seedDir && (await detectUserLayout(config.dataDir, "default")) === "absent")
   }
 }
 
-// Eager data maintenance: 业务升级 → 旧布局迁移（V0→V1）→ V1 各图升级
-app.ready().then(async () => {
-  try {
-    const result = await runStartupMaintenance(config.dataDir);
-    const summary = {
-      removedStaging: result.removedStaging.length,
-      legacyUpgrades: result.legacyUpgrades.filter((r) => r.success && r.fromVersion !== r.toVersion),
-      layoutMigrations: result.layoutMigrations.statuses.length,
-      layoutSkipped: result.layoutMigrations.skipped,
-      mapUpgrades: result.mapUpgrades.filter((r) => r.success && r.fromVersion !== r.toVersion),
-    };
-    app.log.info(summary, "data maintenance completed");
-  } catch (err) {
-    app.log.error({ err }, "data maintenance failed on startup");
-  }
+// Eager data maintenance MUST finish before serving requests (design §4.2):
+// business upgrades -> legacy layout migration (V0->V1) -> per-map upgrades.
+// Serving during migration lets requests bind to the legacy layout while the
+// V1 copy is being created (observed race in packaged E2E delete/import).
+await app.ready();
+try {
+  const result = await runStartupMaintenance(config.dataDir);
+  const summary = {
+    removedStaging: result.removedStaging.length,
+    legacyUpgrades: result.legacyUpgrades.filter((r) => r.success && r.fromVersion !== r.toVersion),
+    layoutMigrations: result.layoutMigrations.statuses.length,
+    layoutSkipped: result.layoutMigrations.skipped,
+    mapUpgrades: result.mapUpgrades.filter((r) => r.success && r.fromVersion !== r.toVersion),
+  };
+  app.log.info(summary, "data maintenance completed");
+} catch (err) {
+  app.log.error({ err }, "data maintenance failed on startup");
+}
 
-  // S10: resume 中断批次（fire-and-forget，不阻塞 app.ready——同 server-main.ts）
-  void resumeAllBatches(config.dataDir, app.getDecorator<MapService>("mapService"));
-});
-
-// Periodic cleanup of _tmp/ directories (runs once on startup, then hourly)
+// Periodic cleanup of _tmp/ directories (runs once after maintenance, then hourly)
 startPeriodicCleanup(config.dataDir);
 
 try {
@@ -111,3 +125,12 @@ try {
   app.log.error(err);
   process.exit(1);
 }
+
+// S10: resume interrupted batches after recovery/maintenance completed and the
+// HTTP server is accepting requests (fire-and-forget; same as server-main.ts).
+void resumeAllBatches(config.dataDir, app.getDecorator<MapService>("mapService"));
+// Retry failed automatic Git snapshots after recovery/maintenance; each retry
+// commits a real captured state and clears only covered pending entries.
+void retryPendingSnapshots(config.dataDir).catch((err: unknown) => {
+  app.log.warn({ err }, "pending Git snapshot retry failed");
+});

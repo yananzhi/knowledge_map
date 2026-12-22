@@ -279,6 +279,7 @@ describe("review-animation-agent (S4 spec 收编)", () => {
     // 非 quiz 节点，守卫不激活，编辑应成功
     const model = createMockModel({
       multiRound: [
+        { toolCalls: [{ toolName: "search_html", args: { query: "fillStyle" } }] },
         { toolCalls: [{ toolName: "edit_html", args: {
           old_string: 'ctx.fillStyle = "red";',
           new_string: 'ctx.fillStyle = "blue";',
@@ -307,6 +308,7 @@ describe("review-animation-agent (S4 spec 收编)", () => {
     // quiz 节点但编辑内容不覆盖受保护函数，守卫应放行
     const model = createMockModel({
       multiRound: [
+        { toolCalls: [{ toolName: "search_html", args: { query: "fillStyle" } }] },
         { toolCalls: [{ toolName: "edit_html", args: {
           old_string: 'ctx.fillStyle = "red";',
           new_string: 'ctx.fillStyle = "green";',

@@ -5,6 +5,12 @@ import fse from "fs-extra";
 import { TestContext } from "../../agents/test-context.js";
 import { removeDirWithRetry } from "../../_test-utils.js";
 import { deleteNodeWithOperation } from "./node-delete-operation.js";
+import { pinCompatConcurrencyMode } from "../../_test-compat-mode.js";
+
+// Legacy operation-credential recovery test injects a crash into the
+// sequential moveToTrash path; domain mode deletes via one atomic journal
+// transaction, so pin this legacy-path test to compat.
+pinCompatConcurrencyMode();
 
 describe("带操作凭据的节点删除恢复", () => {
   it("节点目录已移动但父地图和回收站元数据未写入时补齐", async () => {

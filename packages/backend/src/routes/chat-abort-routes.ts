@@ -25,6 +25,6 @@ export function registerChatAbortRoute(app: FastifyInstance): void {
     const sessionId = body.session_id.trim();
     const result = activeTurnRegistry.abortByUserSession(userId, sessionId);
     req.log.info({ userId, sessionId, count: result.count }, "chat: abort request");
-    return { aborted: result.count > 0 };
+    return { aborted: result.count > 0, count: result.count };
   });
 }

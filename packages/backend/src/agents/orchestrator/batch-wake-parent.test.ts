@@ -13,7 +13,7 @@ import { ChatService } from "../../services/chat-service.js";
 import { TaskBatchService } from "../../services/task-batch-service.js";
 import { MapService } from "../../services/map-service.js";
 import { ConfigService } from "../../services/config-service.js";
-import { LockAcquireTimeoutError } from "../../services/concurrency/write-lock.js";
+import { sessionTurnRegistry } from "../../services/concurrency/session-turn-registry.js";
 import { ActiveTurnRegistry } from "../../services/debug/active-turn-registry.js";
 import { removeDirWithRetry } from "../../_test-utils.js";
 import { createMockModel } from "../mock-llm.js";
@@ -187,25 +187,27 @@ describe("M8 S-N2 唤醒（TC-M8-15..20，单测）", () => {
     assert.equal(session?.messages.length, 1);
   });
 
-  it("TC-M8-17: 抢锁超时 → 退化回推 reported", async () => {
+  it("TC-M8-17: 会话占位被占 → tryClaim 失败退化为回推 reported", async () => {
     const sessionId = await makeSessionWithId(USER);
     const batchId = "batch-w17";
     await writeFailedBatch(batchId, sessionId);
     let ran = 0;
-    const locking = {
-      withWriteLockTimed: async (): Promise<never> => {
-        throw new LockAcquireTimeoutError(USER, 5000, null);
-      },
-    };
-    const wake = buildBatchWakeFn({
-      userId: USER, dataDir: TEST_DIR,
-      mapService: locking as unknown as MapService,
-      registry: fakeRegistry("idle"),
-      configService: fakeConfigService(),
-      runFlow: async () => { ran++; },
-    });
-    assert.equal(await reportBatchTerminal({ userId: USER, dataDir: TEST_DIR, wake }, batchId), "reported");
-    assert.equal(ran, 0);
+    const held = sessionTurnRegistry.tryClaim(USER, sessionId);
+    assert.ok(held, "test must hold the session placeholder");
+    try {
+      const wake = buildBatchWakeFn({
+        userId: USER, dataDir: TEST_DIR,
+        mapService: new MapService(TEST_DIR),
+        registry: fakeRegistry("idle"),
+        configService: fakeConfigService(),
+        runFlow: async () => { ran++; },
+      });
+      assert.equal(await reportBatchTerminal({ userId: USER, dataDir: TEST_DIR, wake }, batchId), "reported");
+      assert.equal(ran, 0);
+      assert.equal(sessionTurnRegistry.state(USER, sessionId).holder?.turnId, held.turnId);
+    } finally {
+      held.release();
+    }
   });
 
   it("TC-M8-18: wake 抛错 → fail-open 退化回推 reported", async () => {
@@ -239,31 +241,27 @@ describe("M8 S-N2 唤醒（TC-M8-15..20，单测）", () => {
     assert.equal(called, 0, "全成功不得走唤醒分支（零 LLM 成本）");
   });
 
-  it("TC-M8-20: 唤醒 turn 用的是传入的共享锁（withWriteLockTimed 被调且 holder 正确）", async () => {
+  it("TC-M8-20: 唤醒 turn 占用同一会话占位，运行中 holder 为该 session，结束后释放", async () => {
     const sessionId = await makeSessionWithId(USER);
     const batchId = "batch-w20";
     await writeFailedBatch(batchId, sessionId);
     const mapService = new MapService(TEST_DIR);
-    const calls: Array<{ userId: string; timeoutMs?: number }> = [];
-    const orig = mapService.withWriteLockTimed.bind(mapService);
-    mapService.withWriteLockTimed = (async (uId: string, fn: () => Promise<never>, opts?: { timeoutMs?: number }) => {
-      calls.push({ userId: uId, timeoutMs: opts?.timeoutMs });
-      return orig(uId, fn, opts);
-    }) as typeof mapService.withWriteLockTimed;
+    let holderDuringRun: string | null | undefined;
     const wake = buildBatchWakeFn({
       userId: USER, dataDir: TEST_DIR, mapService,
       registry: fakeRegistry("idle"),
       configService: fakeConfigService(),
-      runFlow: async () => {},
+      runFlow: async () => {
+        holderDuringRun = sessionTurnRegistry.state(USER, sessionId).holder?.turnId ?? null;
+      },
     });
     assert.equal(await wake({
       batchId, status: "completed", succeeded: 1,
       failed: [{ taskId: "page-2", label: "分数加减练习页" }],
       cancelled: 0, content: "x", wakePrompt: "y",
     }), true);
-    assert.equal(calls.length, 1, "必须且只抢一次共享锁");
-    assert.equal(calls[0].userId, USER);
-    assert.equal(calls[0].timeoutMs, 5000, "短超时 5s 不排队");
+    assert.ok(holderDuringRun, "wake turn must hold the same physical session placeholder");
+    assert.equal(sessionTurnRegistry.state(USER, sessionId).holder, null, "placeholder released after wake");
   });
 });
 

@@ -4,6 +4,7 @@ import { TestContext } from "../../agents/test-context.js";
 import { createMockModel, type MockLLMResponse, type MockToolCallTransform } from "../../agents/mock-llm.js";
 import { executeAgentFlow, type SSEEvent, type SkillBatchFlowOverrides } from "../../agents/agent-flow.js";
 import { collectSSEEvents } from "../../agents/sse-helpers.js";
+import type { ToolExecutedInfo } from "../../agents/wrapTool.js";
 import { loadTestConfig, resolveActiveRealLLM, type TestConfig } from "./test-config.js";
 import { MapService } from "../../services/map-service.js";
 import { GitStateService } from "../../services/git-state-service.js";
@@ -220,6 +221,36 @@ export interface RunCaseOptions {
    * E2E 建议显式传 "always"，去掉 auto 下的门禁变量。
    */
   visualReviewMode?: "off" | "auto" | "always";
+  /**
+   * 并发/崩溃夹具钩子：在真实或回放 Agent 的每个 SSE 事件产生后按序 await。
+   * 用于在两次工具调用之间由另一个 writer 修改盘面（E2 观察门等）。
+   */
+  onEvent?: (event: SSEEvent, ctx: CaseEventHookContext) => Promise<void> | void;
+  /**
+   * 工具级夹具钩子：每个工具（含 silent 工具如 get_node）执行后按序 await，
+   * 可在下一次工具调用前由另一 writer 修改盘面。
+   */
+  onToolExecuted?: (info: ToolExecutedInfo, ctx: CaseEventHookContext) => Promise<void> | void;
+}
+
+export interface CaseEventHookContext {
+  readonly stepIndex: number;
+  readonly userId: string;
+  readonly dataDir: string;
+  readonly caseId: string;
+}
+
+async function collectEventsWithHook(
+  generator: AsyncIterable<SSEEvent>,
+  onEvent: RunCaseOptions["onEvent"],
+  ctx: CaseEventHookContext,
+): Promise<SSEEvent[]> {
+  const events: SSEEvent[] = [];
+  for await (const event of generator) {
+    events.push(event);
+    if (onEvent) await onEvent(event, ctx);
+  }
+  return events;
 }
 
 interface BackgroundModelRecorders {
@@ -1039,6 +1070,11 @@ export async function* runCaseStreaming(
           sessionId: caseSessionId,
         })
       : undefined;
+    const onToolExecuted = options?.onToolExecuted
+      ? (info: ToolExecutedInfo) => options.onToolExecuted!(info, {
+          stepIndex: i, userId, dataDir, caseId: caseDef.id,
+        })
+      : undefined;
 
     if (mode === "real") {
       const replayTransform = caseDef.options?.sharedMapService
@@ -1084,6 +1120,7 @@ export async function* runCaseStreaming(
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: ctx.mapService } : {}),
           ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
+        ...(onToolExecuted ? { onToolExecuted } : {}),
           ...visualReviewInput,
           onStepResult: ({ roundIndex, toolResults }) => {
             // P1-6：回放 divergence 契约（strict 下不一致即抛进回收器，
@@ -1118,6 +1155,7 @@ export async function* runCaseStreaming(
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: ctx.mapService } : {}),
           ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
+        ...(onToolExecuted ? { onToolExecuted } : {}),
           ...visualReviewInput,
           onStepResult: ({ roundIndex, toolResults }) => {
             stepModel.recorder.addToolResults(roundIndex, toolResults);
@@ -1136,6 +1174,7 @@ export async function* runCaseStreaming(
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: ctx.mapService } : {}),
           ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
+        ...(onToolExecuted ? { onToolExecuted } : {}),
           ...visualReviewInput,
         });
       }
@@ -1190,6 +1229,7 @@ export async function* runCaseStreaming(
         skillBatch,
         ...(caseDef.options?.sharedMapService ? { mapService: ctx.mapService } : {}),
         ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
+        ...(onToolExecuted ? { onToolExecuted } : {}),
         ...visualReviewInput,
       });
       for await (const event of generator) {
@@ -1462,6 +1502,11 @@ export async function runCase(
           sessionId: stepSessionId,
         })
       : undefined;
+    const onToolExecuted = options?.onToolExecuted
+      ? (info: ToolExecutedInfo) => options.onToolExecuted!(info, {
+          stepIndex: i, userId: stepUserId, dataDir: stepDataDir, caseId: caseDef.id,
+        })
+      : undefined;
 
     if (mode === "real") {
       // V1：会话按图隔离，每 step 进自己的图确保活跃会话。
@@ -1503,6 +1548,7 @@ export async function runCase(
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: v1 ? v1.mapCtx.mapService : ctx.mapService } : {}),
           ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
+        ...(onToolExecuted ? { onToolExecuted } : {}),
           ...visualReviewInput,
           onStepResult: ({ roundIndex, toolResults }) => {
             // P1-6：回放 divergence 契约（同流式路径；strict 下不一致即抛）。
@@ -1512,7 +1558,9 @@ export async function runCase(
             );
           },
         });
-        events = await collectSSEEvents(generator);
+        events = await collectEventsWithHook(generator, options?.onEvent, {
+        stepIndex: i, userId: stepUserId, dataDir: stepDataDir, caseId: caseDef.id,
+      });
       } else if (stepModel.type === "record") {
         stepRecordings.set(i, {
           recorder: stepModel.recorder,
@@ -1534,12 +1582,15 @@ export async function runCase(
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: v1 ? v1.mapCtx.mapService : ctx.mapService } : {}),
           ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
+        ...(onToolExecuted ? { onToolExecuted } : {}),
           ...visualReviewInput,
           onStepResult: ({ roundIndex, toolResults }) => {
             stepModel.recorder.addToolResults(roundIndex, toolResults);
           },
         });
-        events = await collectSSEEvents(generator);
+        events = await collectEventsWithHook(generator, options?.onEvent, {
+          stepIndex: i, userId: stepUserId, dataDir: stepDataDir, caseId: caseDef.id,
+        });
       } else {
         // force-real: no modelOverride — all LLM calls use the real model via llmConfig
         const generator = executeAgentFlow({
@@ -1553,9 +1604,12 @@ export async function runCase(
           skillBatch: stepSkillBatch,
           ...(caseDef.options?.sharedMapService ? { mapService: v1 ? v1.mapCtx.mapService : ctx.mapService } : {}),
           ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
+        ...(onToolExecuted ? { onToolExecuted } : {}),
           ...visualReviewInput,
         });
-        events = await collectSSEEvents(generator);
+        events = await collectEventsWithHook(generator, options?.onEvent, {
+          stepIndex: i, userId: stepUserId, dataDir: stepDataDir, caseId: caseDef.id,
+        });
       }
     } else {
       // Mock mode
@@ -1603,9 +1657,12 @@ export async function runCase(
         skillBatch,
         ...(caseDef.options?.sharedMapService ? { mapService: v1 ? v1.mapCtx.mapService : ctx.mapService } : {}),
         ...(stepNoteTools ? { noteTools: stepNoteTools } : {}),
+        ...(onToolExecuted ? { onToolExecuted } : {}),
         ...visualReviewInput,
       });
-      events = await collectSSEEvents(generator);
+      events = await collectEventsWithHook(generator, options?.onEvent, {
+        stepIndex: i, userId: stepUserId, dataDir: stepDataDir, caseId: caseDef.id,
+      });
     }
 
     // Extract tool calls and text from events

@@ -28,6 +28,7 @@ import { usageToMetrics } from "./runner.js";
 import { GENERIC_TOOL_NAMES, getGenericSkill, listGenericSkills, validateGenericTools, type GenericToolName } from "./generic-skills.js";
 import { buildBoundedHtmlTools, createReadBudget } from "./bounded-html-tools.js";
 import { buildEditHtmlTool } from "./edit-html-tool.js";
+import { SubAgentHtmlObservation } from "./html-observation.js";
 import { readHtmlBodyFromDisk } from "../html-io.js";
 import { readVisualReviewReport } from "../visual-review/pipeline/store.js";
 import { findPrimaryHtmlFile } from "../../services/map-service.js";
@@ -173,6 +174,7 @@ focus：${focus}（最多${maxSteps}步）${criteria}
     const dataDir = input.ctx.dataDir;
     const nodeId = input.inputs.nodeId ?? input.ctx.nodeId ?? "";
     const htmlFile = input.inputs.filename ?? path.basename(rt.htmlPath);
+    const htmlObs = new SubAgentHtmlObservation();
 
     const tools: Record<string, ReturnType<typeof buildEditHtmlTool>> = {};
     if (allowed.includes("search_bounded") || allowed.includes("read_bounded") || allowed.includes("read_visual_report")) {
@@ -181,6 +183,7 @@ focus：${focus}（最多${maxSteps}步）${criteria}
         // runner 每 run 只调一次 buildTools ⇒ 此容器即全轮预算。
         readBudget: createReadBudget(),
         getVisualReport: () => readVisualReviewReport(dataDir, userId, nodeId),
+        onRead: () => htmlObs.recordFile(userId, nodeId, rt.htmlPath),
       });
       for (const name of ["search_bounded", "read_bounded", "read_visual_report"] as const) {
         if (allowed.includes(name)) tools[name] = bounded[name] as never;
@@ -195,6 +198,8 @@ focus：${focus}（最多${maxSteps}步）${criteria}
         userId,
         dataDir,
         onEditApplied: () => { rt.reviewState.editsApplied++; },
+        observation: htmlObs,
+        observationNodeId: nodeId,
       }) as never;
     }
     return tools as never;

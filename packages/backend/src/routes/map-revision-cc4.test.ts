@@ -113,4 +113,41 @@ describe("CC4 optimistic revision conflict on destructive edits", () => {
     assert.equal(res.statusCode, 409);
     assert.equal(res.json().error, "revision_conflict");
   });
+
+  it("add node with stale expected_revision returns 409 and writes nothing", async () => {
+    await seed();
+    const stale = mapService.getRevision("user1");
+    mapService.bumpRevision("user1");
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/map/user1/nodes",
+      payload: {
+        parentId: "math",
+        node: { id: "stale-add", label: "不应创建" },
+        expected_revision: stale,
+      },
+    });
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.json().error, "revision_conflict");
+    assert.equal(res.json().current_revision, 1);
+    await assert.rejects(() => mapService.readNode("user1", "stale-add"));
+  });
+
+  it("add node with current expected_revision succeeds and bumps once", async () => {
+    await seed();
+    const current = mapService.getRevision("user1");
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/map/user1/nodes",
+      payload: {
+        parentId: "math",
+        node: { id: "fresh-add", label: "新节点" },
+        expected_revision: current,
+      },
+    });
+    assert.equal(res.statusCode, 200, res.body);
+    assert.equal((await mapService.readNode("user1", "fresh-add")).label, "新节点");
+    assert.equal(mapService.getRevision("user1"), current + 1);
+  });
 });

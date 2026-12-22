@@ -28,6 +28,8 @@ import { syncSeedToUserDir } from "./services/knowledge-seed-service.js";
 import { resolveBuiltinKnowledgeDir } from "./services/builtin-knowledge-service.js";
 import { ensurePlaywrightRuntime } from "./services/playwright-runtime.js";
 import { installFatalHandlers } from "./services/fatal-error-handler.js";
+import { startConcurrencyRuntime } from "./services/concurrency/startup.js";
+import { retryPendingSnapshots } from "./services/git-pending-snapshots.js";
 import { resumeAllBatches } from "./agents/orchestrator/resume.js";
 import type { MapService } from "./services/map-service.js";
 
@@ -57,6 +59,23 @@ installFatalHandlers({
     void gracefulShutdown(1);
   },
 });
+
+// Concurrency runtime: ownership + journal recovery must finish before seeding,
+// maintenance or serving (design §4.2). Failure aborts startup loudly.
+try {
+  const runtime = await startConcurrencyRuntime(config.dataDir);
+  if (runtime.recovery.failed.length > 0 || runtime.recovery.isolatedMaps.length > 0) {
+    app.log.warn({ recovery: runtime.recovery }, "concurrency runtime started with isolated/failed maps");
+  }
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  app.log.error({ err }, "concurrency runtime startup failed");
+  if (typeof process.send === "function") {
+    process.send({ type: "error", code: "CONCURRENCY_RUNTIME", message, port: config.port });
+  }
+  await app.close().catch(() => undefined);
+  process.exit(1);
+}
 
 // Seed data initialization: populate default user on first run
 const seedDir = resolveSeedDir();
@@ -150,30 +169,26 @@ if (frontendDistPath) {
   });
 }
 
-// Eager data maintenance: 业务升级 → 旧布局迁移（V0→V1）→ V1 各图升级
-app.ready().then(async () => {
-  try {
-    const result = await runStartupMaintenance(config.dataDir);
-    const summary = {
-      removedStaging: result.removedStaging.length,
-      legacyUpgrades: result.legacyUpgrades.filter((r) => r.success && r.fromVersion !== r.toVersion),
-      layoutMigrations: result.layoutMigrations.statuses.length,
-      layoutSkipped: result.layoutMigrations.skipped,
-      mapUpgrades: result.mapUpgrades.filter((r) => r.success && r.fromVersion !== r.toVersion),
-    };
-    app.log.info(summary, "data maintenance completed");
-  } catch (err) {
-    app.log.error({ err }, "data maintenance failed on startup");
-  }
+// Eager data maintenance MUST finish before listening/ready (design §4.2):
+// business upgrades -> legacy layout migration (V0->V1) -> per-map upgrades.
+// Serving during migration lets requests bind to the legacy layout while the
+// V1 copy is being created (observed race in packaged E2E delete/import).
+await app.ready();
+try {
+  const result = await runStartupMaintenance(config.dataDir);
+  const summary = {
+    removedStaging: result.removedStaging.length,
+    legacyUpgrades: result.legacyUpgrades.filter((r) => r.success && r.fromVersion !== r.toVersion),
+    layoutMigrations: result.layoutMigrations.statuses.length,
+    layoutSkipped: result.layoutMigrations.skipped,
+    mapUpgrades: result.mapUpgrades.filter((r) => r.success && r.fromVersion !== r.toVersion),
+  };
+  app.log.info(summary, "data maintenance completed");
+} catch (err) {
+  app.log.error({ err }, "data maintenance failed on startup");
+}
 
-  // S10: resume 中断批次（fire-and-forget，不阻塞 app.ready——批次跑分钟级，
-  // await 会让 server 启动卡死、前端连不上、Electron 父进程健康检查级联重启）。
-  // scanForResume 的 withBatchWrite 临界区 + interrupted 标记保证幂等（多次重启
-  // 不重复 resume）。错误在 resumeAllBatches 内部 try/catch + logError，不冒泡。
-  void resumeAllBatches(config.dataDir, app.getDecorator<MapService>("mapService"));
-});
-
-// Periodic cleanup of _tmp/ directories (runs once on startup, then hourly)
+// Periodic cleanup of _tmp/ directories (runs once after maintenance, then hourly)
 cleanupHandle = startPeriodicCleanup(config.dataDir);
 
 // ---------------------------------------------------------------------------
@@ -182,6 +197,13 @@ cleanupHandle = startPeriodicCleanup(config.dataDir);
 
 try {
   await app.listen({ port: config.port, host: config.host });
+
+  // S10: resume interrupted batches after recovery/maintenance completed and the
+  // HTTP server accepts requests (fire-and-forget; errors are logged internally).
+  void resumeAllBatches(config.dataDir, app.getDecorator<MapService>("mapService"));
+  void retryPendingSnapshots(config.dataDir).catch((err: unknown) => {
+    app.log.warn({ err }, "pending Git snapshot retry failed");
+  });
 
   if (typeof process.send === "function") {
     process.send({ type: "ready", port: config.port });

@@ -24,6 +24,7 @@ import { runExploreHtmlAgent, type ThoroughnessLevel } from "../explore-html-age
 import { turnRegistry } from "../../services/debug/turn-registry.js";
 import { makeReviewPageTool } from "./review-page-tool.js";
 import { readHtmlBodyFromDisk } from "../html-io.js";
+import { recordNodeObservationSnapshot } from "./node-observation.js";
 import { logWarn } from "../../services/logger.js";
 import { isQuizNode, validateQuizBodyHtml, describeQuizContractViolation } from "../sub-agent/quiz-guard.js";
 import { buildHtmlDocument, buildVizHtmlDocument, cleanHtmlBody } from "../html-templates.js";
@@ -73,16 +74,30 @@ async function statSnapshot(htmlPath: string): Promise<FileStatSnapshot> {
   }
 }
 
-/** P0-1：为一次成功读取建立观察（search/read/get(include_html)/explore 共用）。 */
-function observeRead(
+/** P0-1：为一次成功读取建立观察（search/read/get(include_html)/explore 共用）。
+ *  Design §3.2 v1f: record the digest of the actual file bytes (head + body),
+ *  so a concurrent head-only writer also invalidates the observation. */
+async function observeRead(
   ctx: ToolContext,
   nodeId: string,
   htmlFile: string,
-  bodyContent: string,
-  stat: FileStatSnapshot,
-): void {
-  const gate = new HtmlObservationGate(ctx.htmlObservationTurnStore);
-  gate.observe(makeObservationKey(ctx.userId, nodeId, htmlFile), bodyContent, stat);
+  htmlPath: string,
+): Promise<void> {
+  try {
+    const fullContent = await fse.readFile(htmlPath, "utf-8");
+    const gate = new HtmlObservationGate(ctx.htmlObservationTurnStore);
+    gate.observe(
+      makeObservationKey(ctx.userId, nodeId, htmlFile),
+      fullContent,
+      await statSnapshot(htmlPath),
+    );
+  } catch (err) {
+    logWarn("html-tools: observeRead could not record full-file observation", {
+      nodeId,
+      htmlFile,
+      err: err instanceof Error ? err.message : String(err),
+    });
+  }
 }
 
 export function makeCoreHtmlTools(ctx: ToolContext): Record<string, AgentToolDef> {
@@ -104,7 +119,15 @@ export function makeCoreHtmlTools(ctx: ToolContext): Record<string, AgentToolDef
         }
         const args = parsed.data;
         try {
-          const node = await mapService.readNode(userId, args.node_id).catch(() => null);
+          let node: Awaited<ReturnType<MapService["readNode"]>> | null = null;
+          let observation: import("../../services/map/observation-tokens.js").NodeObservationSnapshot | null = null;
+          try {
+            const pair = await mapService.getNodeWithObservation(userId, args.node_id);
+            node = pair.node;
+            observation = pair.observation;
+          } catch {
+            node = null;
+          }
           if (!node) {
             return { success: false, result: "error", display: `节点「${args.node_id}」不存在` };
           }
@@ -131,6 +154,9 @@ export function makeCoreHtmlTools(ctx: ToolContext): Record<string, AgentToolDef
             html_file: htmlFile ?? undefined,
             html_files: node.html_files ?? (htmlFile ? [htmlFile] : []),
           };
+          // Design §3.2: get_node records the C/S domains actually read from
+          // the same protected read that produced the returned node data.
+          if (observation) recordNodeObservationSnapshot(ctx, observation);
 
           if (args.include_html && htmlFile) {
             const htmlPath = path.join(nodeDir, htmlFile);
@@ -155,7 +181,7 @@ export function makeCoreHtmlTools(ctx: ToolContext): Record<string, AgentToolDef
             } else {
               data.html_content = bodyContent;
               // P0-1: 小文件整读即观察（未降级骨架时）。大文件走 search/read 建观察。
-              observeRead(ctx, args.node_id, htmlFile, bodyContent, await statSnapshot(htmlPath));
+              await observeRead(ctx, args.node_id, htmlFile, htmlPath);
             }
           }
 
@@ -256,7 +282,7 @@ export function makeHtmlChainTools(ctx: ToolContext): Record<string, AgentToolDe
           });
 
           // P0-1: 搜索即观察（成功读到 body 就记；零匹配也记——"确认过不存在"同样是观察）。
-          observeRead(ctx, args.node_id, htmlFile, bodyContent, await statSnapshot(htmlPath));
+          await observeRead(ctx, args.node_id, htmlFile, htmlPath);
 
           if (result.totalMatches === 0) {
             return {
@@ -351,7 +377,7 @@ export function makeHtmlChainTools(ctx: ToolContext): Record<string, AgentToolDe
           const result = readHtmlRange(bodyContent, args.start_line, args.end_line);
 
           // P0-1: 读即观察（成功读到 body 就记）。
-          observeRead(ctx, args.node_id, htmlFile, bodyContent, await statSnapshot(htmlPath));
+          await observeRead(ctx, args.node_id, htmlFile, htmlPath);
 
           // P1: tell the model which budget bound the read so it can adapt
           // (narrow the window for chars, page for lines).
@@ -528,7 +554,7 @@ viz 动画与主页面的关系：
             const gate = new HtmlObservationGate(ctx.htmlObservationTurnStore);
             const check = gate.requireFresh(
               makeObservationKey(userId, args.node_id, htmlFileName),
-              existingBody,
+              currentHtml,
               await statSnapshot(htmlFilePath),
             );
             if (!check.ok) {
@@ -605,7 +631,7 @@ viz 动画与主页面的关系：
             const gate = new HtmlObservationGate(ctx.htmlObservationTurnStore);
             gate.observe(
               makeObservationKey(userId, args.node_id, htmlFileName),
-              editResult.result,
+              newFullHtml,
               await statSnapshot(htmlFilePath),
             );
           }
@@ -728,7 +754,7 @@ new_string 单次 ≤200 行且 ≤8000 字符，超量请拆次。题页同样�
             const gate = new HtmlObservationGate(ctx.htmlObservationTurnStore);
             const check = gate.requireFresh(
               makeObservationKey(userId, args.node_id, htmlFileName),
-              existingBody,
+              currentHtml,
               await statSnapshot(htmlFilePath),
             );
             if (!check.ok) {
@@ -788,7 +814,7 @@ new_string 单次 ≤200 行且 ≤8000 字符，超量请拆次。题页同样�
             const gate = new HtmlObservationGate(ctx.htmlObservationTurnStore);
             gate.observe(
               makeObservationKey(userId, args.node_id, htmlFileName),
-              nextBody,
+              newFullHtml,
               await statSnapshot(htmlFilePath),
             );
           }
@@ -888,7 +914,7 @@ new_string 单次 ≤200 行且 ≤8000 字符，超量请拆次。题页同样�
             if (exploreFile) {
               const explorePath = path.join(nodeDir, exploreFile);
               if (await fse.pathExists(explorePath)) {
-                observeRead(ctx, args.node_id, exploreFile, await readHtmlBodyFromDisk(explorePath), await statSnapshot(explorePath));
+                await observeRead(ctx, args.node_id, exploreFile, explorePath);
               }
             }
           } catch {

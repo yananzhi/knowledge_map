@@ -1,6 +1,7 @@
 import fse from "fs-extra";
 import { randomUUID } from "node:crypto";
 import { atomicRename } from "./concurrency/atomic-rename.js";
+import { runFileTransaction, type TxBuilder, type TransactionHooks } from "./concurrency/journal.js";
 import path from "node:path";
 import { streamText, stepCountIs, type StreamTextResult, type ToolSet } from "ai";
 import { createModel, type LLMConfig, type LanguageModelV3 } from "./llm/llm.js";
@@ -195,9 +196,11 @@ export const DEFAULT_MAX_OUTPUT_TOKENS = 100000;
 
 export class ChatService {
   private dataDir: string;
+  private readonly transactionHooks?: TransactionHooks;
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, opts?: { transactionHooks?: TransactionHooks }) {
     this.dataDir = dataDir;
+    this.transactionHooks = opts?.transactionHooks;
   }
 
   private userDir(userId: string): string {
@@ -225,6 +228,35 @@ export class ChatService {
     return `${path.resolve(this.sessionsDir(userId))}\u0000${sessionId}`;
   }
 
+  private indexMutationKey(userId: string): string {
+    return `${path.resolve(this.sessionsDir(userId))}\u0000_index`;
+  }
+
+  /** Lock order for multi-file session operations: session file lock → index lock. */
+  private withIndexLock<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+    return withSessionMutationLock(this.indexMutationKey(userId), fn);
+  }
+
+  /**
+   * Multi-file session mutations (session JSON + _index.json, archive move,
+   * delete) use the same journal/transaction semantics as map writes. There are
+   * no map directories involved, so no map gate is acquired here.
+   */
+  private async runSessionTransaction<T>(
+    label: string,
+    prepare: (builder: TxBuilder) => Promise<T> | T,
+  ): Promise<T> {
+    const result = await runFileTransaction({
+      dataDir: this.dataDir,
+      mapDirs: [],
+      bumpRevision: false,
+      label,
+      hooks: this.transactionHooks,
+      prepare,
+    });
+    return result.value;
+  }
+
   // --- Index operations ---
 
   async readIndex(userId: string): Promise<ChatSessionIndex> {
@@ -239,7 +271,14 @@ export class ChatService {
   async writeIndex(userId: string, index: ChatSessionIndex): Promise<void> {
     const parsed = ChatSessionIndexSchema.parse(index);
     await fse.ensureDir(this.sessionsDir(userId));
-    await fse.writeJson(this.indexPath(userId), parsed, { spaces: 2 });
+    const finalPath = this.indexPath(userId);
+    const tmpPath = `${finalPath}.${randomUUID()}.tmp`;
+    await fse.writeJson(tmpPath, parsed, { spaces: 2 });
+    try {
+      await atomicRename(tmpPath, finalPath);
+    } finally {
+      await fse.remove(tmpPath).catch(() => undefined);
+    }
   }
 
   // --- Session CRUD ---
@@ -259,23 +298,34 @@ export class ChatService {
       ...(homeMapId ? { map_id: homeMapId } : {}),
     };
 
-    await fse.ensureDir(this.sessionsDir(userId));
-    await fse.writeJson(this.sessionPath(userId, id), ChatSessionSchema.parse(session), { spaces: 2 });
+    return withSessionMutationLock(this.sessionMutationKey(userId, id), async () => {
+      await this.withIndexLock(userId, async () => {
+        await this.runSessionTransaction("chat-service:createSession", async (builder) => {
+          await builder.mkdir(this.sessionsDir(userId));
+          await builder.write(
+            this.sessionPath(userId, id),
+            JSON.stringify(ChatSessionSchema.parse(session), null, 2),
+          );
+          const index = await this.readIndex(userId);
+          index.sessions.unshift({
+            id,
+            node_id: opts?.nodeId,
+            title: opts?.title,
+            created_at: now,
+            updated_at: now,
+            message_count: 0,
+            archived: false,
+          });
+          index.active_session_id = id;
+          await builder.write(
+            this.indexPath(userId),
+            JSON.stringify(ChatSessionIndexSchema.parse(index), null, 2),
+          );
+        });
+      });
 
-    const index = await this.readIndex(userId);
-    index.sessions.unshift({
-      id,
-      node_id: opts?.nodeId,
-      title: opts?.title,
-      created_at: now,
-      updated_at: now,
-      message_count: 0,
-      archived: false,
+      return session;
     });
-    index.active_session_id = id;
-    await this.writeIndex(userId, index);
-
-    return session;
   }
 
   async readSession(userId: string, sessionId: string): Promise<ChatSession | null> {
@@ -384,21 +434,43 @@ export class ChatService {
         session.messages.push(parsed);
       }
 
-      await this.writeSessionFileAtomic(userId, session);
-
-      // Update index
-      const index = await this.readIndex(userId);
-      const meta = index.sessions.find((s) => s.id === sessionId);
-      if (meta) {
-        meta.message_count = session.messages.length;
-        meta.updated_at = new Date().toISOString();
-      }
-      await this.writeIndex(userId, index);
-
-      // Auto-archive if threshold exceeded
-      if (session.messages.length >= ARCHIVE_THRESHOLD) {
-        await this.archiveSession(userId, sessionId);
-      }
+      // Update session file + index (+ optional auto-archive) atomically under
+      // the index lock; the session lock is already held.
+      await this.withIndexLock(userId, async () => {
+        await this.runSessionTransaction("chat-service:appendMessage", async (builder) => {
+          const index = await this.readIndex(userId);
+          const meta = index.sessions.find((s) => s.id === sessionId);
+          const content = JSON.stringify(ChatSessionSchema.parse(session), null, 2);
+          const shouldArchive =
+            session.messages.length >= ARCHIVE_THRESHOLD && !!meta && !meta.archived;
+          const alreadyArchived = !!meta?.archived;
+          if (shouldArchive || alreadyArchived) {
+            await builder.mkdir(this.archiveDir(userId));
+            await builder.write(this.sessionPath(userId, sessionId, true), content);
+            if (!alreadyArchived) {
+              await builder.delete(this.sessionPath(userId, sessionId, false));
+            }
+          } else {
+            await builder.mkdir(this.sessionsDir(userId));
+            await builder.write(this.sessionPath(userId, sessionId, false), content);
+          }
+          if (meta) {
+            meta.message_count = session.messages.length;
+            meta.updated_at = new Date().toISOString();
+          }
+          if (shouldArchive && meta) {
+            meta.archived = true;
+            if (index.active_session_id === sessionId) {
+              const nextActive = index.sessions.find((s) => !s.archived);
+              index.active_session_id = nextActive?.id;
+            }
+          }
+          await builder.write(
+            this.indexPath(userId),
+            JSON.stringify(ChatSessionIndexSchema.parse(index), null, 2),
+          );
+        });
+      });
 
       bumpChatRevision(userId);
       return session;
@@ -406,28 +478,40 @@ export class ChatService {
   }
 
   async archiveSession(userId: string, sessionId: string): Promise<boolean> {
+    return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
+      return this.withIndexLock(userId, async () => {
+        return this.archiveSessionUnlocked(userId, sessionId);
+      });
+    });
+  }
+
+  /** Caller holds the session lock and the index lock. */
+  private async archiveSessionUnlocked(userId: string, sessionId: string): Promise<boolean> {
     const index = await this.readIndex(userId);
     const meta = index.sessions.find((s) => s.id === sessionId);
     if (!meta || meta.archived) return false;
 
-    // Move session file to _archive/
-    await fse.ensureDir(this.archiveDir(userId));
     const src = this.sessionPath(userId, sessionId);
     const dst = this.sessionPath(userId, sessionId, true);
-    try {
-      await fse.move(src, dst, { overwrite: true });
-    } catch {
+    if (!(await fse.pathExists(src))) {
+      logWarn("chat-service: archiveSession — session file missing", { userId, sessionId });
       return false;
     }
 
-    // Update index
     meta.archived = true;
     if (index.active_session_id === sessionId) {
       // Switch to the next non-archived session, or clear
       const nextActive = index.sessions.find((s) => !s.archived);
       index.active_session_id = nextActive?.id;
     }
-    await this.writeIndex(userId, index);
+    await this.runSessionTransaction("chat-service:archiveSession", async (builder) => {
+      await builder.mkdir(this.archiveDir(userId));
+      await builder.rename(src, dst);
+      await builder.write(
+        this.indexPath(userId),
+        JSON.stringify(ChatSessionIndexSchema.parse(index), null, 2),
+      );
+    });
     bumpChatRevision(userId);
     return true;
   }
@@ -439,12 +523,14 @@ export class ChatService {
   }
 
   async setActiveSession(userId: string, sessionId: string): Promise<boolean> {
-    const index = await this.readIndex(userId);
-    const meta = index.sessions.find((s) => s.id === sessionId && !s.archived);
-    if (!meta) return false;
-    index.active_session_id = sessionId;
-    await this.writeIndex(userId, index);
-    return true;
+    return this.withIndexLock(userId, async () => {
+      const index = await this.readIndex(userId);
+      const meta = index.sessions.find((s) => s.id === sessionId && !s.archived);
+      if (!meta) return false;
+      index.active_session_id = sessionId;
+      await this.writeIndex(userId, index);
+      return true;
+    });
   }
 
   async listSessions(userId: string): Promise<SessionMeta[]> {
@@ -453,34 +539,52 @@ export class ChatService {
   }
 
   async deleteSession(userId: string, sessionId: string): Promise<boolean> {
-    const index = await this.readIndex(userId);
-    const meta = index.sessions.find((s) => s.id === sessionId);
-    if (!meta) return false;
+    return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
+      return this.withIndexLock(userId, async () => {
+        const index = await this.readIndex(userId);
+        const meta = index.sessions.find((s) => s.id === sessionId);
+        if (!meta) return false;
 
-    // Remove session file (check both main dir and archive)
-    try { await fse.remove(this.sessionPath(userId, sessionId, false)); } catch (err) { logWarn("chat-service: deleteSession — session file not in main dir", { userId, sessionId, err: err instanceof Error ? err.message : String(err) }); }
-    try { await fse.remove(this.sessionPath(userId, sessionId, true)); } catch (err) { logWarn("chat-service: deleteSession — session file not in archive", { userId, sessionId, err: err instanceof Error ? err.message : String(err) }); }
+        // Remove from index
+        index.sessions = index.sessions.filter((s) => s.id !== sessionId);
+        // If this was the active session, pick next non-archived or clear
+        if (index.active_session_id === sessionId) {
+          const nextActive = index.sessions.find((s) => !s.archived);
+          index.active_session_id = nextActive?.id;
+        }
 
-    // Remove raw log file
-    const rawLogService = new LlmRawLogService(this.dataDir);
-    await rawLogService.deleteLogFile(userId, sessionId, meta.title);
+        // Session file(s) + index are deleted in one journal transaction.
+        await this.runSessionTransaction("chat-service:deleteSession", async (builder) => {
+          await builder.delete(this.sessionPath(userId, sessionId, false));
+          await builder.delete(this.sessionPath(userId, sessionId, true));
+          await builder.write(
+            this.indexPath(userId),
+            JSON.stringify(ChatSessionIndexSchema.parse(index), null, 2),
+          );
+        });
 
-    // Remove from index
-    index.sessions = index.sessions.filter((s) => s.id !== sessionId);
+        // Raw log removal is best-effort after the committed deletion.
+        try {
+          const rawLogService = new LlmRawLogService(this.dataDir);
+          await rawLogService.deleteLogFile(userId, sessionId, meta.title);
+        } catch (err) {
+          logWarn("chat-service: deleteSession — raw log delete failed after commit", {
+            userId,
+            sessionId,
+            err: err instanceof Error ? err.message : String(err),
+          });
+        }
 
-    // If this was the active session, pick next non-archived or clear
-    if (index.active_session_id === sessionId) {
-      const nextActive = index.sessions.find((s) => !s.archived);
-      index.active_session_id = nextActive?.id;
-    }
-    await this.writeIndex(userId, index);
-
-    bumpChatRevision(userId);
-    logWarn("chat-service: deleted session", { userId, sessionId });
-    return true;
+        bumpChatRevision(userId);
+        logWarn("chat-service: deleted session", { userId, sessionId });
+        return true;
+      });
+    });
   }
 
   async updateSessionTitle(userId: string, sessionId: string, title: string, source: TitleSource = "llm"): Promise<boolean> {
+    return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
+      return this.withIndexLock(userId, async () => {
     const index = await this.readIndex(userId);
     const meta = index.sessions.find((s) => s.id === sessionId);
     if (!meta) return false;
@@ -496,7 +600,6 @@ export class ChatService {
     const oldTitle = meta.title;
     meta.title = title;
     meta.title_source = source;
-    await this.writeIndex(userId, index);
 
     // Also update the session file
     const session = await this.readSession(userId, sessionId);
@@ -505,16 +608,37 @@ export class ChatService {
       session.title = title;
       session.title_source = source;
       const isArchived = meta.archived;
-      await fse.ensureDir(isArchived ? this.archiveDir(userId) : this.sessionsDir(userId));
-      await fse.writeJson(this.sessionPath(userId, sessionId, isArchived), ChatSessionSchema.parse(session), { spaces: 2 });
+      await this.runSessionTransaction("chat-service:updateSessionTitle", async (builder) => {
+        await builder.mkdir(isArchived ? this.archiveDir(userId) : this.sessionsDir(userId));
+        await builder.write(
+          this.sessionPath(userId, sessionId, isArchived),
+          JSON.stringify(ChatSessionSchema.parse(session), null, 2),
+        );
+        await builder.write(
+          this.indexPath(userId),
+          JSON.stringify(ChatSessionIndexSchema.parse(index), null, 2),
+        );
+      });
+    } else {
+      await this.writeIndex(userId, index);
     }
 
-    // Rename raw log file to match new title
-    const rawLogService = new LlmRawLogService(this.dataDir);
-    await rawLogService.renameLogFile(userId, sessionId, oldTitle, title);
+    // Rename raw log file to match new title (best-effort after commit)
+    try {
+      const rawLogService = new LlmRawLogService(this.dataDir);
+      await rawLogService.renameLogFile(userId, sessionId, oldTitle, title);
+    } catch (err) {
+      logWarn("chat-service: updateSessionTitle — raw log rename failed after commit", {
+        userId,
+        sessionId,
+        err: err instanceof Error ? err.message : String(err),
+      });
+    }
 
     bumpChatRevision(userId);
     return true;
+      });
+    });
   }
 
   /**
@@ -530,32 +654,43 @@ export class ChatService {
     request: SessionModelPatch | ((session: ChatSession) => SessionModelPatch),
   ): Promise<ChatSession | null> {
     return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
-      const index = await this.readIndex(userId);
-      const meta = index.sessions.find((s) => s.id === sessionId && !s.archived);
-      if (!meta) return null;
       const session = await this.readSession(userId, sessionId);
       if (!session) return null;
-      const patch = typeof request === "function" ? request(session) : request;
-      if (patch.llm_name !== undefined) {
-        delete session.llm_selection;
-        if (patch.llm_name === null) delete session.llm_name;
-        else session.llm_name = patch.llm_name;
-      }
-      if (patch.selection !== undefined) {
-        delete session.llm_name;
-        if (patch.selection === null) delete session.llm_selection;
-        else session.llm_selection = patch.selection;
-        if (patch.thinking_effort === undefined) delete session.thinking_effort;
-      }
-      if (patch.thinking_effort !== undefined) {
-        if (patch.thinking_effort === null) delete session.thinking_effort;
-        else session.thinking_effort = patch.thinking_effort;
-      }
-      await this.writeSessionFileAtomic(userId, session);
-      meta.updated_at = new Date().toISOString();
-      await this.writeIndex(userId, index);
-      bumpChatRevision(userId);
-      return session;
+      return this.withIndexLock(userId, async () => {
+        const index = await this.readIndex(userId);
+        const meta = index.sessions.find((s) => s.id === sessionId && !s.archived);
+        if (!meta) return null;
+        const patch = typeof request === "function" ? request(session) : request;
+        if (patch.llm_name !== undefined) {
+          delete session.llm_selection;
+          if (patch.llm_name === null) delete session.llm_name;
+          else session.llm_name = patch.llm_name;
+        }
+        if (patch.selection !== undefined) {
+          delete session.llm_name;
+          if (patch.selection === null) delete session.llm_selection;
+          else session.llm_selection = patch.selection;
+          if (patch.thinking_effort === undefined) delete session.thinking_effort;
+        }
+        if (patch.thinking_effort !== undefined) {
+          if (patch.thinking_effort === null) delete session.thinking_effort;
+          else session.thinking_effort = patch.thinking_effort;
+        }
+        meta.updated_at = new Date().toISOString();
+        await this.runSessionTransaction("chat-service:setSessionModel", async (builder) => {
+          await builder.mkdir(meta.archived ? this.archiveDir(userId) : this.sessionsDir(userId));
+          await builder.write(
+            this.sessionPath(userId, sessionId, meta.archived),
+            JSON.stringify(ChatSessionSchema.parse(session), null, 2),
+          );
+          await builder.write(
+            this.indexPath(userId),
+            JSON.stringify(ChatSessionIndexSchema.parse(index), null, 2),
+          );
+        });
+        bumpChatRevision(userId);
+        return session;
+      });
     });
   }
 

@@ -6,6 +6,19 @@ import { ToolExecutionQueue } from "./tool-queue.js";
 import type { GitStateService } from "../services/git-state-service.js";
 import type { ReplayLogService } from "../services/replay-log-service.js";
 import type { AgentToolDef } from "./tools.js";
+import {
+  MapGenerationStaleError,
+  runWithMapTurnGeneration,
+} from "../services/concurrency/map-generation.js";
+
+export interface ToolExecutedInfo {
+  readonly toolName: string;
+  readonly args: Record<string, unknown>;
+  readonly success: boolean;
+  readonly result?: string;
+  readonly display?: string;
+  readonly rejectionReason?: string;
+}
 
 export interface WrapToolDeps {
   userId: string;
@@ -38,6 +51,17 @@ export interface WrapToolDeps {
    * agents/{agentId}.jsonl（带归属字段）；缺省走 legacy turn 文件（老行为）。
    */
   traceRoute?: AgentTraceRoute;
+  /**
+   * Turn-scoped map generation guard (design §6): a whole-map revert bumps the
+   * incarnation, so writes from an already-started turn are rejected.
+   */
+  readonly mapGeneration?: {
+    readonly userId: string;
+    readonly expectedMapIncarnation: number;
+    readonly getCurrentIncarnation: () => number;
+  };
+  /** Concurrency-test fixture hook, invoked after every tool execution. */
+  readonly onToolExecuted?: (info: ToolExecutedInfo) => Promise<void> | void;
 }
 
 export function wrapTools(
@@ -116,6 +140,30 @@ function wrapToolExecute(toolName: string, originalExecute: (args: any) => Promi
             result: "rejected" as const,
             display,
             rejection_reason: "skill_write_blocked",
+          };
+        }
+      }
+
+      if (!isReadOnly && deps.mapGeneration) {
+        const currentIncarnation = deps.mapGeneration.getCurrentIncarnation();
+        if (currentIncarnation !== deps.mapGeneration.expectedMapIncarnation) {
+          agentLog(deps.traceId, "map_generation_stale", {
+            tool_name: toolName,
+            expected: deps.mapGeneration.expectedMapIncarnation,
+            current: currentIncarnation,
+          });
+          await tlog({
+            trace_id: deps.traceId,
+            event: "map_generation_stale",
+            tool_name: toolName,
+            expected_incarnation: deps.mapGeneration.expectedMapIncarnation,
+            current_incarnation: currentIncarnation,
+          });
+          return {
+            success: false,
+            result: "rejected" as const,
+            display: "地图已回退到其他版本，当前对话不能继续写入；请重新开始对话后再操作。",
+            rejection_reason: "MAP_GENERATION_STALE",
           };
         }
       }
@@ -221,9 +269,53 @@ function wrapToolExecute(toolName: string, originalExecute: (args: any) => Promi
         } catch { /* no repo yet */ }
       }
 
-      // Execute original tool
-      const result = await originalExecute(args);
+      // Execute original tool under the turn's map generation context, so a
+      // revert racing between the precheck and the write lock still rejects.
+      let result;
+      try {
+        result = deps.mapGeneration
+          ? await runWithMapTurnGeneration(
+              {
+                userId: deps.mapGeneration.userId,
+                expectedMapIncarnation: deps.mapGeneration.expectedMapIncarnation,
+              },
+              () => originalExecute(args),
+            )
+          : await originalExecute(args);
+      } catch (err) {
+        if (err instanceof MapGenerationStaleError) {
+          agentLog(deps.traceId, "map_generation_stale", {
+            tool_name: toolName,
+            expected: err.expected,
+            current: err.current,
+          });
+          await tlog({
+            trace_id: deps.traceId,
+            event: "map_generation_stale",
+            tool_name: toolName,
+            expected_incarnation: err.expected,
+            current_incarnation: err.current,
+          });
+          return {
+            success: false,
+            result: "rejected" as const,
+            display: "地图已回退到其他版本，当前对话不能继续写入；请重新开始对话后再操作。",
+            rejection_reason: "MAP_GENERATION_STALE",
+          };
+        }
+        throw err;
+      }
       const durationMs = Date.now() - startTime;
+      if (deps.onToolExecuted) {
+        await deps.onToolExecuted({
+          toolName,
+          args: (args ?? {}) as Record<string, unknown>,
+          success: result.success,
+          result: result.result,
+          display: result.display,
+          rejectionReason: result.rejection_reason,
+        });
+      }
 
       // Post-tool git commit + DebugStep (when debug commits enabled, skip for read-only tools)
       let postCommitHash: string | undefined;

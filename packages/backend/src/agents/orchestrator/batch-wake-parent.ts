@@ -17,7 +17,7 @@
  */
 import { ConfigService } from "../../services/config-service.js";
 import { TaskBatchService } from "../../services/task-batch-service.js";
-import { LockAcquireTimeoutError } from "../../services/concurrency/write-lock.js";
+import { sessionTurnRegistry } from "../../services/concurrency/session-turn-registry.js";
 import { activeTurnRegistry, type ActiveTurnRegistry } from "../../services/debug/active-turn-registry.js";
 import { logWarn } from "../../services/logger.js";
 import { sharedSettingsScopeFor } from "../../services/knowledge-maps/paths.js";
@@ -108,18 +108,23 @@ export function buildBatchWakeFn(ctx: BatchWakeContext): (summary: BatchTerminal
         });
         return false;
       }
-      // 抢共享锁（5s 不排队）→ 锁内起唤醒 turn。
+      // 占用同一物理会话占位（单次尝试，不排队；被占用则退化为回推）。
+      const lease = sessionTurnRegistry.tryClaim(ctx.userId, sessionId);
+      if (!lease) {
+        return false;
+      }
       try {
-        await ctx.mapService.withWriteLockTimed(ctx.userId, () => runWakeTurn(), { timeoutMs: lockTimeoutMs });
+        await runWakeTurn();
+        return true;
       } catch (err) {
-        if (err instanceof LockAcquireTimeoutError) return false; // 退化为回推（R4）
         warn("batch-wake-parent: 唤醒路径异常，退化为回推", {
           userId: ctx.userId, batchId: summary.batchId,
           err: err instanceof Error ? err.message : String(err),
         });
         return false;
+      } finally {
+        lease.release();
       }
-      return true;
 
       async function runWakeTurn(): Promise<void> {
         // abort 归属：唤醒 turn 自己注册进 activeTurnRegistry ⇒ 用户点"停止"

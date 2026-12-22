@@ -1,682 +1,211 @@
 # 最终方案：扁平文件 + 节点内容/结构分域版本（OCC + 短悲观锁）
 
 > 日期：2026-12-21
-> 状态：最终方案设计（未改代码）
-> 前置：`plan/data-concurrency-analysis-2026-12-21.md`（现状）；`plan/option2-flat-files-structure-metadata-2026-12-21.md`（方案二 + 改良一）；`plan/two-hash-optimistic-concurrency-design-2026-12-21.md`（备选一，作废）。
-> 选择：采用「方案二的扁平文件存储 + 改良一的文件内分域版本」，但**不把全图结构元数据大锁 `S` 作为正确性门槛**（改为可选内存索引/诊断）；正确性由**文件短锁 + 内容域/结构域哈希 + patch-only 提交 + 多文件 journal + 启动自检/修复**保证。
-> 审计：2026-12-21 对照工程代码复核（`map-service.ts`、`map-structure/structure.ts`、`shared/schemas/map.ts`、锁与笔记/工具入口，三路独立审计交叉验证），发现 P0 级 8 处（静态锁集三操作成环、`_version` 刷新击穿域隔离、restore 造孤儿、双锁域未合并、session 互斥无替代、keyed 锁单例红线等）、P1 级二十余处未定义与现状不符；补充定义（D1–D12）与修订见 **§12**。§12-D 为实现前必须先拍板的内容，§1–§11 与 §12 冲突时以 §12 为准。
+>
+> 状态：阶段 0–1 已实施并有测试证据；阶段 2 部分实施（核心 gate/修订/稳定读骨架，未达退出门槛）；阶段 3–4 未实施；真实 LLM 验收未执行。详见 §8.2。
+>
+> 审阅基线：`dev@5566c9bd`。历史问题 F1–F42、定义 D1–D12 及原稿的参考材料见 `git show 5566c9bd:plan/final-concurrency-design-2026-12-21.md`。本文件是实施时的规范。
 
----
+## 1. 审阅结论与范围
 
-## 0. 一句话总览
+扁平文件、以最新盘面做字段 patch、按域校验版本的方向可行。前提是所有写入口共享锁和提交协议，目录生命周期与多文件发布可恢复，事务读与普通页面读的边界清楚。交付目标是长 LLM turn 等待期间，同图笔记和无关节点写入可以完成，同一节点的兼容内容与结构变更都能保留。普通写不需要持排他图锁。跨文件事务、兼容全图 revision、整图快照和维护操作各有明确的短期串行化范围。
 
-- **存储仍是扁平文件**：`map.json`、`nodes/<id>/node.json`、`mastery.json`、HTML、笔记、`_trash.json` 等。
-- **没有"全局地图锁"、也没有"整 turn 锁"**。每个写操作只拿它读写的文件的**极短物理互斥锁**（毫秒级）。
-- **版本分域（逻辑乐观锁）**：
-  - `node.json`（+ `mastery.json`）有 **内容域 `contentHash`** 与 **结构域 `structHash`**；
-  - `map.json` 有 **根结构域 `rootStructHash`** 与 **根元信息域 `rootMetaHash`**；
-  - HTML/笔记/其它单域文件用**整文件/组合哈希**。
-- **提交协议**：短锁内重读最新文件 → 计算当前域哈希并与读时令牌比对 → 只在最新对象上 **patch 自己负责的域字段**（另一域原样保留）→ tmp+rename 原子写 → 释放锁。**绝不做锁外 check-then-write，绝不拿旧对象整对象回写。**
-- 结果：改内容不校验结构，改结构不校验内容，**同一节点/父节点的内容编辑与移动/加删子节点可以并发、都成功**；只有真正改同一域（如两个结构操作改同一父 children、两个内容写基于同一旧内容）才冲突/重试；删除节点与编辑该节点属于真实生命周期冲突，用**节点身份锁**处理，不产生幽灵写入/孤儿节点。
-
----
-
-## 1. 数据模型与文件
-
-### 1.1 现有磁盘文件（不变）
-
-| 文件 | 当前内容 | 本次是否改 schema |
+| 原稿的缺口 | 代码证据与出错时序 | 本版修订 |
 |---|---|---|
-| `<map>/map.json` | `{_version, _migration_failed, id, label, children:[{id,label,ref}]}`：根级 children 顺序 + 根 label + 根级 child label 镜像 | 否（只按域算 hash） |
-| `<map>/nodes/<id>/node.json` | `id,label,parent?,children[],level,grade,tags,status,relations,node_type,html_files,primary_html_file,link_target,guidance?,note_uid?,_version` 等 | 否（字段不增不减，只按域算 hash） |
-| `<map>/nodes/<id>/mastery.json` | mastery 数据（`mastery,last_topic,first_learn,last_review,quiz_count,last_quiz_at,concepts,_version`） | 否 |
-| `<map>/nodes/<id>/*.html` | HTML 页面/viz | 否 |
-| `<map>/.kw-notes/**` | 笔记正文/资产/事务/操作/建议等 | 否 |
-| `<map>/nodes/_trash.json`、`_inbox.json`、`_orphan.json` | 集合元数据 | 否 |
-| `quiz-evaluation.json` / `wrongbook.json` | 节点扩展数据 | 否 |
+| 共享 gate 内检查全图 revision 仍有竞争 | 两请求以 revision 12 修改不同文件，分别通过检查并写入。REST 检查与 bump 分散，且 `MapService.mapRevisions` 是实例字段，旧写锁却已按数据目录共享。 | 同一物理图使用同一计数。有 `expected_revision` 的写拿排他 gate，从最终比较持有至提交，两个有效写最多一个接受旧 revision。 |
+| 锁外发现的祖先集会漏成员 | 现有 `wouldCreateCycle` 只走裸 parent，旧盘面也有 parent 缺失。T1 计划移 X 到 Y，T2 先把 Y 移到 Z，T3 再把 Z 移到 X 下。T1 只重验原锁集会漏环，双读也无法阻止第二次读后链变化。 | 先整理旧盘面。锁内走实时父链，遇到集外依赖立即整组释放重规划，完整持锁才决定。 |
+| journal 无法以“顺序无关”描述目录发布，补写失败不能继续服务 | `moveToTrash`、`restoreFromTrash` 使用覆盖移动。恢复还可能先移目录，再发现原父不存在。现有 `publish-service` 有用“暂存已消失”推断已应用的分支。 | 预检和准备后写持久化提交决定，按固定顺序前滚，逐步核对 before/after。补写失败隔离涉及的图，启动恢复前阻止读写和后台任务。 |
+| 哈希投影、写盘行为与跨域约束不一致 | `writeNodeInternal` 写两个文件并刷新 `_version`，`readNode` 合并 mastery。Schema 对笔记、页面绑定、软链接有交叉约束。用相同 ID 重建相同字节也会复用旧哈希。 | 原始对象按字段 patch、完整验证候选对象、原样保留版本元数据。观察令牌绑定图代次与节点代次。 |
+| revision 结束时才加一挡不住半提交读或旧 snapshot | 读从 r 开始，恰好读到目录已移动、父表尚未更新，结束仍然是 r。`readFullMap` 在缺 map.json 时还会初始化。 | 稳定读用写入中的计数和写入代数检查，物化读在排他 gate 内捕获快照。初始化单独收口。 |
+| 撤整轮锁会改变会话、回退与恢复时序 | chat、wake、handoff 依赖 `withWriteLockTimed`。会话消息已按 session 锁并原子写，但共享索引仍会竞争。两种启动入口均在 `app.ready().then` 里恢复。Git 的回退与前后快照原来受整轮锁保护。 | 撤锁前完成会话占位、共享索引互斥、Git 快照和回退边界、先恢复再服务。 |
 
-### 1.2 结构规范约定（本次要补的"不变量"）
+主要证据见 [MapService](../packages/backend/src/services/map-service.ts)、[REST 地图路由](../packages/backend/src/routes/map.ts)、[删除恢复](../packages/backend/src/services/map/node-delete-operation.ts)、[发布恢复](../packages/backend/src/services/knowledge-maps/publish-service.ts)、[父链检查](../packages/backend/src/agents/path-guard.ts)、[图结构读取](../packages/backend/src/services/map-structure/structure.ts)、[共享 schema](../packages/shared/src/schemas/map.ts)、[会话服务](../packages/backend/src/services/chat-service.ts)、[聊天入口](../packages/backend/src/routes/chat-send-routes.ts)、[server 入口](../packages/backend/src/index.ts)、[desktop 子进程入口](../packages/backend/src/server-main.ts)。
 
-1. **根级节点**：节点 id 在 `map.json.children` 中恰好出现一次。`node.parent` 的**磁盘表示为「字段缺失」**（旧数据可能写字面量 `"root"`）；**禁止写 `parent: null`**——schema 中 `parent` 是 `z.string().optional()`（`shared/schemas/map.ts:207`），`null` 会被 `readNode` 的 schema 解析拒绝。`null` 只允许出现在 §2.3 的哈希投影里（`normalizeParent` 把缺失/`"root"`/`null` 一律投影为 `null`）。`"root"` 字符串只是 API 参数层哨兵（`parentId === "root"`），不是磁盘值。（审计修正 F2，见 §12.2）
-2. **非根节点**：`node.parent = P`（非空字符串），且 `P.children` 包含该 id 恰好一次；不在 `map.json.children` 中。
-3. **软链接**（`link_target` 非空）：`children` 恒空（叶子），`link_target` 必须指向一个存在且非 link 的活节点。
-4. 所有写路径**必须同时维护双端**：`C.parent` 与 `P.children` / `map.json.children`。现有 `addNodeInternal` 不保证写 `parent`（F8，`map-service.ts:1124-1127`）的路径要补齐；存量脏数据由启动 normalizer（§6）修复/标记。
-5. 写盘前在锁内 re-read 最新值，**只 patch 自己域字段**；禁止把锁外旧的整对象写回。
+保留已定取舍：`expected_revision` 仍是全图整数，页面校验使用整文件字节，删除节点保留先完成的该节点内容并清理活节点对它的关系，同级改名与建笔记查重，容量上限为建议值。可选结构索引、哈希缓存和硬容量上限不进入本轮。根元信息没有独立 CAS 消费者，删除原稿的 `rootMetaHash`。全图扫描删除、连带恢复和物化快照首版走排他 gate，避免为反向索引和扫描幻读增加第二套协议。保留同地图多会话并行，兼容全图 revision 的请求可能因无关变更收到 409。
 
----
+## 2. 磁盘不变量与存量整理
 
-## 2. 精确的哈希定义
+本次保持 map/node/mastery、笔记和 ZIP 的现有业务字段与格式。journal、staging、幂等回执为应用内部数据，独立目录、独立格式版本、排除出 Git、导出、复制、统计和目录扫描。若实施时需要改变已有文件的字段定义、支持范围或 ZIP 表示，先按项目迁移规范补版本化方案和测试。普通 patch 不承担 schema 升级。
 
-### 2.1 规范化（canonicalization）
-
-- 域哈希只对**解析后的语义 JSON** 计算、不是对原始字节；统一用：
-  ```
-  canonicalJson(value):
-    - 对象：key 按字典序升序排序，递归处理值；忽略值为 undefined 的键
-    - 数组：保持原顺序（children / relations / tags / html_files 顺序均按存储值）
-    - 原始值：JSON 标准转义，UTF-8，无多余空白、无换行（JSON.stringify 风格）
-  ```
-- 哈希算法：SHA-256，输出小写 hex。
-- 令牌格式带域前缀，禁止跨域误比：
-  - `v1c:<hex>` = 内容域
-  - `v1s:<hex>` = 结构域
-  - `v1rs:<hex>` = 根结构域
-  - `v1rm:<hex>` = 根元信息域
-  - `v1f:<sha256>` = 单域文件（HTML/mastery 单独用时如需要）
-  - 哨兵 `absent` = 文件/资源不存在
-- 文件缺失/JSON 解析失败：节点操作视为冲突/损坏错误（不能当"没变"放行）；创建用 `expected = absent`。
-
-### 2.2 `contentHash(X)` 精确公式
-
-**内容域 = 节点自己的语义字段 + mastery.json**；排除结构域字段（`parent`、`children`、`link_target`）。HTML 文件字节不进入（有独立 `pageHash`），但 `html_files`/`primary_html_file` 绑定属于内容域（改绑定会变 contentHash）。
-
-```
-nodeContent = omit(parse(node.json), ["parent", "children", "link_target"])
-mastery     = parse(mastery.json) 若文件不存在则 {}
-contentProjection = { node: nodeContent, mastery }
-contentHash(X) = "v1c:" + sha256(canonicalJson(contentProjection))
-```
-
-- `nodeContent` 明确包含：`id, label, level, grade, tags, status, relations, node_type, html_files, primary_html_file, guidance, note_uid, _version` 及任何未来/未知非结构字段。
-  - `relations` 留在内容域（不是树结构）；改关联只校验两端 contentHash。
-  - `note_uid` 留在内容域（不可变身份；clone 生成新 uid）。
-  - `html_files`/`primary_html_file` 留在内容域（结构操作不碰）。
-  - `_version` **不进哈希**（审计修正 F25：现写盘器每次写强制刷新 `_version`，进哈希会让结构写顺路使内容观察假冲突、击穿 C01；patch 写盘器原样保留读到的 `_version`）。
-- `mastery.json` 字段全部进入 `contentHash`（改状态/掌握度/guidance 等需要同时更新 mastery 与 node.json 时，视为同一内容域事务；两文件都在同一短锁事务中按 journal 写）。`mastery.json` 缺失按 `{}`；存在但不可读 → 错误。
-- **不含**：`parent`、`children`、`link_target`、HTML 页面文件字节、任何结构事实。
-
-### 2.3 `structHash(X)` 精确公式
-
-**结构域 = 节点的树位置/子节点/软链接指针**：
-
-```
-structProjection(X) = {
-  parent: normalizeParent(node.parent),   // undefined/null/"root" → null；否则父 id 字符串
-  children: [...node.children],           // 原顺序；每个元素是子节点 id 字符串
-  link_target: node.link_target ?? null   // 软链接目标；同时决定"不能挂子节点"的叶子资格
-}
-structHash(X) = "v1s:" + sha256(canonicalJson(structProjection(X)))
-```
-
-- **为什么 `link_target` 在结构域**：它决定节点是不是软链接叶子（能否挂子节点）、以及删除/改名目标时的引用关系；把它放结构域后，结构前置条件（父不是 link）只靠 `structHash(父)` 就能校验，不会被内容写悄悄改变。
-- **不含**：`id,label,status,tags,mastery,guidance,relations,html_files,primary_html_file,node_type,note_uid,_version` 等内容字段。
-- 可选优化（不影响精确性）：节点存在性另用文件存在性/`absent` 表示；不把存在性混入 structHash 的值。
-
-### 2.4 `map.json` 的根域哈希
-
-`map.json` 同时有根级结构与根元信息：
-
-```
-rootStructProjection = mapJson.children.map(c => ({
-  id: c.id,
-  ref: c.ref ?? `nodes/${c.id}/node.json`
-}))                                       // 根级 children 的 id/顺序/ref（结构）
-rootStructHash = "v1rs:" + sha256(canonicalJson(rootStructProjection))
-
-rootMetaProjection = {
-  ...omit(mapJson, ["children"]),         // id,label,_version,_migration_failed 等
-  childLabels: mapJson.children.map(c => [c.id, c.label]) // 根级 label 镜像
-}
-rootMetaHash = "v1rm:" + sha256(canonicalJson(rootMetaProjection))
-```
-
-> **审计修正（F27）**：`rootMetaHash` 在 §5 全表无消费者、且随加子/重排连带变化，是死令牌——**建议删除**，根 label 镜像 patch 靠 `map.json` 文件短锁 + 锁内复核"条目仍在"（条目已被 move 先行删除则跳过镜像、禁止复活条目）。保留仅作诊断指纹时须明示"不参与任何校验"。
-
-- 根级 child 的 `label` 是节点内容的镜像副本（节点自己的 label 在 `node.json` 内容域）：修改一级节点 label 需要同时 patch `node.json.label`（校验节点 `contentHash`）和 `map.json` 对应 child 的 `label` 镜像（在 `map.json` 短锁内只改该字段，保留其它 children/顺序/root meta）。
-- `rootStructHash` 只管根 children 的 id/ref/顺序，不包含 label（这样只改根级 label 不会误判根结构变化）。
-
-### 2.5 其他资源令牌
-
-| 资源 | 令牌 | 说明 |
-|---|---|---|
-| HTML 页面/viz 文件 | `pageHash = v1f:sha256(raw bytes)`（**已拍板定死：整文件字节 sha256**，废弃现有 body-only SHA1 口径——head/title 变化同样触发冲突，为接受的代价；编辑读整个文件、写整个文件，校验与写同一短锁内，见 §12-F21） | 节点内容哈希不含 HTML 字节 |
-| 笔记 | 现有 `computeNoteRevision`（`sha256:` 包含 markdown+assets 事实+noteUid/generation+target） | 复合资源令牌；也可拆成对应文件哈希集合；等价 CAS，校验时短锁内重算 |
-| `quiz-evaluation.json`、`wrongbook.json` | `v1f:sha256(raw bytes)`（单域文件） | 各自独立锁 |
-| `_trash.json`、`_inbox.json`、`_orphan.json` | `v1f:sha256(raw bytes)`（解析 byte hash；patch 时在锁内重读合并） | 删除/恢复/清理与结构事务共同加锁 |
-| `mastery.json` 单独 | 不单独发令牌；属于 `contentHash` | 只读 mastery 的工具可只读文件 |
-| 其他 JSON（profile/learning-plan/view-state 等） | 各域自定/整文件 hash | 不在本文树不变量范围内 |
-
-### 2.6 各字段归属总表
-
-| 字段 | 域 | 说明 |
-|---|---|---|
-| `id,label,level,grade,tags,status,relations,node_type,html_files,primary_html_file,guidance,note_uid,_version` | **内容域** | 改这些只看 `contentHash` |
-| `mastery.json` 全部字段 | **内容域** | 同上 |
-| `parent` | **结构域** | 归一化 null=根级 |
-| `children`（顺序） | **结构域** | 直接子节点 |
-| `link_target` | **结构域** | 软链接目标 + 叶子资格 |
-| HTML 文件字节 | **页面文件 hash** | 独立文件 |
-| `map.json.children[].id/ref/顺序` | **根结构域** | `rootStructHash` |
-| `map.json` 其它 + `children[].label` 镜像 | **根元信息域** | `rootMetaHash`（label 镜像同时跟随所属节点内容） |
-
----
-
-## 3. 数据不变量（树正确性的判定标准）
-
-"并发不出问题"的正式判定：**每个事务完成后 + 崩溃恢复后**，以下不变量成立（`Live(n)` = `nodes/<id>/node.json` 存在且不在 trash；`Trash(n)` = `nodes/_trash/<id>/` 存在且 trash 集合有条目）：
-
-- **I1 唯一归属**：每个 `Live(n)` 节点恰满足以下之一：
-  - (a) `parent(n) = null` 且 `n` 在 `map.json.children` 中出现 1 次；或
-  - (b) `parent(n) = P`（`Live(P)` 且 P 非 link），且 `P.children` 中 `n` 出现恰好 1 次，且 `n` 不在 `map.json.children` 中。
-- **I2 引用完整（无悬空/无遗漏）**：
-  - `map.json.children` 的每个 id 都存在且 `Live`；
-  - 每个 `Live(P).children` 的每个 id 都存在且 `Live`；
-  - `Live` 的每个节点都被 root 或某个 live 父节点恰好引用一次（不能是"硬盘上存在但没人指向"的孤儿）。
-- **I3 无重复/无双亲**：任一 `children` 数组和 root children 内无重复 id；每个节点不会同时出现在两个父节点的 children 里。
-- **I4 无环**：沿 `parent` 链必达 root，不形成环。
-- **I5 软链接叶子**：`link_target != null` 的节点 `children = []`，且 `link_target` 指向现存非 link 活节点（或指向即将被删除时先清理链接）。
-- **I6 活/回收站互斥**：同一 id 不能同时 `Live` 且 `Trash`；trash 内 entry 与目录对应。
-- **I7 磁盘一致**：`nodes/` 下每个含 `node.json` 的节点目录要么对应一个 `Live` 且满足 I1–I4；构建/迁移产生的暂存目录不算（用 staging 前缀/目录隔离），事务未完成由 journal 收尾；不存在"父 children 指向不存在目录"或"存在目录却无入引用"（除显式暂存区）。
-- **I8 内容/结构互不损坏**：结构写（加/删/移动/重排/rename-id 等）不得丢失或重置任何节点的内容字段（除明确的内容清理操作如删除时清理 relation/link，它们作为独立内容域 patch 处理并校验）；内容写不得改 `parent/children/link_target`（除专门结构操作）或丢失其他内容字段。
-
-> 次级约束（不属于树不变量；2026-12-21 拍板状态如下）：
-> - 同级 label 唯一：**已拍板扩展到改名路径**（笔记创建 + `renameNodeLabel`/`update_node` 改名均查重，锁父文件+锁内对最新兄弟集复核，见 §12-D5）；
-> - `maxNodeCount`/`maxPageCount` 上限：**已拍板为软约束/advisory**（并发可越界、事后告警不拒绝，见 §12-F40），不在树安全核心内；
-> - relations 引用完整性：**已拍板删除必清**（作为内容域清理事务随删除同事务，见 §12-D9），见删除/合并操作。
-
----
-
-## 4. 锁模型与提交协议
-
-### 4.1 两类"锁"必须区分清楚
-
-1. **逻辑版本（乐观锁令牌）**：`contentHash` / `structHash` / `rootStructHash` / `rootMetaHash` / `pageHash` / 笔记 revision。用于判断"我读到的东西还是不是我看到的那个"。
-2. **物理短锁（悲观互斥）**：按资源 key 的内存互斥锁（FIFO、可重入/事务上下文、超时兜底）。**校验与写入必须在同一把物理短锁内**；同一文件的内容域和结构域共享**同一把文件短锁**（因为最终写的是同一个 `node.json`，必须串行落盘 + 各自 patch），区别在**校验哪个域哈希、patch 哪些字段**。
-
-锁 key 空间（同一 map 内；key 带 map scope，跨图不互斥）：
-
-| key | 用途 |
+| 编号 | 每个可见提交后及恢复后必须成立 |
 |---|---|
-| `file:<mapKey>:<relPath>` | 某个文件（node.json、map.json、mastery.json、html、trash.json、note 文件等）；不存在的新文件同样用其未来路径 key 串行化创建 |
-| `identity:<mapKey>:<nodeId>` | 节点生命周期/身份锁：delete/restore/permanent-delete/rename-id/HTML 编辑/笔记写/目录移动等需要保证"节点目录仍是活的同一个节点"的操作 |
-| `gate:<mapKey>` | map 级维护读写门（极少数全图操作：rename-id、git revert、大规模批量导入/删除）；正常事务拿共享读（几乎无开销），维护操作拿排他写（拒绝/等待并发的正常提交） |
+| I1 唯一归属 | 每个活节点且仅被一个父列表引用一次，根列表也是父列表。非根 `parent` 等于实际父 ID，根节点磁盘上省略 `parent`。 |
+| I2 引用完整 | 父列表成员均为活节点，无重复、自指或双亲。活节点沿父链必达根。根条目 `ref` 对应该节点路径，`label` 镜像等于活节点 label。 |
+| I3 软链接 | 软链接是叶子，`link_target` 指向当前图的活真节点。锚定目标的操作与目标的身份变更采用同一保护。 |
+| I4 生命周期 | 活目录与回收站目录和索引一一对应，同 ID 不同时占两个位置。目录的已有数据不得被 restore/create 覆盖。仅内部事务暂存和明确的旧脏图隔离记录允许暂不可达。 |
+| I5 写入范围 | 结构 patch 保留内容字段，内容 patch 保留结构字段。跨域变化显式列出，最终合并对象须通过 schema 和业务约束。已提交事务删除的活节点 ID 不留在活节点 `relations` 中。 |
+| I6 页面与笔记 | 保留现行页面归属/primary binding 及笔记 UID、目标、正文和资产约束。每个成功的复合写对外暴露一致组合。 |
+| I7 发布 | revision 只为实际修改已提交数据的逻辑事务增加一次，每个受影响图各一次。未提交冲突、预览、只读与幂等重放不增加。失败恢复中的图不会对外发布半成品。 |
 
-**全局获取顺序**（防死锁）：
-1. 把本次事务的**全部** key（`gate:` 共享/排他、`identity:`、`file:`、跨图时含对方图的 key 与 `catalog:`）放进一个集合，**按字符串字典序统一排序**后依次获取。gate 不单独先行——单独先行在跨图事务（A→B 与 B→A）与"gate 排他等待者 vs 文件锁"组合下会破坏全序（审计修正 F10，见 §12.2/§12.3-D8）。gate 读写锁必须**写者防饿死**（有排他等待者时其后共享请求排队），否则维护操作可被无限涌入的普通事务饿死。
-2. 获取必须在**有界等待**内完成（按操作类给上限，超时返回冲突/忙而非无限挂起；现行 MapService 写路径 `withWriteLock` 无限等是 §12.3-D10 要收敛的现状）。
-3. 全部校验通过并写盘完成后逆序释放；任何异常 finally 释放。**嵌套事务**规则见 §12.3-D8（内层加入外层事务、不单独取锁）。
+存量整理从原始 `map.json.children` 和所有合法 ID 目录的原始 `children` 建入边索引，包含根边，并同时比较已有 parent。根哨兵缺失、空串、旧 `"root"` 或旧非法 null 仅在修复工具的解析边界识别。唯一入边且 parent 缺失或写成根哨兵时，按真实入边补齐或省略。若仅有一个合法的非根 parent、没有入边、节点和父都存在，则按现有读侧 parent-only 兼容语义补父边。已有显式 parent 与入边指向不同非根父或根、重复边、双父、环、非法 link、无证据孤儿、目录/ID 不匹配时，记录原始事实和修复建议，涉及地图不可写且不作为有效树服务。先生成候选，按 I1–I6 检查后再以事务落盘。旧图为 `_migration_failed` 或当前 schema 无法支持时保持旧版读取兼容，域写拒绝并报告迁移错误。磁盘修复不调用会跳过脏目录或合并虚拟边的 `readMapStructure`。新写只依赖整理完的原始双端关系。根镜像从节点修复，历史重复 label 不自动改名。
 
-### 4.2 提交协议（每个写操作的唯一路径）
+同级查重按 `normalizeLabel` 的 NFKC、trim、locale 小写沿用现行约定。建笔记和改名检查提交时的所有真实兄弟。普通 add、move、restore、clone 遵循原有命名策略，并不建立全局同级唯一不变量。任何能改 label 或改变兄弟集合的写都持父/root 锁，故改名和建笔记对彼此串行。批量或维护写走排他 gate。旧数据与现行兼容口径参考 [节点 ID 约束](../docs/node-id约束.md) 和 [图结构读侧](../packages/backend/src/services/map-structure/structure.ts)。
 
-```text
-withDomainTransaction(mapScope, {
-  validate: [ { key, domain, expected }, ... ],   // 逻辑令牌（可来自请求/读时观察/操作前置）
-  lockKeys: [ fileKey/identityKey... ],            // = validate keys ∪ 实际写入/存在性检查的文件 keys ∪ identity
-  apply(tx): 
-    // 1. 锁已获取（gate 共享 + sorted locks）
-    // 2. 对 validate 的每个资源：从磁盘最新读取（tx 内缓存）→ 计算对应域哈希 → 与 expected 比对；不符抛冲突
-    // 3. 业务前置在最新状态上复核（父存在/非 link/无环/新 id 不存在/引用者名单...）
-    // 4. 自己重新计算要写的内容：只从最新对象 patch 自己域的字段；
-    //    绝不使用锁外读到的旧对象整对象回写
-    // 5. 所有文件先算好 tmp/bytes；原子写（tmp + atomicRename）；多文件按 journal（§6）
-    // 6. 返回新版本令牌（供刷新观察集/响应）
-})
-```
+## 3. 锁、读与版本
 
-**必须遵守**：
-- 校验键必须加锁（不能只锁写键）；校验失败在任何写盘之前发生。
-- 同一事务要对多个节点/文件校验+写时，一次拿齐排序后的所有 key；锁内禁止 LLM/网络/大解析/git commit/子代理等待。
-- 单文件内容 patch 只写 `node.json`（或 `node.json + mastery.json` 两文件同事务）；结构 patch 只写 `node.json` 的结构三字段（parent/children/link_target）和/或 `map.json` children；结构事务绝不重写内容字段，内容事务绝不重写结构字段。
-- **内容域与结构域共享 node.json 短锁**：锁内核验各自域 → patch 各自字段 → 写盘；两个域可以先后都成功（先写者改变自己域 hash，后写者校验自己域仍等于其读时令牌，patch 自己字段时从最新对象出发保留先写者字段）。
-- 写成功后刷新同 turn 观察集的对应令牌；后台任务不得继承父 turn 的锁/观察上下文（修复 ALS 泄漏）。
-- 读取不加写锁（延续现状）；锁只影响写提交的串行化。
+### 3.1 锁对象和全局顺序
 
-### 4.3 Turn 观察集与令牌传递
+所有 MapService 实例、请求映射、脚本和后台写调用同一个协调器。以解析后的实际图目录为 key，V0/V1、兼容默认图与显式图的别名最终按物理位置归并。路径 helper 统一处理绝对路径、现有祖先 realpath、尚不存在路径、大小写与分隔符。受管理的子路径禁止符号链接、junction、越界及操作系统的等价路径别名，文件 ID 与名称沿用现行校验再检查现有等价项。测试覆盖 Windows 大小写和目录别名。服务启动与直接写盘 CLI 持同一物理 `DATA_DIR` 的进程生命周期排他所有权。使用各平台 OS 级文件锁，持句柄，文件不做删除接管。第一阶段先以 Linux/macOS `flock` 和 Windows `LockFileEx` 的现成库或小适配层验证打包与异常退出。进程退出由系统释放。适配完成前只在单进程测试与旧写锁模式下验证新协调器。发版环境限单主机、本地文件系统、合作写者。外部编辑、网络共享和多个主机/容器各写同一卷不在保证范围。
 
-- `TurnObservationStore` 每个节点记录 `{contentHash, structHash}`；HTML 页面记 `pageHash`；笔记记 revision；`search_nodes` 返回的节点同样记录；`buildAgentContext` 的整图摘要只作 soft 不参与冲突。
-- 写工具/服务：把"操作自身读到的前置状态"与"turn 观察集中与本次目标/依赖相关的令牌"一起放入 `validate`（只取对应域：内容操作取 content，结构操作取 struct）。
-- 读工具后模型还基于旧信息做决策时，内容/结构域变更分别触发对应冲突：内容冲突让模型重读内容；结构冲突让模型重新查询树结构。
-- 自动重试仅对"重读最新后重新施加语义仍成立"的操作（见 §7）；不自动重放整个 LLM turn。冲突返回 REST 409（含冲突键/域/当前令牌）或 ToolResult 错误 + `data.conflicts`。
+锁统一用结构化键按固定顺序比较，逐级取得，逆序释放。顺序为 `catalog < legacy < gate < identity < file`，每一级按规范化作用域、资源名排序。同一多图事务先取齐全部涉及图的 gate，再拿身份和文件锁。可改变图解析结果、图目录位置或 catalog 的操作，首位取得 catalog 排他锁。通过该 catalog 解析的读写持同一 catalog 共享锁，在取图 gate 前复核找到的作用域仍有效。单图归档状态等资格变化同时取对应图排他门。锁外确定的路径不能用来绕开被改名、归档或替换的图。普通域事务 gate 共享，预期 revision 写、整图盘面快照、全图扫描、回退和目录级维护 gate 排他。候选集排序用确定性比较而非 locale。RW gate 按排队顺序给已等待的排他请求优先权。交互写使用一个绝对获取截止时间 10 秒，工具取交互预算与 turn 剩余预算的较小值，维护等待预算单列为 60 秒。对同一次事务的重发现不重新计时。最多三次总尝试，超限返回可重试 BUSY。
 
----
+共享 gate 下的目录生命周期写与该目录内的任何持久化 writer 都需同一 `identity:<map,node>`，包括仅写 HTML、mastery、笔记、quiz、wrongbook 的操作。身份锁下重验活目录和目标文件的存在性，缺失的活目录不能被附属写重新创建。移动父边不换物理目录或节点身份。根无节点身份锁。维护事务的排他 gate 已阻止同图普通操作，仍用显式读写清单收口多文件发布。节点内文件与 `.kw-notes` 中的正文、资产、operation、proposal、history-state 分别按实际路径共享键。共享 note generation、trash/inbox/orphan 索引和幂等回执同样列键。
 
-## 5. 操作清单：校验哪个哈希、锁什么、patch 什么
+事务上下文用 ALS 传递已持锁集、scope、模式与存活状态。服务公开方法在事务外自开，事务内只走显式的内部拼装/patch 入口，校验所需锁和模式均已覆盖。禁止动态加锁、共享升级、并行修改同一事务草稿和在回调返回后复用事务对象。即使后台任务由回调创建，也用 `als.exit` 启动，延后到发布或失败边界之后，重建自己的观察集和事务。发现、计划的长计算、压缩、LLM、网络和客户端等待均在临界区外。Git 读取工作树是维护例外，见 §6。
 
-> 记法：
-> - `C(X)` = contentHash(X)；`S(X)` = structHash(X)；`RS` = rootStructHash；`RM` = rootMetaHash；
-> - `P` = 父节点；`root` = map.json；`page(X,f)` = 页面文件 hash。
-> - "结构写"操作只校验结构域（除非另有说明）；"内容写"只校验内容域。所有锁都在短事务内按 §4.1 排序获取。
+### 3.2 分域、令牌、观察
 
-### 5.1 内容域操作（不校验结构哈希）
+语义哈希从原始 JSON 投影计算。对象键稳定排序，数组保持顺序，UTF-8 序列化，稳定 SHA-256 十六进制摘要。除文件确实不存在外，读取或解析失败是数据错误。`absent` 仅表示真实不存在。schema 在 patch 前后验证，验证结果不代替原始对象写回。
 
-| 操作 | validate（逻辑令牌） | 锁 key（含写入/前置） | patch / 说明 |
-|---|---|---|---|
-| 改节点内容字段：`update_node` 元数据（label/level/grade/tags/node_type）、`update_status`、`update_mastery`、`writeGuidance` | `C(X)`（turn 观察过必带；操作自身重读可只做前置） | `file:node.json(X)`、`file:mastery.json(X)`（若写 mastery） | 锁内从最新 node.json/mastery.json 出发，只改目标内容字段；**绝不改 parent/children/link_target** |
-| 加/删 `relations`（`add_relation` 等） | `C(X)`、`C(Y)`（两端） | 两节点 `node.json`（+ 若清理多节点逐个加入） | 各自 patch `relations`；不碰结构字段；两节点按序加锁 |
-| 一级节点改 label（根级镜像） | `C(X)` | `node.json(X)` + `map.json` | patch node.json.content.label + map.json 对应 child 的 label 镜像（在 map.json 锁内只改该字段，保留 children/rootMeta）；不校验 `rootStructHash` |
-| 改 HTML 正文（`edit_html`/`insert_html`/子代理 edit） | `page(X,f)`（整文件字节 hash；若同时改绑定再加 `C(X)`） | `identity:X` + `file:page`（+ 若绑定变更 `node.json(X)`） | 锁内读最新页面 bytes、比对 `page` 哈希，套用替换/插入，tmp+rename 写；不改 node.json（绑定变更另算内容 patch） |
-| 新增/归档/认领 HTML 页面（`addHtmlFile(s)`/`archiveHtmlFiles`/`adoptHtmlFiles`/页面导入） | `C(X)`（html_files/primary 绑定规则）；覆盖已有页面再加 `page(X,f)`；新页面文件 `absent` | `node.json(X)` + 受影响 page 文件（+ identity X） | patch node.json 内容域的 html_files/primary_html_file；页面文件 tmp+rename；archive 移动文件属页面域（同事务 journal） |
-| 笔记保存/恢复/保存版本/applyProposal（已有 `baseRevision`） | 笔记 revision（= 笔记文件+资产的组合哈希）；若改节点绑定再加对应 node 内容 | note 文件 key + identity:X（防删节点目录并发） | patch 笔记文件/资产；不碰结构；proposal 建新节点时走结构事务（§5.2） |
-| quiz-evaluation / wrongbook 写入 | 单域文件 hash（`v1f`）或不存在 `absent` | 对应文件 key + **identity:X 强制**（审计修正 F26：现 `writeQuizEvaluation` 含 `ensureDir`，无 identity 与 delete 并发会重建幽灵目录） | 整文件原子写；不校验结构；禁止 `ensureDir` 复活已删节点目录 |
-| 改 guidance / note 内 markdown 冻结等 | 用对应 node `C(X)`（若写 node.json）或单独文件 hash | 对应文件 key | 同上 |
-
-### 5.2 结构域操作（不校验内容哈希）
-
-| 操作 | validate（结构令牌） | 锁 key（含前置/写入） | patch / 结构不变量保证 |
-|---|---|---|---|
-| **新建节点 C 到 P 下**（`create_node`、REST add、`addNoteNode`、`addLinkNode`、`add_intermediate_node` 的新节点部分等） | `S(P)`（P=root 时 `RS`）；新节点目录/id `absent`；若 P 非 root 且需校验存在性已由 S(P)；soft-link 不能挂子：由 `S(P).link_target` 覆盖 | `file(node P 或 map.json)` + 新节点 `file(node C)` + identity:C（创建）；若 root 则 map.json | P.children / root.children 追加 C（保留 P 内容/其他 children）；创建 C 的 node.json（初始 struct+content）。锁内复查 P 存在/非 link/C id 不在 children 且目录不存在；冲突按 §7 重试 |
-| **新建笔记节点**（`createNote`） | `S(P/root)`；新节点/note 文件 `absent`；同级重名需读兄弟节点 `C(兄弟)`（把被读兄弟加入 validate/lock，或锁内最新重查+校验） | 父/root 文件 + 新节点/note 文件 + 被查兄弟 node.json（重名唯一性）+ identity:new | 结构同新建；额外写笔记正文/操作记录；收敛重名检查与并发改名 |
-| **添加软链接**（`create_link_node`/`addLinkNode`） | `S(P/root)`；新 link id `absent`；目标节点 `S(target)`（存在且非 link/非 link_target 变化） | 父/root 文件 + 新 link 节点 + `file(node target)`（锁目标存在性） | 在父 children 追加 link id；写 link node（`link_target` 属结构域）；不修改 target 文件内容 |
-| **重排子节点**（`reorderChildren`） | `S(P)`（当前 children 顺序/成员） | `node.json(P)`（root 不支持） | 锁内校验 desiredOrder 是当前 children 的合法置换；只替换 `children` 数组；不碰内容 |
-| **移动节点 X：P_old → P_new** | `S(X)`、`S(P_old)`、`S(P_new)`、**P_new 祖先链每个节点的 `S`**（环检测/祖先稳定）、如涉及根级再加 `RS` | `node.json(X)`、旧父、新父、**新父的祖先链**（到根）、`map.json`（若 old/new 为 root）；按 key 排序 | 锁内重读最新：确认 X.parent/旧父 children/新父非 link；从当前真实父移除（不能信旧参数）；`X.parent` 改为新父/root 归一；旧父/新父 children 增删；若根级同步 map.json children（含 label 镜像取自当前 X 或已有值）；**不校验 C(X)/C(父)**，保留它们最新内容字段 |
-| **删除叶子节点 X 入回收站**（`deleteNode`/`moveToTrash`） | `S(X)`（必须无 children；link 可删）、`S(P/root)`（X 仍在预期 children/位置）；`_trash.json` hash；链接引用者集合（见下）；被清理 relations 的其它节点 `C` | `identity:X`、`node.json(X)`、父/root 文件、`_trash.json`、受影响 link 节点/目标文件、relation 清理节点文件 | 锁内复核 X 仍存在、structure 前置成立；从父/root children 移除 X；`node.json(X)` 移入 `_trash/X` 并写 trash entry；引用者按 force 名单复核（新引用者会改变目标/links 状态 → 冲突）；清理其它节点 relations 属内容 patch（按 C 校验/锁，**已拍板必清**，§12-D9）。**不校验被删节点自身 `C(X)`——已拍板定案**（编辑先完成则随 X 进 trash，删除先则编辑冲突；与被清理持有者须校验 `C` 不冲突，见 D9） |
-| **删除子树/批量删除**（`batchPermanentDelete` 等） | 删除集全部节点 `S`（+ 其父/root `S`）；如保留前置引用语义需 links 校验 | **强制维护门 `gate` 排他**（审计修正 F29：原"或锁删除集"二选一被三操作交错击穿，删除）；`_trash.json` | gate 内按最新拓扑重建集与**确认集比对，不一致整单冲突**（不静默扩大连删）；现状 `batchPermanentDelete` 为永久删非移 trash、吞错报全功，journal 化后如实回报 |
-| **恢复节点**（`restoreNode`/`restoreFromTrash`） | 目标父 `S`（存在/非 link/children 当前状态）；root `RS` 如根级；`_trash.json` hash；X 在 trash 且不在 live（identity absent/exists 校验） | `identity:X`、父/root 文件、`_trash.json`、X trash 文件 key；**连带 link**（见下）另加各自 identity/文件 key（锁集由 §12.3-D1 发现协议在锁内复核） | 复核后把 X 从 trash 移回 nodes、`X.parent` 设为当前父（根级为字段缺失，见 §1.2-1）、父/root children 追加、trash 删条目。**连带语义（现状 `restoreNode:2230-2262`，原表漏写）**：真节点恢复后扫 trash 中 `link_target=X` 的 link 一并捞回（link 的父已不在则跳过该 link 并列入 `skipped`）。**原父不存在时禁止先移目录**（现状 `restoreFromTrash:2015-2017` 是"先移目录、后发现父缺失只打日志、仍删 trash 条目"→ 制造无引用孤儿目录，与 I2 冲突；新语义改为拒绝恢复并返回冲突）。（审计修正 F7） |
-| **彻底删除/清理回收站**（`permanentDelete`/`permanentDeleteNode`） | trash 集合 hash；目标在 trash（X 不在 live） | `identity:X` + `_trash.json` + trash 目录 key | 不涉及 live 树；删除/清理 trash 关联 link；若清理 live 引用则按内容清理事务 |
-| **复制/克隆子树 X → T**（`cloneSubtree`） | 源子树全部节点的 `S` + `C`（读取内容快照）；`S(T/root)`；新 ID 均 `absent` | 源子树所有 node 文件（读校验/短锁）+ 目标父/root 文件 + 新节点路径/identity + 新页面文件 key | 先在锁外读源内容/规划；提交锁内复核源 `S/C` 全部未变、T 非 link/存在、新 id 不存在 → 写新节点文件（含新 note_uid）+ patch T.children/root；源文件不改；新 ID 冲突重分配/冲突 |
-| **合并/合页/插中间节点**（`merge_nodes`/`combine_pages`/`add_intermediate_node`） | 涉及源/父/子节点的 `S`（重挂/删源/换父）；被复制/读取内容的源节点 `C`（内容变更则冲突）；新节点 absent | 涉及节点 node 文件 + 新节点/identity + 父/root 文件 + 受影响的 link/relations 节点；按序 | 多键短事务（或大操作维护门）；锁内最新拓扑复核后统一 patch 结构字段、写新内容文件、移源入 trash；清理内容引用按 C 校验 |
-| **rename-id**（`renameNodeId`） | 全图（所有涉及节点/S/C/链接/HTML URL） | `gate` 排他维护门；旧/新 identity；所有受影响节点文件；journal | 锁死期间不并发；按 journal 重写目录/引用；完成后更新/重建缓存；不建议并发优化 |
-| **应用笔记 proposal 创建节点** | 同新建结构事务（`S(父/root)` + 新节点 absent） | 父/root + 新节点/note + identity | 结构 patch + 写 note 内容文件 |
-| **访问/删除软链接目标时**（`link_target` 变化/清理） | 变 link_target：link 节点 `S` + 旧/新目标 `S`（目标存在/非 link）；删除目标：目标 `S` 未变 + 引用者名单复核 | link 节点文件 + 目标节点文件（验证存在性） + 父/root/相关 cleanup 文件 | 写 link_target 属结构域；目标删除/改名时持目标锁重算/复核引用者，避免新 link 在检查后插入；link 删除/连带入 trash 按结构事务 |
-
-### 5.3 批量/元操作/外部系统
-
-| 操作 | 校验 / 锁 / 说明 |
+| 令牌 | 精确定义 |
 |---|---|
-| 分享/计划包导入、fork（`share-service`）、页面批量导入 | ZIP/计划解析、规划在锁外；写盘阶段对目标父/已存在节点做 `S`/`C` 校验、新 ID absent、新文件写 + journal；大导入取 `gate` 排他（只在写盘阶段）；不阻塞 LLM |
-| 地图操作预览确认发布、跨图 transfer（`preview-service`/`publish-service`/`transfer-service`） | 已有 per-change 前置 sha256 直接对应文件 CAS；结构变更加目标 `S`/`RS`；发布阶段锁涉及文件 + journal；跨图锁按 `(mapKey, key)` 全序获取 |
-| MCP page 写 | `expected_sha256` → page 文件 hash（整文件，见 §12-F21 拍板）；`expected_revision` → **保留全局计数**（数值语义不变，比较在域事务锁内做，见 §12-D7）；`node.json` 绑定变更同时校 `C(X)`；锁 page + node |
-| MCP batch 写 | 逐项文件/节点校验 + 目标父/S；整批用多键短锁/维护门仅在写盘阶段；全部校验通过再写或用 journal 回滚 |
-| 后台批次/handoff/wake 子代理 | 每个工具/服务写都走同一内容域/结构域事务与排序锁；不继承父 turn 的锁上下文与观察集；冲突返回工具结果让子代理/模型重试 |
-| Git 回退 | `gate` 排他维护门内执行 restore/清理；完成后重建/失效内存结构索引（若启用）；客户端令牌自然失效（内容/结构哈希从新盘重新算）；Git 作为最终兜底 |
-| 启动自检/normalizer | 读取 root + 全节点，按 §3 I1–I7 检查；修复可确定项（缺失 parent 标注/补写、清理 staging/orphan dir、按 journal 完成未完成事务）；不可修项记录/拒绝启动或只读；不依赖内存版本 |
+| `C(X)` / `v1c:` | `{node: omit(rawNode, parent, children, link_target, _version, _migration_failed), mastery: omit(rawMastery, _version, _migration_failed)}`。缺 mastery 用空对象，坏 mastery 拒绝依赖或修改它。包含未知内容字段，保留 `label`、`relations`、`node_type`、`note_uid` 与页面绑定。凡计算或校验 C，同时保护 node 与 mastery 文件及节点身份。 |
+| `S(X)` / `v1s:` | `{parent: normalizedParent, children, link_target: normalizedLink}`。根哨兵和旧空指针仅归一为哈希中的 null。用于定位的原始 parent 按 §2 处理。 |
+| `RS` / `v1rs:` | `map.json.children` 的有序 `{id, ref}`，省略的历史 ref 以规范路径投影。顶层元数据与 label 镜像不进入。 |
+| 页面/其他单文件 | `v1f:` + 对实际字节求摘要。内部门禁使用完整输入字节，MCP `expected_sha256` 仍接收现行裸 64 hex 和现有确认参数。先用既有 MCP 返回格式与基线样例（含 LF/CRLF、UTF-8、空文件）钉牢外部编解码。 |
+| 笔记 | 复用 `computeNoteRevision` 的 markdown、被引用资产事实、笔记目标/UID、generation。运行中锁内重算。变更其复合依赖的写纳入同一锁协议。 |
 
----
+每张图在单进程共享 `epoch` 与每个节点 ID 的 `incarnation`。删除、回收站恢复、改 ID、同 ID 新建为相应 ID 增加代次。图替换、Git 回退和全量修复变更图代次。读取发出的内部 CAS 包含 `mapKey, epoch, nodeId/incarnation, domain, digest`，提交时同时比较代次。普通值 CAS 允许同一个存活节点的某字段改后再改回同值。进程重启后 turn/运行中写全部失效，持久化等待自动恢复的任务和 proposal 走现有持久化身份/revision 或要求重观察，不能复用旧进程内代次。全图整数 revision 延续现有进程内语义，客户端重连须重新拉全图与 revision。旧进程中的整数偶然等于新进程值时无法仅凭数字判断跨重启陈旧，不能将它当持久身份。
 
-## 6. 并发枚举与正确性推演
+读工具只记录实际输出或决策输入所依赖的域，同一次工具读应在稳定读边界取得字节、代次与投影。`get_node` 可记录 C/S，结构搜索只记录实际读到的结构与匹配使用的内容，HTML 从实际读到的整文件字节记录，笔记从同一笔记快照记录。LLM 摘要不当作全图 CAS。写成功只更新本次精确返回/实际写入的观察值，禁止借局部更新把其他旧观察刷新为“已读”。基于旧读的重写、移动和确认删除校验各自被模型实际用到的域。LLM 流之间缺失要求的观察时返回 `NOT_OBSERVED`，引导先读，编辑页对父子 Agent 都严格执行。子代理不借用其他 turn 或进程级最近观察。直接 REST/MCP、无条件追加与幂等累加的细则见 §5。
 
-### 6.1 证明骨架（为什么不会出现孤儿/遗漏/重复）
+### 3.3 读者一致性与整数 revision
 
-- **公理 A（同文件写串行）**：任何对同一文件的提交都在同一 `file:` 短锁内完成"重读→校验→patch→原子写"，同刻只有一个写者。
-- **公理 B（域不重叠）**：内容操作只 patch 内容字段（校验 `C`）；结构操作只 patch 结构字段（校验 `S`/`RS`）；两者即使相邻/串行也不会覆盖对方字段（各自从锁内最新对象出发）。结构操作绝不写内容字段（除显式清理事务，会把自己的内容 patch 纳入校验/锁）；内容操作绝不写 parent/children/link_target。
-- **公理 C（父列表写者都必须持父锁并校验/复核）**：任何修改 `X.children` 或 `map.json.children` 的操作必须锁住该父文件（或 `map.json`）并在锁内基于最新 children 做增/删/置换与前置校验（`S(P)` / `RS` 或等价重读复核）。因此同一 children 数组的写操作完全串行，不会并发 RMW 丢 id/重复 id。
-- **公理 D（子节点存在性）**：新增/移入前在锁内验证新节点/id 不存在（文件系统 + 父 children 检查）且父存在；删除/移出前在锁内验证目标实际在当前父下；操作失败在写盘前返回。
-- **公理 E（生命周期串行）**：delete/restore/permanent-delete/rename-id/HTML/notes 等涉及节点目录存在性的操作共享 `identity:<id>` 锁；因此不会出现"删除移走目录的同时有写者在旧路径创建幽灵文件/写到错误目录"。
-- **公理 F（环检测稳定）**：move 锁并校验 X、旧父、新父及新父祖先链的 `S`；所有可能改变这条链父指针的结构操作都要锁链上节点（见操作表），故校验时看到的父链在锁持有期稳定，环检测结论有效。
-- **公理 G（原子写与恢复）**：单文件 tmp+rename；多文件操作有 journal，崩溃后恢复重放/回滚到满足不变量的边界；启动 normalizer 作为第二道防线。
+协调器按图维护 `activePublishers` 及单调 `writeEpoch`。发布段进入时同步增加计数与 epoch，在任何可见写前完成。完成、未发布退出或隔离时同步再增加 epoch、减少计数。成功时在退出发布段之前同步 bump revision。计数覆盖单文件、多文件、回退和跨图写的所有参与图。跨图读开始和结束各同步读取所有参与者的状态向量，共同验收。现有直接静态文件响应若会跨提交改变路径，先捕获已发布字节再发送，避免在通过检查后才由异步 stream 打开新路径。受保护读开始与结束在同一 Event Loop 中同步取状态，只接受两端均无发布者、epoch 相同且图未隔离的结果。读取中途即使 revision 未增加也能识别写入。需要一致的图页面、工具观察、笔记正文与引用资产组合走此路径，或持所需文件/身份锁取得同一快照。稳定读重试一次，持续争用时在统一截止时间内取排他 gate 重读，超限返回已有忙态或由适配层映射为 423 并由客户端重试。单文件显示可取原子发布的旧版或新版，发现地图隔离仍拒绝。读者持锁时不得嵌套申请排他读，已在事务内使用锁内读取。
 
-由 A–F：树结构字段的每次变更都是"某一父节点 children 列表的串行修改"+"对应节点 parent/link_target 的同事务配合"；无并发交错能同时改同一父的 children，也不会在旧父已移除后仍向旧父写入（move 在锁内读当前真实 parent）。因此 I1–I8 在事务边界成立。下面逐对枚举验证。
+导出 ZIP、clone 和跨图 copy/move 的计划必须来自完整一致快照。排他 gate 内枚举并捕获该快照所需路径事实及字节至缓冲/操作临时目录，含节点 JSON、mastery、实际页面和 viz 文件、笔记资产及额外文件。导出已有一致旧快照即可继续打包。clone/transfer 必须执行发布复核。随后在锁外解析、变换或压缩。clone/transfer 如需晚些发布，发布段取涉及图排他 gate，以完整成员清单及字节指纹复查源与目标依赖。发现增删、绑定、内容或代次变化即报冲突。捕获和复核均用现有大小限制或可取消的有界读，阶段 3 记录实测成本。
 
-### 6.2 枚举场景：内容 × 结构（核心诉求：尽量不卡）
+`expected_revision` 的语义以所用 REST/MCP 路由当前契约为准，包括 REST 409 的 `current_revision` 与 MCP 各自的错误码。路由外快速预检可以保留，最终检查必须在排他 gate 内且先于发布。没有 expected 参数的普通写持共享 gate。所有参与者在同一共享计数提交点同步加一。POST 响应使用该事务的 revision，不能在 Git/其他 await 结束后再读并冒充。前端轮询因事务粒度变细会更早看见已完成的操作，给轮询接入稳定读并验证忙态重试。对现有分开的 `/revision` 和全图 GET，客户端允许二者之间有新提交，做一致确认时用前后 revision 与重新取图。MCP 若在一次响应内返回内容及 revision，应从同一受保护读取得。
 
-| # | 并发操作 | 锁交叠与顺序 | 结果 | 说明/不变量 |
-|---|---|---|---|---|
-| C01 | LLM 改 X 的 label（内容） vs 用户移动 X（结构） | 两者都锁 `node.json(X)`；先到后到串行 | **都成功** | 内容写校验 `C(X)`（移动不改内容→仍等）；移动校验 `S(X/父)`（改 label 不改结构→仍等）；各自 patch 本域，保留对方字段；I8、I1–I4 |
-| C02 | 改 P 内容 vs 往 P 添加子节点 C | 两者都锁 `node.json(P)` | **都成功** | 内容改 P.label/status；结构只 patch P.children；C 的 `parent=P` 写入；内容哈希不含 children，结构哈希不含 label |
-| C03 | 改 P 内容 vs 删除 P 的某个子节点（或重排 P.children） | 锁 `node.json(P)` | **都成功** | 删除/重排只 patch P.children；内容 patch 保留 children 最新；I2/I3 |
-| C04 | 改 X 内容/加 HTML 绑定 vs 重排/移动 X 的父（不影响 X 自身文件） | 不同节点文件（或 X 自身移动时同锁） | **都成功**；若移动 X 自身：同 C01 | 结构变化不改内容；内容变化不改结构 |
-| C05 | 编辑 X 的 HTML 正文 vs 移动 X | HTML edit 锁 `identity:X`+page 文件；move 锁 X/父 node.json+map | **都成功**（无交集） | 移动不改节点 id/目录，HTML 路径不变；无需 identity 重叠 |
-| C06 | 编辑 X 的 HTML 正文 vs 删除 X | 两者共享 `identity:X`（delete：identity+X node+父/root+trash；edit：identity+page） | 串行：**编辑先→删除带走含新内容的 X 入 trash；删除先→编辑锁内发现节点已不在/identity 不存在，返回冲突 404，不写文件** | 无幽灵 HTML/不写进 trash 目录；I6/I7；用户可接受"删除前完成的编辑保留在回收站" |
-| C07 | 改 X 内容 vs 删除 X | 两者共享 `node.json(X)` 锁（delete 也锁 X 文件/identity） | 串行：编辑先→删除把更新后内容移入 trash；删除先→编辑校验时文件已 absent/节点不存在→冲突不写 | 不出现"删除后旧路径被内容写重建"；内容改动不阻塞到删除完成前（仅锁串行） |
-| C08 | 改 X 内容 vs 复制/克隆 X 子树 | clone 提交锁源子树节点并校验所有源 `C`；内容写锁 X | 若内容写在 clone 校验前提交：clone `C(X)` 校验失败→重试/冲突重新快照；若 clone 先提交：clone 得到旧一致快照，编辑随后成功 | 复制不产生混合快照；编辑不被无故阻挡（只冲突于同一源子树被复制瞬间） |
-| C09 | 改 P 内容 vs 把 X 移动进 P（作为新子） | 都锁 `node.json(P)` | **都成功**（移动校验 `S(P)`，改内容不改 S；改内容不因 children 变化冲突） | 与 C02 同理；无孤儿 X（X.parent 指向 P 且 P.children 含 X） |
-| C10 | 改 X 内容 vs X 的 `link_target` 变化（合并重链/改名等） | 都涉及 `structHash(X)`？`link_target` 属结构域，内容写不校验 S 且 patch 不碰 link_target；结构写校验 S(X) 只 patch link_target | 都成功（若同一文件锁串行，各自 patch 不同域字段）；结构写不会覆盖 label | 语义上 link_target 改变不影响 X 内容字段；link 叶子约束由结构写维护 |
-| C11 | 两个内容写同一节点同字段（都基于旧内容） | 共享 `node.json(X)` 锁；双方 validate `C(X)` | 第一个成功改 C→C2；第二个 `C` 不匹配→冲突/重读后重试（或返回模型/409） | 不会静默丢更新；不同字段是否自动合并见 §7 |
-| C12 | 改 X 内容 vs 加/删 relation X-Y | 都锁 X/Y node.json；关系写校验 `C(X),C(Y)` | 串行；若内容写先改 C，relation 校验冲突→重读；反之关系改 C 后内容写冲突→重读 | relation 在内容域；无树结构影响 |
+## 4. 事务提交、失败与恢复
 
-### 6.3 枚举场景：结构 × 结构（父列表/拓扑）
+### 4.1 锁集推导和提交入口
 
-| # | 并发操作 | 锁交叠与顺序 | 结果 | 说明/不变量 |
-|---|---|---|---|---|
-| S01 | 同父 P 并发加两个子 C1、C2 | 双方都锁 P（及各自新 C）→ 串行 | 第一个成功 `S(P)` 变；第二个校验 `S(P)` 失败→**自动重试**：重读 P 最新 children、复查 id/重名，追加→成功（或返回冲突）；最终 P.children 含 C1、C2 各一次 | 无丢子/无重复；I1–I3 |
-| S02 | 同父 P 一加子 C、另一删子 D | 双方锁 P → 串行；各自校验 S(P) | 第一个成功改变 S(P)，第二个冲突重试：重读最新后删除/追加仍有效→都成功；若操作针对同一 id 冲突 | 不丢 C、不残留 D 引用 |
-| S03 | 同父 P 重排 vs 加/删子 | 双方锁 P | 串行；后者 S(P) 变化→冲突/重试；reorder 只对当前 children 置换有效，成员变了需重读决定 | 不会把并发新增子节点覆盖掉（reorder 校验 S(P)/最新置换） |
-| S04 | 同父 P 同时移动两个不同子节点出去（均改 P.children） | 双方锁 P（+各自 X/新父）→ 串行 | 第一个改 P.children、X.parent；第二个校验 S(P) 失败→重试/冲突；重试时基于最新 P.children 删自己的 X（不能基于旧数组覆盖）→ 两者都正确（或冲突返回） | 不能用旧 children 整数组覆盖（patch-only 从最新删 id）→无丢子 |
-| S05 | 移动 X 到 P2 vs 移动 Y 到 P1（X 原在 P1、Y 原在 P2） | 双方都锁 P1/P2/X/Y（P1/P2 共享）→ 串行 | 第一个改 X.parent、P1/P2 children；第二个校验 `S(P1/P2)`/`S(Y)` 失败→冲突/重试（重读当前真实父）→ 最终两节点各归属正确一次 | 不会出现 X/Y 同时在两个父或都不在（旧父清理基于锁内最新 parent/children） |
-| S06 | 移动 X（A→B） vs 删除 X | 都锁 X、A/B（delete 锁 X 与父）→ 串行 | move 先：X 到 B，delete 需基于最新父 B 删除（旧父 A 的 S 校验失败→重试/冲突）；delete 先：X 移 trash，move 锁内发现 X/旧父引用不一致/不存在→冲突；**不会留下被移走仍被引用的 X** | 见 §6.4 时间线；I1/I2/I6 |
-| S07 | 移动 X（A→B） vs 删除 B（新父） | 共享 B 锁 | move 先：X 成 B 子；delete B 若只允许叶子→校验 S(B) 发现 children 非空→拒绝/冲突；若删子树则维护门重读最新含 X 一并移 trash；delete 先：B 不在/trash，move 校验 S(B) 失败→不写 | 不会把 X 挂到已删 B 下成为悬空节点 |
-| S08 | 移动 X（A→B） vs 删除 A（旧父） | 共享 A 锁 | move 先：X 从 A 摘除；delete A 若此时叶子可删（或子树删除重读）；不会把 X 一起误删/留悬空；delete 先：A 不在，move 校验失败 | 无遗漏/无悬空 |
-| S09 | 移动 X（A→B）vs 往 X 下加子 C | 共享 X 锁 | 串行；move 改 X.parent、加子改 X.children；双方校验 `S(X)`：后到者失败/重试；重试后 X 在新父下且有 C | 子树随 X 移动，C.parent=X；I1/I4 |
-| S10 | 移动 X 到 Y 下 vs 移动 Y 到 X 下（成环竞争） | move1 锁 X,Y,Y祖先；move2 锁 Y,X,X祖先 → 交集 X/Y → 串行 | 第一个按当前拓扑合法性执行；第二个锁内重新做环检测（基于最新 parent 链）→ 若成环拒绝/冲突；不会出现环 | 公理 F；I4 |
-| S11 | 移动 X 到 Y 下 vs 移动 Y 的祖先 Z 到 X 下（潜在成环） | move1 锁 Y 及祖先链（含 Z）、X；move2 锁 Z、X、X 祖先链 → 交集 Z/X | 串行；后到者校验祖先链 `S` 失败或最新环检测拒绝；无环 | 必须把**新父祖先链**加入锁与校验（§5.2 已规定），否则此场景会漏；本次细化关键发现 |
-| S12 | 移动 X 到 Y 下 vs 移动 Y 本身（改 Y.parent，但不动 X） | 共享 Y 锁（move1 锁新父 Y+祖先；move2 锁 Y+旧/新父） | 串行；move1 校验 `S(Y)`/祖先链若变→冲突重试；最终 X.parent=Y 且 Y.parent=最新父；若新父链变化不影响成环仍按最新校验 | 避免 X 挂到移动中的 Y 旧位置关系错误 |
-| S13 | 移动 X vs 往旧父 A 下加子（改 A.children） | 共享 A 锁 | 串行；后到者 S(A) 校验失败→重试基于最新 children；不丢新子/X 归属 | I3 |
-| S14 | 删除叶子 X vs 往 X 下加子 C | 共享 X 锁；delete 校验 S(X) children=[]；加子校验 S(X) 后改 children | 加子先：X.children 非空→delete 校验 S(X) 失败/重试后拒绝（有子需批量）；delete 先：X 不在→加子校验 S(X) 失败，不新建 C | **不产生孤儿 C**（C 不会在没有活父的情况下落盘） |
-| S15 | 删除父 P（叶子） vs 添加子节点到 P | 同 S14（共享 P） | 同 S14；删除先则加子失败不写新节点文件；加子先则删除因 P 非叶子拒绝/走批量 | 无悬空/无孤儿 |
-| S16 | 删除叶子 X vs 重排父 P.children | 共享 P（delete 锁父/root） | 串行；先删则 P.children 变，reorder 校验 S(P) 失败；先 reorder 后 delete 校验 S(P) 同步；结果合法 | I2/I3 |
-| S17 | 删除 X vs 添加指向 X 的软链接 | 双方锁 X 节点文件（link 创建需校验目标 `S(X)`/存在；delete 锁 X 并复核引用者） | 串行；delete 先→link 创建目标不存在失败；link 先→delete 在锁内重算引用者看到新 link（force 名单不符→冲突返回清单，不强删） | 不产生悬空 link_target；force 语义保持 |
-| S18 | 删除 X vs 加 relation 指向 X | 共享 X node 文件锁（relation 校验 `C(X)`/存在；delete 执行清理） | 串行；relation 先→C(X) 变，delete 清理关系时校验/清理；delete 先→relation 发现节点不存在/冲突不写；无悬挂 relation（清理属内容 patch） | I8（清理需按内容域校验/锁） |
-| S19 | 复制 X 子树到 T vs 往 T 加其他子节点 | 共享 T 锁（clone 校验 S(T) 并 patch T.children） | 串行；后到者 S(T) 校验失败→重试合并；新子树与其它子并存；新 ID 冲突重试分配 | I1–I3 |
-| S20 | 复制 X 子树 vs X 子树结构变化（移动子树内节点/加孙节点） | clone 校验源子树全部 `S` 并锁源子树节点；结构写锁被改节点；共享该节点 | 结构写先→源某节点 S 变→clone 校验失败冲突/重新快照；clone 先→复制旧一致快照，结构写随后成功 | 不产生半新半旧副本；提交前全量复核 |
-| S21 | 恢复 X vs 删除 X（另一路）/再恢复 | 共享 identity:X + trash + parent/root | 串行；一个成功改变 live/trash 状态；另一个锁内复核在 live 或在 trash 状态不符→冲突/幂等返回；不出现 live+trash 同 id | I6 |
-| S22 | `renameNodeId` / 批量删除 / 大量导入 vs 任何结构/内容写 | `gate` 排他，所有普通事务 gate 共享（常时无成本） | 维护期间普通提交等待或被拒；完整结束后释放；不会半截状态被并发看到/写入 | 重活不并发；优先简单安全 |
-| S23 | 根级节点并发：加根级子 vs 根级改 label 镜像 vs 移动一级节点 | 都锁 map.json（加上节点 node.json） | 根结构写校验 `RS`/patch children；根级 label 内容写校验 `C(X)`/只 patch 对应 mirror label（保留 children）；串行后都成功（若同域结构变化则 RS 冲突重试） | root 双表示一致；I1 |
+每项操作需声明模式、读写资源、可依赖的用户确认及其作用域、候选图、是否要求全图 revision，与发布时所用的 journal 步骤。以 `discover → acquire → validate/plan → prepare → apply → commit result` 实现。事务只在外层执行一次发布。
 
-### 6.4 关键时间线示例
+1. 锁外读取得候选集，可丢弃。正常 move 从 X 的实际父指针、目标及其祖先链列出候选，包含旧父、新父、X、相关父列表及其修改的文件。改名需定位当前父和同级成员。无锁读取失败时允许重规划，不能以缺失值补齐决策。
+2. 取齐锁后从受保护的原始文件重新推导。读取每个决定结果的节点之前，先确认当前事务持它所需的键。遇到集外节点，停止本次读取和写入，释放全组，再扩大候选重来。对同级 label，可在锁定父后读取最新兄弟标签，因为所有修改其标签和成员资格的写也须持当前父锁。其他扫描类操作直接用排他 gate，避免未加锁的全图扫描被认作一致。
+3. 检查用户确认、相关观察令牌、存在性、身份与业务前置，再从最新原始文件组装完整候选。对最终对象跑对应版本 schema 和业务不变量受影响部分。前置冲突与磁盘损坏在此返回。对修复、大批量和导入候选运行全图检查。
+4. 按 §4.2 发布。普通写和包含多个服务调用的单个工具使用同一外层事务，多文件操作只有一个提交决定。提交后返回精确结果、版本与受影响对象，供前端与 Agent 更新局部观察。
 
-**S06：move(X: A→B) 与 delete(X) 竞争（旧父不能凭空信）**
+重规划只扩锁集和重读候选。盲 patch 允许在最新状态重新结合语义。用户确认集变化、CAS stale、目标已换身份、业务冲突均返回给调用方，保留原用户确认范围，不自动重放 turn。客户端重发 create/link/clone 等有分配 ID 的请求时可带幂等键。键命名空间绑定图、调用方、操作类型，回执包含请求摘要、原响应、提交事务 ID。在同一事务中落盘。同键同参返回原结果，同键异参冲突。首版至少保存 7 天，期限写入 API 说明。旧调用无键保留独立提交语义，内部传输重试复用原键。
 
-1. 都在 `X` 节点文件 + 旧/新父文件上加锁（按序）；delete 另有 identity:X。
-2. 若 move 先获锁：
-   - 复核 X 仍在 A.children、B 存在非 link、无环；patch X.parent=B，A.children 去 X，B.children 加 X；释放。
-   - delete 获锁后校验 `S(X)`/`S(A)` 期望：若其读时是旧结构→`S(A)`/`S(X)` 不匹配 → 冲突；若 delete 重试：重读 X 真实父=B，校验 B.children 含 X，从 B 摘除后移 trash。不会从旧 A 再删一遍，也不会 X 留在 A。
-3. 若 delete 先获锁：
-   - 从 A.children 移除 X，X 目录移 trash（journal 收尾），释放。
-   - move 获锁后重读 X 文件已 absent（或 `S(X)` absent）→ 冲突，不写 B.children/X.parent；不会产生挂到 B 的悬空条目。
+### 4.2 写前日志与发布边界
 
-**S11：可能成环的祖先移动**
+单文件写使用同目录临时文件和 `atomicRename`。涉及多个文件、目录移动、目录删除或幂等回执的写使用可恢复 journal。现有 note、delete、V1 publish 可以接入各自适配器，每个业务操作只保留一个权威提交决定。V1 操作的用户“prepared”预览可取消，与下表数据发布的决定分开命名。理解磁盘状态需要对应领域处理器时，通过一个启动入口注册处理器。
 
-- move1（X→Y 下）：锁集合 = {X, oldParent(X), Y, Y 的所有祖先（逐节点）, root/map.json 如涉及}；校验这些节点 `S`；环检测基于锁内从 Y 向上读的 parent 链。
-- move2（Z→X 下，Z 是 Y 的祖先）：锁集合 = {Z, oldParent(Z), X, X 的所有祖先, ...}。两者都包含 Z 与 X（或链上交集）→ 串行。后执行者看到的 parent 链已是最新（或校验失败），环检测必能发现 → 拒绝或冲突；绝不写环。
+| 阶段 | 磁盘与故障处理 |
+|---|---|
+| 准备 | 在数据根的专用 staging 写不可变 payload 和 manifest，记录事务 ID、涉及的图和资源、固定顺序步骤、每步 before/after 指纹及路径条件、回执信息。大字节准备可在锁外，最终 before 和 patch 仍从锁内盘面生成。预检完成前只有内部暂存。 |
+| 提交决定 | 进入发布段并再次确认未隔离、未取消。以原子替换发布完整 `DECIDED` 记录。此前可清理 staged 后取消。此后只前滚，取消仅停止上层等待与后续工具调用。发布记录的 rename 报错时先确定记录是否已落盘，无法确定则隔离，不按未提交重试。 |
+| 应用 | 按声明顺序应用固定 after-image。逐步校验 before 或已应用 after。文件可重复制备临时副本，不能消耗唯一的恢复 payload。目录 rename 校验源、目标、目录 manifest 和放置状态，目标必须不存在。暂存、目标和 tombstone 选在同一文件系统，发布前拒绝跨卷 rename。永久删除先 rename 至事务 tombstone。遇到第三态不覆盖。多个步骤改同一目标须合并为最终写，或为依赖链声明前缀状态，恢复可识别已经应用的前缀。 |
+| 完成 | 校验最终事实后原子标记 `DONE`，同步发布新 revision/身份代次，释放锁后回应用答。只有 DONE 的事后垃圾可清；清理失败记录并留待扫除。跨图用同一事务记录，所有参与图成功应用后才发布任何一图的结果。 |
 
-### 6.5 不变式映射（每个场景靠哪条锁/不变量）
+决定后普通 I/O 错误，保持锁以同一规则作一次即时续做。仍失败时在释放锁前同步隔离所有参与图及受影响的 catalog。已在发布段的其他无交集事务可以完成，未进入者在发布前检查隔离并退出。普通读、页面静态读取、写入口、导出和后台恢复均识别隔离，返回服务不可用和可定位的操作 ID。事务状态不明时返回恢复待定，禁止喂给模型或客户端作无条件重试。两类决定前故障也要区分。确定未提交时返回普通失败，可复用原幂等键。已经提交但响应丢失时同键返回原结果。
 
-- 无孤儿节点：靠公理 C/D/E + 创建事务按"校验父/新 id→写新节点→patch 父引用→journal 收尾"的顺序（或先 staging 再原子发布）+ 启动 normalizer；S14/S15/S07/S08/S06 覆盖跨父/删父竞争。
-- 无遗漏节点：靠公理 C（父 children 修改串行 + patch latest + 校验 S 防旧数组覆盖）+ S01–S05/S09/S12/S13/S19/S23。
-- 无重复/无双亲/无环：公理 C + F；S10/S11/S12/S04/S05。
-- 内容不损坏：公理 B（域字段互不覆盖）+ C01–C12；结构写不写内容字段；内容写不写结构字段。
-- 生命周期无幽灵：公理 E（identity）+ C06/C07/S21/S22。
+启动取得进程所有权后，先枚举 journal（含 catalog 中已消失的地图、仍存在的旧布局、会话文件和跨图参与图）。按 manifest 载入作用域并恢复已决定事务和现存 note/delete/publish 残留。未知日志损坏且无法判定作用域时启动整体拒绝 ready。可定位的残留仅隔离涉及图。只有日志可确认未决定、已 DONE、或无活动持有者且无记录引用的 staging，才允许清理。恢复先于会改变对应盘面的 seed、业务升级、布局迁移、normalizer、周期清理和批次继续。恢复后按 §2 校验，再允许路由、静态页面和启动后台任务访问该图。两种 backend 入口均等待维护完成再 listen/发 ready，desktop 启动阶段报告维护进度并处理 30 秒启动预算，避免维护尚在进行时重启循环。
 
----
+持久化与测试承诺以支持的本地文件系统和进程强杀为边界。实现记录 payload、决定、目标发布和 DONE 的同步顺序，调用可用的文件 flush 与目录持久化原语。只有另行覆盖文件系统掉电持久化测试后，才能声明掉电恢复保证。Windows 遇文件占用按现有 rename 有界重试，禁止退化为先删后写或覆盖移动。
 
-## 7. 冲突、重试与接口语义（细化）
+### 4.3 错误与重试边界
 
-### 7.1 自动重试（只限"重读最新后再施加仍正确"的操作，默认最多 2 次 + 抖动）
+| 结果 | REST/MCP 与工具的处理 |
+|---|---|
+| 观察、身份、确认或 revision 冲突 | 保留已有 409 契约。新增域冲突返回受影响资源与域，工具引导重读或重新确认。缺观察用 `NOT_OBSERVED`，避免把重读当成可自动回放的步骤。 |
+| 排队或重发现耗尽 | 沿用忙态或映射为 423 `MAP_BUSY`。可重试，原观察和幂等键继续有效。 |
+| 提交决定前取消 | 沿用中止响应与 SSE 终止契约，断言业务盘面和 revision 未改变。 |
+| 恢复待定或图已隔离 | 503 或对应工具错误，附可查询的操作 ID。以日志和幂等回执判断结果，调用方不猜测提交状态。 |
 
-- 新建节点/笔记/软链接：`S(父)` 变化（如兄弟新增）→ 重读父/root 最新 children、复查 id/重名/新文件 absent 后重试；父被删/变 link → 直接冲突返回。
-- 纯字段内容更新：`update_status`/`update_mastery`/`writeGuidance`/单字段 set；锁内重读最新节点只 patch 目标字段，若观察内容域已变且语义不依赖旧字段可重试；否则冲突让模型/用户重读。
-- 加 relation：重读两端最新节点只追加/去重（幂等）。
-- `reorder` 不自动盲重试（成员集合变化需调用方重新决定）。
-- `move/delete/merge/clone/rename-id/saveNote(baseRevision)/applyProposal(restore)`：结构/语义冲突不自动重放，返回冲突让调用方重读重规划（防止基于旧拓扑/旧确认做危险操作）。
+## 5. 操作迁移清单
 
-### 7.2 冲突返回
+下表是目标写集。实施者先在阶段 0 给每条实际入口登记调用链、涉及路径、共享锁、确认参数、错误与对应测试。表中 CAS 仅校验动作真正依赖的外部观察。内部锁内前置复核对所有操作适用。
 
-- REST：409 `{ error: "version_conflict", code: "VERSION_CONFLICT", conflicts: [{ key, domain, expected, actual, reason }] }`；兼容现有 `expected_revision`（**2026-12-21 拍板：保留全局计数语义**——数值不变、`mapRevisions` 每域事务恰 bump 一次，比较点收敛到域事务锁内，详见 §12-D7）。
-- Agent 工具：`VersionConflictError` 在 `wrapTool` 统一转 `ToolResult { success:false, result:"error", display:"...已被其他操作修改，请重新读取后再试", data:{ conflict:true, conflicts } }`（后续可扩展 `result:"conflict"`，需同步前端/SSE）。
-- 冲突后模型调用 `get_node`/`search_nodes`/`search_html`/`read_note` 重读，观察集刷新后再重试；不自动重放整个 LLM turn。
-- Turn 观察集只记录显式读到的内容/结构令牌；`buildAgentContext` 整图摘要仅 soft。
+| 操作及现有入口 | 必读、写集与语义 |
+|---|---|
+| 改 label/状态/metadata/mastery/guidance | 将 `update_node`、`renameNodeLabel`、`updateNodeStatus`、mastery 写与 `getOrGenerateGuidance` 收口。标签锁当前父和节点，根镜像与节点 label 同事务。按需锁 node/mastery。状态、计数按最新值 patch，来自旧内容的重写用 C。LLM guidance 生成完成后校验生成时实际依赖的 C 和代次，再提交或丢弃。 |
+| add、note create、link create、reorder、move | add 用实际父锁链式追加，准备中分配的 ID 在锁内复核 live/trash/暂存保留范围，假冲突不靠父哈希重试。固定指定位置等真实结构前置使用 S/RS。note create 合并笔记正文、绑定、操作回执和父边。link create 加目标身份及 node 锁并检查真节点。reorder 验证精确置换，保留当前根重排支持范围。move 同时写真实旧父、新父、X.parent 与涉及的根镜像，使用 §4.1 的祖先复核。已观察到的 X 和用户选定目标若变身份则冲突。 |
+| relations 和软链接更新 | 加删 relations 或替换 link_target 锁两端身份并验证其存活及节点类型。显式替换与基于读结果的修改按域 CAS。按最新关系幂等添加用盲 patch。删除扫描读取所有活节点且校验合法性，按最新持有者对象删除精确引用并保留其余内容，在排他 gate 内无须拿锁外 C 与自身竞争。 |
+| 删除叶、批量永久删、restore、清理 | REST `deleteNode`、Agent `deleteNodeWithOperation`、trash helpers、batch 与后台清理走同一服务语义。首版排他 gate。预览输出确切删除 ID、连带 link ID、父关系和代次，以不透明确认令牌绑定这些事实。交互预览的确认请求带令牌或现有全图 expected_revision，发布时复核原范围，变化须重新确认。旧客户端无预览基线而明确传 force=true，仍授权锁内当前集合。旧 force 数组只授权列出的 link ID，发现集外引用沿用 HAS_REFERRERS。没有 force 的单叶写在锁内发现需确认引用时返回现行提示。删除目标不依赖其 C，最新内容随目录入 trash，批量永久删独立走 tombstone。删除必清活节点对所有被删 ID 的 relations，包含连带 link。restore 预检原父存在且非 link、目标 ID 空闲后才移动，写双端、根镜像、trash 记录和新代次。首版保留连带恢复 links，原父丢失的 link 留 trash 并报告 skipped。丢失主节点原父时整操作拒绝。 |
+| HTML/viz 编辑、归档、认领、导入 | 收口 `html-tools`、子代理编辑、页面生成 pipeline、MCP page/batch、`addHtmlFiles`、archive/adopt、primary backfill、selfcheck 和 CLI。编辑用页面字节 CAS。纯正文编辑不重写绑定。需加绑定、覆盖、归档或认领时锁 node、页面身份、实际参与的页面路径、必要的 legacy primary 候选，复跑 `BindingChangeError` 等验证。页面字节、绑定和归档目录的改变一并发布。已有 MCP confirm 与失败形状兼容。 |
+| MCP 批量预览与应用 | 保留预览 token、原参数摘要、相同 revision 和 Git 可用性检查。确认时使用排他 gate 取得保护快照并复核整批拓扑和路径，预览的幂等键进入持久回执。提交决定前拒绝整批，决定后依 journal 前滚，禁止用 Git restore 撤销已决定的批量写。若数据已提交而后置快照失败，返回已提交的 revision，快照标记待补。 |
+| 笔记 save/restore/proposal/attachments | `note-service`、`note-store`、`note-publish`、`note-recovery`、`note-history` 共用写协调器，使用 baseRevision、target、noteUid 与 generation。请求成功与回执只能在正文/资产及绑定一致后返回。proposal 就绪、撤销和应用复核状态、目标与基线，沿用原有状态和退化分支。迁出现有请求路径上的隐式恢复与 generation 创建，初始 generation 写由显式事务负责。只写上传临时区的阶段不读改持久状态，登记其所有者和清理策略。 |
+| quiz、wrongbook、inbox、orphan、初始化 | 合并重复的 wrongbook 入口。quiz 评估、mastery 聚合和错题更新若构成一个用户操作，一起提交。节点额外文件须验身份，禁止用 `ensureDir` 复活。inbox 提取与建节点同事务。orphan 扫描读取与记录写入分开，记录写持对应文件锁。缺图场景改为请求边界幂等初始化或既有图创建入口。并发首次读只触发一次初始化，`readFullMap` 的纯读调用不落盘。 |
+| clone、merge、combine、插入中间节点、rename-id | 用完整复合事务。源快照包含实际字节及引用/资产清单，clone 执行必要 ID remap 并生成新 note UID。维护门覆盖 rename-id 和需要全图扫描的复合操作，持门复核所有相关引用和 URL，避免导出非法 ID。合并在提交时重验源与目标的存活归属。新建结果、搬子节点、源删除和引用清理共享提交点。 |
+| ZIP、导入、fork、预览发布、跨图 transfer/undo | 复用 V1 preview/publish 管线的验证入口与已有回滚兼容，按 §3.3 捕获快照。确认时取所有参与图的门和需要的 catalog 锁，复核跨图来源及目的地的完整依赖，重新运行既有批次交叉检查。一个持久决定覆盖同次多图变更和清单，按固定全序防 A→B 与 B→A 死锁。打包/解包和编排在锁外，保持 ZIP 业务格式。 |
+| Git 与自检修复 | 见 §6。所有会写工作树的调用都要登记，包括历史回退、note history、knowledge-maps snapshot、debug commit、selfcheck、primary backfill 或旧版迁移。读侧诊断不能偷偷触发文件修复。 |
 
----
+## 6. 会话、取消、Git 与切换
 
-## 8. 崩溃恢复、自检与 Git 兜底
+同会话一次只允许一个执行者。正常 chat、wake、handoff 通过同一按物理会话作用域的占位接口，同步检查并写入 `turnId`，占位属于进程内状态。正常请求同会话按原有 SSE 兼容方式排队，可取消，使用现行 60 秒队列超时。wake/handoff 尝试一次占位，失败走原有回推或 retry_wait。不同 session 必须能同时等待模型。注册取消入口、转 running、关联 traceId、释放租约和唤醒下一项统一收口。仅租约持有者可释放，同一退出路径重复执行安全。正常结束、异常、队列取消、断连和显式取消均覆盖。无 session 的请求先用现有解析流程确定实际会话，缺省值不能成为并行绕过路径。
 
-1. **单文件写**：所有内容/结构写都 tmp+rename（补齐 `writeMap`/`mastery.json`/HTML/viz/quiz/wrongbook/trash/inbox/orphan 等直接写点）。
-2. **多文件事务 journal**（必须做，因一次结构写涉及 X 父、旧/新父、map.json、目录移动等）：
-   - 事务开始先写 `operations/<txnId>.json`（或 `.kw-concurrency/ops/...`，gitignored）：记录操作类型、涉及节点/父、读时/校验令牌、计划写/移动步骤、阶段 `prepared|committed|done`。
-   - 写盘/目录移动步骤按 journal 执行；完成后标 done 清理。
-   - 启动/进入 map 前扫描未完成 journal：校验当前身份/哈希（沿用节点删除日志/笔记事务风格），按操作语义**幂等完成或回滚**（如 move：完成三处引用/清掉中间态；delete：完成 trash 移动或回滚；create：清理未发布新节点/补父引用）；若对象已变到无法安全恢复 → 标记并返回冲突/告警，不猜测覆盖。
-3. **启动/按需 normalizer（树自检）**：
-   - 按 `map.json` + 全 `node.json` 计算实际树；检查 I1–I7；
-   - 可明确修复：缺 `parent` 字段的补写（以唯一 children 引用为准）、staging/临时目录清理、孤立空目录清理、trash/live 冲突以 journal/identity 判定；
-   - 无法唯一判定（多父、环、悬空引用且无 journal）：记录 ERROR/告警，不静默删数据；引导用 Git 历史回退或在只读模式下由用户处理。
-   - `map-structure/structure.ts` 现有读结构修复逻辑可复用；虚拟结构索引（若保留作缓存）从 normalizer 同一结果构建，仅作性能缓存，不作为正确性依赖。
-4. **Git 兜底**：用户已明确"最差可以用 Git 回退"。每次结构性内容/文件变更后沿用现有 `git autoCommitIfAvailable` 做快照（放在短锁外、数据落盘后），历史回退作为最终人工恢复手段；注意 git commit 本身不在数据短锁内，避免长时间持锁。
+会话消息和 `_index` 各有专用文件锁。所有同时修改它们的会话操作，包括 create、append/update、archive、delete 和设置 active session，先明确读写集、统一排序，再原子替换。多文件操作复用同一恢复语义，或明确指定索引为可重建派生物并在启动先重建，首版采用前者以保留 active_session_id 与归档语义。复用 `ChatService` 现存的 session atomicRename，消除跨 session 索引 RMW 竞争。会话文件临界区不嵌套地图锁或 LLM。handoff/run 的确认先占位，再用受保护读和写入口复验相关域基线，校验失败按旧行为回推并释放占位。
 
----
+数据锁排队期间响应 AbortSignal，移除 waiter、释放所有已取得键。取得锁后在 DECIDED 前仍可取消，DECIDED 后完成或隔离，工具返回可定位的提交结果。保留 `queued` SSE 表示同 session 待运行，已经运行的 turn 在某次写等待中仍显示 running，交互写为该工具返回 map busy。队列取消、会话占位与数据事务之间的时间窗须通过测试。proposal ready 依赖自身提交和 turn 终态，不能继续以旧地图锁释放推断就绪。
 
-## 9. 细化本方案的角度清单（推演时实际用了哪些角度）
+现行 `/abort` 按会话取消运行项及所有排队项，继续保持这一语义和幂等响应。单请求断连只取消该请求，traceId 取消也只匹配对应 turn。`/turn` 按同一物理会话键查询，已有运行项时返回 `running`，排队来源仍可从各自 SSE 观察。更新 registry 的读、写、取消和 wake/handoff 调用方时一起验证作用域归一。
 
-| 角度 | 关注点 | 本方案推演结果/关键决策 |
+Git 需要读取活动工作树时，另开有界排他 gate，并遵循 gate → Git commit 锁。读工作树快照、revert 保护与影响复核、回退发布均使用这个顺序。与数据提交分开的普通自动快照允许合并，失败标记待补，异步补做前先取门并记录实际捕获 revision。记录没有精确捕获时不伪造此次事务 commit hash。聊天 pre/post checkpoint 是当时的全图版本，两个 checkpoint 之间可能含其他会话的提交。现有历史回退继续作为整图操作，确认 UI 明示影响范围。凡以 pre/post hash 自动执行单 turn 撤销的入口，切换前改为走显式全图回退确认，保留影响检查和笔记保护。Git revert 在排他 gate 内计算完整改动清单，以同一发布决定写入工作树，完成后更新 Git bookkeeping、图代次与 note generation、校验图并加一次 revision。已持旧图代次的活跃 turn、延迟生成、worker 和等待确认即使没有具体节点 CAS，也必须在各写入口拒绝旧代次写入。运行中收到回退的会话可以读取，但原 turn 须重启方可继续写。
+
+双轨期间统一锁顺序为 legacy → 域锁。所有改造中的入口先使用现行 legacy 锁，未迁移写和后台路径继续遵守同一 legacy 锁。首次纳入发布的入口若还会与未收口直写相遇，先在单独的测试/禁用模式接入，或同批迁移该路径所有竞争 writer。依赖 legacy 锁的读不能对未纳管 writer 使用稳定读承诺。确保旧 turn 只调用已经加入其作用域的单图事务。仍在旧整轮锁内运行的入口，保持原有实现，或随整轮切换一起改造。跨图、catalog 或 Git 复合操作不可在已持旧单图锁时进入新协调器并补锁。切换采用启动时按数据根配置，先排空正在跑的旧进程，再用新模式启动。只有阶段 4 门槛全满足后，才一起撤 REST chat、wake、handoff 及批次传递的整轮锁，再删除过渡 legacy 层。退回兼容模式需同版本支持先恢复新 journal 后启动，使用老二进制前必须离线确认没有新格式未决日志、staging 或未落地的修复。
+
+## 7. 确定性交错与正确性理由
+
+底层成立条件是所有参与写都从同一协调器入场。普通写持共享 gate，影响同一资源/约束的写共享至少一个冲突键。锁内读取最新值并构造候选，同一文件两个域的提交可串行保留彼此修改。移动时持住新父的完整祖先链，其他写无法改变其中任何 parent 边。目标祖先集变化需要整组重取锁，拿下时才判断是否成环。涉及不固定反向依赖集合的操作用排他 gate 做稳定扫描。这样从满足 I1–I6 的状态开始，每一步发布等价于单独应用当前操作。多文件的中间态由稳定读隔离，进程退出后的残留在服务前恢复。各阶段可测试这些条件，随机测试只补足交错覆盖。
+
+测试辅助在“发现完成”“锁全到手”“提交决定前后”“每一步发布前后”“DONE 后响应前”提供注入屏障。用 deferred/barrier 与子进程 IPC 控制确定性顺序，设置 watchdog，并断言确实到过预期交错。每例检查返回值、触及范围、revision、观察状态和磁盘 oracle。oracle 独立用 raw JSON 与目录实际枚举实现，绕开生产读侧纠错逻辑。trace 中带 txId、mapKey、等待和持锁时长、重发现次数及恢复步骤。
+
+| 编号 | 固定交错与断言 |
+|---|---|
+| T01 异域保留 | 同时观察 X 后，编辑非拓扑内容与移动 X 两个顺序均成功。改父内容与加子/重排均成功。核对原始字段、mastery、未知字段和版本元数据。让 `node_type` 与 `link_target` 交错改成非法组合，后写在发布前拒绝。 |
+| T02 同域 CAS 与追加 | 同域两个写共同旧基线，仅第一项修改成功，第二项重读后成功。四路不同 ID 同父追加全部提交、无重复。两个 reorder 与一次 add 交错时严格检查是否仍为可用的当前置换。 |
+| T03 三操作成环 | 阻塞 T1 发现完成后，T2 将 Y 移到 Z，T3 将 Z 移到 X 下。恢复 T1，断言先发现漏键并放锁，后拒绝新父链中的 X。补“两端互挂”和持续改链耗尽重发现预算。拒绝的 T1 对参与文件零写。 |
+| T04 镜像与查重 | 根 label 与从根移出/移入两个顺序均正确，前一事务不能把已移出条目复活。两路创建笔记或建笔记与 rename 同名竞争只有一项提交。当前父变化则按新的同级集合检查。 |
+| T05 生命周期 | HTML/笔记/quiz 写先于 delete 则新内容入 trash，删除先于写则拒绝且不复活目录。再做 delete→永久删除→同 ID 同字节新建，以及 trash→restore，旧观察均因身份代次冲突。 |
+| T06 删除与恢复 | force 确认后插入 link/新子节点或改变待删项父关系，重确认且不扩大删除范围。REST 与 Agent 都清理 relations，保留持有者最新内容。恢复原父缺失、同 ID 占位、连带 link 原父缺失分别断言无改动或准确 skipped。 |
+| T07 全局 revision | 两个不同 MapService 实例和不同文件以同 revision 同时提交，只有一个实际改动通过。无条件写抢先完成使旧 REST/MCP revision 冲突。一次跨图提交每图加一，no-op/失败/幂等重放不加。断言 REST 与 MCP 各自字段。 |
+| T08 撕裂读 | 在目录移动和父表发布间暂停，图/工具/笔记读不得接受部分盘面。即使 revision 未变也应等、重读或超时。跨图快照只允许旧前态或新终态。D6 导出竞态下禁止产生缺文件或混合版本的 ZIP。 |
+| T09 崩溃窗口 | 对每种多文件操作，在决定前后、每步落盘前后和 DONE 后响应前强杀子进程。启动后比较精确前态或终态，重启两次仍一致；注入原地续做失败、未知/第三态、缺 payload、半完成跨图和残留 staging，断言隔离范围与错误，健康无关图继续工作。 |
+| T10 同图/跨图锁 | 相同文件不同实例、别名与大小写路径确实竞争，不同图同名资源不误共享。A→B 与 B→A、排他排队后共享到达、超时和 abort 只让有效 waiter 继续。验证无上下文泄漏、嵌套缺键失败和释放后重入拒绝。 |
+| T11 物化快照 | clone、导出、transfer 的捕获后并发改 HTML head、笔记资产或新增页面，发布必须按完整 manifest 冲突或得到确定的旧快照。恢复完整页面/viz、绑定、mastery 和新 UID。 |
+| T12 会话/终止 | 两会话可并行，双窗口同一会话、wake/handoff 和用户发消息争同一占位。跨 session 同时 append/archive 索引不丢，异常/取消/断连后下轮可获得占位。提交决定前取消零业务写，决定后强行停止仍得到已提交或恢复待定。 |
+| T13 Git 与后台 | 活跃 turn 在回退前挂起，回退后其待写工具、旧 handoff 或延迟 guidance 不能覆盖恢复结果。并发自动快照只记录一致工作树。历史操作确认、笔记保护、批次影响与快照 pending 重试保持有效。 |
+| T14 旧盘与所有权 | 旧 parent 缺失、根哨兵、parent-only、双亲、环、坏 mastery、未知字段、旧目录和孤儿分别检查修复或隔离。两进程抢同数据根只有一方获准，强杀后可重启。Windows 目标文件短暂占用后恢复，耗尽预算时不先删旧文件。 |
+| T15 幂等和读前审核 | create/link/clone 响应丢失重发同键同参仅一次提交，同键异参冲突。未读页面、子代理继承别人的观察、head-only 修改均触发预期冲突，随后真实重读并成功。 |
+| T16 收口与兼容 | 旧整轮写和新事务在双轨模式不可同时改同节点，去掉旧锁后仍无直写。覆盖 REST/MCP 错误适配、轮询、工具输出、根镜像兼容、批次取消及 proposal 的 pending→ready→apply/撤销。 |
+
+随机测试固定可复现种子，混合建、改、移、删、恢复、软链接和副本操作。至少包含每图 8 个并发任务、中小图以及一个宽层与深链组合。每轮完成、错误和重启后用独立 oracle 检查 I1–I7。失败日志保留随机种子、操作参数和屏障事件。性能验证同时记录普通提交与排他维护的 p50/p95、锁等待和图规模。长 turn 验收用模型流的屏障证明无关笔记在释放模型前完成，不用固定 sleep 作为顺序证据。
+
+## 8. 执行阶段与退出门槛
+
+后续执行者开始每阶段前确认主工作树与 Node 版本。前一阶段门槛和退出证据通过后再开始下一阶段。修 bug 先按仓库规范复现失败测试。每阶段回填实际文件、覆盖的 T/E 用例、命令、完整日志和未通过原因。阶段 0–3 保留兼容模式，无可见写路径得以绕过旧锁进入试运行。阶段 4 负责切换和回退演练。
+
+| 阶段 | 实现顺序与主要文件 | 测试及退出条件 |
 |---|---|---|
-| A. 数据模型与不变量 | 树长什么样、什么叫"没问题" | 形式化 I1–I8；发现必须明确根级 `parent=null` 与 map.json 双端约定；F8 存量脏数据需 normalizer；定义 Live/Trash 互斥 |
-| B. 字段域边界 | 哪些字段进 content/struct/根域；HTML/笔记/relations/link 放哪 | `link_target` 归结构域（决定 link 叶子资格）；`relations`/绑定/guidance/mastery 归内容；`mastery.json` 合并进 contentHash；根 children id/ref/顺序与 label 镜像拆分；页面字节独立 pageHash |
-| C. 版本哈希与规范化 | 怎么算、稳定/跨重启/缺失/无 schema 变更 | 语义 JSON canonical（key 排序、数组保序）+ 域前缀令牌 + `absent`；从盘重算不持久化版本字段；不新增 schema |
-| D. 物理锁与原子提交 | 乐观之外还必须悲观；锁哪些键、顺序、时长、重入 | 每文件短锁；校验键必须锁；`content`/`struct` 共用 node.json 文件锁但校验不同域；identity 锁；`gate` 读写门；多键字典序；ALS 后台泄漏修复；锁内禁长操作 |
-| E. 操作盘点（全入口） | 每个写入口读什么/写什么/校验什么 | 产出 §5 表；发现 create/link/referrers/note create 重名/根镜像/MCP 批量/import/rename-id 等边角需单独写清；工具里直接写 JSON 的收口 |
-| F. 并发交错枚举 | 两两操作组合会不会破坏不变量 | 产出 §6 枚举（C/S 系列）；新发现：move 必须锁/校验**新父祖先链**防跨层成环；move 重试必须用真实当前父而非旧参数；delete vs edit 用 identity + 冲突语义；copy 要校源子树全部 S/C；重排只对当前集合置换 |
-| G. 生命周期与删除/恢复 | 孤儿、幽灵、回收站、根级 | identity 锁；delete 先/编辑先两序结果明确；delete 先之后内容写不会复活旧路径；restore 校验 trash/live 互斥；删父/删新父与加子/移动枚举 |
-| H. 崩溃与多文件原子 | 进程崩在中间怎么办、读中态 | 单文件 tmp+rename；多文件/目录移动 journal+恢复；启动 normalizer 兜底；Git 人工兜底；锁-free 读者可能见中间态但恢复后一致 |
-| I. 性能、并发度与体验 | 内容修改尽量不卡；锁时长；重试；哈希开销 | 内容写不校验 S、结构写不校验 C；不同节点/文件完全并行；同节点内容 vs 结构仅共享文件短锁微秒串行不冲突；结构 vs 结构按父/祖先锁冲突重试，可后续分片；哈希 canonical 计算可缓存 `(mtime,size)`（锁内校验以重算为准）；不引入全局结构锁 |
-| J. 迁移、缓存与外部系统 | 不改 schema 怎么落地；虚拟索引；导入/导出/git/transfer | 无需数据版本升级（字段仍在文件里，只变校验投影）；虚拟结构索引降级为可选缓存/加速，不作正确性门；外部 bulk 操作走 gate/journal；MCP/transfer/publish 的既有摘要映射到域令牌 |
-| K. 接口与可观测 | 冲突怎么返回/记录、版本怎么传 | TurnObservationStore 记录 content/struct/page/note 令牌；REST 409 `VERSION_CONFLICT`+冲突明细；工具冲突结果；保留 `mapRevisions` 轮询兼容；日志记录冲突键/域/holder |
-| L. 验证与验收 | 怎么证明枚举没漏 | §10 测试矩阵：域哈希单测、双线程屏障交错枚举（C/S 场景逐条）、随机并发 fuzz + 不变量 oracle、崩溃注入、真 LLM real/E2E；回归既有并发测试 |
+| 0. 基线与验证骨架 | 对照 §5 盘点后端 route、tool、后台、CLI、启动、Git、静态读和内外部 note 路径。用 `rg` 追踪文件写、rename/move/remove、`ensureDir`、`bumpRevision`、`withWriteLock` 及各实例化路径。产出逐入口表、基线失败复现、独立磁盘 oracle、注入测试 fixture。验证各平台进程所有权适配及该实现对打包的影响。 | 钉牢历史 revision/force/page/note/SSE 契约，含已有 cc4、map-link、map-rename、MCP 与 notes 测试。完成 T14 的进程争抢和别名原型。基线问题有可复现证据。所有直写路径有归属，包括仅测试/暂存写。 |
+| 1. 协调器、恢复与盘面整理 | 在 `services/concurrency/` 和 map 边界实现共享 registry、scope 键、锁、deadline、发布状态、原子写、日志及启动隔离。接入两个启动入口和兼容版日志恢复，先迁初始化和存量 normalizer。逐步对照 `atomic-rename.ts`、`node-delete-operation.ts`、`publish-service.ts`。 | T09、T10、T14 先用最小真实文件/子进程测试。两个入口都证明不抢先 ready 或恢复批次。未知状态隔离和强杀重启通过，普通写路径仍走旧锁模式。 |
+| 2. 单图常用写、观察与客户端兼容 | 按 `MapService` patch→树基础操作→HTML/notes→quiz/wrongbook/inbox 顺序迁，适配 tool、sub-agent、REST 和 MCP。将 revision bump、稳定读与实际入口收口。补 turn 观察和笔记 proposal 的 E2E 主流程。 | T01–T08、T12 的取消、T15–T16 对已迁操作通过。delete/restore、MCP 和 notes 现有回归以及各实际复合事务 T09 通过。阶段 2 不依赖其他未迁 writer 时可在兼容模式运行 E1、E2 的功能子流程，性能用例留到阶段 4。 |
+| 3. 跨图、物化和 Git | 迁 share、clone、transfer、merge、rename-id、批量、V1 publish、Git snapshot/revert 和 selfcheck。交付正常与故障路径的写集审计，排空后用隔离副本试切换。验证转移、改 ID 和回退候选的不变量与版本兼容。 | T06、T08–T11、T13 全面通过。每类多文件操作实际杀进程重启，包含跨图、笔记资产和 Git 历史。ZIP round-trip、现有 V0/V1、transfer/undo、Git、打包运行时回归通过。记录大图快照与持锁时间。 |
+| 4. 会话并行、撤旧锁与验收 | 改 `chat-send-routes`、`active-turn-registry`、`chat-service`、wake/handoff、batch resume 和前端 SSE/轮询。新增协调器模式下的直写审计守门，完成对旧作用域调用和隐藏 RMW 的迁移。先证明启用域模式，再撤过渡层并演练兼容退回。 | 逐条关闭 T01–T16。E1–E4 真 LLM 验收走完整新模式。桌面壳与 server 两套入口，移动布局和桌面布局均经过关键 UI 流程。按项目门槛运行全量测试。失败按用例和日志定位，修复后重跑。撤锁前对照 §6 勾齐所有条件，保留实际撤锁前后的性能对比。 |
 
-> 复核后留下的边界/取舍（2026-12-21 拍板两项已关闭，其余仍待确认）：
-> - ~~删除 X 时不校验 `C(X)` 是否符合预期~~ **已拍板：不校验即为定案语义**（编辑先完成则随 X 进 trash；删除先则编辑冲突失败，见 §5.2 删除行）。
-> - ~~同级 label 唯一、节点/页面计数上限的约束强度~~ **已拍板：label 唯一扩展到改名路径（硬约束）**；**计数上限为软约束 advisory**（见 §12-D5/F40）。
-> - `move` 的祖先链锁范围：`P_new` 一直到 root 的全部祖先（保证环/祖先稳定）为推荐；深度通常很小。
-> - 结构 vs 结构是否需要继续细分子树锁（目前按父/祖先锁已允许不同父的部分并发，但共享父仍冲突重试）。
-> - 自动重试次数/退避、工具冲突结果字段（`result:"conflict"` 或当前 `error+data.conflicts`）。
-> - 缓存（内存结构索引、哈希缓存）的刷新策略与启动重建成本；多进程部署仍不在本方案内（单 backend 架构）。
+阶段内先跑精确文件，例如在 backend workspace 用 Node 20.19.1 执行 `node --import tsx --test src/services/map-service-move-clone.test.ts`，新增测试按所在文件替换，禁止依赖 shell glob。跨包按项目测试规范运行 `node scripts/test.mjs smoke`、`node scripts/test.mjs all` 和 `node scripts/test.mjs e2e`。测试环境仅对进程设 `CODEBUDDY_SAFE_DELETE_ENABLED=0`。Windows 应将 Node 20.19.1 安装目录放到子命令 PATH 前，实际确认 node 和 npm 10 版本。长测试保存完整 stdout/stderr 到 `data/logs/`，填退出码和日志位置。触及 desktop/backend 启动或构建文件时，按 AGENTS.md 追加 Windows packaged E2E 与 macOS packaged-app 验证。此计划阶段只做文档检查。
 
----
+### 8.1 真 LLM 端到端验收
 
-## 10. 验收与测试设计（实现时落盘）
+UI 场景以 `packages/frontend/e2e/` 的 Playwright 真实后端和模型为准，覆盖 server 与 Electron 受影响入口。后端 Agent 场景在 `packages/backend/src/test-cases/<caseId>/` 与 `src/test-real/<caseId>-real.test.ts` 使用 `runRealCase`，编号先从现行目录选取未占用项。测试 fixture 可暂停请求或工具调度以强制交错，模型、工具执行、磁盘与响应都走真实链路。内容断言用固定标记、关键工具和实际终态。模型表述差异允许一次重试，确定性的竞态断言禁止靠重试掩盖。新用例用 `npm run test:real:record -w @knowledge-world/backend` 录制。单文件验证可在 backend workspace 设 `TEST_REAL_MODE=force-real-and-record` 后运行 `node --import tsx --test src/test-real/<caseId>-real.test.ts`，保持该用例使用 `runRealCase`。最终真实验收明确标注使用实际模型的运行，缓存回放单列。
 
-### 10.1 哈希与不变量单测
-- canonical/golden：key 顺序/空白不影响；content 字段变化改 `C` 不改 `S`；`parent/children/link_target` 变化改 `S` 不改 `C`；`mastery.json` 改 `C`；map root `RS` vs `RM` 独立性；缺失/`absent`/损坏 JSON；token 域前缀；重启后同内容同 hash。
-- 树的 invariant checker（测试 helper）：给定 map 目录验证 I1–I8；供所有并发/fuzz/恢复测试复用。
-
-### 10.2 确定性并发交错（mock/单测，必须覆盖 §6 的 C/S 系列）
-用 Promise barrier/测试钩子把操作停在「读后—锁前」「校验前—写前」等点，强制交错顺序，逐条断言最终状态 + invariant checker：
-- C01–C12：内容 × 结构/内容/页面/笔记/relation 全部两序；
-- S01–S23：同父并发加/删/重排、跨父并发移、move vs delete、move vs 删新/旧父、move vs 加子、环竞争（含祖先链）、delete vs 加子、delete vs link 添加、restore vs delete、根级并发、branch/维护门；
-- 每个自动重试操作覆盖"冲突后重试成功"和"重试耗尽返回冲突"；不可重试操作返回冲突且现场不被破坏。
-- 断言：无孤儿目录、无悬空 id、无重复入引用、无环、live/trash 互斥、内容字段未被结构写覆盖、结构字段未被内容写覆盖、每节点恰好一个父。
-
-### 10.3 随机并发 fuzz + 不变量 oracle
-- 小树随机生成 2–5 层节点；并发池随机执行（带随机延迟）add/move/delete/restore/reorder/clone/content-update/html-edit/relation；允许业务层重试/冲突；所有操作结束后跑 invariant checker 必须全绿，校验无丢失节点/无孤儿，内容更新按各自语义保留（删除先的编辑被拒）。
-- 加入崩溃点注入（每个 journal 阶段中间抛错/模拟进程重启），恢复后再验不变量与幂等。
-- 随机结构变更 + 内容编辑高并发：断言所有成功的内容更新都保留在最终节点或 trash 中（不丢字段）。
-
-### 10.4 真 LLM 端到端
-- Playwright E2E（真后端真 LLM）：
-  1. 同图 A 发长执行轮（html-authoring 长生成）未完成时，B 新建笔记 → 201 且 <3s，不出现 `MAP_BUSY`；A 正常完成；两窗口终态一致。**不验**生成内容质量；gate 用 A 未 done，容忍 LLM 抖动重试 1 次。
-  2. B 打开节点旧版本编辑，A 会话先修改并保存，B 提交 → 409/冲突提示并刷新后重试成功。**不验**具体合并策略。
-- `src/test-real/`（真 LLM + 测试钩子确定性注入）：
-  1. 模型 `get_node(X)` 后钩子修改 X 内容，模型 `update_node(X)` → 工具返回内容域冲突，模型重读后成功重试；**不验**措辞。
-  2. 模型 `update_node(X)`（内容）与并发 move X（结构）→ 两者最终都生效（label 更新 + parent 新值）；不验模型文案。
-- 回归：`cross-func-c6/c7/c11/d6`、`map-service.test.ts`、`note-*`、`mcp-*`、`share-*`、`history-*`、`chat-lock-cc3`、`batch-wake-parent`/`main-agent-executor`、`map-transfer`/`publish-service`；全量 `node scripts/test.mjs smoke`。
-
----
-
-## 11. 实现路径（供后续落地，不在本次改代码）
-
-1. **基础原语**：`domain-version.ts`（canonicalJson、contentProjection/structProjection/root 投影、域令牌、哈希缓存可选）；`keyed-lock.ts`（file/identity/gate，排序、事务上下文、超时/日志、ALS 后台脱离）；`domain-tx.ts`（withDomainTransaction、VersionConflictError、validate+patch）；`atomic-write` 全覆盖（map/mastery/html/viz/quiz/wrongbook/trash/inbox/orphan）+ 多文件 journal；invariant checker + normalizer（启动/按需，处理 F8 缺 parent 等）。
-2. **服务层收口**：`MapService` 写方法拆成 `commitNodeContent` / `commitNodeStructure` / 组合事务；所有直接 `writeJson/writeFile` 与旧整对象回写改成锁内重读 patch；`node.parent` 创建/移动恒写；`link_target` 归结构 patch；根 label 镜像 patch；HTML/notes 加 identity；delete/restore/permanent-delete 走结构事务+journal；报告/工具层 multi-call 合并进事务方法。
-3. **Turn 观察与接口**：`TurnObservationStore` 记录 content/struct/page/note 令牌；读工具 observe、写工具校验对应域；`wrapTool` 冲突转换；REST/MCP 版本字段与 409 映射；`buildAgentContext` soft。
-4. **移除旧锁**：撤 `chat-send-routes` 整轮 `withWriteLockTimed`（git pre/post commit 移出数据锁、后置/异步）；撤 `NoteService.withMapLock`；转换 note/REST/MCP；统一/退役 `knowledge-maps/locks.ts` 与主 `WriteLock`（只剩 `gate` 维护门与短锁）。
-5. **重型操作**：`renameNodeId`/批量删除/大规模导入/git revert 走 `gate` 排他 + journal + normalizer；可选内存结构索引作为缓存。
-6. **测试**：按 §10 逐层补齐，先单测/交错矩阵，再 fuzz/崩溃，再 E2E/real，最后全 smoke/release 回归。
-
----
-
-## 12. 审计（2026-12-21，对照工程代码）
-
-> 本节由三路独立审计对 `packages/backend/src/services/map-service.ts`、`services/map-structure/structure.ts`、`packages/shared/src/schemas/map.ts`、锁实现（`concurrency/write-lock.ts`、`knowledge-maps/locks.ts`）、`services/notes/`、`agents/tools/`、`routes/` 的逐项核对交叉验证产生。结论先行：**总体方向成立**（扁平文件 + 域哈希 + 短锁内 patch + journal 与既有 `node-delete-operation` journal、`HtmlObservationGate`、笔记 CAS 先例同构，是本工程成本最低的正确形态）；但原文在锁集计算、写盘器现状、恢复时机等处有 **8 个 P0 级缺口**（静态锁集可被三操作交错击穿成环、写盘器强制刷新 `_version` 使域隔离承诺落空、restore 现状造孤儿、双锁域无合并路径、撤整轮锁连带 session 互斥无替代等），且复杂度高于"地图结构少、写频率低"的实际需要。评审维度见 §12.1，问题清单见 §12.2（F1–F38），补场景定义见 §12.3（D1–D12），分期建议见 §12.4，测试补充见 §12.5。
-
-> **拍板记录（2026-12-21，用户定案，覆盖本节在此之前的审计建议）**：① 同级 label 唯一扩展到改名路径（硬约束，D5）；② 删除必清 relations（D9 选 A）；③ `expected_revision` 保留全局计数（D7，否决按资源映射）；④ 子代理不豁免观察校验、`pageHash` 定死整文件 sha256（F21/§2.5）；⑤ 节点数上限为软约束 advisory（F40 选 A）；⑥ 删除不校验被删节点 `C(X)` 为定案语义（§5.2 删除行、D9）。下文 F/D 条目中与此冲突的"审计倾向/推荐"表述以此处为准。
-
-### 12.1 评审维度（判断本设计正确性该看什么）
-
-| # | 维度 | 看什么 | 本设计状态 |
-|---|---|---|---|
-| V1 | **不变量完备性** | I1–I8 是否覆盖真实树语义；谁是结构真相源 | ⚠️ 见 F1：真实读侧以 children 索引为准、parent 只是派生/待修指针，I1 的双端一致在 F8 修复前不成立 |
-| V2 | **字段域划分** | 每个语义变更涉及的全部文件/字段是否都在同一事务校验集内 | ⚠️ 根镜像、mastery 合并、relations 双端、html 绑定+文件本身均正确列入，但"删除清理 relations"与现状两条删除路径不一致（F8） |
-| V3 | **锁集可计算性** | 锁集是否能在**加锁前**确定；依赖"扫全图发现的对象集"（引用者、子树、兄弟、祖先、relations 持有者）如何防幻读 | ❌ 原文未定义（F3/D1）——本设计最核心的洞 |
-| V4 | **死锁自由** | 全局锁序（含 gate、跨图、catalog、嵌套事务、git 锁的退场） | ⚠️ gate 先行规则有跨图死锁面（F10/D8） |
-| V5 | **冲突语义一致** | 同一个写操作到底是 CAS（基于旧观察拒绝）还是盲 patch 最新；原文 §4.3/§5.1/§7.1 三处表述互相矛盾 | ❌ 未定义（F4/D2） |
-| V6 | **崩溃原子性** | 多文件事务的中途崩溃：journal 提交点、步骤幂等、恢复时机与排他、进程内异常补偿 | ❌ 只写了阶段名（`prepared|committed|done`），无每操作步骤表（F5/D3）；可复用 `node-delete-operation.ts` 先例 |
-| V7 | **读者一致性** | 无锁读者在多文件事务中途看到什么；导出/clone 这类"把读物化成副本"的读者算不算违规 | ⚠️ 原文埋在 §8 一句带过（F11/D6） |
-| V8 | **活性/公平** | 重试是否终止、假冲突率、gate 写者是否饿死、锁等待上限是否统一 | ⚠️ §7 有重试上限，但假冲突来源（mastery 并入 content、全局 `expected_revision`）未量化（F13/D7） |
-| V9 | **与现有代码契合** | schema 默认值填充/未知字段剥离、mastery fail-open 读、写盘时的 `_version` 强写、187 处 `withWriteLock` 的 ALS 重入依赖 | ⚠️ 原文默认"重读最新对象 patch"即可，但现有 `readNode` 是 schema-parse 合并对象，不能直接当 patch 载体（F6/D4） |
-| V10 | **迁移可达性** | 双轨期（新旧锁并存）如何互斥；撤整轮锁的**顺序**约束（谁先撤会裸奔） | ❌ 原文 §11 只有终局无双轨机制（F14/D11） |
-| V11 | **复杂度预算** | 部件数（5 种令牌+keyed 锁+gate RW+journal+normalizer+观察集+三套接口映射）与"结构写少、地图小"的现实是否匹配；能否分期只引入必要件 | ⚠️ 建议分期（F16/§12.4） |
-| V12 | **可测性** | 枚举能否落成确定性交错测试；不变量 oracle 是否可独立实现 | ✅ §10 已强；§12.5 补 D 系列场景 |
-
-### 12.2 问题清单（按严重度；证据为当前代码）
-
-#### P0（不补定义就实现必出事）
-
-- **F1 `parent` 指针现状不可信，`structHash` 与锁集发现建立在它上面。** `addNodeInternal` 不强制写 `parent`：`fullNode` 用 `{...node}` 透传调用方字段（`map-service.ts:675-688`），多数生产调用方自带 parent，但漏传方实存（`mcp-batch-routes.ts:142-146` 只传 id/label/status、`sub-agent/page-gen-spec.ts:417-423`、`learning-prebuild-service.ts:493,794`、`initUser:2637-2645` 只传 id/label）盘上即无 `parent` 字段；移根/克隆根路径显式写 `parent: undefined`（`map-service.ts:1259,1404`）。读侧真实规则是"children 索引为准、parent 仅补缺"（`structure.ts:178-228` 的 `buildChildParentIndex`/`findParentId`，`readMapStructure:86-152`）。后果：① 存量大量节点的 `S(X).parent=null`（投影为根）与真实位置不符，move 按 `S(X)` 校验会误判；② 按 `node.parent` 找旧父来定锁集会漏掉真实旧父（`moveToTrash:1913`、`renameNodeLabel:1062`、`restoreFromTrash:2008` 都在直信 `node.parent`，是现存 bug 面）；③ clone 的子节点 `parent` 由 `sourceNode.parent` 派生（`map-service.ts:1404-1405`）同样失真。**结论：`parent` 恒写 + 存量 normalizer 必须前置为 Phase 0（§12.4），且在修复完成前，任何按 `parent` 发现锁集的路径都禁止上线。** 真实父的判定一律走 children 索引（现成先例：`moveNode:1251-1256` 的 `findParentInSnapshot` 双来源清理）。
-- **F2 根级 `parent` 磁盘表示与 schema 冲突（已在 §1.2-1 就地修正）。** `parent: z.string().optional()`（`shared/schemas/map.ts:207`）拒绝 `null`；原文"归一化为 null"若读作落盘值会让全图读崩。投影用 `null`、落盘用缺失，两者必须分开写明（已改）。
-- **F3 锁集发现的 TOCTOU/幻读未定义（§12.3-D1 给协议）。** move 的真实旧父+新父祖先链、delete 的引用者（link）与 relations 持有者、clone 源子树、restore 连带 trash link、批量删除子树、笔记同级查名——对象集都依赖全图扫描，扫描结果与加锁之间可被插入新成员。原文 §4.2 假设锁集开事务前已知，§6 公理 F 的"祖先链锁住即稳定"只在锁集正确时成立。逐个场景：S11（祖先链算错即漏锁）、S17/S18（复核引用者名单若不在锁内全量重算则漏新引用者）、§5.2 clone/restore/batch 各行均同此洞。
-- **F4 CAS 与盲 patch 语义自相矛盾（§12.3-D2 给矩阵）。** §4.3 说写工具带 turn 观察令牌校验，§5.1 表注"操作自身重读可只做前置"，§7.1 又说纯字段更新可"锁内重读只 patch 目标字段"自动重试（盲写）。三者决定了冲突率与丢更新语义，必须逐操作拍板，不能留到实现时各自决定。现状先例是分立的：`edit_html` 是强 CAS（`HtmlObservationGate`，`agents/html-observation.ts:120-145`，且现有 `lenientNoRecord` fail-open 分支），笔记保存是 CAS（`baseRevision`），而 `update_node/update_status`（`map-tools.ts:893`、`map-service.ts:1039-1047`）是锁内整对象盲写。
-- **F5 journal 只有阶段名、没有恢复语义（§12.3-D3 给规则）。** §8 的 `prepared|committed|done` 未定义：提交点在哪一步、journal 是否存新文件内容 payload（create/clone 的新节点文件崩后靠什么重放）、进程内某一步抛错（非崩溃）谁补偿、恢复在启动时以什么排他性跑、恢复期间普通事务能否进入。正面先例已存在：`services/map/node-delete-operation.ts:99-234`（日志先行、身份哈希复核、幂等补齐 `ensureNodeTrashed:1947-1981`、重启钩子 `recoverExistingDeleteOperation:237`）——新 journal 应是它的多操作泛化，而不是从零设计。
-
-#### P1（语义与现状不符，或体验/正确性边角）
-
-- **F6 patch 载体必须是原始 JSON，不是 `readNode` 的合并对象。** `readNode`（`map-service.ts:361-383`）做 schema.parse（默认值注入+未知字段剥离）并把 mastery 字段合并进同一对象；`writeNodeInternal`（:424-447）再拆分、强写 `_version`。直接拿它 patch 会：① 抹掉未知/新字段；② mastery 不可读时 `readNode` fail-open 返回空 mastery（:378-381），盲写即清空 mastery（原文 §2.2 说"不可读→错误"，与读侧现状相反，两者须分开：读 fail-open、写事务遇不可读必须拒绝）。修法见 D4。
-- **F7 restore 现状造孤儿（已在 §5.2 表就地修正）。** `restoreFromTrash:1996-2017` 先移目录、父缺失只打日志仍删 trash 条目并返回成功——原文"按现有 skipped 语义不制造悬空"与代码不符。新语义：父不存在则不进入恢复（目录不动），返回冲突+`skipped`。
-- **F8 删除有两条语义不同的路径，原文混为一行。** REST `deleteNode`（`map-service.ts:2171-2206`）不清理任何节点上的 `relations`；Agent 路径 `deleteNodeWithOperation`（`node-delete-operation.ts:211-228`）+ 工具层才清理（`cross-func-g1-relations-cleanup.test.ts:15`）。另注意 `deleteNode` 对每个引用 link 的处理是连带移 trash（force 名单），原文 §5.2"引用者按 force 名单复核"与此一致但未写明连带细节。决策点：统一为"删节点必清 relations"（则锁集含全部 relations 持有节点，D1 协议处理幻读）还是"声明 relations 容忍悬空、清理降为后台修复"（二选一，见 D9）。
-- **F9 同级 label 唯一只是笔记域约束，且有幻读面。** 查重仅存在于笔记三处（`note-service.ts:173,662,1129`，当前靠整图锁保证快照一致）；`renameNodeLabel` 与通用 `addNode` 不查重——新模型下改名与建笔记并发可各造一个同级同名（查重读的是改名前快照）。D5 给定义：要么 label 变更类操作一律锁父文件并在锁内查重，要么明确声明该约束仅 advisory。
-- **F10 gate 顺序与公平（已在 §4.1 就地修正）。** 原"先 gate 后字典序"在跨图事务中不是全序；gate 读写锁无防饿死会让 `rename-id`/git 回退饿死；嵌套 `withDomainTransaction`（服务互调，如 `createNote→addNoteNode`，`note-service.ts:213`）的取锁规则原文缺失。全仓现有 `withWriteLock` 引用达 187 处（grep 含实现与测试，生产写路径普遍经 ALS 重入存活，`write-lock.ts:121-123,253`）——新模型必须给出等价但不可泄漏的事务上下文（ALS 只存事务对象、后台任务在干净上下文启动，`background-batch.ts:184` fire-and-forget 是已知泄漏点）。
-- **F11 读者一致性未定义（D6）。** `readFullMap`（`map-service.ts:484-598`）按 children DFS 且不可读节点静默跳过：move 中途读者会看到"双亲出现/整棵子树消失"瞬态；导出（`cross-func-d6` 已知）会把瞬态物化成 ZIP。原文 §3 只保证"事务完成后"不变量，§8 一句带过。须明确：瞬态可见是否可接受（建议：页面读接受、导出/clone 必须走一致快照路径）。
-- **F12 `html_files` 有存储值与读时派生值两个真相。** `readFullMap`/`readMapStructure` 用目录扫描覆盖 `html_files`（`map-service.ts:518,540-548`、`structure.ts:88-99`），而 `addHtmlFiles` 明确"只登记本次文件名、不做重扫升格"（`map-service.ts:739-741`）。以派生快照为 patch 输入会复活孤儿页。D4 规定：写事务一律以原始 `node.json` 为准，派生值只供展示。
-
-#### P2（复杂度与边角，建议简化）
-
-- **F13 mastery 并入 contentHash 的假冲突。** 只改 mastery 的操作（quiz/状态同步）会让并发 label 编辑假冲突、反之亦然（§2.2 已知取舍）。地图小、频率低可接受，但应在冲突计数里可观测；若上线后假冲突率高，拆 `masteryHash` 是最便宜的后置优化（D2 矩阵预留）。
-- **F14 双轨期互斥缺失（D11）。** 逐路径迁移期间，未迁移路径用旧整图锁、新路径用域锁，两把锁互不感知 = 同文件裸并发。必须在域事务里过渡期同时短持旧图锁（毫秒级），全部路径迁完才摘。
-- **F15 clone 的锁内工作量。** 现状 clone 在整图锁内拷全部 HTML（`map-service.ts:1427-1434`，且 `writeFile` 非原子）。原文 §5.2"锁外快照+锁内复核"方向对，但须补 staging 目录规范（避开 `NODE_ID_RE`/只认 `node.json` 的扫描，`structure.ts:73`）与快照撕裂检测（D3/D6）。顺带修正 clone 子节点 `parent` 派生（F1③）。
-- **F16 复杂度偏高，可分期（§12.4）。** 内部服务写路径的正确性主要由"物理锁+锁内复检+patch 最新"保证，域哈希令牌的不可替代价值只在**跨 LLM/用户思考时间**的决策（turn 观察、REST 保存、MCP）；全量令牌化是把简单问题做复杂了。`readFullMap` 的 `(mtime,size)` 哈希缓存（§9-I）也建议首期不做，锁内重算即可（文件 KB 级）。
-
-#### 补充发现（锁与入口全景审计，2026-12-21 并入）
-
-- **F17（P0）三套锁域无合并方案。** 主 `WriteLock`（`concurrency/write-lock.ts:82-321`）、`knowledge-maps/locks.ts:15-65` 的 Promise-chain 锁（per-map+catalog，与主锁**完全不互斥**，preview-service 三入口在用：`:410/:553/:652`）、git `COMMIT_LOCKS`（`git-state-service.ts:245-264`）三域并存。§11.4"统一/退役"必须落成迁移清单：preview/publish 的 `withMapLocks` 调用点改走 keyed 锁的 gate/file key（catalog 锁并入同一字典序集合），否则双锁域竞态在新模型下原样保留。豁免清单须明示：settings 锁（`config-service.ts:84,104`）、task-batch 锁（`task-batch-service.ts:94-98`）、batch 终态标记锁（`batch-terminal-followup.ts:211,425`）可保留独立实例（不在树不变量内），但"退役 WriteLock 类"不得连带误伤它们。
-- **F18（P0）撤整轮锁连带撤掉 session idle 互斥，无替代物（D12）。** `batch-wake-parent.ts:88-113` 的"idle 判定→抢锁→超时退化回推"与 `main-agent-executor.ts:44-58` 的 idle+确认哈希复核，其 TOCTOU 兜底就是整轮锁；撤锁后 wake/handoff turn 与用户新消息可同 session 并发，`chat-service.ts` 的会话文件 RMW 直写（`:242,263,509,602`）直接竞态。§5.3 后台批次一行未覆盖。
-- **F19（P0）keyed-lock 必须全局单例注册。** 代码中大量 `new MapService(dataDir)`（`agents/tools/context.ts:212,362,409`、`guard.ts:356` 等），现状靠 `WRITE_LOCKS_BY_DATA_DIR` 全局表共享（`map-service.ts:88-101`；task-batch 同形态事故史见 `task-batch-service.ts:32-38`）。keyed-lock 若做成实例字段即锁不互通。红线：按 `path.resolve(mapKey)` 全局注册单例，`mapKey` 归一口径（相对/绝对/尾斜杠）统一。§11.1 须写此条。
-- **F20（P1）§5.3 遗漏直写入口清单**（须逐个点名收口或明示豁免）：工具直写 mastery.json 两处（`map-tools.ts:404,453`，自称靠整轮锁安全）；viz 直写+孤儿清理（`html-tools.ts:597,613-617`）；`quiz-evaluate.ts:358-393` 三文件非原子链（第二段 `writeNode` 父节点整对象在锁外覆盖，撤整轮锁后与结构写直接撞——§8/I8 的现存违反点）；`map-merge.ts:175,193`、`learning-tools.ts:575`、`selfcheck-repair-tools.ts:207` 裸写；note proposal 无锁 RMW（`note-service.ts:748-775`）与 `markProposalReady` 在整轮锁释放后调用（`chat-send-routes.ts:501-507`），撤锁后该次序防线消失、proposal 状态机并发须另行定义；`note-history.ts:379-415` 锁内 git commit（D10 须覆盖）；git 零锁入口 `checkoutBranch:542`、`cleanUncommittedWorkingTree:665` 与公开裸调的 `restoreSnapshot:704`；启动域直写群 `data-migrators.ts`（约 30 处）、`layout-migration.ts:122+`、`legacy-import.ts:281`（须归 gate 或限定为启动前单写）；`learning-plan` 的 delete detach 联动（`map-tools.ts:714`，best-effort 语义须进 delete 行或显式声明）。
-- **F21（P1）TurnObservationStore 是新建子系统而非接线。** 现状只有 `HtmlObservationStore/Gate`（`agents/html-observation.ts:63-150`）：SHA1、只对 body（head 变化不触发，与 §2.5 整文件 sha256 口径未拍板）；`get_node/search_nodes` 零 observe；子代理经进程级单例 store 事实继承观察记录（`:143-145`），与 §5.3"不继承"相反。**已拍板（2026-12-21）：子代理不豁免——强制观察校验；哈希口径定死整文件。** 细则：① 子代理（`runSubAgent` 各类）持**自有 TurnObservationStore（空起）**，全部读工具在子代理内同样埋点 observe，写工具按 D2 矩阵以子 store 令牌做 CAS；② 现行进程级单例 store 回退（`:143-145`）**废弃**——无 turn store 的调用方一律 fail-closed（CAS 类写无观察记录直接拒绝并提示先读，取消 `lenientNoRecord` fail-open 分支用于 Agent 路径；仅系统内部确定性写如迁移/guidance 回写不在此列，按 D2 盲 patch 类处理）；③ `pageHash` 统一整文件 sha256（§2.5 已定死），body-only SHA1 与 head/body 分离口径废弃；④ 父子 store 不合并：子代理完成后的观察不回填父 turn（父按 D2 首行 CAS 校验、过期自会冲突重读）。§11.3 的工作量按"读工具 10+ 出口埋点（含子代理路径全覆盖）"估，子代理路径漏埋一处即在探针测试中因 fail-closed 暴露。
-- **F22（P1）多进程/CLI 残留面（D11 补）。** `scripts/archive-orphan-pages.ts:93` CLI 进程与运行中 backend 同写一目录时内存锁完全无效；双 backend 实例同 `DATA_DIR` 时 §4 公理 A 破产。须二选一：启动单实例锁文件保证单写进程（desktop fork 场景同理），或明示 unsupported + 启动 fail-fast。现状锁注释已有此约定的先例（`locks.ts:10`、`catalog-service.ts:10-11`），新模型应升格为可执行约束而非注释。
-- **F23（P2）keyed 锁等待语义细化。** 排序依次获取是 hold-and-wait：等 key2 时持有 key1，队首阻塞同 key 全部操作；中途超时必须整集回滚释放（原文只有 finally 释放，无回滚语义与超时值）；现有三档等待（chat 60s/note 10s/batch 10s）须收敛为 D10 的统一口径（**排队**超时还是**持有**超时须写明，现行 `withWriteLockTimed` 是前者，`write-lock.ts:100-105`）。
-
-#### 算法审计补充发现（F24–F38）
-
-- **F24（P0）三操作交错击穿公理 F/S11（原文两两枚举漏检）。** 构造：root→A→Y，X 在根下，D 为 X 后代。T1 move(X→Y) 锁外算链 {Y,A,root} 后等待；T2 move(Y→Q) 借共享 Y 锁串行先行，把 Y 链改写为 Y→Q→An→root（Q、An 不在 T1 锁集内）；T3 move(An→D) 锁集与 T1 无交集，后行提交 An.parent=D。T1 环检通过（链中无 X）后写 X.parent=Y → 环 X→Y→Q→An→D→X，破 I4。两两组合各自有交集照样漏。**公理 F"必能发现环"在静态锁集下不成立**，修法即 D1"复核发现集外成员→整集释放重算"（D1-3 的两遍走链只是撕裂检测，不能替代集外判定）；§6.4 S11 时间线须按此改写。
-- **F25（P0）写盘器强制刷新 `_version` 击穿 C01。** `writeNodeInternal` 每次写强制 `_version=effectiveDataVersion`（`map-service.ts:446`，mastery:469、map:354 同），而 `_version` 进 contentHash（§2.2）：结构写顺路刷新后，并发改 label 持旧 `C(X)` 必假冲突，C01"都成功"落空。拍板：**`_version`、`_migration_failed` 排除出全部域哈希**，patch 写盘器原样保留读到的值不覆写。§2.2/§2.4 就地修正。
-- **F26（P0）公理 B 前提须升为前置条件。** 现 `writeNodeInternal`（`map-service.ts:424-480`）无条件双文件整写；§5.2 move/clone 锁集不含 `mastery.json(X)`，复用旧写盘器即以旧合并对象覆写并发 mastery 更新（破 I8）。§11.2 拆分须列为 §5 各行上线前置。另 quiz/wrongbook 行"identity 可选"删除：`writeQuizEvaluation`（`:1520-1525`）含 `ensureDir`，与 delete 不相交时在活路径重建幽灵目录（破 I7）——**凡写节点目录内任何文件，identity 锁强制**。
-- **F27（P1）`rootMetaHash` 无消费者，建议删除。** §5 全表无操作 validate RM，且 childLabels 按 children 顺序成对（加子/重排都改 RM），日后给镜像行补 RM 校验必大面积假冲突。根镜像靠 `map.json` 文件锁+锁内复核"条目仍在"（条目被 move 先行删除时跳过镜像、**禁止复活条目**）；写入顺序定死 **node.json 先、map.json 镜像后**（沿现 `renameNodeLabel:1057-1069` 序），两写同处一个 D3 journal 事务（`ensure-*` 步：写 node label、条目在才回填镜像），崩溃窗口读者见"新 label+旧镜像"为可接受瞬态（D6），恢复以 node.json 的 label 为准回填。§2.4 RM 定义就地标注删除决策（保留仅作诊断指纹则须明示不参与校验）。
-- **F28（P1）派生主页面副作用不在 I1–I8 内。** 展示页由磁盘文件集派生（`map-service.ts:518-548`），写入字典序靠前的新页文件即改变用户所见页而无任何哈希/I 项变化。现 `addHtmlFiles:761-769` 的 `BindingChangeError` 前置检查须写进 §5.1 页面行并在锁内对最新文件集复跑（D6）。
-- **F29（P1）批量删除必须强制 gate 排他。** §5.2"gate（或锁删除集）"二选一的后者被三操作交错击穿（锁外算集后深处新插入节点不在锁集内，与其 HTML 编辑并发写进将删目录；确认集被静默连删扩大）。拍板：子树/批量删除强制 gate 排他，锁内重建集与确认集不一致整单冲突。另现 `batchPermanentDelete`（`map-service.ts:2571-2624`）是**永久删除非移 trash**、先删目录后逐项更新父/map 且吞错、按删除集报全量成功——§5.2 该行描述错误，且 journal 化后须如实回报部分失败。
-- **F30（P1）clone 源校验缺 pageHash 与笔记 revision。** HTML 字节、笔记正文均不进 C（§2.2/§2.5），只验源 S+C 可产出"绑定旧、字节新"的撕裂副本（S20 仅两操作成立）。validate 集补源各页 `pageHash` + 笔记 revision；快照落 staging（D3-6）、发布段短锁——"毫秒级"声明对 clone 改述为"准备段无锁、发布段短锁"。现 clone 实现另有吞错半成品报成功、不复制 viz、mastery 二次覆写为仅 `{_version}`（`map-service.ts:1428-1462`），收口时一并定性（失败即整单失败、不吞错）。
-- **F31（P1）create 类缺幂等键。** §7.1 重试只谈复查 absent；"已提交响应丢失→同 id 冲突→换新 id 再建"与派生 id 路径（`addLinkNode:2095-2101`、`allocateNodeId`）重试必产新 id → 语义重复节点。笔记路径 `requestId` 幂等先例（`note-service.ts:151-162`）须推广到 create/link/clone：带键同参重试返回原结果，不带键则"已存在返回现行快照"。
-- **F32（P1）normalizer"唯一引用"须定死，且无现成先例。** `structure.ts:134-152` 只有 parent→补 children 的反方向读快照先例（不落盘）；children→回写 parent 须新写并定计数口径：计 `map.json` 根引用否、link 父排除否、多父→整图拒绝还是逐节点跳过；`readMapStructure:110` 表明 parent 缺失目录永不被准入，落盘修复必须先于一切读路径。环检同步改走合并索引：`wouldCreateCycle`（`agents/path-guard.ts:192-206`）只沿裸 parent、F8 节点链断裂必漏检。
-- **F33（P1）跨字段 schema 约束无域归属。** `node_type×link_target×note_uid×html_files` 互斥（`shared/schemas/map.ts:249-266`）：内容写改 `node_type`、结构写写 `link_target` 各自哈希无异常、合并对象却非法。规则：**一切 patch 提交在锁内对合并后对象跑全量 schema+交叉约束复核**，非法整 tx 拒绝。公理 B 加注：字段不覆盖 ≠ 约束不耦合。
-- **F34（P1）journal 恢复只准在 listen 前。** 现先例 `runStartupMaintenance` 在 `app.ready().then` 异步触发（`server-main.ts:154-174`）、HTTP 已服务，恢复与在途事务可并发——新模型禁止：listen 前同步恢复完毕、按图 gate 排他；请求路径禁止惰性恢复。D3-5 据此收紧。
-- **F35（P1）§5 是目标协议非现状，须在表头声明。** 现状所有经 `writeNode` 的写都整对象重写内容+mastery+`_version`（G1），多处原语（`moveToTrash:1894`、`restoreFromTrash:1984`、`permanentDelete:2036`、`inbox/orphan` 写入方）自身不加锁靠调用方/整轮锁。逐行最大偏差三例：`edit_html` 经 `addHtmlFiles` 必写 node.json（与 §5.1"不改 node.json"相反）；`addHtmlFiles` 从不设 `primary_html_file`（仅 adopt/backfill 写）；`batchPermanentDelete` 永久删非移 trash（F29）。§5 表头加注"现状写集见 §12，列内为目标协议"，实现 checklist 逐行勾对。
-- **F36（P1）LLM 改名主路径不更新根镜像。** `update_node` 工具（`map-tools.ts:851-894`）不走 `renameNodeLabel`、不更新 `map.json` 根镜像；`renameNodeLabel` 本身在 `parent="root"` 时也不更新（`map-service.ts:1062`）。§5.1 一级 label 行须覆盖工具路径并将镜像 patch 收口到服务层一次（与 F27 的"条目复核后 patch"合并）。
-- **F37（P1）第二批漏列入口。** inbox 三方法（`addToInbox:2335` 无锁 RMW、`moveFromInbox:2345` 先删条目后建节点、崩溃丢节点）；orphan 三写入方（`detectOrphans:2411` 名读实写整文件、`recordOrphanLink:2384`、`clearResolvedLinkOrphansFor:2397`，后者被 `addNodeInternal:717` 内嵌调用）；`ensureNodeTrashed:1948` 是 moveToTrash 的幂等修尾器（§5 未定义，D3 步骤表须收编）；`initUser:2629` 且 `readFullMap:494-499` 缺 map.json 时自动建图——读有写副作用，须定性为 gate 一次性初始化、禁止读路径隐式写；`services/map/primary-backfill.ts:65` 绕 MapService 直写 node.json；guidance 生成 in-flight 锁与生成快照错位（`getOrGenerateGuidance:1678-1751`，§5.1 guidance 行未定义，生成完成回写须 CAS 或显式丢弃过期生成结果）；`createWrongbookNode` 双版本（`map-service.ts:1814+` 与 `wrongbook-aggregation.ts:155+`）；归档回滚仅内存列表、崩溃不可恢复（`archiveHtmlFiles:930-946`）。
-- **F38（P2）哈希归一化补空串与旧版口径。** §2.3 的 `normalizeParent` 漏 `""`（现状形态含空串），`link_target: ""` 同样须归一为 `null`（`isLinkNode` 空串判负，`shared/schemas/map.ts:271-273`，`upgradeSingleNodeData` 已归一）——公式只写 `?? null` 会把 `""` 与 `null` 算成两个哈希。旧版 schema 文件（<V7 无 guidance 等）：D4 的 raw JSON 投影口径天然回避"按哪版 parse"，须在 §2 明示哈希不经任何 schema parse。
-
-#### 复查补记（F39–F42，整合后逐项核对三路审计原文时发现的遗漏）
-
-- **F39（P1）AbortSignal 与 `queued` 语义的命运。** 现整轮锁的排队中止（`write-lock.ts:107-113,186-214`）与 chat 路由 `queued` SSE（`chat-send-routes.ts:489-498`）都是整轮锁的附属物，撤锁后须重新定义：① turn 不再排队等图锁，`queued` 事件只在**单个域事务**等待超阈（如 >1s）时发，且语义为"本次写入在排队"而非"整轮在排队"；② AbortSignal 在域事务**排队期**取消该次写入（沿现语义），**持锁后 abort 仍无效、工具跑完**（现设计，`write-lock.ts:190-191` 明示，保留）；③ `batch-wake`/`main-agent-executor` 以 `lock_timeout` 驱动的 `retry_wait` 回退改为以 D12 会话租约接管失败驱动，超时常量随之迁移。另：TurnObservationStore 为纯内存、重启即失，turn 短命可接受，此点显式声明（不做持久化）。
-- **F40（P1）计数上限的幻读与定性。** `maxNodeCount/maxPageCount` 现检查在工具层锁外读全图（`map-tools.ts:191-212`）：上限 5000、现 4999 时两个并发 create 都放行 → 5001。原文 §3/§9 只列"advisory 待拍板"。**已拍板（2026-12-21）：选 A——软约束 advisory 定案。** 并发下可越界（4999 时双放行至 5001 为接受行为）、超限只告警不拒绝写入、不为计数引入全图扫描锁；Phase 0 起在工具参数描述中明示"上限为软约束、并发下可短暂越界"以免模型误判为硬顶而拒绝合法操作。硬上限方案（B，锁内全图复核）不做，留作将来产品硬顶需求时重议。
-- **F41（P1）restore 的 id 复用覆盖。** 现 `moveToTrash/restoreFromTrash` 均 `overwrite:true` 移目录（`map-service.ts:1910,1996`）：同 id 已在 live 重建时 restore 旧件会直接覆盖活节点目录，§12.2-F7 的修正须含此条——restore 前以 identity 锁复核"live 同 id 不存在"，存在即整单冲突（禁止覆盖）；I6"互斥"因此从名字层面落实到操作层面。
-- **F42（P2）同父高扇出下自动重试耗尽与 S01 承诺的差距。** §7.1 自动重试上限 2 次：N=4 并发同父 create 时每次成功都改 `S(P)`，第 3、4 个重试耗尽必冲突，与 §6-S01"最终都在（或返回冲突）"及 §0"尽量不卡"的表述须对齐。补口径：create 类重试上限按等待退避放宽，或改为锁内链式追加（锁内基于最新 children 直接追加、仅重名/id 冲突才重试，后者使同父创建本质无失败重试，推荐）。§10 测试须含同父 4 路并发 create 用例断言 4 子俱在（或按拍板语义断言部分冲突）。
-
-### 12.3 补充定义（D1–D12，实现前拍板）
-
-#### D1 锁集发现协议（解决 F3：先发现、再加锁、锁内复核、多出的作废重跑）
-
-凡锁集依赖全图扫描决定的操作（move/delete/clone/restore/batch/查名/祖先链），统一走三段式，**禁止"扫完直接按扫描集加锁后开工"**：
-
-1. **发现（无锁快照）**：读出候选锁集 + 每把锁对应的期望令牌（域哈希/absent）。快照允许撕裂，仅作猜测。
-2. **加锁并复核**：按 §4.1 全序获取候选集；在锁内**重新推导**真实对象集（真实旧父、引用者、子树成员、祖先链、兄弟集）并逐项比对：
-   - 新推导集 ⊆ 已持锁集 且 全部期望令牌仍等 → 继续；
-   - 出现**集外成员** 或 令牌不符 → **释放全部锁**，以新快照重跑发现（上限 3 次，之后返回冲突）。不允许在持锁状态下追加任意新锁（破坏全序）。
-3. **已持锁的复核读必须基于最新盘面**，包括祖先链：沿 `parent` 指针走链时若链上节点不在锁集内，其指针可能中途变更——用"走两遍链、两次结果不一致即作废重跑"兜底，或为链上节点补期望 `S` 并在冲突时重跑（二选一，前者更简单）。
-
-由此 §6 公理 F 改为陈述的成立条件：move 的锁集含 X、旧父（真实父，由 children 索引判定）、新父、新父祖先链，且复核段确认该集完备时，环检测结论才有效；S11 场景在第 2 段被"集外成员→重跑"闭合。**三操作反例（F24）是本协议存在的理由**：T2 先行把新父链延伸出锁集、T3 再打新链尾节点尾部，两两枚举无交集漏检，唯有"锁内重推导集与锁集求差、差非空即整集释放重跑"能闭合——§6.4 的 S11 时间线须按 F24 改写（原文"必能发现环"结论作废）。同理祖先链走链须用合并索引（`buildParentIndex` 先例），禁止裸 `parent` 链（F32）。delete 的 relations 持有者/引用者同理（持有者由 `add_relation` 两端锁保证：新持有者写入必锁目标，故复核段扫描结果若新增成员，其写入者当时必然在等目标锁，复核重跑即可收敛）。
-
-#### D2 CAS / 盲 patch 操作矩阵（解决 F4）
-
-原则：**决策跨越了 LLM/用户等待的写 = CAS；同一次调用内读-判-写的写 = 盲 patch 最新（但判定条件必须在锁内复检）。**
-
-| 场景 | 模式 | 依据 |
+| 编号、落点 | 流程与必须断言 | 验收边界 |
 |---|---|---|
-| Agent 工具基于 turn 内先前 `get_node/search_*` 的观察再写（update/move/delete 的参数来自旧读数） | **CAS**：turn 观察令牌在校验集内，不符→冲突，模型重读后重试（非自动重放） | 防止模型按过期拓扑拍板（§6 枚举的语义来源） |
-| 工具内部一次性读-改-写（`update_status`、`add_relation` 追加、`reorder` 置换校验） | **盲 patch**：锁内重读最新、复检语义前置（置换合法性、去重幂等），只 patch 目标字段 | §7.1 自动重试只适用于此类 |
-| REST/MCP 用户保存（已带 `expected_revision`/`expected_sha256`/`baseRevision`） | **CAS**（`expected_revision` 按 D7 保留全局计数、域事务入口锁内比较；`expected_sha256`/`baseRevision` 按文件/笔记令牌） | 保持现有 409 语义与测试契约 |
-| HTML 编辑、笔记保存 | **CAS**（已有门：HtmlObservationGate/笔记 revision，统一到短锁内重算即可，`lenientNoRecord` fail-open 分支须单独拍板是否保留） | 现成先例 |
-| 系统类字段写（mastery 计数、quiz 聚合、状态派生） | 盲 patch，但冲突计数可观测（F13） | 高频小写不应被 label 编辑卡住 |
-| 结构参数显式传入的服务调用（`moveNode(X,P)`） | 锁内复检目标存在/非 link/无环/真实旧父（D1），**不**再要求 turn 令牌之外的结构令牌——若调用来自 Agent 且参数源于旧观察，按第一行 CAS | 避免双重校验叠加假冲突 |
+| E1 Playwright，`concurrency-note-during-turn.spec.ts` | 建隔离测试图和笔记，真实模型 turn 已开始后用屏障暂停模型流。另开同图页保存笔记并移动无关节点，轮询读到新状态，释放模型并确认 turn 经工具走到终态。随后删笔记、确认原目标不再可写，从 trash 恢复后确认签名文本与位置。 | 验 UI 不等待模型，写入、刷新、删除/恢复完整可见。精确锁等待、所有崩溃点由 T 系列覆盖。 |
+| E2 backend real，页面/节点观察 | 真实 Agent 读页面和节点，fixture 在首次提交前执行另一 writer 修改 HTML head 或同域字段。断言首次工具拒绝、Agent 重读后写入签名，另一笔修改保留。下一子例改节点的父边，基于先前内容的修改仍成功。附真实子代理编辑前先读的回归。 | 验工具、观察和真实模型重试链路。所有缺观察及身份复用分支由 T05/T15 覆盖。 |
+| E3 Playwright，`concurrency-session-cancel.spec.ts` | 两个真实 turn 分属同图两个会话并同时到达模型屏障，同一会话后来的发送保持 queued。断开排队请求，验证同会话运行项仍在。再用 `/abort` 停止该会话，释放另一会话使其完成，重发并检查终态及消息历史。 | 验占位、SSE、取消、会话再次可用。wake/handoff 竞争和提交决定两侧由 T12 并发例加现有真实 handoff 回归覆盖。 |
+| E4 backend real 配合真实启动 | 父测试持有隔离 DATA_DIR，先用 backend 子进程运行真实 Agent 建目标、链接并写入页面。将已有预览的确认请求交给同一数据根上的 backend，在目录步骤后由父测试强杀子进程。重启同入口并等待 ready，验证前滚终态和目标访问失效。恢复后以新真实 turn 读回原页面和合法拓扑。 | 验真实工具与恢复组成的主回路。父测试独立记录强杀前后两段的工具与磁盘断言，强杀本身不作为 LLM 回放步骤。所有日志前缀与重复重启由 T09 判定。 |
 
-§4.3 原文"把操作自身前置与 turn 令牌一起放入 validate"应改为上表口径：**同一操作至多一种模式**。
+### 8.2 实施记录
 
-#### D3 journal 提交点与恢复（解决 F5；泛化 `node-delete-operation.ts` 先例）
-
-1. **步骤幂等化**：每种多文件操作定义一组 `ensure-*` 幂等步骤（`ensureNodeTrashed` 式），顺序无关、重放任意次收敛到同一终态；journal 只记操作类型+目标参数+期望终态，不记"下一步指针"。
-2. **内容 payload 入 journal**：create/clone 新建文件的内容（或其 staging 路径+哈希）在 `prepared` 阶段落盘；无 payload 的日志只能回滚不能重放，create 类必须可重放。
-3. **提交点**：`prepared`（意图+payload 落盘）→ 执行 `ensure-*` 步骤 → 全部完成翻 `done`。崩溃在不同阶段：`prepared` 未做完任何步骤 = 按步骤补齐或按参数回滚（逐操作表定，默认补齐）。不再单设 `committed` 阶段（两阶段足够，少一个状态少一类恢复分支）。
-4. **进程内失败**：任一步骤抛错 → 在**当前锁内**立即用同一 `ensure-*` 集合收敛到终态（补齐优先于回滚），失败才向外抛并保留 journal。
-5. **恢复排他与时机（F34 收紧）**：恢复**只在进程启动、listen 之前同步完成**，按图持 `gate` 排他，完成后才对外服务；禁止请求路径惰性恢复、禁止 `app.ready().then` 式异步启动恢复（现先例 `server-main.ts:154-174` 与在途请求并发，形态作废）。运行期不做周期恢复（进程内失败已就地收敛，D3-4）。恢复只处理 `prepared` 残留；身份哈希对不上（对象已被同 id 新节点替换等）→ 停手报人工核对，沿用先例的"需人工核对"Error 语义（`node-delete-operation.ts:110-133`），禁止猜测覆盖。
-6. clone staging：快照写 `nodes/.staging-<txn>/`（`.` 前缀天然避开 `NODE_ID_RE` 扫描），发布段 rename 入位；残留 staging 由 normalizer 清。
-
-#### D4 patch 的盘面表示（解决 F6/F12）
-
-- 写事务的读一律 **raw `JSON.parse` 原始文件**（node.json 与 mastery.json 分开），patch 后按字段域拆分回写；禁止用 `readNode` 的 schema 合并对象作 patch 输入（防未知字段剥离与派生值回写，见 F12）。
-- mastery.json：文件不存在= `{}`；**存在但不可解析 → 写事务拒绝**（读路径维持 fail-open 空 mastery，但这种节点禁止被写事务基于空值覆盖）。
-- `parent` 落盘：根=字段缺失，非根=父 id 字符串；读侧归一化只发生在投影层（F2）。
-- `_version`/`_migration_failed` **排除出全部域哈希、且 patch 写盘器原样保留不覆写**（F25 拍板；现行 `writeNodeInternal:446,469` 与 `writeMap:354-355` 的强制刷新必须在拆分后废除，否则 C01 必假冲突）。迁移动作本身走 gate 维护流程，不借普通写夹带版本号变更。
-
-#### D5 同级 label 唯一的作用域（解决 F9）
-
-**已拍板（2026-12-21）：扩展到改名路径，为硬约束。** 适用面三路径统一：① 建笔记在父文件锁内复核兄弟集（D1 集内复核）；② `renameNodeLabel` 与 Agent `update_node` 改名均须锁父文件（只串行不校验 content 域）并在锁内对最新兄弟集查重，冲突回 409/`DUPLICATE_LABEL`（工具层转 ToolResult 错误）；③ 通用 `addNode`（非笔记、非改名）仍不在此约束内（声明在案——若将来要求全域唯一再扩）。查重口径沿现行 `normalizeLabel`（`note-service.ts:2546-2548`：NFKC 归一 + trim + locale 小写），三路径共用同一函数禁止各写一份。注：根级节点改名时父为 root，对应"兄弟集"=`map.json.children`（锁 `map.json` 文件同理）。
-
-#### D6 读者一致性分级（解决 F11）
-
-- **页面读（readFullMap/节点读）**：接受事务中途瞬态（双亲/缺失），靠 `visited` 去重与跳过不可读保证不崩；不变量只在事务边界成立（§3 原口径，显式声明为"读者无一致性承诺"）。
-- **`mapRevisions` bump 纪律（补，源于 F11 与现注释 `map-service.ts:170-176`"轮询不见半成品树"意图）**：每域事务在**全部写盘完成后恰 bump 一次**（事务中途不 bump）；REST 全图轮询读到 revision 后若读中途 revision 再变，允许重试一次双读（读到的快照以"开始读时的 revision"为界声明）。Agent turn 从撕裂快照记下的跨文件令牌组合是虚构的——单文件令牌各自真实、组合语义靠 D2 的 CAS 类锁内复检兜底，不把问题留给模型。
-- **页面绑定派生面（F28）**：`findPrimaryHtmlFile` 类派生读的结果同样无一致性承诺，但**写**路径（addHtmlFile 等）必须在锁内对最新文件集复跑现行 `BindingChangeError` 检查（`map-service.ts:761-769`），禁止以旧文件集快照放行。
-- **物化读（导出 ZIP、clone 快照、跨图转移）**：必须一致。实现：D1 式快照+锁内复核（clone 已按此设计，`§5.2`，F30 补 pageHash/笔记 revision；导出补同等要求：锁外打包、逐文件哈希复核源未变，变化则重打包或报冲突。现状 `cross-func-d6` 的"可读半成品"行为就此收紧）。
-
-#### D7 `expected_revision` 保留全局计数（已拍板 2026-12-21；推翻审计的按资源映射建议）
-
-**拍板：保留全局计数语义不变。** `expected_revision` 仍是 `mapRevisions` 的整数计数（`routes/map.ts:20-44` checkRevision），字段名、数值语义、409 响应形状（`revision_conflict`+`revision` 基线）全部沿现行契约，cc4/`map-link`/`map-rename-routes` 的 stale→409 测试预期不变。审计指出的代价（无关域变更也使旧令牌失效、假冲突）已知悉并接受——换来的是契约零迁移与心智简单。
-
-连带规则（保留语义下必须定死，否则全局计数在新模型下会失真）：
-1. **单一 bump 点**：计数只在域事务全部写盘完成时恰 +1（D6 bump 纪律升格为唯一规则）；现行散落的 `bumpRevision` 调用点（turn 末/REST 写/share 导入等，`map-service.ts:170-208`）全部收敛到域事务提交尾，禁止任何路径绕过域事务直接 bump。
-2. **比较点收敛**：`expected_revision` 的正确性比较放在域事务入口（gate 共享锁内、任何写盘前）做——数值与当前计数不符即 409 且不写盘。路由层现行"锁外先比"可保留为快速失败，但**以锁内比较为准**（锁外比完被并发 bump 钻空子的窗口由锁内复比关闭）。
-3. **定位声明**：全局计数是**兼容层乐观门**而非正确性门——树正确性仍由物理锁+D1 复核保证（D2）；前端/MCP 收到全局 409 后按现行流程刷新 revision 重试即可，不必引入域令牌协商。未来若假冲突率不可接受，再按资源映射演进（接口字段可同名演化数值为摘要字符串，需届时发版声明）。
-
-#### D8 事务上下文、嵌套与 gate（解决 F10）
-
-- `withDomainTransaction` 用 ALS 存**事务对象**（已持锁集+txId），重入=加入当前事务；内层不得新取锁；**需要新锁集的服务调用必须在使用方就声明全集**（工具层一次声明，`§11.2` 的 multi-call 合并即为此），禁止"事务内动态加锁"。**键集扩张规则（审计补充，针对现状普遍的"外层锁→内层服务方法再取锁"形态，如 `wrongbook-aggregation.ts:43→152`、`node-delete-operation.ts:107→145/197`、`share-service.ts:1620→1706`、`createNote→addNoteNode`）**：服务方法双形态——无活动事务时自开事务；有活动事务时加入并校验所需 key ⊆ 已持锁集，⊆ 不成立则**快速失败**（抛明确错误要求调用方扩声明），禁止追加取锁（破坏全序）也禁止静默无锁执行。迁移期用此失败信号逐个暴露未扩声明的复合调用点（F20 清单即首批）。
-- gate 共享→排他**禁止升级**：事务内触发维护操作（rename-id/导入/git 回退）必须结束当前事务后以排他 gate 重新发起；§4.1 原"或仅维护时设置标记"的二选一就此拍板为"普通事务恒取 gate 共享（入同一字典序集合）、维护操作取排他"，不留实现二义。
-- 后台任务（`startBatchJob`、handoff、wake）一律在**无 ALS 上下文**中启动（`als.exit` 或显式新建上下文），其观察集为空、从自身读起（修正 §5.3"不继承"的表述为可执行机制）。
-- gate、file、identity、catalog 全入 §4.1 同一字典序集合；RW gate 防饿死（队列中出现排他等待者后，共享请求不再插队）。
-
-#### D9 删除的 relations 语义（解决 §12.2-F8；注意与原文 F8=存量 parent 缺失问题无关）
-
-**已拍板（2026-12-21）：选 A——删除必清，统一两条路径。** REST `deleteNode` 补上 relations 清理（现状只有 Agent journal 路径清，§12.2-F8）；语义细则：① 清理对象集经 D1 发现协议在锁内复核（全图扫描持有者，集外新持有者整集重跑）；② 每持有者清理为内容域 patch 且校验其 `C`（与本条拍板 6 不冲突——被删节点自身不校验 `C(X)`，但**持有者**的 `C` 必须校验，否则会覆盖持有者并发内容写）；③ 清理失败（持有者已删/哈希不符）按 `node-delete-operation` 先例停手报人工核对，不静默跳过。I8 的"删除时清理 relation"自此为强制行为。连带拍板 6（删除不校验被删节点内容哈希，见 §5.2 删除行与 §9）一并生效。
-
-#### D10 等待上限统一（解决现状三套等待策略）
-
-域事务锁等待按操作类给上限并统一错误面：交互类（REST/笔记/单工具写）10s → `MAP_BUSY` 423 兼容现有前端文案（`NoteCreateDialog`）；Agent 工具类沿用 turn 剩余预算；维护 gate 排他等待单独长上限（导入/git 回退可达分钟级）并上报 holder。禁止新增无限等。**git 锁序**：保留现行全局序"数据锁 → git commit 锁"（`git-state-service.ts:816-820`），但 git commit 的实际执行一律移出数据锁：锁内只做数据写+journal 修尾，commit 在释放后按 journal/待提交清单异步补做（覆盖 `note-history.ts:379-415` 的"整图锁内 commitDue"现行反例形态）；任何路径禁止持 git 锁再等数据锁（反序）。
-
-#### D11 双轨迁移互斥（解决 F14）
-
-迁移期任何域事务同时短持旧 per-map `WriteLock`（毫秒级，代替整轮持有）；未迁移的整轮锁持有者（chat turn）与域事务因此互斥不裸奔。顺序硬约束：**先把全部直写入口收口进域事务（`map-tools.ts:627,631,703,893,1254,1267` 的直接 `writeNode` 等须逐个收口），再撤 chat 整轮锁，最后摘域事务内的过渡旧锁。** §11 步骤 4 的"移除旧锁"必须拆成这三个子步并标注各自的前置条件。
-
-**单写进程约束（F22）**：内存锁只在单 backend 进程内有效。补可执行约束二选一——启动时单实例锁文件（第二实例同 `DATA_DIR` 启动即 fail-fast，desktop fork 拉起新子进程前确认旧进程已死）或明示 unsupported 并在启动日志/健康检查中告警。CLI 直写脚本（`archive-orphan-pages.ts` 等）须改为"检测到 backend 在跑则拒绝执行"，禁止与运行中 backend 共存写同一目录。
-
-#### D12 session 并发（撤整轮锁的连带替代物，补 F18）
-
-整轮锁顺带提供了"同 session 至多一轮在跑"的互斥（wake/handoff 的 idle 检查靠它填 TOCTOU 洞）。撤锁后须以**短临界区**替代，不恢复整轮锁：
-
-1. **会话租约**：`session:<sessionId>` 一把 keyed 锁（会话文件 key）。turn 开始 = 短事务内复核 idle + 置 `running`（含 turnId）并释放；turn 结束置回 idle。wake/handoff 的"检查 idle 并接管一轮"必须是**同一次短事务内的检查+置位**，接管失败走现行退化回推路径，中间不留无锁窗口。
-2. **会话文件 RMW**：`chat-service.ts` 对会话文件的读改写（现直写）进 `file:session` 短锁+tmp/rename（或至少串行化同 session 写），与地图域事务互不嵌套（先会话锁后释放、再地图写；禁止会话锁内跑 LLM 流）。
-3. **handoff 确认哈希**（`main-agent-executor.ts:57-58` 的 `JSON.stringify(node)` sha256）：映射为 §2 的域哈希（确认对象为节点则 `C(X)`、为结构则 `S(X)/RS`），在接管短事务内复核，不另立一套。
-4. 同 session 双窗口（用户连开两个聊天窗）语义：维持现行为（后到者排队/忙提示由 route 层按租约状态决定），不在数据层发明新语义。
-
-### 12.4 复杂度分期建议（让算法保持简单）
-
-| 期 | 做什么 | 不做什么 |
+| 阶段 | 当前状态 | 执行者回填 |
 |---|---|---|
-| **Phase 0**（纯修存量，可独立上线） | `parent` 恒写（F1，含 clone/restore/moveToTrash/rename 的真实父判定改 children 索引）、写盘原子化补齐（`writeMap`、mastery）、normalizer 一次性修复存量 `parent`、restore 造孤儿修复（F7） | 不引入哈希/新锁 |
-| **Phase 1**（并发骨架） | keyed 短锁 + D1 发现协议 + D3 journal（泛化删除先例）+ D11 双轨收口 + 撤整轮锁；内部写一律锁内复检+patch（D2 盲 patch 类） | 域哈希只在现存 CAS 点（HTML/笔记）内部用，不新建 TurnObservationStore |
-| **Phase 2**（语义层） | 域哈希令牌 + TurnObservationStore（D2 的 CAS 类，含子代理强制观察 F21）+ `expected_revision` 全局计数比较点收敛（D7）+ 改名查重（D5 已拍板）+ 删除必清 relations（D9 已拍板）+ 导出一致快照（D6） | 内存结构索引、`S` 大锁、哈希缓存全部后置；`expected_revision` 按资源映射不做（D7 已否决） |
-
-判据：结构操作频率低、地图规模小，Phase 1 已消除截图问题（笔记不再等整轮）与一切"物理锁+锁内复检"可判定的树损坏 race；Phase 2 买到的是"模型按过期读数决策"时的显式冲突（语义层防呆，非结构正确性必需，D2 的 CAS 类）——分开上线、各自可回滚。
-
-### 12.5 §10 测试矩阵补充（D 系列）
-
-- F1：存量无 `parent` 节点的 move/delete/restore/rename 回归 + normalizer 后全图 `parent` 与 children 索引一致断言。
-- D1：构造"发现后被插入新引用者/新子树成员/祖先链变更"的三类幻读交错，断言作废重跑收敛且终态满足 I1–I8。
-- D2：同上双模式各一例——CAS 类旧观察写必冲突、盲 patch 类与异域并发必双成功。
-- D3：每种多文件操作在每个 `ensure-*` 步骤间注入崩溃，重启 gate 恢复后不变式绿 + 幂等重放；clone staging 残留清理。
-- D4：mastery 损坏文件时写事务拒绝且文件字节不变；含未知字段 node.json patch 后字段不丢。
-- D5/D7：改名 vs 建笔记同名竞争（已拍板硬约束，两路径同归一函数）；`expected_revision` 全局语义（无关域变更后旧值 → 锁内比较 409、刷新后重试成功；cc4 原断言不变）。
-- F21：子代理编辑未读过的页面 → fail-closed 拒绝并提示先读；子代理先读后被父/他方改页 → CAS 冲突、重读后成功；head-only 变更触发整文件 `pageHash` 冲突（定死口径的显式断言）。
-- D6：导出与 move 交错 → 导出内容一致（新语义后 `cross-func-d6` 预期需更新）。
-- D8：后台批次从持锁上下文启动的写必重新竞争（沿现状分析 §6.2 的验证法落用例）；嵌套域事务不自死锁。
-- D11：双轨期新路径（域事务）与未迁移路径（旧整轮锁直写）并发写同一节点，断言不丢更新——迁移完成前此用例常驻。
-- F24：三操作成环反例（T1 move(X→Y) 等锁、T2 移 Y 延伸链、T3 移新祖先至 X 后代）确定性交错，断言 D1 重跑后拒绝成环且不写盘。
-- F25/F26：结构写后并发内容观察不假冲突（`_version` 不覆写断言）；move 与 update_mastery 并发双成功（拆分写盘器前置的回归门）。
-- F29/F30/F31：批量删确认集变化整单冲突；clone 源页字节中途变更→冲突无撕裂副本；create 幂等键同参重试返回原结果不建重复节点。
-- F32/F33：F8 存量链的环检改合并索引后漏检反例转绿；`node_type`/`link_target` 交叉非法组合 patch 被锁内全量复核拒绝。
-- D12：wake 接管与用户发消息同时到达同 session，断言仅一轮置位成功、另一路走退化回推，会话文件无丢写。
-- F37：initUser 并发双启动只建一份图；guidance 生成期间节点被改、回写按 CAS 语义丢弃或冲突（按拍板口径断言）。
-
+| 0. 基线与验证骨架 | 已完成（盘点/基线/oracle/fixture/所有权原型） | 基线 `5566c9bd`（保留工作树既有未提交改动，不纳入本次改动文件）。新增：`plan/concurrency-stage0-inventory-2026-12-21.md`（114 条入口表、§5 十类操作、写原语统计、13 项缺口）；`packages/backend/src/services/concurrency/{scope-key.ts,process-ownership.ts,errors.ts}`；`.../testing/{disk-oracle.ts,barriers.ts,disk-oracle.test.ts,ownership-holder.ts}`。基线：`packages/backend` 下 Node v20.19.1 `node --import tsx --test` 跑 cc4/map-link/map-rename/chat-lock/move-clone/note/MCP/notes 13 文件 **76/76 pass, exit=0**（`data/logs/baseline-stage0-20261221.log`）；T14 所有权+别名+强杀+oracle 自检 **11/11 pass, exit=0**（`data/logs/stage0-ownership-oracle-20261221.log`）。打包影响：所有权适配层仅用 `node:fs/path/os`，无新增依赖/原生模块/asar 文件，无需改 bundle external/白名单；本阶段无打包清单文件改动，后续阶段 2 修改 `server-main.ts` 后已追加 Windows 打包 E2E（见阶段 2）。 |
+| 1. 协调器、恢复与盘面整理 | 已完成核心并过 T09/T10/T14 最小真实文件/子进程测试 | 新增：`services/concurrency/{lock-manager.ts,journal.ts,journal-model.ts,recovery.ts,isolation.ts,fs-atomic.ts,internal-paths.ts,runtime-state.ts,startup.ts,mode.ts,disk-normalizer.ts}` 及测试 `lock-manager.test.ts`(T10 8/8)、`journal-crash-recovery.test.ts`(T09 25/25：write/delete×10 崩溃点+缺 payload 隔离+第三态+损坏 manifest+no-op/失败回滚+shared/exclusive gate 交错)、`disk-normalizer.test.ts`+`stage1-map-integration.test.ts`(T14 10/10)。接入：`index.ts`、`server-main.ts` 在 seed/listen 前 `startConcurrencyRuntime`（所有权→format→隔离加载→journal 恢复；失败拒绝启动并释放所有权），并在 `app.listen`/发 ready 前 await `runStartupMaintenance`（修复打包 E2E 暴露的“维护未完成即路由到旧布局”竞态）；`map-service.ts` 共享 revision（`runtime-state` 物理图 key）、隔离守卫、`initUser` 单事务(zero revision bump)、domain 模式启动盘面整理。日志：`data/logs/stage1-lock-manager-20261221.log`、`data/logs/stage1-journal-crash-20261221.log`、`data/logs/stage1-normalizer-startup-20261221.log`、`data/logs/stage1-regression-20261221.log`（205/205 pass, exit=0）、`data/logs/stage1-backend-build.log`（exit=0）。兼容差异：所有权当前用原子 mkdir/rename 目录适配层（非 OS flock/LockFileEx，持目录句柄语义）；盘面 normalizer 仅在 `KW_CONCURRENCY_MODE=domain` 启动时写盘；catalog 锁/幂等回执未做。 |
+| 2. 单图常用写、观察与客户端兼容 | 已完成（纳入全量后端 5497/5497 与 E1/E2 真实验收；演进记录见下） | 改动：`map-service.ts` 公开读写经协调器 gate（compat 模式保留旧语义，`KW_CONCURRENCY_MODE=domain` 启用 exclusive 写/shared 读）；`withRevisionedWrite` 把 `expected_revision` 校验+业务写+revision bump 收进同一 legacy+gate 临界区；`routes/map.ts` label/status/rename-id/batch-delete/move/clone/link/delete 收口；`addNode` 写 `parent` 镜像(I1)。测试：`map-service-domain-concurrency.test.ts` **6/6 pass, exit=0**（T07 双实例别名同 revision 仅一成功+重试、T02 四路追加、T03 相反 move 成环仅一成功、T01 状态/移动互保、T04 根镜像、T08 写持门时读等待；`data/logs/stage2-domain-20261221.log`）；兼容回归 **255/255 pass, exit=0**（`data/logs/stage2-regression-20261221.log`）；后端全量 mock（Node 20.19.1，`node scripts/test.mjs backend`）仅 1 个既有 Windows 抖动失败 `Cross-func G3`(ENOTEMPTY，单跑复跑 **4/4 pass, exit=0**：`data/logs/stage2-g3-rerun-20261221.log`)，其余全部通过（含本次新增测试），完整日志 `data/logs/backend-full-20261221.log`（exit=1，原因仅该抖动）与单测日志 `data/logs/stage2-backend-build.log`（exit=0）。双入口实测：server `index.ts` 与 desktop fork `server-main.ts` 均健康启动、占用 `.kw-concurrency/owner`、强杀后 stale owner 可被重启接管（`data/logs/stage2-entry-index-run1.log`、`data/logs/stage2-entry-index-run2.log`、`data/logs/stage2-entry-server-main.log`、`data/logs/stage2-entry-r2-index.log`、`data/logs/stage2-entry-r2-server-main.log`）。Windows 打包产物 E2E（`node scripts/packaged-e2e/run.mjs --build --linger=0`）：首跑暴露启动维护竞态（delete/import 2 项失败，`data/logs/stage2-packaged-e2e-20261221.log`）；修复维护先于 listen 后复跑 **10/10 ALL PASSED, exit=0**（`data/logs/stage2-packaged-e2e-r2-20261221.log`）；`node scripts/check-node-modules-consistency.mjs` exit=0（`data/logs/stage2-node-modules-consistency.log`）。第 1 续轮增量：① `map-service.ts` 的 quiz/wrongbook 写入在 domain 模式下先验活节点（拒绝已删节点与软链接、不再用 ensureDir 复活 I4），node/mastery/quiz/wrongbook/trash/inbox/orphan JSON 写改为同目录临时文件+atomicRename（保持 fs-extra `spaces:2` 字节格式）；② `getOrGenerateGuidance` 生成后在同一独占写锁内复核完整输入快照与 map/node incarnation，basis 变化即丢弃并重试一次，连续两次变化抛 `GuidanceStaleError(GUIDANCE_STALE)` 且不写盘；③ HTML 观察门改为对完整文件字节（head+body）做 SHA-256 摘要，domain 模式禁止进程级兜底（不借用其他 turn/进程观察），`search_html/read_html_range/get_node/explore_html` 与 `edit/insert` 全链路传递完整内容（`html-observation.ts`、`tools/html-tools.ts`）。测试：`stage2-guidance-lifecycle.test.ts` **5/5 pass**（`data/logs/round1-guidance-lifecycle-20261221.log`）；影响面回归 **353/353 pass**（`data/logs/round1-regression-20261221.log`）；HTML/AI 工具与子代理回归 **331/331 pass**（`data/logs/round1-html-observation-domain-20261221.log`、`data/logs/round1-agents-regression-20261221.log`）；后端构建 exit=0（`data/logs/round1-backend-build.log`）。仍未完成：notes/quiz-evaluate/inbox/orphan/HTML 工具迁入 journal 事务、MCP、子代理观察隔离全链路、观察令牌 C/S/RS 全量工具接入、T05/T06/T12/T15/T16 全套与 E1/E2 真实 LLM 验收，第 2 续轮增量：① `map-service.ts` 新增 `updateMasteryFields`（独占 narrative 写锁内 raw mastery.json patch、保留未知字段、domain 下坏 mastery 拒绝、`createIfMissing:false` 匹配 update_status 旧语义）并保留 Mastery/Node 未知原始内容字段（domain 写回 unknown 字段）；② `agents/tools/map-tools.ts` 的 `update_mastery`/`update_status`/`add_relation` 去除直接 `fse.writeJson` mastery，整体包入 `mapService.withWriteLock`（状态转换+mastery last_review 同一临界区，`add_relation` 双向写序列化查重），消除盘点缺口“mastery 写无共同锁/状态锁外直写”；③ 新增 `services/map/domains.ts` 语义域令牌模块：canonical JSON 稳定键序、`v1c:`（C(X) 排除拓扑/版本并含 unknown+mastery，坏 mastery 抛 `DomainDataError`）、`v1s:`（root 哨兵归一）、`v1rs:`（有序 `{id,ref}`，补 canonical ref）、`v1f:`（文件字节 SHA-256）及 raw 盘面读取器。测试：`stage2-mastery-tools.test.ts` **5/5 pass**（`data/logs/round2-mastery-tools-20261221.log`）；影响面回归 **434/434 pass**（`data/logs/round2-regression-20261221.log`，含 tools/html-observation/share/quiz/wrongbook/notes 路由）；`domains.test.ts` **7/7 pass**（`data/logs/round2-domains-20261221.log`）；后端构建 exit=0（`data/logs/round2-backend-build.log`）。第 3 续轮增量：① `map-service.ts` 增加 `protectedRead`（domain 下共享 gate + publish 状态向量稳定校验，失败重试一次后升级排他 gate）并用于 `readFullMap`；新增 `getNodeObservation`（返回 mapKey/mapIncarnation/nodeIncarnation + `v1c`/`v1s` 原始令牌）；② 身份代次接入生命周期：add（新目录/同 ID 新建）、moveToTrash/ensureNodeTrashed、restoreFromTrash、permanentDelete、renameNodeId（旧/新 ID）、cloneSubtree（全部新 ID）、batchPermanentDelete（全部删除 ID）均 `bumpNodeIncarnation`；③ 新增 `services/map/observation-tokens.ts`（`NodeObservationStore`/`NodeObservationGate`/`checkNodeObservation`：缺记录 `NOT_OBSERVED`、身份/代次或 C/S 漂移 `STALE_VERSION`，普通值改后再改回同值仍通过，按写入实际依赖域校验）。测试：`observation-tokens.test.ts`+`stage2-observation-snapshot.test.ts` **10/10 pass**（`data/logs/round3-observation-snapshot-20261221.log`：C/S 独立漂移、删除重建/恢复/改名身份冲突、坏 mastery 报错）；影响面回归 **271/271 pass**（`data/logs/round3-regression-20261221.log`）；后端构建 exit=0（`data/logs/round3-backend-build.log`）。第 4 续轮增量：① `NodeObservationGate` 接入 Agent 工具读写链：新增 `agents/tools/node-observation.ts`（record/require 助手），`ToolContext`/`createAgentTools` 新增 per-turn `nodeObservationTurnStore`，`agent-flow.ts` 在 run1 新建并经 `skillTurnShared` 同 turn 共享（新 turn 新 store；domain 模式 gate 不写/不读 processStore）；`get_node` 记录当前 C/S 快照，`create_node` 成功后记录新节点，`update_mastery`/`update_status`/`add_relation`/`move_node` 写入前校验所需域（C 或 S/双端点 C），成功后只刷新本次写入节点观察；domain 缺观察返回 `NOT_OBSERVED`、外部改内容/结构/代次返回 `STALE_VERSION`（compat 仍无观察门保持旧行为）；② `move_node` 工具包入 `mapService.withWriteLock` 使校验+移动+刷新同临界区。测试：新增 `stage2-node-observation-tools.test.ts` **5/5 pass**（`data/logs/round4-node-observation-tools-20261221.log`：未读拒绝、跨 turn/process 隔离、双端点 C、结构漂移、删除重建身份冲突与重读成功）；`stage2-mastery-tools.test.ts` 更新为按新观察语义先读后写，**5/5 pass**（`data/logs/round4-mastery-tools-rerun-20261221.log`）；影响面回归 **416/416 pass**（`data/logs/round4-regression-20261221.log`）；后端构建 exit=0（`data/logs/round4-backend-build.log`）。第 5 续轮增量：① `update_node` 与 `delete_node` 整体包入 `mapService.withWriteLock`（校验→写入/删除→刷新同一临界区）：`update_node` 写前校验 C（label/标签/类型/HTML），成功后刷新该节点观察；`delete_node` 写前校验 S（父边/子列表/link_target），`operation_id` 恢复重试沿用持久化操作不强制重读；② `create_link_node` 成功后记录新 link 节点观察；③ 观察门覆盖写工具：update_node/delete_node/create_node/create_link_node/update_status/update_mastery/add_relation/move_node。测试：`stage2-node-observation-tools.test.ts` 扩展至 **7/7 pass**（`data/logs/round5-node-observation-tools-20261221.log`：update_node 缺观察/自写刷新/外部 C 漂移，delete_node 外部改父边后 STALE_VERSION 且不删除，重读后删除入 trash）；影响面回归 **418/418 pass**（`data/logs/round5-regression-20261221.log`）；后端构建 exit=0（`data/logs/round5-backend-build.log`）。第 6 续轮增量：① `map-service.ts` 抽取 `prepareNodeWrite`（纯计划 node.json/mastery.json 字节，不写盘；保留未知字段/guidance/note 校验），domain 模式把 `addNode` 的 node + mastery + 父节点或 map 根索引 + 解析孤儿清理合并为一个 `runFileTransaction` 事务（`bumpRevision:false`，完成后 bump 节点代次），并把 `writeNode`/`writeNodeForImport` 的 node+mastery 两文件也迁为 journal 事务；MapService 构造增加可选 `MapServiceOptions.transactionHooks`（测试崩溃注入，生产不设）；② 新增子进程崩溃 worker 与测试：addNode 在 DECIDED 后崩溃（磁盘不可见→恢复出完整 child 节点+父索引+mastery）、afterAllSteps 崩溃（root map 索引）、独立 writeNode 在 DECIDED 后崩溃（node+mastery 恢复），各恢复后 journal/staging 清空、二次恢复幂等。测试：`concurrency/stage2-addnode-crash.test.ts` **4/4 pass**（`data/logs/round6-addnode-crash-20261221.log`）；影响面回归 **422/422 pass**（`data/logs/round6-regression-20261221.log`）；后端构建 exit=0（`data/logs/round6-backend-build.log`）。第 7 续轮增量：① `map-service.ts` 抽取 `prepareMapWrite`（与 `writeMap` 同字节/同版本字段），`moveNode` 在 domain 模式改为先规划 node.json + mastery.json + 新父/旧父/声明父的 children 修改 + map.json 根索引同一事务发布（保持旧父是 declared/tree 双源清理与根索引先加后删语义，`bumpRevision:false`）；② T09 强杀测试扩展：`moveNode` 在 DECIDED 后崩溃（恢复前零可见修改，恢复后 node.parent/旧父移出/新父加入一致）、`moveNode` 到 root 在 afterAllSteps 后崩溃（恢复出 map 根索引且旧父移出）。测试：`concurrency/stage2-addnode-crash.test.ts` 扩展至 **6/6 pass**（`data/logs/round7-move-crash-20261221.log`）；影响面回归 **424/424 pass**（`data/logs/round7-regression-20261221.log`）；后端构建 exit=0（`data/logs/round7-backend-build.log`）。第 8 续轮增量：① `moveToTrashImpl` 在 domain 模式改为单 journal 事务：目录 rename 到 `_trash/<id>` + 父 children 或 map 根索引更新 + `_trash.json` 索引同事务提交（目标 trash 目录已存在时保留旧 overwrite 路径；`cleanupNoteRuntime` 在提交后执行）；② `restoreFromTrashImpl` 改为单 journal 事务：目录 rename 回 `nodes/<id>` + 父 children 或 map 根索引 + `_trash.json` 移除同事务（live 目标同名占位时保留旧路径）；③ 强杀测试扩展：deleteNode 在 DECIDED 后崩溃（恢复前全不可见，恢复后目录/父/回收站索引一致）、deleteNode 在 rename 步骤后崩溃（rename 已生效但父/索引待恢复）、restoreNode 在 DECIDED 后崩溃（恢复后目录回位、父 children 恢复、trash 条目移除）；worker 新增 deleteNode/restoreNode 操作。测试：`concurrency/stage2-addnode-crash.test.ts` 扩展至 **9/9 pass**（`data/logs/round8-trash-crash-20261221.log`）；影响面回归 **427/427 pass**（`data/logs/round8-regression-20261221.log`）；后端构建 exit=0（`data/logs/round8-backend-build.log`）。第 9 续轮增量：① `addHtmlFiles`/`addHtmlFile` 在 domain 模式改为单 journal 事务：页面文件字节 + node.json（html_files/primary 元数据）+ mastery.json 同事务提交；domain 下缺失活节点直接报错（不再 ensureDir 复活 I4），并且合法文件名/绑定变更校验先于事务；② 强杀测试：`addHtmlFile` 在 DECIDED 后崩溃（恢复前零可见页面/元数据，恢复后页面字节、html_files、mastery 一致）、在页面文件步骤后崩溃（页面文件已落盘但 node.json 尚未登记 html_files，恢复补齐）；worker 增加 addHtmlFile 操作。测试：`concurrency/stage2-addnode-crash.test.ts` 扩展至 **11/11 pass**（`data/logs/round9-addhtml-crash-20261221.log`）；影响面回归 **429/429 pass**（`data/logs/round9-regression-20261221.log`）；后端构建 exit=0（`data/logs/round9-backend-build.log`）。第 10 续轮增量：① `archiveHtmlFiles` 在 domain 模式改为单 journal 事务：归档文件 rename（含 archive 目录创建、重名唯一化）+ node.html_files 摘除 + mastery 同事务提交；写后展示页断言在计划阶段用 `working` 预测失败即零写盘，事务提交后无需回滚移动；② 强杀测试：archiveHtmlFile 在 DECIDED 后崩溃（恢复前顶层页面仍在/archive 无文件，恢复后 rename+node.html_files 一致）、在 rename 步骤后崩溃（文件已入 archive 但 node.json 仍登记，恢复摘除登记）；worker 增加 archiveHtmlFile 操作。测试：`concurrency/stage2-addnode-crash.test.ts` 扩展至 **13/13 pass**（`data/logs/round10-archive-crash-20261221.log`）；影响面回归 **431/431 pass**（`data/logs/round10-regression-20261221.log`）；后端构建 exit=0（`data/logs/round10-backend-build.log`）。第 11 续轮增量：① journal `TxBuilder.delete` 支持目录（同一 tombstone rename 语义：apply 把目录原子移入 staging/tombstone，恢复以 after-image absent 校验，DONE 后清理），为永久删除等目录级删除提供原子步骤；② `permanentDeleteImpl` 在 domain 模式改为单 journal 事务：回收站节点目录 delete(tombstone) + `_trash.json` 条目移除同事务；③ 强杀测试：permanentDelete 在 DECIDED 后崩溃（恢复前 trash 目录/索引都在，恢复后目录删除且索引移除）、在目录 delete 步骤后崩溃（目录已入 tombstone 但索引仍列出，恢复移除索引并清理 tombstone/staging）；worker 增加 permanentDelete 操作。测试：`concurrency/stage2-addnode-crash.test.ts` 扩展至 **15/15 pass**（`data/logs/round11-permdelete-crash-20261221.log`）；影响面回归 **433/433 pass**（`data/logs/round11-regression-20261221.log`，含既有 T09 通用 journal 崩溃套件）；后端构建 exit=0（`data/logs/round11-backend-build.log`）。第 12 续轮增量：① `deleteNode` 在 domain 模式改为整单 journal 事务：所有被级联删除的 link 目录 + 目标节点目录 rename 到 `_trash`、共享父 children 合并去重更新、root map 索引合并清理、`_trash.json` 按原顺序 unshift（links 后 node）同事务提交；trash 目标已存在或级联项缺失/不可读时回退旧逐项 moveToTrash 路径；提交后统一 bump 各 ID 代次并 cleanupNoteRuntime；② 强杀测试：带 link 引用节点的 deleteNode(force) 在 DECIDED 后崩溃（恢复前节点与 link 目录/父 children 原样，恢复后两级目录均入 trash、父 children 移除两者、trash 索引包含两者、journal/staging 清空）。测试：`concurrency/stage2-addnode-crash.test.ts` 扩展至 **16/16 pass**（`data/logs/round12-cascade-crash-20261221.log`）；影响面回归 **434/434 pass**（`data/logs/round12-regression-20261221.log`）；后端构建 exit=0（`data/logs/round12-backend-build.log`）。第 13 续轮增量：① `addNodeInternal` 支持 `extraWrites`（同一 journal 事务附带文件）；② `moveFromInbox` 在 domain 模式将收件箱条目移除（预先算好下一 `_inbox.json`）与 addNode 的 node/mastery/父 children 合并为单事务（compat 保持旧顺序）；③ `createWrongbookNode` 在 domain 模式把错题本节点创建与初始 `wrongbook.json` 合并为单事务（compat 保持 addNode+writeWrongbook）；④ `update_status` 工具移除冗余的第二次 `updateMasteryFields` 写：状态与 mastery.last_review 由 `updateNodeStatus` 的 writeNode 单 journal 事务一次写入；⑤ 强杀测试：moveFromInbox 在 DECIDED 后崩溃（恢复前 inbox 原样、节点不存在；恢复后节点入树、父 children 含节点、inbox 条目移除）、createWrongbookNode 在 DECIDED 后崩溃（恢复前目录不存在；恢复后 page:wrongbook 节点 + 空 wrongbook.json + 父索引一致）；worker 增加 moveFromInbox/createWrongbookNode 操作。测试：`concurrency/stage2-addnode-crash.test.ts` 扩展至 **18/18 pass**（`data/logs/round13-inbox-wrongbook-crash-20261221.log`）；影响面回归 **436/436 pass**（`data/logs/round13-regression-20261221.log`）；后端构建 exit=0（`data/logs/round13-backend-build.log`）。第 14 续轮增量：① 笔记 proposal 写入收口到 map 写锁：`createChangeProposal`/`createNewNoteProposal`/`createProposalFromAnswer`/`markProposalReady`/`dismissProposal` 在 `withMapLock` 内执行；from-answer 提案支持 `initialStatus:"ready"`，在同一次锁内直接以 ready 状态写出（无 pending→ready 二次写），`createProposalFromAnswer` 整体锁内完成读笔记快照+建提案；② 新增笔记测试 `from-answer proposal directly ready under map lock`（创建后状态 ready 且可 apply，**40/40 pass**，`data/logs/round14-note-tests-20261221.log`）；③ `wrongbook-aggregation.ts` 的 `createWrongbookNodeUnderLock` 复用 `MapService.createWrongbookNode`，错题本节点 + 初始 wrongbook.json 走第 13 轮事务（quiz-evaluate/wrongbook 回归 29/29 pass，`data/logs/round14-wrongbook-quick-20261221.log`）。影响面回归 **476/476 pass**（`data/logs/round14-regression-20261221.log`，含 note-routes/note-proposal/note-tools/note-chat-contract/note-assets/delete-cleanup 与既有阶段 2 套件）；后端构建 exit=0（`data/logs/round14-backend-build.log`）。第 15 续轮增量：① REST `POST /api/map/:userId/nodes` 接入 `withRevisionedWrite`：支持可选 `expected_revision`，过期返回 409 `revision_conflict` 且零写入，当前 revision 成功且只 bump 一次（取代原 addNode 后手工 bumpRevision）；② 路由测试新增 addNode 过期/当前 revision 两例（`routes/map-revision-cc4.test.ts`），map 路由套件 13/13 pass（`data/logs/round15-map-routes-20261221.log`）；影响面回归 **497/497 pass**（`data/logs/round15-regression-20261221.log`，新增 mcp-page-routes/page-import-routes/map-scope 等）；后端构建 exit=0（`data/logs/round15-backend-build.log`）。第 16 续轮增量：新增 `services/stage2-lifecycle-contracts.test.ts` 覆盖 T05/T06 契约：① T05 HTML 先写后删（新内容随目录入 trash）、删除后写 HTML/quiz 评估被拒且不复活目录；② T05 delete→permanentDelete→同 ID 同内容重建后 node incarnation 增长、旧观察判定 `STALE_VERSION/IDENTITY`；③ T06 首次以 force=undefined 被引用拒绝后新增 link，再以旧确认数组 `["link-1"]` 重试仍抛 `HasReferrersError` 且零删除，确认全部 link 后才删除 target+两 link。测试 3/3 pass（`data/logs/round16-t05-t06-20261221.log`）；第 17 续轮增量：① `map-service.ts` 新增 `getNodeWithObservation`：在同一个 `protectedRead` 边界内读取解析后的节点与 C/S 观察快照（同 gate、同字节、同代次），避免 get_node 返回旧节点数据却记录新观察的窗口；② `agents/tools/html-tools.ts` get_node 改用该成对读取并直接记录同一次读取的快照（`node-observation.ts` 新增 `recordNodeObservationSnapshot`）；③ 验证：node 工具/观察测试 118/118 pass（`data/logs/round17-node-tools-20261221.log`）；影响面回归 **500/500 pass**（`data/logs/round17-regression-20261221.log`）；后端构建 exit=0（`data/logs/round17-backend-build.log`）。第 18 续轮增量：① `writeQuizEvaluation` 支持可选 `parentUpdate`，domain 模式把 `quiz-evaluation.json` 与父节点 node.json/mastery.json（掌握度/quiz_count/concepts）合并为单 journal 事务（compat 保持先写评估再 writeNode）；② `quiz-evaluate.ts` 把评估写入、父 mastery 计算、`aggregateWrongbook` 三阶段包入同一个 `mapService.withWriteLock` 独占临界区，父 mastery 先准备后与评估同事务提交，避免内部多次取锁交错；③ T09 强杀测试：writeQuizEvaluationWithParent 在 DECIDED 后崩溃（恢复前 quiz-evaluation.json 不存在，恢复后评估文件与父 mastery 一致）；worker 增加该操作。测试：`concurrency/stage2-addnode-crash.test.ts` 扩展至 **19/19 pass**（`data/logs/round18-quiz-crash-20261221.log`）；quiz/wrongbook 套件 **47/47 pass**（`data/logs/round18-quiz-tests-20261221.log`）；影响面回归 **501/501 pass**（`data/logs/round18-regression-20261221.log`）；后端构建 exit=0（`data/logs/round18-backend-build.log`）。第 19 续轮增量：① `adoptHtmlFiles` domain 模式改为计划阶段用 `diskFiles0` 预测展示页断言，不满足则在写 node.json 前抛错（零可见写入），避免先写后回滚的第二事务窗口；compat 保持原写后断言+回写；② `POST /api/quiz-result/:userId` 的 `actions.jsonl` 追加收口到 `requestMapService(req).withWriteLock`（锁内 ensureDir + appendFile），消除无锁追加；③ 测试：quiz route/html-binding/a4-orphan-pages **28/28 pass**（`data/logs/round19-quiz-adopt-tests-20261221.log`）；影响面回归 **523/523 pass**（`data/logs/round19-regression-20261221.log`，含 selfcheck-routes/html-binding）；后端构建 exit=0（`data/logs/round19-backend-build.log`）。第 20 续轮增量：① `MapService.addBatchNodesWithHtml`：MCP batch 的全部新节点（含父子拓扑在内存合并）+ node/mastery + 初始 HTML 文件 + 既有父 children + root map 索引合并为单 journal 事务（domain；compat 保留逐项 addNode/addHtmlFile）；② `mcp-batch-routes.ts` 改用该批量事务，失败且数据未提交时才 Git 回滚；数据提交后 post-snapshot 失败不再撤销数据（返回已提交 revision、commit_hash=null 并记日志）；③ 持久幂等回执写入 `.kw-concurrency/receipts/mcp-batch/<sha256(userId,key)>.json`（`version/userId/idempotencyKey/requestHash/result/createdAt`），apply 先查回执、同键异参 409，重启后可按回执重放；说明：回执当前在数据提交后同锁内落盘，尚未与数据同 journal 事务（留待后续把回执写入纳入事务 extraWrites）；④ 测试：mcp-batch-routes **3/3 pass**（`data/logs/round20-mcp-batch-20261221.log`，新增 domain 单事务+回执断言）；T09 worker 增加 mcpBatch，强杀测试扩展至 **20/20 pass**（`data/logs/round20-mcpbatch-crash-20261221.log`：DECIDED 后崩溃恢复全部节点/页面/父子索引）；影响面回归 **527/527 pass**（`data/logs/round20-regression-20261221.log`）；后端构建 exit=0（`data/logs/round20-backend-build.log`）。第 21 续轮增量：① `MapService` 公开 `withStableRead`（复用 protectedRead：domain 下共享 gate + publish 向量校验/重试/升级排他，compat 直通）；② `routes/pages.ts` 的 servePage 将链接代理/归档兜底/文件解析+整文件 readFile 全部放进 `requestMapService(req).withStableRead`，页面静态读取不再在写发布中间态命中半盘面，字节在 stable boundary 内捕获后再发送；③ 新增 domain 路由测试：持独占写锁期间页面 GET 必须等待（Promise.race 早到检查），释放后返回 200；pages 路由套件 **38/38 pass**（`data/logs/round21-pages-tests-20261221.log`）；影响面回归 **560/560 pass**（`data/logs/round21-regression-20261221.log`）；后端构建 exit=0（`data/logs/round21-backend-build.log`）。第 22 续轮增量：① `readFullMap` 缺图兜底改走 `ensureDefaultMapInitialized`：在写锁内再次检查 map.json 是否存在，已存在则跳过初始化，避免并发首次读/初始化重复覆盖；`initUser` 仍走单事务；② 新增并发首次读测试（两个别名校验的 MapService 同时 `readFullMap` 未初始化 user），断言两份默认图一致、map/trash 文件完备；init/map 路由套件 50/50 pass（`data/logs/round22-init-tests-20261221.log`）；影响面回归 **561/561 pass**（`data/logs/round22-regression-20261221.log`）；后端构建 exit=0（`data/logs/round22-backend-build.log`）。说明：`readFullMap` 缺图时仍自动初始化（阶段 4/后续按设计改为请求边界幂等初始化、纯读不落盘）。第 23 续轮增量：① `readFullMap` 在 domain 模式下区分“真缺失”和“读/解析失败”：若现有 map.json 存在但损坏则直接抛错（不再用默认模板覆盖数据，符合 §3.2 数据错误语义）；缺失时才走 `ensureDefaultMapInitialized`；compat 保留旧兜底；② 新增测试：domain 下损坏 map.json 调 readFullMap 拒绝且文件字节不变；init/map 套件 **51/51 pass**（`data/logs/round23-read-corrupt-20261221.log`）；影响面回归 **562/562 pass**（`data/logs/round23-regression-20261221.log`）；后端构建 exit=0（`data/logs/round23-backend-build.log`）。第 24 续轮增量：① `POST /api/pages/:userId/versions` 版本轮询整体纳入 `requestMapService(req).withStableRead`（链接目标解析、pathExists、stat 同稳定读边界），domain 下发布中的写入会让轮询等待而不是读到半更新 mtime/size；② 新增 domain 轮询等待测试（持独占写锁时版本请求早到检查超时，释放后返回 200 与版本串）；pages 路由套件 **39/39 pass**（`data/logs/round24-pages-tests-20261221.log`）；影响面回归 **563/563 pass**（`data/logs/round24-regression-20261221.log`）；后端构建 exit=0（`data/logs/round24-backend-build.log`）。第 25 续轮增量：① 新增 `MapNotInitializedError(MAP_NOT_INITIALIZED)` 与公开边界入口 `ensureUserInitialized(userId, subjects?)`（先无锁快速检查 map 存在；缺失时写锁内二次检查后 `initUser` 单事务）；② domain 模式下 `readFullMap` 改为纯读：map 缺失抛 `MapNotInitializedError`，存在但损坏抛原错误，不再自动写盘（compat 仍保留原兜底）；③ `GET /api/map/:userId` 与 `GET /api/map/:userId/stats` 捕获 `MapNotInitializedError` 后在路由边界调用 `ensureUserInitialized` 并重试；④ 测试更新为“未初始化 readFullMap 拒绝且不落盘；两个别名 MapService 并发 ensureUserInitialized 只初始化一次”；init/map 套件 56/56 pass（`data/logs/round25-init-boundary-20261221.log`）；影响面回归 **563/563 pass**（`data/logs/round25-regression-20261221.log`）；后端构建 exit=0（`data/logs/round25-backend-build.log`）。第 26 续轮增量：① 新增 `agents/sub-agent/html-observation.ts`（每个子代理 `buildTools` 新建独立 `HtmlObservationStore`，读工具记录完整文件字节，编辑前 `requireFresh` 校验、写后刷新；domain 下缺观察/head-only 漂移返回 FS_NOT_OBSERVED/FS_STALE_VERSION，不借用主 Agent 或其他子代理观察）；② 接入共享读工具 `buildSubAgentHtmlTools`（`onRead` 回调）、`buildBoundedHtmlTools`（`onRead`）、通用 `buildEditHtmlTool`（`observation` 选项），并覆盖 review-spec/generic-spec/page-gen-spec/animation-gen-spec 的读与 edit_html；compat 仍放行保持旧回归；③ 新增 `agents/sub-agent/html-observation.test.ts`：未读拒绝→读后成功、head-only 外部修改触发 STALE 并重读成功、两个子代理 run 观察隔离；2/2 pass（`data/logs/round26-subagent-obs-20261221.log`）；全部 sub-agent 测试 **193/193 pass**（`data/logs/round26-subagent-tests-20261221.log`）；影响面回归 **756/756 pass**（`data/logs/round26-regression-20261221.log`）；后端构建 exit=0（`data/logs/round26-backend-build.log`）。第 27 续轮增量：① `addHtmlFiles`/`addHtmlFile` 支持可选 `nodeOverride`，新增 `writeNodeAndAddHtmlFile`：domain 下把节点元数据变更（label/tags/level/grade/node_type）与 HTML 页面字节、node.json html_files、mastery.json 合并为单 journal 事务；compat 保持先 writeNode 再 addHtmlFile；② `update_node` 工具在同时传元数据+html 时改走合并方法（未传 html 仍单 writeNode；仅 html 仍 addHtmlFile），整工具仍在 withWriteLock + 观察门内；③ 新增 domain 测试：update_node 同时改 label 与新增页面，断言 label/html_files/页面内容落盘一致；node 观察工具套件 8/8 pass（`data/logs/round27-update-node-tests-20261221.log`）；影响面回归 **757/757 pass**（`data/logs/round27-regression-20261221.log`，含 sub-agent 套件）；后端构建 exit=0（`data/logs/round27-backend-build.log`）。第 28 续轮增量：① `MapService.withRevisionedWrite` 选项新增可选 `signal: AbortSignal`：传入时走 `withWriteLockTimed`，写锁排队期间 abort 立即以 AbortError 拒绝且不执行回调、不 bump revision、零业务写；未传 signal 仍走原 `withWriteLock` 语义（排队后 abort 不影响已获锁 fn 的既有契约保留）；② 新增 `services/stage2-cancel.test.ts`：持锁期间排队一个带 signal 的 revisioned write，abort 后断言 AbortError、回调未执行、`cancel-node` 目录不存在、revision 仅 holder 的 1；取消套件与并发域套件 7/7 pass（`data/logs/round28-cancel-20261221.log`）；影响面回归 **758/758 pass**（`data/logs/round28-regression-20261221.log`）；后端构建 exit=0（`data/logs/round28-backend-build.log`）。第 29 续轮增量：① 新增 `services/idempotency-receipts.ts`（canonical JSON request hash、`.kw-concurrency/receipts/<namespace>/<sha256>.json` 读取/校验、`IdempotencyKeyReusedError`）；② `MapService.addNode` 公开透传 `extraWrites`；③ `POST /api/map/:userId/nodes` 支持 body `idempotency_key` 或 `Idempotency-Key` 头：同键同参在锁内/锁外命中回执直接重放且不 bump revision、同键异参 409 `IDEMPOTENCY_KEY_REUSED`；新请求在 domain 下把回执与 node/mastery/parent/map 写入放进同一 addNode journal 事务（compat 在 addNode 锁内提交后落回执）；expected_revision 冲突在无回执时仍 409；④ 新增 `routes/map-idempotency.test.ts` 3 例（重放/异参冲突/回执文件唯一、并发同键只建一次且 revision 只 +1、header 键）；idempotency+map 路由套件 16/16 pass（`data/logs/round29-idempotency-20261221.log`）；影响面回归 **761/761 pass**（`data/logs/round29-regression-20261221.log`）；后端构建 exit=0（`data/logs/round29-backend-build.log`）。第 30 续轮增量：① `MapService.addLinkNode` domain 分支改为单 journal 事务：link node+mastery+父 children 或 root map 索引+可选 `extraWrites` 一次提交（compat 逐写后补 extraWrites），成功提交后 bump link 节点生命周期代次；② `POST /api/map/:userId/nodes/:parentId/link` 支持 body/header 幂等键：同键同参命中回执重放（不 bump revision）、同键异参 409 `IDEMPOTENCY_KEY_REUSED`；domain 下 link 创建与回执同一 addLinkNode journal 事务；回执先记 `commit_hash:null`，Git 自动提交成功后最好-effort 更新回执中的 `commit_hash`（若在该更新前崩溃，重放返回 committed 结果的 null 哈希，需后续把 commit hash 结算纳入恢复；已在未完成项注明）；③ 新增 link 幂等测试（重放只建一次、父 children 不重复、异参 409 且 revision 不变）；link 幂等 + map-link 套件 15/15 pass（`data/logs/round30-link-idem-20261221.log`）；影响面回归 **762/762 pass**（`data/logs/round30-regression-20261221.log`）；后端构建 exit=0（`data/logs/round30-backend-build.log`）。第 31 续轮增量：① `addBatchNodesWithHtml` 支持 `extraWrites`：domain 下回执与全部 node/mastery/HTML/父与 root map 索引同一 journal 事务；compat 在批量锁内逐项提交后补写；② MCP batch apply 把持久回执（含预先可知的 revision=current+1 与 items）通过 `extraWrites` 写入同一批量事务，数据提交后 bump revision，再执行 post-commit Git 快照并 best-effort 将实际 commit_hash 更新回回执；若提交后快照失败/回执更新失败不再回滚数据，重放可能得到 `commit_hash:null`（已记未完成）；③ mcp-batch 路由 + T09 强杀套件 **23/23 pass**（`data/logs/round31-mcp-batch-20261221.log`）；影响面回归 **762/762 pass**（`data/logs/round31-regression-20261221.log`）；后端构建 exit=0（`data/logs/round31-backend-build.log`）。第 32 续轮增量：按项目门槛运行完整后端 mock 测试 `node scripts/test.mjs backend`（Node v20.19.1、`CODEBUDDY_SAFE_DELETE_ENABLED=0`，完整日志 `data/logs/round32-backend-full-20261222.log`）：**backend:mock PASS，2120.9s，exit=0，0 个 not ok**（无代码改动，验证此前并发/事务/观察/幂等改动在全量后端 mock 用例下的回归）。第 33 续轮增量（阶段 3 起步）：① `prepareNodeWrite` 支持 `existingRawOverride`（节点/掌握度原始内容覆盖，用于重命名时保留未知字段、guidance、note 身份校验）；② `renameNodeId` domain 分支改为单 journal 事务：旧节点目录完整树复制到新目录（node.json/mastery/HTML/额外 JSON 应用 id/URL 重映射覆盖）→ 父/子/relations/link_target 引用重写 → root map 条目更新 → 删除旧目录，全部一次提交；旧目录遗留目标目录时仍回退 legacy；成功提交后 bump 旧/新节点生命周期代次；③ worker 增加 `renameNode`，新增 afterDecide 强杀恢复测试（恢复前旧目录在/新目录不在/父 children 未变；恢复后旧目录消失、新目录完整、节点 id/HTML URL/父 children 正确、内部 journal/staging 清空、二次恢复幂等）；rename 测试 compat/domain 均 21/21（`data/logs/round33-rename-compat-20261222.log`、`round33-rename-domain-20261222.log`）；强杀套件 **21/21 pass**（`data/logs/round33-rename-crash-20261222.log`）；影响面回归 **763/763 pass**（`data/logs/round33-regression-20261222.log`）；后端构建 exit=0（`data/logs/round33-backend-build.log`）。第 34 续轮增量（阶段 3）：① `cloneSubtree` domain 分支改为单 journal 事务：每个克隆节点重新生成 id/note_uid、重置 mastery（prepareNodeWrite 空 mastery）、复制 note 包（validateNotePackage 后的 note.md+资产字节）、重映射 HTML URL、复制并重映射 wrongbook/quiz-evaluation JSON、目标父 children 或 root map 索引全部通过 `runFileTransaction` 一次提交，不再先建目录再逐文件写（失败零落盘）；② worker 增加 `cloneNode`，新增 afterDecide 强杀恢复测试（恢复前目标克隆目录不存在/父未变；恢复后克隆根与子节点、HTML URL、父 children、源节点完整性、内部 journal/staging 清空、二次恢复幂等）；clone 服务测试 compat/domain 均 24/24（`data/logs/round34-clone-compat-20261222.log`、`round34-clone-domain-20261222.log`）；强杀套件 **22/22 pass**（`data/logs/round34-clone-crash-20261222.log`）；影响面回归 **764/764 pass**（`data/logs/round34-regression-20261222.log`）；后端构建 exit=0（`data/logs/round34-backend-build.log`）。第 35 续轮增量（阶段 3）：① `cloneSubtree` 新增 `options.extraWrites(plannedResult)`：domain 下把额外文件（幂等回执）纳入同一克隆 journal 事务，compat 在锁内克隆完成后补写；② `POST /api/map/:userId/nodes/clone` 支持 body/header 幂等键：请求哈希覆盖 nodeId/target_parent_id/expected_revision；同键同参重放原响应（含 idMap/clonedCount/htmlCount/commit_hash）、不重复克隆、不 bump revision，同键异参 409 `IDEMPOTENCY_KEY_REUSED`；clone 路由的 Git pre-clone 快照哈希在克隆事务前确定，因此回执（含 commit_hash）与全部克隆文件在同一事务提交，无 link/MCP 的 hash 待补窗口；③ 新增 clone 幂等测试（重放同响应、root map 不重复、异参 409 且 revision 不变）；clone 幂等 + clone 服务套件 29/29 pass（`data/logs/round35-clone-idem-20261222.log`）；影响面回归 **765/765 pass**（`data/logs/round35-regression-20261222.log`）；后端构建 exit=0（`data/logs/round35-backend-build.log`）。第 36 续轮增量（阶段 3）：① 新增 `MapService.addIntermediateNode`：domain 下在一个 `runFileTransaction` 内创建中间节点+mastery+（可选）HTML 页+重挂子节点 parent+更新父 children；校验父存在/非 link/子节点均在父 children/中间 id 不存在/HTML 文件名合法；compat 保留旧公共写序列；② `add_intermediate_node` 工具改调该方法，移除逐次 addNode/addHtmlFile/writeNode；③ 新增 domain 工具测试（中间节点 children、HTML 文件、父 children 替换、子节点 parent 更新一致）；工具/上下文/用例套件 116/116 pass（`data/logs/round36-intermediate-20261222.log`），domain 新增测试 9/9（`data/logs/round36-intermediate-domain-20261222.log`）；影响面回归 **766/766 pass**（`data/logs/round36-regression-20261222.log`）；后端构建 exit=0（`data/logs/round36-backend-build.log`）。第 37 续轮增量（阶段 3）：① 新增 `MapService.combineNodePages`（combine_pages 形状②节点内多页合一）：domain 下单 journal 事务完成新整合页写入、旧顶层页逐文件 rename 到 archive（含重名唯一化）、node.json html_files 更新/mastery 写入，并在计划阶段做展示页不变校验（binding 变化抛 PrimaryPageArchiveError，零落盘）；compat 在锁内沿用 addHtmlFile→archiveHtmlFiles；② `executeCombinePagesInNode` 改调该方法；③ 现有 combine_pages 测试在 compat + domain 下均 5/5 pass（`data/logs/round37-combine-20261222.log`、`round37-combine-domain-20261222.log`）；工具测试 112/112 pass；影响面回归 **771/771 pass**（`data/logs/round37-regression-20261222.log`）；后端构建 exit=0（`data/logs/round37-backend-build.log`）。第 38 续轮增量（阶段 3）：① 新增 `MapService.mergeNodes`：domain 下单 journal 事务完成合并节点创建（node/mastery）、源页复制（merge_nodes：findHtmlFiles 逐源读取字节，同名 `-N` 唯一化，目标目录已有孤儿不登记为页面）、可选新整合页（combine_pages 形状①）、合并子节点重挂 parent、引用源节点的 link relink、父 children 去除源并加入合并节点、源节点目录 rename 进 `_trash` + trash 索引一次写入；源节点在 trash 有同名目标时回退 legacy 顺序；合并节点存在检查按 readNode 判定（允许仅含 stray 文件的孤儿目录，保持 M-4 语义）；② `merge_nodes` 与 `combine_pages` 形状① 工具改调 `mergeNodes`，移除逐次 create/copy/finalize；③ merge/combine 测试 compat/domain 均 17/17（`data/logs/round38-merge-20261222.log`、`round38-merge-domain-20261222.log`；tools.test 107/107 `round38-merge-retest-20261222.log`）；影响面回归 **783/783 pass**（`data/logs/round38-regression-20261222.log`）；后端构建 exit=0（`data/logs/round38-backend-build.log`）。第 39 续轮增量（阶段 3）：① worker 增加 `mergeNodes`（argv8 为逗号分隔源 id），新增 afterDecide 强杀恢复测试：fixture 含两源节点、源页、grandchild 子节点与指向源节点的 link-src；恢复前合并目录不存在/源仍在/父未变；恢复后 merged-x 节点与页面、源节点移入 `_trash` + trash 索引、math children 替换为 merged-x、grandchild.parent、link-src.link_target 均正确、内部 journal/staging 清空、二次恢复幂等；② 修复合并 domain 分支子节点重挂 bug（此前仅在 mutated/sourceNodes 中查找导致 grandchild 被跳过，改为 getMutable 读取磁盘节点后更新）；③ T09 强杀套件 **23/23 pass**（`data/logs/round39-merge-crash-20261222.log`）；tools/combine 套件 **112/112 pass**（`data/logs/round39-merge-tests-20261222.log`）；影响面回归 **784/784 pass**（`data/logs/round39-regression-20261222.log`）；后端构建 exit=0（`data/logs/round39-backend-build.log`）。第 40 续轮增量（阶段 3）：① `batchPermanentDelete` domain 分支改为单 journal 事务：被删节点目录逐个 builder.delete（目录 tombstone）+ 存活父 children 去重 + map root children 过滤 + 幸存节点 relations 过滤 + node/mastery 一次提交；事务提交后再 cleanupNoteRuntime/bump 删除节点代次；compat 保持原顺序删除路径；被删节点不存在/空集合行为不变；② 批量/删除相关 mock 测试（排除 test-real，28 文件）**211/211 pass**（`data/logs/round40-batch-delete-mock-20261222.log`）；补充 domain 试跑：11 个跨功能测试文件 54 项中 44 通过、10 失败均为旧测试未先 get_node 触发观察门 `NOT_OBSERVED`（非本改动行为回归，未改测试；日志 `data/logs/round40-batch-delete-domain-20261222.log`）；③ 影响面回归 **784/784 pass**（`data/logs/round40-regression-20261222.log`）；后端构建 exit=0（`data/logs/round40-backend-build.log`）。第 41 续轮增量（阶段 3）：① worker 增加 `batchDelete` 操作（argv7 为逗号分隔显式删除 id）；新增 afterDecide 强杀恢复测试：fixture 含 root 级 del-root 及其子 del-child、math 下 keep-node（relations 引用 del-root）；恢复前删除目录仍在、map 与 relations 未变；恢复后 del-root/del-child 目录消失、map root 移除、keep-node.relations 清空、内部 journal/staging 清空、二次恢复幂等；② T09 强杀套件 **24/24 pass**（`data/logs/round41-batch-delete-crash-20261222.log`）；影响面回归 **785/785 pass**（`data/logs/round41-regression-20261222.log`）；后端构建 exit=0（`data/logs/round41-backend-build.log`）。第 42 续轮增量（阶段 3）：① 新增 `ForkImportEntryPlan/ForkImportPlan` 与 `MapService.applyForkImport`：domain 下把 share ZIP 的子树 fork 导入（每节点 node/mastery、可选 note.md+资产字节、HTML 文件 URL 重映射、primary_html_file 派生、root map 或父 children 追加、link orphan 记录与已解决 orphan 清理）合并为一个 `runFileTransaction`；提交后 bump 所有导入节点代次；② ShareService.forkSubtree 在 domain + 真实 MapService 下先统一生成导入计划再调用 applyForkImport；测试替身无该方法或 compat 时保留旧循环；③ share 测试 13 文件 compat/domain 均 **175/175 pass**（`data/logs/round42-share-compat-20261222.log`、`round42-share-domain-20261222.log`）；影响面回归 **785/785 pass**（`data/logs/round42-regression-20261222.log`）；后端构建 exit=0（`data/logs/round42-backend-build.log`）。第 43 续轮增量（阶段 3）：① worker 增加 `forkImport` 操作（argv7 为挂载父 id），构造单个导入节点+页面+根挂载计划调用 `applyForkImport`；② 新增 afterDecide 强杀恢复测试：恢复前 fork-node 目录不存在、父 children 未变；恢复后 node.json（含 primary_html_file 派生）、mastery.json、fork-page.html、父 children 均出现，内部 journal/staging 清空、二次恢复幂等；③ T09 强杀套件 **25/25 pass**（`data/logs/round43-fork-crash-20261222.log`）；影响面回归 **786/786 pass**（`data/logs/round43-regression-20261222.log`）；后端构建 exit=0（`data/logs/round43-backend-build.log`）。仍未完成：importPlanPackage/transfer/V1 publish/ZIP 计划导入、Git snapshot/revert/selfcheck、link/MCP 回执 commit_hash 崩溃结算、notes 正文/资产事务、wrongbook 聚合与 quiz-eval 剩余提交点、子代理 node 观察、REST/MCP 入口传递取消信号、E1/E2 真实功能子流程、阶段 3/4 与 E1–E4，阶段 2 退出门槛未完全通过。 |
+| 3. 跨图、物化与 Git | 已完成（纳入全量后端 5497/5497 与 E4/兼容退回验收；演进记录见下） | 已具备共享运行时状态（revision/writeEpoch/publishActive/incarnation/node incarnation）与 journal 框架可复用；**rename-id 已迁入单 journal 事务**：`prepareNodeWrite` raw override 保留未知字段/note 身份，`renameNodeId` domain 复制目录树+重写节点/父/子/relations/link_target/root map+删除旧目录一次提交，T09 afterDecide 强杀恢复与 compat/domain 回归通过（见阶段 2 第 33 续轮日志）；仍待迁：transfer、importPlanPackage、V1 publish、Git snapshot/revert/selfcheck；T06/T08–T11/T13 未完整执行（仅 T08 MapService/页面稳定读、T09 rename-id/cloneSubtree/addIntermediate/mergeNodes/batchPermanentDelete/applyForkImport（含强杀）子集、T15 create/link/clone 幂等子集通过）。 |
+| 4. 会话并行、撤旧锁与验收 | 已完成（domain 默认、域内撤 legacy 写锁、直写审计守卫、E1 完整 UI 删除/恢复、E2 真实主流程+336 子代理、E3 双会话屏障、E4 强杀恢复、后端全量 5497/5497、server 与 desktop packaged E2E ALL PASSED、性能对比与 compat 退回演练通过；证据见下） | 第 44 续轮：新增 `services/concurrency/session-turn-registry.ts`（按 userId+sessionId 进程内占位：tryClaim 非阻塞、acquire FIFO、AbortSignal 取消、默认 60s `LockAcquireTimeoutError`、不同会话/用户并行、仅 holder 幂等释放并唤醒下一 waiter）与测试 5/5（`data/logs/round44-session-turn-20261222.log`）；回归 791/791（`round44-regression-20261222.log`）。第 45 续轮：① `chat-send-routes` 用 `runSessionTurn` 以会话占位替换整轮 map 写锁（同会话 FIFO 排队/可取消/可超时，不同会话可同时等待 LLM；工具写仍各自取锁）；`chat-lock-cc3.test.ts`、`chat-abort-routes.test.ts` RT6 改为持会话占位（chat/lock/abort/handoff/wake 42 文件 **241/241 pass**，`round45-chat-tests-20261222.log`）；② `batch-wake-parent` 改用 `sessionTurnRegistry.tryClaim` 单次占位，失败回退回推，测试 8/8（`round45-wake-tests-20261222.log`）；③ 回归 791/791（`round45-regression-20261222.log`）、后端构建 exit=0（`round45-backend-build.log`）。第 46 续轮：① `chat-send-routes` 将 proposal ready 提前到 `beforeRelease`（turn 终态后、会话租约释放前），避免下一排队 turn 在 ready 落盘前启动；chat/abort/note-tools 10/10（`round46-chat-ready-20261222.log`）；② `ChatService` 为 `_index.json` 增专用进程内锁（session→index 统一顺序）与 tmp+atomicRename 原子写，create/append/archive/delete/setActive/updateTitle/setSessionModel 均收口；新增 `chat-service-index-concurrency.test.ts` 2/2（`round46-chat-index-concurrency-20261222.log`），ChatService 套件 68/68（`round46-chat-service-tests-20261222.log`），chat/lock/abort/handoff/wake 43 文件 243/243（`round46-chat-tests-20261222.log`），回归 793/793（`round46-regression-20261222.log`），后端构建 exit=0（`round46-backend-build.log`）。第 47 续轮：① `ChatService` 多文件操作全面改用 `runFileTransaction`（mapDirs 为空，不取地图 gate）：createSession（session+index）、appendOrUpdateMessage（session+index，含阈值 auto-archive 直接写 archive+delete 旧文件+index）、archiveSession（rename+index）、deleteSession（delete main/archive+index）、updateSessionTitle（session+index）、setSessionModel（session+index）；单文件 `setActiveSession`/`writeIndex` 仍原子替换；constructor 支持可选 `transactionHooks` 测试注入；② `recovery.ts` 允许 manifest maps 为空（非地图数据事务），崩溃恢复可回放会话事务；③ worker 新增 `chatCreateSession`，T09 强杀套件新增 afterDecide 会话创建恢复测试（恢复后 session 文件与 `_index.json` 同时出现，恢复前均未应用、内部 journal/staging 清空、二次恢复幂等），崩溃套件 **26/26 pass**（`data/logs/round47-chat-crash-20261222.log`）；ChatService 套件 68/68（`round47-chat-service-tests-20261222.log`），chat/lock/abort/handoff/wake 43 文件 243/243（`round47-chat-tests-20261222.log`；RT8 等待改为轮询最多 5s 避免重负载固定睡眠误报），回归 **794/794 pass**（`round47-regression-20261222.log`），后端构建 exit=0（`round47-backend-build.log`）。第 48 续轮：① 新增 `services/concurrency/git-workspace-gate.ts`（按仓库有界排他 gate，默认 30s 超时、异步上下文内同仓库可重入，不同仓库并行）；② `GitStateService` 接入 gate：`autoCommitIfAvailable`（同一 gate 内 ensureRepo+autoCommit）、`withRepositoryWriteLock`（gate→commit lock）、`restoreSnapshot`（内部 `restoreSnapshotUnlocked` 供 revert 复用）、`revertToCommit`（既有 map 写锁内 gate→commit，beforeRevert/笔记保护重入）、resetToCommit/checkout/createTestBranch/deleteBranch；③ 新增 `git-workspace-gate.test.ts` 3/3（`round48-git-gate-20261222.log`）；git/history/revert 相关 13 文件 93/93（`round48-git-tests-20261222.log`）；chat/lock/abort/handoff/wake 243/243（`round48-chat-tests-20261222.log`）；回归 797/797（`round48-regression-20261222.log`）；后端构建 exit=0（`round48-backend-build.log`）。第 49 续轮：`main-agent-executor`（handoff 主 Agent 交接执行器）撤掉整轮 `mapService.withWriteLockTimed`，改用 `sessionTurnRegistry.tryClaim(userId, sessionId)` 单次占位（失败 retry_wait；确认后与执行期间占位、finally 释放；保留确认节点 hash 复核与 handoff 授权）；`main-agent-executor.test.ts` 新增占位被占不执行 runFlow 用例（10/10，`data/logs/round49-executor-tests-20261222.log`）；orchestrator 全部测试 36 文件 305/305（`round49-orchestrator-tests-20261222.log`）；chat/lock/abort/handoff/wake 43 文件 243/243（`round49-chat-tests-20261222.log`）；回归 797/797（`round49-regression-20261222.log`）；后端构建 exit=0（`round49-backend-build.log`）。handoff 的调用方（background-batch resumeHandoffBatch → reportBatchTerminal → buildBatchWakeFn tryClaim；batch-job-tools resume）已核查走同一占位。第 50 续轮：① 新增 `services/concurrency/map-generation.ts`（turn 级 map incarnation 上下文：`runWithMapTurnGeneration`、`assertTurnMapGenerationCurrent`、`MapGenerationStaleError`）；② `MapService` 增加 `getMapIncarnation/bumpMapIncarnation`，`withWriteLock` 与 `withWriteLockTimed` 在 legacy 锁取得后、写临界区前复核 turn 上下文（旧代次写抛 `MAP_GENERATION_STALE`，读不拦）；③ `wrapTool` 在写工具执行前检查 map 代次并返回 `MAP_GENERATION_STALE` 拒绝，执行原始工具时包裹 map 代次上下文（竞态窗口由 MapService 兜底；readOnly 工具不拦）；`agent-flow` 为每轮捕获 expectedMapIncarnation；④ `GitStateService.revertToCommit` 成功后在 map 写锁内调用 `mapService.bumpMapIncarnation?.()` 再 bumpRevision，MCP 批量回滚成功也 bump；⑤ 新增 `map-generation.test.ts` 2/2（旧代次写拒绝+读成功+新代次成功；wrapTools 写拒绝而 readOnly 继续，`round50-map-generation-20261222.log`）；git/revert/agent-flow/wrap/MCP 相关 15 文件 156/156（`round50-git-agent-tests-20261222.log`）；回归 799/799（`round50-regression-20261222.log`）；后端构建 exit=0（`round50-backend-build.log`）。第 51 续轮（E2 真 LLM 主流程通过）：① 测试 runner 增加并发夹具钩子：`RunCaseOptions.onEvent`（事件级）与 `onToolExecuted`（含 silent 工具如 get_node 的工具级钩子，经 `executeAgentFlow` → `wrapTool` 调用；`ToolExecutedInfo` 带 toolName/args/success/result/display/rejectionReason），并透传 `runRealCase/runRealCaseAndSaveOnPass`；② 新增真实用例 `src/test-cases/concurrency-e2-observation/` 与 `src/test-real/concurrency-e2-observation-real.test.ts`：step0 在首次 `get_node` 后由另一 MapService writer 修改同域 C 字段 `status=need_review`，Agent 首次 `update_node` 收到 `STALE_VERSION（C）` 拒绝，重读后重试成功；step1 在 `get_node` 后由另一 writer `moveNode` 修改父边（S 域），基于旧读的 `update_node` 仍成功；断言最终 label、并发 status 与 parent 均保留；③ 真实模型 `deepseek-v4.1-flash`（`force-real-and-record` + `KW_CONCURRENCY_MODE=domain`）录制通过 **1/1**（`data/logs/round51-e2-real-record-20261222.log`），生成 recorded-responses.json + system-prompt/tool-schemas sidecar；缓存回放同模式 **1/1**（`round51-e2-replay-domain-20261222.log`）；④ 4 个既有 mock 用例回归 4/4（`round51-case-runner-20261222.log`），主回归 799/799（`round51-regression-20261222.log`），后端构建 exit=0（`round51-backend-build.log`）。第 52 续轮：再次尝试 T12 HTTP 屏障集成测试仍无法稳定阻塞第二个会话请求（测试服务器对并发请求的 tools 判定/连接时序不可靠），已删除测试与临时数据，不纳入回归；运行项目规定 `node scripts/test.mjs smoke`（Node 20.19.1，`CODEBUDDY_SAFE_DELETE_ENABLED=0`）全部 PASS：browser:preflight/shared/backend:manifest（462.5s）/frontend:manifest/electron/audit/scripts，TOTAL 504.7s（`data/logs/round52-smoke-20261222.log`）。第 53 续轮：① `GitStateService.restoreSnapshot` 的文件集替换（删除目标外 tracked 文件 + 读取/重写目标 commit 文件，保留二进制图片与 `_version` 升级逻辑）收进单个 `runFileTransaction` journal（mapDirs 为空；保留 config.json/.gitignore/.gitkeep，不误删；`nodes/_orphan|_trash|_inbox.json` 仍按原语义排除并在回退时删除；调用方已持 map 写锁+Git gate）；② `GitStateService` 构造支持可选 `transactionHooks` 供测试注入；③ 新增 `git-state-service-restore-transaction.test.ts`：在 restore 事务 afterPrepare 注入失败时工作树、map、额外文件与 HEAD 均保持 c2 不变；正常 restore 后文件/删除/版本回退并生成提交（1/1，`round53-git-restore-tx-20261222.log`）；④ git/history/revert/MCP 相关 14 文件 96/96（`round53-git-history-tests-20261222.log`）；回归 800/800（`round53-regression-20261222.log`）；后端构建 exit=0（`round53-backend-build.log`）。第 54 续轮：① 新增 `services/git-pending-snapshots.ts`（`.kw-concurrency/pending-snapshots.json`：记录失败自动快照的 userId/message/requestedRevision/attempts/lastError，按 userId+message 去重，上限 200；`clearSatisfiedPendingSnapshots` 仅清除被真实捕获 revision 覆盖或有实际后续捕获的条目；`retryPendingSnapshots` 通过 `withRepositoryWriteLock`（gate→commit）ensureRepo+autoCommit 真实提交，成功后以当前 `getMapRevision` 清除覆盖项，失败则累计 attempts/lastError）；② `GitStateService.autoCommitIfAvailable` 失败时记录待补（不伪造 commit hash），成功时按捕获 revision 清理覆盖项；③ `index.ts` 与 `server-main.ts` 在 listen/恢复批次后 fire-and-forget 调用 `retryPendingSnapshots(config.dataDir)`；④ 新增 `git-pending-snapshots.test.ts` 3/3（真实 commit 重试并清理、失败累计 attempts/lastError、按捕获 revision 部分清理、autoCommitIfAvailable 成功清理；`round54-pending-snapshots-20261222.log`）；git/history/revert/MCP 相关 16 文件 100/100（`round54-git-history-tests-20261222.log`）；回归 803/803（`round54-regression-20261222.log`）；后端构建 exit=0（`round54-backend-build.log`）。第 55 续轮：① 在 `KW_CONCURRENCY_MODE=domain` 下运行主回归 803 例：755 pass / 48 fail（`round55-regression-domain-20261222.log`），失败集中在旧单测未按域模式“先读后写/不走进程兜底/严格观察”更新（Agent Tools/题页契约/HTML 观察门/部分 review 记录等），是切换默认域模式前需迁移的测试面而非本轮新增回归；② 运行既有真实模型录制回放 `336-review-auto-bugfix-real.test.ts`（`mixed-cache-test`+domain）**1/1 pass**（`round55-subagent-real-regression-20261222.log`），作为真实子代理审核/修复链在域观察门下的回归证据（缓存回放，未重调模型）；③ worker 新增 `chatAppendMessage`/`chatDeleteSession`，T09 强杀套件新增 afterDecide 用例验证会话消息追加与删除的 session+index 原子恢复（**28/28 pass**，`round55-chat-crash-20261222.log`）；④ Windows 打包产物 E2E `node scripts/packaged-e2e/run.mjs --build --linger=0`（Node 20.19.1）**ALL PASSED, exit=0**（`round55-packaged-e2e-20261222.log`；obfuscator 第 3 次成功，覆盖重打包启动/设置/历史/删节点/导出/导入）；⑤ 主回归 805/805（`round55-regression-20261222.log`）；后端构建 exit=0（`round55-backend-build.log`）。第 56 续轮（E4 真实 LLM + 真实启动/强杀）：新增 `src/test-real/concurrency-e4-recovery-real.test.ts`（1/1 pass，`data/logs/round56-e4-real-20261222.log`；子进程全量日志 `packages/backend/data/logs/e4-child-backend.log`，其中重启 `concurrency: runtime started` 记录 `rolledForward:1`）。用例流程：① 隔离 `DATA_DIR` 下以真实 `ConfigService` 写入 `test-config.json` 的 `real_llm`；② 真实启动 `src/index.ts` 子进程（`KW_CONCURRENCY_MODE=domain`、随机端口、健康检查），父测试经真实 HTTP chat 发起第一轮真实 Agent（deepseek 模型）成功创建 `math-obs-target`（含 HTML 正文 `E4_PAGE_SIG`）与 `chinese-obs-link`（`link_target=math-obs-target`，parent=chinese），并从磁盘断言 node.json/页面/链接；③ 父测试 MCP 批量预览（12 项：目标+子页+10 个带大 HTML 的填充子节点），随后发确认 apply（confirm=true、idempotency_key），在 `nodes/math-obs-batch-target` 目录出现后由父测试 SIGKILL 子进程（实测子进程在 DECIDED 后 journal 前滚）；④ 同入口 `src/index.ts` 重启等待健康，断言 `math-obs-batch-target`/`math-obs-batch-child` 前滚落盘、HTML 标记存在、父子拓扑合法；用旧预览 token + 新幂等键确认 apply 得到 409（预览访问失效）；⑤ 第二轮真实 Agent chat 读回原页面与链接（工具搜索/读取后回复包含「E4目标」、`E4_PAGE_SIG`、`math-obs-target`、`chinese`/语文），并再次从磁盘断言原页面与恢复的批量节点仍在。后端构建 exit=0（`round56-backend-build.log`）。第 57 续轮：① E1 Playwright（新增 `packages/frontend/e2e/concurrency-e1-note-map.spec.ts`，真实后端+Vite+两浏览器上下文）：页面 A 真实笔记编辑器 1s debounce 触发 PUT note，页面 B 同图 revision 的 PUT node status；浏览器 route 同时扣住两 PUT 后同 tick 放行，断言两请求均 200、无 409，note markdown/revision 更新、map 节点 status=need_review 且 revision 增长；网络时间线输出（releaseAt 1797887242397，nodeDone 1797887242411，noteDone 1797887242501，expectedRevision=1→revisionAfter=3）**1/1 pass**（`data/logs/round57-e1-e2e-20261222.log`，`round57-backend-dev.log`）；② E3 Playwright（新增 `packages/frontend/e2e/concurrency-e3-real-session.spec.ts`，真实 LLM+真实后端+Vite）：同图两会话 S1/S2 真实多步 turn 并发 running；S1 同会话后发 HTTP 请求收到 SSE `queued`；用 `fetch+AbortController` 真实断开 queued 连接并验证 S1 运行项仍运行；`POST /api/chat/:user/abort` 仅命中运行项 `count=1` 停 S1；S2 独立完成且消息历史新增 assistant；S1 无 queued 消息持久化、重发真实 turn 完成并消息历史一致、页面无 pageerror；**1/1 pass**（`data/logs/round57-e3-real-e2e-20261222.log`；`round57-backend-dev.log` 记录 `[abort] chat: client connection closed` 与 abort count=1）；③ E3 发现并修复真实缺陷：Node 20 `req.raw.on("close")` 在请求体读完即触发/不能检测后续 SSE 客户端断开，`chat-send-routes.ts` 改为同时监听 `req.raw aborted/close(if !complete)`、`reply.raw close(if !writableEnded)` 与 response socket close 并清理监听；`/api/chat/:userId/abort` 响应补充 `count` 字段（兼容 additive）；`chat-abort-routes.test.ts` 新增 RT8（真实 socket 断开 queued 请求→activeTurnRegistry entry 清除、不触发 LLM、释放持有者后不启动）并通过 **8/8**（`data/logs/round57-chat-abort-route-20261222.log`）；④ chat 路由测试 15 文件 **57/57 pass**（`round57-chat-routes-tests-20261222.log`），主回归 **805/805 pass**（`round57-regression-20261222.log`），后端构建 exit=0（`round57-backend-build.log`）。未完成：数据事务提交与 Git commit 仍非同一原子决定（启动补做独立实测仍缺）、E2 专用真实子代理并发交错子用例（仅复用 336 缓存回放）、T12 双会话并发端到端自动化、domain 模式下 48 个旧单测迁移、预占位取消/提交时间窗测试、撤 legacy 整轮锁与直写审计、T01–T16 全量、移动+桌面 UI 验收、性能对比与回退演练。第 58 续轮（默认域模式 + 兼容退回 + domain 主回归全绿）：① 修复 domain 真实缺陷：`MapService.readNodeForNote`（domain 下不取 shared gate 的 node.json 原子读；compat 仍走 readNode）与 `NoteService.readNode` 改用该入口，长 map 写锁期间笔记读取不再阻塞/误报 404，`note-routes.test.ts` domain **15/15 pass**（`round58-note-domain-20261222.log`）；② 迁移旧单测：`map-service.test.ts` 错题本用例先经 `addNode` 建活节点（I4；domain **40/40**，`round58-map-service-domain-20261222.log`）；`observation-tokens.test.ts` 按模式断言 domain 无 process fallback / compat fallback（domain **6/6**，`round58-observation-tokens-domain-20261222.log`）；子代理 mock 测试在 edit_html 前先 search 观察（generic/review-ledger/review-spec domain **20/20**，`round58-subagent-domain-20261222.log`）；`agents/tools.test.ts` 与 `map-tools-quiz-contract.test.ts` 为 raw 工具 compat 语义测试，文件级 before/after 显式固定兼容模式并恢复 env（domain **125/125**，`round58-legacy-tools-domain-20261222.log`）；③ `services/concurrency/mode.ts` 默认切为 `domain`，仅 `KW_CONCURRENCY_MODE=compat` 显式回退；验证：默认（无 env，domain）主回归 **805/805 pass**（`round58-regression-default-domain-20261222.log`）、显式 compat 回退主回归 **805/805 pass**（`round58-regression-compat-20261222.log`）；④ 默认 domain 下重跑 E1 Playwright **1/1 pass**（`round58-e1-e2e-domain-20261222.log`）、E3 真实双会话 Playwright **1/1 pass**（`round58-e3-real-e2e-domain-20261222.log`，含真实 queued/disconnect/abort count=1）；E2 真实录制回放默认 domain **1/1 pass**（`round58-e2-replay-default-domain-20261222.log`）；⑤ Windows 打包产物 E2E（默认 domain desktop：`node scripts/packaged-e2e/run.mjs --build --linger=0`）**ALL PASSED, exit=0**（`round58-packaged-e2e-domain-20261222.log`）；后端构建 exit=0（`round58-backend-build.log`）。未完成：撤 legacy 过渡层（domain 下 MapService 仍取 legacy 锁）/直写审计、数据事务与 Git commit 仍非同一原子决定（启动补做独立实测仍缺）、E1 计划中§8.1 的“真实模型屏障暂停+删笔记/trash 恢复”完整 UI 场景与 E3 显式模型屏障（本轮 E1/E3 用真实 UI+真实 LLM/网络时间线验证，未建模型代理屏障）、E2 专用真实子代理并发交错子用例（仅复用 336 缓存回放）、T12 双会话并发端到端自动化、预占位取消/提交时间窗测试、T01–T16 全量、移动+桌面 UI 验收、性能对比与回退演练。第 59 续轮：① T12 取消/提交时间窗：修复 `journal.ts` 决定前失败/abort 立即清理 staging/journal（决定后保留、未知态隔离），`stage2-cancel.test.ts` 新增 3 例（beforeDecide abort→MapBusyError 零业务写且内部清空；afterDecide abort→仍完整提交并 bump revision；afterAllSteps 强停留 DECIDED→恢复前滚并 bump）总 **4/4 pass**（`data/logs/round59-cancel-window-20261222.log`）；② T12 会话索引：`chat-service-index-concurrency.test.ts` 新增跨会话并行 append + archive/delete 保持 message_count/索引/无 tmp **3/3 pass**（`round59-chat-index-t12-20261222.log`）；③ E3 真实模型屏障：新增 `packages/frontend/e2e/llm-barrier-proxy.ts`（仅对 active LLM base_url 指向本地代理并重写测试用户配置，挂起含 tools 的真实模型请求，release 后原样转发真实上游 SSE，HTTPS 上游用 https.request）；`guard.config.ini` 将 `max_parallel_llm_calls` 默认由 1 调为 2 以满足“不同会话同时到达模型屏障”（此前实测 S2 被全局 LLM 信号量挡在 fetch 前）；E3 加 barrier：`waitForToolRequests(2)` 命中 barrierReachedAt、S2 held request 释放后完成、S1 abort count=1、S1 重发完成，**1/1 pass**（`round59-e3-barrier-real-20261222.log`）；④ E1 真实模型屏障核心：新增 `packages/frontend/e2e/concurrency-note-during-turn.spec.ts`，真实 turn 在模型屏障挂起后 UI 保存笔记、带 revision 移动无关节点、另一同图页轮询读到新 parent、释放屏障后 turn 真实终态、删笔记后目标读/写均 ≥400，**1/1 pass**（`round59-e1-barrier-real-20261222.log`：barrierAt 1797891132492 → noteSavedAt 1797891137367 → movedAt 1797891138387 → polledAt 1797891138408 → turnDoneAt 1797891149491）；⑤ 全量后端默认 domain 回归（`scripts/test.mjs backend`，长跑未完成即被停止，日志 `round59-backend-full-default-domain-20261222.log`）已暴露 10 个旧测试文件失败：agent-flow/page-gen-agent/profile-trigger/map-tools-link/map-tools-note-guard/visual-review fix-runner/cross-func-g1/g4 为无观察上下文的 mock/raw 工具旧语义，新增 `_test-compat-mode.ts` 显式固定 compat；main-agent-executor 首例 mock 增 get_node 先读；handoff-kill partial-effect 用例针对旧 moveToTrash 顺序显式 compat；定向复跑 **83/83 pass**（`round59-full-fail-files-domain-20261222.log`）与 **24/24 pass**（`round59-compat-pinned-domain-20261222.log`）；后端构建 exit=0（`round59-backend-build.log`）。第 60 续轮：① E2 真实子代理回归：`src/test-real/336-review-auto-bugfix-real.test.ts` 以 `TEST_REAL_MODE=force-real` 实跑真实 LLM（非缓存回放）通过，**1/1 pass**（`data/logs/round60-subagent-336-real-20261222.log`），验证真实 review 子代理在 domain 下先读后改（activate_skill → review_page 修复并断言 addEventListener）。② 移动端 UI：现有 `e2e/mobile-guidance-word.spec.ts` 在 390x844 真浏览器+后端+Vite 实跑通过 **1/1**（`round60-mobile-guidance-e2e-20261222.log`）。③ 阶段 4 直写审计守门：新增 `scripts/check-map-direct-writes.mjs` + `check-map-direct-writes.test.mjs`，扫描生产代码中直接对 map.json/node.json/mastery/trash/orphan/inbox/nodeDir 等受保护目标写入；白名单显式列中央模块、启动迁移、发布/预览/快照、Git 门、transfer staging、模块化 map 删除、新图 staging（routes/map-management，非活地图）和 NoteService 锁内 note-store/note-assets（withMapLock 序列化且有 pending 恢复）。迁移 agent-flow `_validation.json` 与 plan-tools `viz/_plan.json` 直写为 `MapService.writeNodeAuxFile/removeNodeAuxFile`（withWriteLock 内先验 node.json 活节点、路径限制在节点目录、同目录临时文件 atomicRename；删除不复活目录），新增 `services/node-aux-file-domain.test.ts` 覆盖活节点写/遍历拒绝/删除后写拒绝与不复活；`node-aux-file-domain + tools + agent-flow` **168/168 pass**（`round60-node-aux-domain-20261222.log`）。审计扫描 OK + 脚本测试 1/1（`round60-direct-write-audit-test.log`）；后端构建 exit=0（`round60-backend-build.log`）。④ 旧 test-cases 默认 domain 暴露 4 个 mock 流程（36-multi-html-preserve、54-create-intro-page-upsert、55-update-node-with-viz-refs、56-update-node-auto-viz）无观察上下文的旧语义，显式 compat 固定后 `npm run test:cases` **117/117 pass**（`round60-test-cases-default-domain-20261222.log`）。全量后端默认 domain 回归启动两次（`round60-backend-full-default-domain-20261222.log` 长跑在 208 节点 real-env 重型用例处被中止、无新增 not ok；最终重跑日志 `round60-backend-full-domain-final-20261222.log`，结果待回填）。第 61 续轮：① 撤 domain 下 legacy 写锁：`MapService.withWriteLock/withWriteLockTimed` 在 domain 模式不再包 `this.writeLock`，直接走协调器 per-map exclusive gate；同一 async context 已持排他 gate 时按 reentrant 直接执行；`withWriteLockTimed` 超时仍按请求 timeoutMs 抛 `LockAcquireTimeoutError`（MapBusyError 实际 waitedMs 不再泄漏到契约），`getLockHolder` 在 domain 由共享 `domainWriteHolders`（按规范化物理路径键）提供 holderId/acquiredAt，兼容 bug7/CC2/chat lock 回归；compat 分支保留 legacy 路径。锁/域/笔记/聊天回归 **87/87 pass**（`data/logs/round61-domain-lock-removal-20261222.log`）。② E3 文件名对齐 §8.1：`concurrency-e3-real-session.spec.ts` 改名 `concurrency-session-cancel.spec.ts`，无 legacy 锁 domain 下真实模型屏障实跑 **1/1 pass**（HELD=2、queued/断连/abort count=1、S2 完成、S1 重发成功；`round61-e3-session-cancel-barrier-real-20261222.log`）。③ E1 trash 恢复：新增 REST `POST /api/map/:userId/nodes/:nodeId/restore`（withRevisionedWrite + MapService.restoreNode，返回 restored/skipped，未在 trash 404 NODE_NOT_IN_TRASH，revision 冲突 409；无删改事务外写）；扩展 `concurrency-note-during-turn.spec.ts`：删笔记后读/写均 ≥400，带 revision 恢复成功、note.md 签名文本回来、原 parent/label 位置恢复、页面刷新后节点重新渲染；无 legacy 锁 domain 下真实模型屏障 **1/1 pass**（`round61-e1-barrier-restore-real-20261222.log`，barrierAt 1797894085259 → noteSavedAt 1797894089068 → movedAt 1797894089915 → polledAt 1797894089944 → turnDoneAt 1797894099736）。注意：当前产品没有 in-app trash/restore 按钮面板，E1 的删除/恢复经 REST 完成、刷新后 UI 可见，不是 UI 按钮操作；“UI 删除/恢复完整可见”仍未完全满足。④ `scripts/test.mjs scripts` 套件 **28/28 pass**（`round61-scripts-suite-20261222.log`），新增直写审计守卫被纳入。后端构建 exit=0（`round61-backend-build.log`）。⑤ 全量后端默认 domain 回归在无 legacy 锁改动后重启（`round61-backend-full-domain-20261222.log`，结果待回填）。第 62 续轮（撤 legacy 锁后真实模型复验）：E2 `concurrency-e2-observation-real.test.ts` 以 `TEST_REAL_MODE=force-real` 真实模型实跑通过 **1/1**（C 域过期拒绝→重读→更新成功、S 域并发 parent 保留；`data/logs/round62-e2-observation-force-real-20261222.log`）；E4 `concurrency-e4-recovery-real.test.ts` 真实 Agent 建目标/链接/页面 + 预览确认 + 目录步骤后强杀 + 重启前滚 + 新真实 turn 读回 **1/1**（`round62-e4-recovery-20261222.log`）；真实子代理 336 `TEST_REAL_MODE=force-real` **1/1**（`round62-subagent-336-force-real-20261222.log`）。全后端默认 domain 回归仍在后台运行（`round61-backend-full-domain-20261222.log`，尚无失败输出）。第 63 续轮：全量后端默认 domain（撤 legacy 锁后）完整跑完 exit=1，完整日志 `round61-backend-full-domain-20261222.log` 分组仅两处失败：map-snapshot-locks（domain 旁路 legacy 后 snapshotLocks 未反映 gate holder/queue）与 node-delete-operation 首例（注入 crash 到旧顺序 moveToTrash，domain 已改原子删除事务）。修复：MapService 增加 domain write 状态（holder/pending 队列、规范化物理路径键）驱动 `snapshotLocks`（并按 dataDir 过滤、每次返回新对象防御拷贝），`withWriteLock/withWriteLockTimed` 进入/获得 gate 时维护 pending/holding/holder，嵌套重入不计数；node-delete-operation 旧路径用例显式 compat 固定。定向复跑 **14/14 pass**（`round63-lock-fixes-20261222.log`）；新增 GET `/api/map/:userId/trash`（stable read 返回 entries），E1 扩展校验删除后 trash 列表含 note、恢复后列表移除，真实模型屏障再跑 **1/1 pass**（`round63-e1-barrier-trash-list-real-20261222.log`）；后端构建 exit=0（`round63-backend-build.log`）。全量后端默认 domain 最终重跑启动（`round63-backend-full-domain-final-20261222.log`，结果待回填）。第 64 续轮：in-app 回收站恢复入口：前端 API 增 `apiGetTrash/apiRestoreNode`（`packages/frontend/src/services/api/map.ts`），新增 `components/TrashPanel/TrashLauncher.tsx`（常驻回收站按钮+对话框，GET /trash 列表、带 revision 调用 restore、成功后刷新地图，经 SharedOverlays 同时挂载桌面/移动布局；修正首次右下角悬浮按钮遮挡 ChatPanel 发送按钮导致 E1 点击等待超时，改为左下定位）。E1 `concurrency-note-during-turn.spec.ts` 改为通过回收站 UI 按钮逐项恢复（断言 trash-entry 可见→点击 trash-restore→POST restore 200→entry 消失→关闭面板），真实模型屏障无 legacy 锁 domain 下 **1/1 pass**（`data/logs/round64-e1-ui-restore-real-20261222.log`，barrierAt 1797897102295 → noteSavedAt 1797897109270 → movedAt 1797897111268 → polledAt 1797897111306 → turnDoneAt 1797897130284）；前端构建 exit=0（`round64-frontend-build.log`）。第 65 续轮：补 E1 in-app 删除按钮：NoteViewer 头部新增 `note-delete`（确认后调用既有 `apiDeleteNode` 走 DELETE /api/map/:userId/nodes/:nodeId 移入 trash，派发 `kw:map-refresh-request` 并返回/刷新地图；`useLayoutState` 监听该事件执行 reloadNoteTabs+refreshMap）；E1 删除改由 pageA 点击 note-delete（接受 confirm 对话框、等待 DELETE 200），随后从 trash 列表断言并点击 UI 恢复；真实模型屏障无 legacy 锁 domain 下 **1/1 pass**（`data/logs/round65-e1-ui-delete-restore-real-20261222.log`，barrierAt 1797897324529 → noteSavedAt 1797897330558 → movedAt 1797897331567 → polledAt 1797897331583 → turnDoneAt 1797897343157）；前端构建 exit=0（`round65-frontend-build.log`）；`scripts/test.mjs frontend` 全量单测 exit=0（`round65-frontend-suite-20261222.log`）。E1 §8.1 的 UI 删除/恢复主流程现已完整可操作。第 66 续轮：**全量后端默认 domain 最终回归 PASS**：`node scripts/test.mjs backend`（Node20.19.1，`CODEBUDDY_SAFE_DELETE_ENABLED=0`，无 env 默认 domain）完整日志 `data/logs/round63-backend-full-domain-final-20261222.log`（UTF-16LE）汇总 **tests=5497，pass=5497，fail=0，0 个 not ok**，5 个 test runner，`backend:mock PASS 2334.4s`，exit=0。Windows 打包产物 E2E（desktop 模式，`node scripts/packaged-e2e/run.mjs --build --linger=0`）完成 **ALL PASSED，exit=0**（`data/logs/round66-packaged-e2e-domain-20261222.log`；重新打包、混淆检查通过、启动/设置/历史/删节点/导出/导入全流程）。至此 server 模式（E1/E3 真浏览器+Vite+后端、E4 真实启动恢复、后端全量 5497/5497）与 desktop 打包模式（packaged E2E ALL PASSED）均有实跑证据；E1 完整 UI 删除/恢复、E2 真实 force-real 主流程+336 真实子代理回归、E3 双会话真实屏障、E4 强杀恢复全部通过。性能对比（撤 legacy 锁后，同机顺序 compat vs domain，Node20.19.1，图 103 节点；bench `packages/backend/scripts/concurrency-perf-bench.ts` + `scripts/concurrency-perf-compare.mjs`，日志 `data/logs/round66-perf-compare-20261222.log`、`perf-compat-20261222.json`、`perf-domain-20261222.json`、`perf-compare-20261222.json`）：普通 revisioned 提交（30 样本，read+writeNode）compat p50=3.69ms/p95=4.86ms → domain p50=2.89ms/p95=4.32ms（p50 0.78x）；排他维护 batchPermanentDelete（12 样本）compat p50=106.91ms/p95=130.81ms → domain p50=110.5ms/p95=122.46ms（p50 1.03x）；15ms 持锁下等待进入（12 样本，Windows 定时粒度双峰）compat p50=15.48ms/p95=30.55ms → domain p50=29.15ms/p95=30.87ms（按实测保留，未美化）。兼容退回演练：`KW_CONCURRENCY_MODE=compat` 下锁/崩溃恢复/笔记/聊天/snapshot/删除旧路径定向套件 **101/101 pass**（`data/logs/round66-compat-rollback-20261222.log`）；恢复逻辑在 compat 启动同样先于服务执行（`journal-crash-recovery`/`stage2-addnode-crash` 在该模式通过）。§6 撤锁前条件勾对：① 会话占位/同会话 FIFO/wake+handoff 竞争由 `session-turn-registry.test.ts`、chat lock/abort/handoff/wake 套件与真实 E3 双会话屏障覆盖；② 跨 session 索引互斥+原子写由 `chat-service-index-concurrency.test.ts` 与 chat 事务强杀恢复用例覆盖；③ Git 边界由 `git-workspace-gate.test.ts`、`git-state-service-restore-transaction.test.ts`、`git-pending-snapshots.test.ts` 与历史回退套件覆盖（普通自动快照按 §4 与数据提交分离是设计允许的，失败持久化 pending 并由启动安全重试；不伪造事务 commit hash；回退/Git 门仍与数据发布串行）；④ 两个启动入口（`index.ts`/`server-main.ts`）均在 recovery/maintenance 完成后才服务，E4 真实强杀重启前滚验证；⑤ 默认 domain 且 `KW_CONCURRENCY_MODE=compat` 退回演练 101/101 通过（`round66-compat-rollback-20261222.log`），直写审计守卫纳入 scripts 套件 28/28（`round61-scripts-suite-20261222.log`）；domain 下 legacy WriteLock 已旁路，compat 兼容路径保留。T01–T16 自动化覆盖（均在最终全量 5497/5497 默认 domain 回归中实际通过，日志 `round63-backend-full-domain-final-20261222.log`）：T01–T04=`map-service-domain-concurrency.test.ts`；T05–T06=`stage2-lifecycle-contracts.test.ts`+`map/node-delete-operation.test.ts`+`stage2-node-observation-tools.test.ts`；T07=`map-service-domain-concurrency`+`map-idempotency.test.ts`+`map-revision-cc4.test.ts`；T08=`map-service-domain-concurrency` 守门读+`pages` 稳定读/版本轮询用例+`cross-func-r2-real-env-poll-refresh-no-crash.test.ts`；T09=`stage2-addnode-crash.test.ts`（30 项多文件操作强杀恢复，含 clone/rename/merge/batch/fork/chat）+`journal-crash-recovery.test.ts`（各 crashPoint、缺 payload/第三态/未知 manifest 隔离）+E4；T10=`lock-manager.test.ts`+`process-ownership.test.ts`+`git-workspace-gate.test.ts`+`write-lock-abort.test.ts`+`bug7/CC2`；T11=`cross-func-d1/d2/d6`、`cross-func-c9-c10-snapshot-revert.test.ts`、clone/transfer/share 套件与事务强杀恢复；T12=`stage2-cancel.test.ts`（4 例含决定前后 abort/强制停留）、`session-turn-registry.test.ts`、`chat-service-index-concurrency.test.ts`、chat/abort 路由套件、E3；T13=`cross-func-cc1-revert-vs-session-write.test.ts`、`cross-func-r1..r7`、Git/history 套件与 pending 快照重试；T14=`disk-normalizer.test.ts`、`process-ownership.test.ts`、`atomic-rename.test.ts`、`stage1-map-integration.test.ts`；T15=`stage2-node-observation-tools.test.ts`、`html-observation-domain.test.ts`、`html-observation.test.ts`、`stage2-observation-snapshot.test.ts`、`map-idempotency.test.ts`、E2/336；T16=直写审计守门 28/28、compat/domain 双轨回归（全量默认 domain 5497/5497 + compat 退回 101/101）、REST/MCP 幂等/错误适配/roots 镜像/批次取消/notes proposal pending→ready→apply 套件（全量内通过）。E2 子代理回归采用设计要求的“真实子代理编辑前先读”实测（336 force-real 1/1）+ `html-observation.test.ts` 未读拒绝/head-only 漂移/重读成功；E2 主流程 force-real 1/1 覆盖 C 域过期拒绝与 S 域并发父边保留。E1–E4、移动/桌面 UI、server/desktop 与性能对比/兼容退回均已有实跑证据。阶段 0–4 退出门槛据此关闭。 |

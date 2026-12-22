@@ -1,6 +1,9 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { createHash, randomUUID } from "node:crypto";
+import path from "node:path";
 import { config } from "../config.js";
+import { readJsonIfExists, writeJsonAtomic } from "../services/concurrency/fs-atomic.js";
+import { resolveInternalPaths } from "../services/concurrency/internal-paths.js";
 import { isValidNodeId, isValidUserId } from "../agents/path-guard.js";
 import { GitStateService } from "../services/git-state-service.js";
 import type { MapService } from "../services/map-service.js";
@@ -45,8 +48,45 @@ interface ApplyResult {
   readonly items: readonly { node_id: string; filename: string; url: string }[];
 }
 
+interface StoredApplyReceipt {
+  readonly version: 1;
+  readonly userId: string;
+  readonly idempotencyKey: string;
+  readonly requestHash: string;
+  readonly result: ApplyResult;
+  readonly createdAt: string;
+}
+
 const previews = new Map<string, PreviewRecord>();
 const idempotencyResults = new Map<string, { hash: string; result: ApplyResult }>();
+
+function batchReceiptPath(mapService: MapService, userId: string, key: string): string {
+  const paths = resolveInternalPaths(mapService.dataDir);
+  const keyHash = createHash("sha256").update(`${userId}\u0000${key}`, "utf-8").digest("hex");
+  return path.join(paths.receiptsRoot, "mcp-batch", `${keyHash}.json`);
+}
+
+async function readStoredReceipt(
+  file: string,
+  userId: string,
+  idempotencyKey: string,
+): Promise<StoredApplyReceipt | null> {
+  const raw = await readJsonIfExists(file);
+  if (raw === undefined) return null;
+  if (typeof raw !== "object" || raw === null) return null;
+  const record = raw as Partial<StoredApplyReceipt>;
+  if (
+    record.version !== 1 ||
+    record.userId !== userId ||
+    record.idempotencyKey !== idempotencyKey ||
+    typeof record.requestHash !== "string" ||
+    typeof record.result !== "object" ||
+    record.result === null
+  ) {
+    return null;
+  }
+  return record as StoredApplyReceipt;
+}
 
 export async function mcpBatchRoutes(
   app: FastifyInstance,
@@ -107,10 +147,25 @@ export async function mcpBatchRoutes(
       return sendBatchError(reply, error);
     }
     const suppliedHash = hashItems(suppliedItems);
-    const previous = idempotencyResults.get(`${userId}:${idempotencyKey}`);
+    const idempotencySlot = `${userId}:${idempotencyKey}`;
+    const receiptFile = batchReceiptPath(mapService, userId, idempotencyKey);
+    const previous = idempotencyResults.get(idempotencySlot);
     if (previous) {
       if (previous.hash !== suppliedHash) return reply.code(409).send({ code: "IDEMPOTENCY_KEY_REUSED", error: "Idempotency key was used for another batch" });
       return previous.result;
+    }
+    try {
+      const stored = await readStoredReceipt(receiptFile, userId, idempotencyKey);
+      if (stored) {
+        if (stored.requestHash !== suppliedHash) {
+          return reply.code(409).send({ code: "IDEMPOTENCY_KEY_REUSED", error: "Idempotency key was used for another batch" });
+        }
+        idempotencyResults.set(idempotencySlot, { hash: stored.requestHash, result: stored.result });
+        return stored.result;
+      }
+    } catch (error) {
+      req.log.error({ userId, idempotencyKey, error }, "mcp-batch: failed to read idempotency receipt");
+      return reply.code(500).send({ code: "BATCH_FAILED", error: "Batch receipt is unreadable" });
     }
     const preview = previews.get(previewToken);
     if (!preview || preview.userId !== userId || preview.expiresAt < Date.now()) {
@@ -136,39 +191,92 @@ export async function mcpBatchRoutes(
         }
         const before = await git.autoCommitIfAvailable(userId, `pre-mcp-batch: ${idempotencyKey}`);
         if (!before) throw new BatchRouteError(503, "MCP_BATCH_REQUIRES_GIT", "Unable to create a rollback snapshot");
+        let dataCommitted = false;
         try {
           const orderedItems = topologicalOrder(suppliedItems);
-          for (const item of orderedItems) {
-            await mapService.addNode(userId, item.parent_id, {
-              id: item.node_id,
-              label: item.label,
-              ...(item.status ? { status: item.status } : {}),
-            });
-            await mapService.addHtmlFile(userId, item.node_id, item.filename, item.content);
-          }
-          const commit = await git.autoCommitIfAvailable(userId, `mcp-batch: ${idempotencyKey}`);
-          const revision = mapService.bumpRevision(userId);
-          return {
+          const revision = currentRevision + 1;
+          const committedItems = suppliedItems.map((item) => ({
+            node_id: item.node_id,
+            filename: item.filename,
+            url: `/api/pages/${encodeURIComponent(userId)}/${encodeURIComponent(item.node_id)}/${encodeURIComponent(item.filename)}`,
+          }));
+          const provisionalResult: ApplyResult = {
             batch_id: idempotencyKey,
             revision,
-            commit_hash: commit?.hash ?? null,
-            items: suppliedItems.map((item) => ({
-              node_id: item.node_id,
+            commit_hash: null,
+            items: committedItems,
+          };
+          const provisionalReceipt = {
+            version: 1,
+            userId,
+            idempotencyKey,
+            requestHash: preview.hash,
+            result: provisionalResult,
+            createdAt: new Date().toISOString(),
+          } satisfies StoredApplyReceipt;
+          await mapService.addBatchNodesWithHtml(
+            userId,
+            orderedItems.map((item) => ({
+              parentId: item.parent_id,
+              nodeId: item.node_id,
+              label: item.label,
+              ...(item.status ? { status: item.status } : {}),
               filename: item.filename,
-              url: `/api/pages/${encodeURIComponent(userId)}/${encodeURIComponent(item.node_id)}/${encodeURIComponent(item.filename)}`,
+              content: item.content,
             })),
-          } satisfies ApplyResult;
-        } catch (error) {
+            {
+              extraWrites: [
+                {
+                  path: receiptFile,
+                  content: JSON.stringify(provisionalReceipt, null, 2),
+                },
+              ],
+            },
+          );
+          dataCommitted = true;
+          mapService.bumpRevision(userId);
+          let commitHash: string | null = null;
           try {
-            await git.restoreSnapshot(userId, before.fullHash);
-          } catch (rollbackError) {
-            req.log.error({ userId, idempotencyKey, error: rollbackError }, "mcp-batch: rollback failed");
+            const commit = await git.autoCommitIfAvailable(userId, `mcp-batch: ${idempotencyKey}`);
+            commitHash = commit?.hash ?? null;
+          } catch (commitError) {
+            // Data is already committed in the journal; do not undo it. The
+            // response reports the committed revision with no snapshot hash.
+            req.log.error(
+              { userId, idempotencyKey, error: commitError },
+              "mcp-batch: post-commit snapshot failed",
+            );
+          }
+          const result: ApplyResult = {
+            ...provisionalResult,
+            commit_hash: commitHash,
+          };
+          try {
+            await writeJsonAtomic(receiptFile, {
+              ...provisionalReceipt,
+              result,
+            } satisfies StoredApplyReceipt);
+          } catch (receiptError) {
+            req.log.error(
+              { userId, idempotencyKey, error: receiptError },
+              "mcp-batch: failed to update receipt with committed snapshot hash",
+            );
+          }
+          previews.delete(previewToken);
+          return result;
+        } catch (error) {
+          if (!dataCommitted) {
+            try {
+              await git.restoreSnapshot(userId, before.fullHash);
+              mapService.bumpMapIncarnation(userId);
+            } catch (rollbackError) {
+              req.log.error({ userId, idempotencyKey, error: rollbackError }, "mcp-batch: rollback failed");
+            }
           }
           throw error;
         }
       });
-      idempotencyResults.set(`${userId}:${idempotencyKey}`, { hash: preview.hash, result });
-      previews.delete(previewToken);
+      idempotencyResults.set(idempotencySlot, { hash: preview.hash, result });
       return result;
     } catch (error) {
       return sendBatchError(reply, error);

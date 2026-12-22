@@ -653,7 +653,11 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
       refreshMap();
     };
     window.addEventListener("kw:map-operation-undone", handleOperationUndone);
-    return () => window.removeEventListener("kw:map-operation-undone", handleOperationUndone);
+    window.addEventListener("kw:map-refresh-request", handleOperationUndone);
+    return () => {
+      window.removeEventListener("kw:map-operation-undone", handleOperationUndone);
+      window.removeEventListener("kw:map-refresh-request", handleOperationUndone);
+    };
   }, [refreshMap, reloadNoteTabs]);
 
   /** Manual refresh entry point (sidebar button / background context menu / mobile sheet). */

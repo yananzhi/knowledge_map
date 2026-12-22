@@ -5,6 +5,9 @@ import { getDirname } from "../_runner/path-helpers.js";
 import { runCase } from "../_runner/run-case.js";
 import { assertHasToolCall, assertHtmlFileContains } from "../_runner/matchers.js";
 import { findEvent } from "../../agents/sse-helpers.js";
+import { pinCompatConcurrencyMode } from "../../_test-compat-mode.js";
+
+pinCompatConcurrencyMode();
 
 const caseDir = getDirname(import.meta.url);
 

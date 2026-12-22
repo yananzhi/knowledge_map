@@ -149,73 +149,15 @@ export async function aggregateWrongbook(
 // Wrongbook node creation
 // ---------------------------------------------------------------------------
 
-/** Create a wrongbook node without acquiring its own write lock.
- *  This is the lock-free internals of createWrongbookNode, meant to be
- *  called only when the caller already holds withWriteLock. */
+/** Create a wrongbook node (node + initial wrongbook.json) through the
+ *  transactional MapService boundary. Caller already holds the map write
+ *  lock; the lock acquisition is reentrant. */
 async function createWrongbookNodeUnderLock(
   userId: string,
   parentNodeId: string,
   mapService: MapService,
 ): Promise<string> {
-  const parent = await mapService.readNode(userId, parentNodeId);
-
-  // Build candidate suffix list: -wrongbook, -wb-alt, -wb-alt-b, -wb-alt-c, ... (-wb-alt-z)
-  const suffixes: string[] = ["-wrongbook", "-wb-alt"];
-  for (let i = 1; i < 26; i++) {
-    suffixes.push(`-wb-alt-${String.fromCharCode(97 + i)}`);
-  }
-
-  let wrongbookId = "";
-  for (const suffix of suffixes) {
-    const candidateId = `${parentNodeId}${suffix}`;
-    try {
-      const existing = await mapService.readNode(userId, candidateId);
-      // If an existing page:wrongbook is already here, return its ID (idempotent)
-      if (existing.node_type === "page:wrongbook" && existing.parent === parentNodeId) {
-        return candidateId;
-      }
-      // Candidate occupied by a non-wrongbook node — try next suffix
-    } catch {
-      // Node doesn't exist — candidate is available
-      wrongbookId = candidateId;
-      break;
-    }
-  }
-
-  if (!wrongbookId) {
-    throw new Error(
-      `createWrongbookNodeUnderLock: all candidate IDs under "${parentNodeId}" are occupied ` +
-      `(tried ${suffixes.length} suffixes)`
-    );
-  }
-
-  const wrongbookNode: KnowledgeNode = {
-    id: wrongbookId,
-    label: `${parent.label}错题本`,
-    parent: parentNodeId,
-    status: "unvisited",
-    children: [],
-    node_type: "page:wrongbook",
-    html_files: [],
-    tags: [],
-    relations: [],
-    level: "general",
-    guidance: null,
-    primary_html_file: null,
-    link_target: null,
-    _version: CURRENT_DATA_VERSION,
-  };
-
-  await mapService.addNode(userId, parentNodeId, wrongbookNode);
-
-  // Initialize empty wrongbook.json
-  await mapService.writeWrongbook(userId, wrongbookId, {
-    _version: 1,
-    parent_node_id: parentNodeId,
-    entries: [],
-  });
-
-  return wrongbookId;
+  return mapService.createWrongbookNode(userId, parentNodeId);
 }
 
 // ---------------------------------------------------------------------------

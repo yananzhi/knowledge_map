@@ -216,6 +216,8 @@ export function createAgentTools(
   htmlObservationTurnStore?: import("../html-observation.js").HtmlObservationStore,
   /** Note tools for a turn bound to a Markdown note target (opt-in). */
   noteTools?: import("./context.js").NoteToolWiring,
+  /** Per-turn node observation store (domain mode strict; design §3.2). */
+  nodeObservationTurnStore?: import("../../services/map/observation-tokens.js").NodeObservationStore,
 ): Record<string, AgentToolDef> {
   const mapService = new MapService(dataDir);
   // Share the same MapService so the ProfileService inflight single-flight lock works
@@ -251,6 +253,7 @@ export function createAgentTools(
     // edit/insert 门判定用；缺席 ⇒ 门只走进程兜底，单测/旧调用 fail-open 可测）。
     ...(htmlObservationTurnStore ? { htmlObservationTurnStore } : {}),
     ...(noteTools ? { noteTools } : {}),
+    ...(nodeObservationTurnStore ? { nodeObservationTurnStore } : {}),
   };
   // prebuild runner 覆写进 ctx（confirm/advance 在 execute 时读；缺省生产默认后台跑）。
   if (skillBatch?.prebuildRunner) ctx.prebuildRunner = skillBatch.prebuildRunner;

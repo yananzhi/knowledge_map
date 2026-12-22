@@ -30,9 +30,10 @@ import type { LanguageModelV3 } from "@ai-sdk/provider";
 import type { ToolResultRecording } from "../test-cases/_runner/recording-model.js";
 import type { GitStateService } from "../services/git-state-service.js";
 import type { ReplayLogService } from "../services/replay-log-service.js";
-import type { MapService } from "../services/map-service.js";
+import { MapService } from "../services/map-service.js";
 import type { StepTimingBreakdown } from "./turn-timing-types.js";
 import { turnTimingAls } from "../services/llm/turn-timing-als.js";
+import { getMapIncarnation } from "../services/concurrency/runtime-state.js";
 import { toBackendLLMConfig } from "./orchestrator/resume.js";
 import { buildNextRunSystem } from "./runtime/skill-loop.js";
 import { createSkillRegistry, renderAlwaysSection, type SkillRegistry } from "./skills/loader.js";
@@ -91,6 +92,10 @@ export interface SkillBatchFlowOverrides {
    * 缺席（旧调用/单测直调）⇒ 门只走进程兜底。由 agent-flow 搬进 ToolContext。
    */
   htmlObservationTurnStore?: import("./html-observation.js").HtmlObservationStore;
+  /** Per-turn node observation store (design §3.2); same lifecycle as HTML store. */
+  nodeObservationTurnStore?: import("../services/map/observation-tokens.js").NodeObservationStore;
+  /** Concurrency-test fixture hook invoked after every tool execution (incl. silent tools). */
+  onToolExecuted?: (info: import("./wrapTool.js").ToolExecutedInfo) => Promise<void> | void;
 }
 
 export interface SSEEvent {
@@ -115,6 +120,7 @@ import { SKILL_ACTIVATE_PROTOCOL, SKILL_ACTIVATE_LEARNING_APPEND } from "./skill
 export { SKILL_ACTIVATE_PROTOCOL, SKILL_ACTIVATE_LEARNING_APPEND };
 // P0-1 observation 门 turn 级存储（run1 新建、runN 经 skillTurnShared 复用）。
 import { HtmlObservationStore } from "./html-observation.js";
+import { NodeObservationStore } from "../services/map/observation-tokens.js";
 // S4：视觉审核后置钩子需要定位"用户实际看到的那一页"（V14 起 primary_html_file 是唯一事实来源）
 import { findPrimaryHtmlFile } from "../services/map/html-files.js";
 
@@ -418,6 +424,8 @@ export interface AgentFlowInput {
      * （与 registry/activations 同模式）；直构 runN 的老测试缺席 ⇒ 只走进程兜底。
      */
     htmlObservationTurnStore?: import("./html-observation.js").HtmlObservationStore;
+    /** Per-turn node observation store (design §3.2). */
+    nodeObservationTurnStore?: import("../services/map/observation-tokens.js").NodeObservationStore;
     /**
      * C5-handoff 剪枝：run1 收尾消息 id（协议恒为纯 handoff prose）。
      * runN 发模型时剔除（防鹦鹉学舌零工具）；落盘不受影响。
@@ -478,6 +486,8 @@ export interface AgentFlowInput {
    * 缺席即零行为变化。测试用假 Skill 表验证"加 Skill 不碰主循环"（TC-M9-9）。
    */
   skillAssembly?: SkillAssemblyTable;
+  /** Concurrency-test fixture hook invoked after every tool execution (incl. silent tools). */
+  onToolExecuted?: (info: import("./wrapTool.js").ToolExecutedInfo) => Promise<void> | void;
 }
 
 /** Payload shape for {@link AgentFlowInput.onTurnLifecycle}. Fields are
@@ -843,7 +853,14 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
           return undefined;
         },
       });
-      skillShared = { registry, activateTools, activations, handoffMessageIds: [], htmlObservationTurnStore: new HtmlObservationStore() };
+      skillShared = {
+        registry,
+        activateTools,
+        activations,
+        handoffMessageIds: [],
+        htmlObservationTurnStore: new HtmlObservationStore(),
+        nodeObservationTurnStore: new NodeObservationStore(),
+      };
     }
     // M9 #1/#2：注册序由装配表 entries 序决定（batch → learning → recap → skill-author → html-authoring，
     // = manifest 行序）。加第 N 个 Skill 只加表项，此处零 diff。
@@ -1075,6 +1092,10 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
     input.skillTurnShared?.htmlObservationTurnStore
       ?? (isRun1 ? new HtmlObservationStore() : undefined),
     input.noteTools,
+    // Design §3.2 node observation store: run1 creates, skillTurnShared shares
+    // to runN within the same turn; a fresh turn gets a fresh store.
+    input.skillTurnShared?.nodeObservationTurnStore
+      ?? (isRun1 ? new NodeObservationStore() : undefined),
   );
   const askUser = input.skillBatch ? rawTools.ask_user : undefined;
   if (askUser) {
@@ -1103,7 +1124,14 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
   );
 
   const toolQueue = new ToolExecutionQueue();
+  const mapGeneration = {
+    userId,
+    expectedMapIncarnation: getMapIncarnation(path.join(dataDir, userId)),
+    getCurrentIncarnation: () => getMapIncarnation(path.join(dataDir, userId)),
+  };
   const deps: WrapToolDeps = { userId, traceId, dataDir, sessionToolCalls, loopBreaker, toolCallLimiter, toolQueue,
+    mapGeneration,
+    ...(input.onToolExecuted ? { onToolExecuted: input.onToolExecuted } : {}),
     gitStateService: input.gitStateService,
     replayLogService: input.replayLogService,
     enableDebugCommits: input.enableDebugCommits ?? false,
@@ -2031,9 +2059,19 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
                 ? agentContext.selected_node.label : nodeId;
               systemPrompt += `\n\n## 上一轮 HTML 验证警告\n节点 "${label}" 存在以下问题：\n${errors.map(e => `- ${e}`).join("\n")}\n请在回复中优先修复这些问题。`;
 
-              await fse.writeJson(path.join(nodeDir, "_validation.json"), validation, { spaces: 2 });
+              const auxMapService = input.mapService ?? new MapService(dataDir);
+              await auxMapService.writeNodeAuxFile(
+                userId,
+                nodeId,
+                "_validation.json",
+                `${JSON.stringify(validation, null, 2)}\n`,
+                { label: "agent-flow:validation" },
+              );
             } else {
-              await fse.remove(path.join(nodeDir, "_validation.json")).catch(() => {});
+              const auxMapService = input.mapService ?? new MapService(dataDir);
+              await auxMapService
+                .removeNodeAuxFile(userId, nodeId, "_validation.json", { label: "agent-flow:validation" })
+                .catch(() => false);
             }
           } catch {
             // Validation failure is non-critical — log and continue

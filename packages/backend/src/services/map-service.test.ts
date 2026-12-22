@@ -605,8 +605,18 @@ describe("MapService", () => {
         }],
       };
 
-      // Create a wrongbook node directory first
-      await fse.ensureDir(path.join(TEST_DIR, "user1", "nodes", "math-wrongbook"));
+      // Domain mode requires a live node (I4): create the wrongbook node
+      // through the normal node creation path instead of just mkdir.
+      await service.addNode("user1", "math", {
+        id: "math-wrongbook",
+        label: "错题本",
+        parent: "math",
+        status: "unvisited",
+        children: [],
+        relations: [],
+        level: "general",
+        tags: [],
+      });
       await service.writeWrongbook("user1", "math-wrongbook", data);
 
       const read = await service.readWrongbook("user1", "math-wrongbook");

@@ -16,9 +16,13 @@ import fse from "fs-extra";
 import path from "node:path";
 import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
-import { chatRoutes } from "./chat.js";
+import { registerChatSendRoute } from "./chat-send-routes.js";
 import { MapService } from "../services/map-service.js";
 import { ConfigService } from "../services/config-service.js";
+import { ChatService } from "../services/chat-service.js";
+import { GitStateService } from "../services/git-state-service.js";
+import { ReplayLogService } from "../services/replay-log-service.js";
+import { sessionTurnRegistry } from "../services/concurrency/session-turn-registry.js";
 
 const TEST_DIR = path.join(process.cwd(), "data-test-cc3-chat-lock");
 const MOCK_PORT = 18555;
@@ -82,11 +86,19 @@ describe("CC3 chat route write lock", () => {
     app = Fastify({ logger: false });
     (app as any).mapService = mapService;
     app.register(cors, { origin: true });
-    await app.register(chatRoutes);
+    registerChatSendRoute(app, {
+      chatService: new ChatService(TEST_DIR),
+      configService: new ConfigService(TEST_DIR),
+      gitStateService: new GitStateService(TEST_DIR),
+      replayLogService: new ReplayLogService(TEST_DIR),
+      mapService,
+    });
     await app.ready();
+    sessionTurnRegistry.clear();
   });
 
   afterEach(async () => {
+    sessionTurnRegistry.clear();
     const { config } = await import("../config.js");
     (config as any).dataDir = origDataDir;
     await app.close();
@@ -121,12 +133,13 @@ describe("CC3 chat route write lock", () => {
     await mapService.initUser("user1", [{ id: "math", label: "数学" }]);
     await writeConfig("user1");
 
-    // Hold the write lock manually so the chat request must queue.
-    let releaseLock: (() => void) | null = null;
-    const gate = new Promise<void>((r) => { releaseLock = r; });
-    const holderP = mapService.withWriteLock("user1", async () => {
-      await gate;
-    });
+    // Hold the session placeholder manually so the chat request must queue.
+    const chatService = new ChatService(TEST_DIR);
+    await chatService.createSession("user1", {});
+    const index = await chatService.readIndex("user1");
+    assert.ok(index.active_session_id, "session must exist before holding the placeholder");
+    const heldLease = sessionTurnRegistry.tryClaim("user1", index.active_session_id!);
+    assert.ok(heldLease, "session placeholder should be free");
 
     // Fire the chat request — it should emit `queued` while waiting.
     const resP = app.inject({
@@ -145,9 +158,8 @@ describe("CC3 chat route write lock", () => {
     // for the response being ready is not possible (inject resolves only at
     // end), so we yield generously and then release.
     await new Promise<void>((r) => setTimeout(r, 500));
-    // Release the lock so the turn can proceed.
-    releaseLock!();
-    await holderP;
+    // Release the session placeholder so the turn can proceed.
+    heldLease!.release();
 
     const res = await resP;
     assert.equal(res.statusCode, 200);

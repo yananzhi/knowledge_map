@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { createAgentTools } from "../tools.js";
 import { MapService } from "../../services/map-service.js";
+import { pinCompatConcurrencyMode } from "../../_test-compat-mode.js";
+
+pinCompatConcurrencyMode();
 
 const TEST_DIR = path.join(process.cwd(), "data-test-map-tools-link");
 

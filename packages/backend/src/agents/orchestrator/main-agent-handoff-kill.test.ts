@@ -18,6 +18,8 @@ const mapModule = pathToFileURL(path.join(process.cwd(), "src/services/map-servi
 describe("主 Agent 交接进程中断", () => {
   for (const phase of ["before-claim", "claimed", "effect", "partial-effect", "receipt"] as const) {
     it(`进程在 ${phase} 后终止时保留可信状态`, async () => {
+      const previousMode = process.env.KW_CONCURRENCY_MODE;
+      if (phase === "partial-effect") process.env.KW_CONCURRENCY_MODE = "compat";
       const dir = path.join(process.cwd(), `data-test-handoff-kill-${phase}-${process.pid}-${Date.now()}`);
       const ctx = new TestContext(dir);
       const service = new TaskBatchService(dir);
@@ -104,6 +106,8 @@ describe("主 Agent 交接进程中断", () => {
         }
       } finally {
         if (child.exitCode === null && child.signalCode === null) child.kill();
+        if (previousMode === undefined) delete process.env.KW_CONCURRENCY_MODE;
+        else process.env.KW_CONCURRENCY_MODE = previousMode;
         await removeDirWithRetry(dir);
       }
     });

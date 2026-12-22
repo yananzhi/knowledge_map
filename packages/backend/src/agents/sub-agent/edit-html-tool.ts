@@ -14,6 +14,7 @@ import { MapService } from "../../services/map-service.js";
 import { buildHtmlDocument } from "../html-templates.js";
 import { logWarn } from "../../services/logger.js";
 import { isQuizNode, detectProtectedFunctionOverrides } from "./quiz-guard.js";
+import type { SubAgentHtmlObservation } from "./html-observation.js";
 
 export const editHtmlToolSchema = z.object({
   old_string: z.string().describe("需要替换的原始代码片段，必须精确匹配"),
@@ -32,6 +33,10 @@ export interface EditHtmlToolOpts {
   readonly dataDir: string;
   /** 写盘成功后调用（调用方计数用）。 */
   readonly onEditApplied: () => void;
+  /** Per-subagent HTML observation state (domain mode gate). */
+  readonly observation?: SubAgentHtmlObservation;
+  /** Node id used in the observation key. */
+  readonly observationNodeId?: string;
 }
 
 export function buildEditHtmlTool(opts: EditHtmlToolOpts) {
@@ -42,6 +47,15 @@ export function buildEditHtmlTool(opts: EditHtmlToolOpts) {
     execute: async (args: z.infer<typeof editHtmlToolSchema>) => {
       // 1. 读当前 HTML
       const currentHtml = await fse.readFile(opts.htmlPath, "utf-8");
+      if (opts.observation) {
+        const stale = await opts.observation.requireFresh(
+          opts.userId,
+          opts.observationNodeId ?? opts.nodeId,
+          opts.htmlPath,
+          currentHtml,
+        );
+        if (stale) return stale;
+      }
 
       // 2. 提取 body（P0-4 保真：不 trim，与 readHtmlBodyFromDisk 一致）
       const bodyMatch = currentHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
@@ -94,6 +108,13 @@ export function buildEditHtmlTool(opts: EditHtmlToolOpts) {
 
       // 7. 写盘
       await mapService.addHtmlFile(opts.userId, opts.nodeId, htmlFileSafe(opts), newFullHtml);
+      if (opts.observation) {
+        await opts.observation.recordFile(
+          opts.userId,
+          opts.observationNodeId ?? opts.nodeId,
+          opts.htmlPath,
+        );
+      }
 
       // 8. 通知调用方计数
       opts.onEditApplied();

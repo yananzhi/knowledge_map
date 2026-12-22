@@ -1,4 +1,4 @@
-import { describe, it, beforeEach, afterEach } from "node:test";
+import { describe, it, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fse from "fs-extra";
 import path from "node:path";
@@ -7,6 +7,17 @@ import { assertEventSequence, getFullText, findEvent, filterEvents, getToolCallR
 import { createMockModel } from "./mock-llm.js";
 import { executeAgentFlow, type AgentFlowInput } from "./agent-flow.js";
 import { FALLBACK_GUIDANCE } from "@knowledge-world/shared";
+
+// Legacy mock flow assertions target compat tool/observation semantics
+// (no observation tokens); domain observation is covered by E2/stage2 tests.
+const previousConcurrencyMode = process.env.KW_CONCURRENCY_MODE;
+before(() => {
+  process.env.KW_CONCURRENCY_MODE = "compat";
+});
+after(() => {
+  if (previousConcurrencyMode === undefined) delete process.env.KW_CONCURRENCY_MODE;
+  else process.env.KW_CONCURRENCY_MODE = previousConcurrencyMode;
+});
 
 describe("Agent Flow Integration: Pure Conversation", () => {
   let ctx: TestContext;

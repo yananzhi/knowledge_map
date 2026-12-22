@@ -6,6 +6,7 @@ import {
   MasteryV3Schema,
   type QuizEvaluationFile,
   type QuizEvaluationData,
+  type KnowledgeNode,
   type QuestionResult,
   type KnowledgePointDiagnosis,
   type ConceptMasteryRecord,
@@ -355,9 +356,12 @@ export async function executeQuizEvaluation(
     return { display, updated_nodes: [] };
   }
 
-  await mapService.writeQuizEvaluation(userId, nodeId, parsed.data);
-
-  // 7. Update parent node mastery.json
+  // Evaluation file, parent mastery and wrongbook aggregation share one
+  // exclusive critical section; evaluation + parent mastery are also written
+  // in one journal transaction (domain mode).
+  const wrongbookUpdatedNodes: string[] = [];
+  await mapService.withWriteLock(userId, async () => {
+  let parentUpdate: { nodeId: string; node: KnowledgeNode } | undefined;
   if (parentNodeId) {
     try {
       const parentNode = await mapService.readNode(userId, parentNodeId);
@@ -376,24 +380,24 @@ export async function executeQuizEvaluation(
       updatedNode.quiz_count = newQuizCount;
       updatedNode.last_quiz_at = now;
       updatedNode.concepts = mergedConcepts;
-
-      await mapService.writeNode(userId, updatedNode);
+      parentUpdate = { nodeId: parentNodeId, node: updatedNode };
     } catch (err) {
-      logWarn("quiz-evaluate: failed to update parent mastery", {
+      logWarn("quiz-evaluate: failed to prepare parent mastery", {
         userId, parentNodeId,
         err: err instanceof Error ? err.message : String(err),
       });
     }
   }
+  await mapService.writeQuizEvaluation(userId, nodeId, parsed.data, parentUpdate);
 
   // 7b. Aggregate wrong answers into wrongbook
-  let wrongbookUpdatedNodes: string[] = [];
   if (parentNodeId) {
     try {
-      wrongbookUpdatedNodes = await aggregateWrongbook(
+      const updated = await aggregateWrongbook(
         userId, nodeId, parentNodeId, evaluationData, parentLabel ?? examNode.label, now, mapService,
         extractedQuestions,
       );
+      wrongbookUpdatedNodes.push(...updated);
     } catch (err) {
       logWarn("quiz-evaluate: failed to update wrongbook", {
         userId, parentNodeId,
@@ -401,6 +405,7 @@ export async function executeQuizEvaluation(
       });
     }
   }
+  }, "quiz-evaluate-write");
 
   // 8. Build display text
   const display = formatEvaluationDisplay(llmOutput);
