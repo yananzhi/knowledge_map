@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import fse from "fs-extra";
 import path from "node:path";
-import { validateSafePath, isValidNodeId, isValidUserId } from "../agents/path-guard.js";
+import { isStoredNodeId } from "@knowledge-world/shared";
+import { validateSafePath, isValidUserId } from "../agents/path-guard.js";
 import { PAGE_BASENAME_REGEX } from "../services/map/page-filename.js";
 import { requestDataDir, requestMapService, scopedRoute } from "./request-scope.js";
 
@@ -48,7 +49,7 @@ async function servePage(
   if (!isValidUserId(userId)) {
     return reply.code(400).send({ error: "Invalid userId" });
   }
-  if (!isValidNodeId(nodeId)) {
+  if (!isStoredNodeId(nodeId)) {
     return reply.code(400).send({ error: "Invalid nodeId" });
   }
 
@@ -80,7 +81,7 @@ async function servePage(
           const raw = (await fse.readJson(
             path.join(dataDir, userId, "nodes", nodeId, "node.json"),
           )) as { link_target?: unknown };
-          if (typeof raw?.link_target === "string" && raw.link_target) {
+          if (typeof raw?.link_target === "string" && isStoredNodeId(raw.link_target)) {
             const peer = await resolveReadablePage(dataDir, userId, path.join("nodes", raw.link_target, fileName));
             if (peer) {
               req.log.info({ userId, nodeId, link_target: raw.link_target, fileName }, "pages: served via link_target proxy");
@@ -172,7 +173,7 @@ export async function pageRoutes(app: FastifyInstance): Promise<void> {
       if (typeof nodeId !== "string" || typeof file !== "string") continue;
       const key = `${nodeId}/${file}`;
       try {
-        if (!isValidNodeId(nodeId) || !BATCH_FILE_REGEX.test(file)) {
+        if (!isStoredNodeId(nodeId) || !BATCH_FILE_REGEX.test(file)) {
           out[key] = null;
           continue;
         }
@@ -182,7 +183,7 @@ export async function pageRoutes(app: FastifyInstance): Promise<void> {
           const raw = (await fse.readJson(
             path.join(dataDir, userId, "nodes", nodeId, "node.json"),
           )) as { link_target?: unknown };
-          if (typeof raw?.link_target === "string" && raw.link_target && isValidNodeId(raw.link_target)) {
+          if (typeof raw?.link_target === "string" && isStoredNodeId(raw.link_target)) {
             dirNodeId = raw.link_target;
           }
         } catch {

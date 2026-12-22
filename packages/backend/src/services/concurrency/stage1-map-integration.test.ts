@@ -8,6 +8,7 @@ import { MapService } from "../map-service.js";
 import { MapIsolatedError, RecoveryUnresolvedError } from "./errors.js";
 import { assertValidMapDisk } from "./testing/disk-oracle.js";
 import {
+  completeConcurrencyStartup,
   getConcurrencyRuntime,
   releaseAllConcurrencyRuntimes,
   startConcurrencyRuntime,
@@ -155,9 +156,10 @@ describe("stage 1 startup runtime wiring", () => {
     const prev = process.env.KW_CONCURRENCY_MODE;
     process.env.KW_CONCURRENCY_MODE = "domain";
     try {
-      const runtime = await startConcurrencyRuntime(root);
-      assert.equal(runtime.normalizations.length, 1);
-      assert.equal(runtime.normalizations[0]?.committed, true);
+      await startConcurrencyRuntime(root);
+      const normalizations = await completeConcurrencyStartup(root);
+      assert.equal(normalizations.length, 1);
+      assert.equal(normalizations[0]?.committed, true);
       await assertValidMapDisk(root, "u1");
     } finally {
       if (prev === undefined) delete process.env.KW_CONCURRENCY_MODE;

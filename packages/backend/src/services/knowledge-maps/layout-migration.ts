@@ -30,6 +30,7 @@ import {
 import { isValidUserId } from "../../agents/path-guard.js";
 import { upgradeUserData, type MigrationGitOps } from "../data-migrators.js";
 import { atomicRename } from "../concurrency/atomic-rename.js";
+import { isMapIsolated } from "../concurrency/runtime-state.js";
 import { GitStateService } from "../git-state-service.js";
 import { logInfo, logWarn } from "../logger.js";
 import { ensureCatalog } from "./catalog-service.js";
@@ -390,6 +391,9 @@ export async function migrateUserLayout(
     }
 
     const legacyDir = legacyUserDir(dataRoot, userId);
+    if (isMapIsolated(legacyDir)) {
+      throw new MapScopeError("LAYOUT_UNKNOWN", "旧地图有尚未恢复的事务", { userId });
+    }
     const startedAt = clock().toISOString();
     const stamp = `${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`;
     const stagingRoot = stagingRootOf(dataRoot, userId, stamp);

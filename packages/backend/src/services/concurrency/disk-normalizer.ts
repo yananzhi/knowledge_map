@@ -10,12 +10,14 @@
  */
 import fse from "fs-extra";
 import path from "node:path";
+import { isStoredNodeId, KnowledgeNodeSchema, MapRootSchema } from "@knowledge-world/shared";
 import { resolveInternalPaths, toDataRelative } from "./internal-paths.js";
 import { persistMapIsolation } from "./isolation.js";
-import { runFileTransaction } from "./journal.js";
+import { runFileTransaction, type RunTransactionOptions } from "./journal.js";
 import { listDataScopes } from "../knowledge-maps/paths.js";
-
-const NODE_ID_RE = /^[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*$/;
+import { parentOrRoot, upgradeLegacyTree, type TreeNodeRecord } from "../migration/legacy-tree-v18.js";
+import { upgradeSingleNodeData } from "../migration/pure.js";
+import { isMapIsolated } from "./runtime-state.js";
 
 export interface NormalizationIssue {
   readonly code: string;
@@ -58,19 +60,25 @@ async function readJsonRaw(file: string): Promise<unknown> {
   return JSON.parse(text) as unknown;
 }
 
-interface RawNode {
-  readonly id: string;
-  readonly raw: Record<string, unknown>;
-  readonly fileRel: string;
-  readonly text: string;
+async function namesIfPresent(dir: string): Promise<string[]> {
+  try {
+    return await fse.readdir(dir);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw err;
+  }
 }
 
-const normalizeParentSentinel = (value: unknown): unknown =>
-  value === undefined || value === null || value === "" || value === "root" ? null : value;
+/** A legacy renderer could save viz files before there was a corresponding node. */
+async function isVisualizationOnly(dir: string): Promise<boolean> {
+  const entries = await fse.readdir(dir, { withFileTypes: true });
+  return entries.length === 1 && entries[0]?.name === "viz" && entries[0].isDirectory();
+}
 
 export async function planDiskNormalization(
   dataRootInput: string,
   mapDirInput: string,
+  options: { readonly upgradeFromV17?: boolean } = {},
 ): Promise<DiskNormalizationPlan> {
   const paths = resolveInternalPaths(dataRootInput);
   const mapDir = path.resolve(mapDirInput);
@@ -101,7 +109,11 @@ export async function planDiskNormalization(
     issues.push({ code: "MAP_NOT_OBJECT", message: "map.json is not an object" });
     return blocked();
   }
-  if (mapRawUnknown._migration_failed === true) {
+  if (options.upgradeFromV17 && mapRawUnknown._version !== 17) {
+    issues.push({ code: "WRONG_DATA_VERSION", message: "tree upgrade requires map.json version 17" });
+    return blocked();
+  }
+  if (mapRawUnknown._migration_failed === true && !options.upgradeFromV17) {
     return {
       mapDir,
       mapRel,
@@ -110,6 +122,14 @@ export async function planDiskNormalization(
       issues: [{ code: "MIGRATION_FAILED", message: "map is marked _migration_failed" }],
     };
   }
+  // Pre-V2 installations could have settings and an empty branches placeholder.
+  if (options.upgradeFromV17 && !("children" in mapRawUnknown) &&
+      !("id" in mapRawUnknown) && !("label" in mapRawUnknown) &&
+      Array.isArray(mapRawUnknown.branches) && mapRawUnknown.branches.length === 0) {
+    mapRawUnknown.id = "root";
+    mapRawUnknown.label = "知识地图";
+    mapRawUnknown.children = [];
+  }
   if (!Array.isArray(mapRawUnknown.children)) {
     issues.push({ code: "MAP_CHILDREN_INVALID", message: "map.json children is not an array" });
     return blocked();
@@ -117,8 +137,10 @@ export async function planDiskNormalization(
 
   const nodesDir = path.join(mapDir, "nodes");
   const liveNodeDirs: string[] = [];
+  const reservedIds = new Set<string>(["root"]);
   try {
     for (const entry of await fse.readdir(nodesDir, { withFileTypes: true })) {
+      reservedIds.add(entry.name.toLowerCase());
       if (
         entry.isDirectory() &&
         entry.name !== "_trash" &&
@@ -136,20 +158,20 @@ export async function planDiskNormalization(
     }
   }
 
-  const nodes = new Map<string, RawNode>();
+  const nodes = new Map<string, TreeNodeRecord>();
   for (const dirId of liveNodeDirs.sort()) {
     const filePath = path.join(nodesDir, dirId, "node.json");
-    const fileRel = toDataRelative(paths.dataRoot, filePath);
-    if (!NODE_ID_RE.test(dirId)) {
+    if (dirId === "root" || !isStoredNodeId(dirId)) {
       issues.push({ code: "INVALID_ID", nodeId: dirId, message: `live dir "${dirId}" is not a valid node id` });
       continue;
     }
     let rawValue: unknown;
-    let text: string;
     try {
-      text = await fse.readFile(filePath, "utf-8");
-      rawValue = JSON.parse(text) as unknown;
+      rawValue = await readJsonRaw(filePath);
     } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT" && await isVisualizationOnly(path.dirname(filePath))) {
+        continue; // An actual reference to it is still checked below as a missing node.
+      }
       issues.push({
         code: "NODE_UNREADABLE",
         nodeId: dirId,
@@ -183,17 +205,23 @@ export async function planDiskNormalization(
         message: `mastery.json unreadable: ${err instanceof Error ? err.message : String(err)}`,
       });
     }
-    nodes.set(dirId, { id: dirId, raw: rawValue, fileRel, text });
+    nodes.set(dirId, { id: dirId, raw: rawValue });
   }
 
-  const isLink = (node: RawNode): boolean => {
+  const mapChildren = mapRawUnknown.children as unknown[];
+  let addedNodes: ReadonlySet<string> = new Set();
+  if (options.upgradeFromV17 && issues.length === 0) {
+    for (const id of await namesIfPresent(path.join(nodesDir, "_trash"))) reservedIds.add(id.toLowerCase());
+    addedNodes = upgradeLegacyTree(mapChildren, nodes, reservedIds);
+  }
+
+  const isLink = (node: TreeNodeRecord): boolean => {
     const lt = node.raw.link_target;
     return typeof lt === "string" && lt.length > 0;
   };
 
   // Build parent edges from both sides of raw data.
   const edges: Array<{ parent: string; child: string }> = [];
-  const mapChildren = mapRawUnknown.children as unknown[];
   for (let i = 0; i < mapChildren.length; i++) {
     const entry = mapChildren[i];
     if (!isRecord(entry) || typeof entry.id !== "string") {
@@ -251,7 +279,7 @@ export async function planDiskNormalization(
     }
   }
 
-  const isLegalParentId = (id: string): RawNode | null | "root" => {
+  const isLegalParentId = (id: string): TreeNodeRecord | null | "root" => {
     if (id === "root") return "root";
     const parentNode = nodes.get(id);
     if (!parentNode) return null;
@@ -265,7 +293,7 @@ export async function planDiskNormalization(
   for (const node of nodes.values()) {
     const parents = [...new Set(parentsByChild.get(node.id) ?? [])];
     const declaredRaw = node.raw.parent;
-    const declared = normalizeParentSentinel(declaredRaw);
+    const declared = parentOrRoot(declaredRaw);
     if (declared !== null && typeof declared !== "string") {
       issues.push({ code: "INVALID_PARENT_FIELD", nodeId: node.id, message: "parent field is not a string" });
       continue;
@@ -282,6 +310,7 @@ export async function planDiskNormalization(
           continue;
         }
         childrenAdd.set(declared, [...(childrenAdd.get(declared) ?? []), node.id]);
+        parentsByChild.set(node.id, [declared]);
         if (declaredRaw !== declared) parentFix.set(node.id, { kind: "set", value: declared });
       } else {
         issues.push({ code: "ORPHAN", nodeId: node.id, message: "node has no parent edge and no parent evidence" });
@@ -371,13 +400,14 @@ export async function planDiskNormalization(
   // Build node repairs from the validated fixes.
   const repairs: NormalizationRepair[] = [];
   const changedNodeIds = new Set<string>([...parentFix.keys(), ...childrenAdd.keys()]);
+  if (options.upgradeFromV17) for (const id of nodes.keys()) changedNodeIds.add(id);
   for (const id of [...changedNodeIds].sort()) {
     const node = nodes.get(id);
     if (!node) continue;
     const clone = structuredClone(node.raw);
     const fix = parentFix.get(id);
     if (fix?.kind === "set") clone.parent = fix.value;
-    else if (fix?.kind === "delete") delete clone.parent;
+    else if (fix?.kind === "delete" || (options.upgradeFromV17 && clone.parent === null)) delete clone.parent;
     const additions = childrenAdd.get(id);
     if (additions && additions.length > 0) {
       const children = Array.isArray(clone.children) ? [...(clone.children as unknown[])] : [];
@@ -386,11 +416,26 @@ export async function planDiskNormalization(
       }
       clone.children = children;
     }
+    if (options.upgradeFromV17) {
+      clone._version = 18;
+      if (!KnowledgeNodeSchema.safeParse(upgradeSingleNodeData(clone)).success) {
+        issues.push({ code: "V18_NODE_SCHEMA", nodeId: id, message: "node.json failed V18 validation" });
+        return blocked();
+      }
+    }
+    const nodeDir = path.join(nodesDir, id);
     repairs.push({
-      file: node.fileRel,
+      file: toDataRelative(paths.dataRoot, path.join(nodeDir, "node.json")),
       content: stringify(clone),
       description: `normalize node ${id}: ${fix ? JSON.stringify(fix) : ""}${additions ? ` children+=[${additions.join(",")}]` : ""}`,
     });
+    if (addedNodes.has(id)) {
+      repairs.push({
+        file: toDataRelative(paths.dataRoot, path.join(nodeDir, "mastery.json")),
+        content: stringify({ _version: 18 }),
+        description: "Initialize mastery for " + id,
+      });
+    }
   }
 
   // Root mirror repairs: ref + label copied from the live node.
@@ -411,7 +456,15 @@ export async function planDiskNormalization(
       mapDescriptions.push(`label ${entry.id}`);
     }
   }
-  if (mapDescriptions.length > 0) {
+  if (options.upgradeFromV17) {
+    mapClone._version = 18;
+    delete mapClone._migration_failed;
+    if (!MapRootSchema.safeParse(mapClone).success) {
+      issues.push({ code: "V18_MAP_SCHEMA", message: "map.json failed V18 validation" });
+      return blocked();
+    }
+  }
+  if (options.upgradeFromV17 || mapDescriptions.length > 0) {
     repairs.push({
       file: toDataRelative(paths.dataRoot, mapPath),
       content: stringify(mapClone),
@@ -428,6 +481,7 @@ export async function planDiskNormalization(
 export async function applyDiskNormalization(
   dataRootInput: string,
   plan: DiskNormalizationPlan,
+  options: Pick<RunTransactionOptions<void>, "txId" | "label"> = {},
 ): Promise<{ committed: boolean; txId: string | null }> {
   if (plan.status !== "repairable") {
     throw new Error(`concurrency-normalizer: plan status is ${plan.status}, refusing to apply`);
@@ -438,6 +492,7 @@ export async function applyDiskNormalization(
     mapDirs: [plan.mapDir],
     gateMode: "exclusive",
     label: `concurrency-normalizer:${plan.mapRel}`,
+    ...options,
     prepare: async (builder) => {
       for (const repair of plan.repairs) {
         const abs = path.resolve(paths.dataRoot, ...repair.file.split("/"));
@@ -454,16 +509,23 @@ export async function normalizeAllMaps(dataRootInput: string): Promise<Normaliza
   const outcomes: NormalizationOutcome[] = [];
   for (const scope of scopes) {
     const mapDir = path.join(scope.dataDir, scope.dirKey);
+    if (isMapIsolated(mapDir)) continue;
     let plan: DiskNormalizationPlan;
     try {
       plan = await planDiskNormalization(paths.dataRoot, mapDir);
     } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      await persistMapIsolation(paths, mapDir, {
+        txId: "normalizer",
+        reason: "disk normalization blocked: NORMALIZE_ERROR",
+        at: new Date().toISOString(),
+      }).catch(() => undefined);
       outcomes.push({
         mapDir,
         status: "blocked",
         committed: false,
         txId: null,
-        issues: [{ code: "NORMALIZE_ERROR", message: err instanceof Error ? err.message : String(err) }],
+        issues: [{ code: "NORMALIZE_ERROR", message }],
       });
       continue;
     }

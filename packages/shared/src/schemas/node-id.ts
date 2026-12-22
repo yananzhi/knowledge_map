@@ -17,6 +17,13 @@
 /** Node ID format constraint — used by path-guard, share-service, and this module. */
 export const NODE_ID_RE = /^[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*$/;
 
+/** Historical collision IDs (such as math-2) remain valid for existing data and URLs. */
+export function isStoredNodeId(id: string): boolean {
+  if (NODE_ID_RE.test(id)) return true;
+  const separator = id.lastIndexOf("-");
+  return separator > 0 && NODE_ID_RE.test(id.slice(0, separator)) && /^[0-9]+$/.test(id.slice(separator + 1));
+}
+
 /**
  * 冲突后缀上限：`-n2…-n999` 找遍无空闲即抛错，绝不静默重号覆盖。
  * 三处编号分配（本函数、share-service 的页面映射、learning-plan-service 的计划编号）

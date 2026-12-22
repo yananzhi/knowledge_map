@@ -133,6 +133,8 @@ const nodeDataMigrators: Record<number, (raw: Record<string, unknown>) => Record
   15: raw => ({ ...raw, _version: 16 }),
   // V16 to V17 adds a node type; legacy nodes gain no note-specific fields.
   16: raw => ({ ...raw, _version: 17 }),
+  // V18 tree repair runs on the map as a whole. A ZIP node retains its V17 fields.
+  17: raw => ({ ...raw, _version: 18 }),
 };
 
 /**

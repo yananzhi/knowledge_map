@@ -40,7 +40,7 @@ async function seedLegacyUser(userId: string, version: 14 | 15 | 16, invalidNode
   }, { spaces: 2 });
 }
 
-void describe("G06 V14-V16 to V17 note data migration", () => {
+void describe("G06 note data migration from V14-V16", () => {
   afterEach(async () => {
     await removeDirWithRetry(TEST_DIR);
   });
@@ -59,15 +59,15 @@ void describe("G06 V14-V16 to V17 note data migration", () => {
 
       const map = await fse.readJson(path.join(TEST_DIR, userId, "map.json"));
       const node = await fse.readJson(path.join(TEST_DIR, userId, "nodes", "triangle", "node.json"));
-      assert.equal(map._version, 17);
-      assert.equal(node._version, 17);
+      assert.equal(map._version, CURRENT_DATA_VERSION);
+      assert.equal(node._version, CURRENT_DATA_VERSION);
       assert.equal(node.retained_unknown_field.value, "??");
       assert.equal("note_uid" in node, false);
 
       const firstNode = structuredClone(node) as Record<string, unknown>;
       const second = await upgradeUserData(userId, TEST_DIR, git);
       assert.equal(second.success, true);
-      assert.equal(second.fromVersion, 17);
+      assert.equal(second.fromVersion, CURRENT_DATA_VERSION);
       assert.deepEqual(await fse.readJson(path.join(TEST_DIR, userId, "nodes", "triangle", "node.json")), firstNode);
     }
   });
@@ -95,13 +95,13 @@ void describe("G06 V14-V16 to V17 note data migration", () => {
     const succeeded = await upgradeUserData("healthy-user", TEST_DIR, git);
     assert.equal(succeeded.success, true);
     const healthyMap = await fse.readJson(path.join(TEST_DIR, "healthy-user", "map.json"));
-    assert.equal(healthyMap._version, 17);
+    assert.equal(healthyMap._version, CURRENT_DATA_VERSION);
   });
 
   void it("upgrades a legacy node through the pure ZIP migration without synthesizing note_uid", () => {
     const legacy = { id: "triangle", label: "???", node_type: "knowledge", _version: 16 };
     const upgraded = upgradeNodeDataToCurrent(legacy, 16);
-    assert.equal(upgraded._version, 17);
+    assert.equal(upgraded._version, CURRENT_DATA_VERSION);
     assert.equal("note_uid" in upgraded, false);
   });
 });

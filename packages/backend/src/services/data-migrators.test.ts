@@ -1408,6 +1408,10 @@ async function createV6UserDirWithGuidance(userId: string): Promise<string> {
     },
   }, { spaces: 2 });
 
+  await fse.outputJson(path.join(nodesDir, "math-fraction", "node.json"), {
+    id: "math-fraction", label: "分数", parent: "math", children: [], _version: 6,
+  });
+
   // chinese node: no guidance.json
   const chineseDir = path.join(nodesDir, "chinese");
   await fse.ensureDir(chineseDir);
@@ -1653,14 +1657,16 @@ describe("upgradeUserData (eager V9→V10: version stamp only)", () => {
       _version: 9,
       id: "root", label: "知识地图", children: [],
     }, { spaces: 2 });
-    // V9 node with nested child
+    // Live nodes are stored flat. An archived subtree also contains node metadata.
     await fse.ensureDir(path.join(userDir, "nodes", "math"));
     await fse.writeJson(path.join(userDir, "nodes", "math", "node.json"), {
       _version: 9, id: "math", label: "数学", children: ["math-fraction"],
     }, { spaces: 2 });
-    await fse.ensureDir(path.join(userDir, "nodes", "math", "math-fraction"));
-    await fse.writeJson(path.join(userDir, "nodes", "math", "math-fraction", "node.json"), {
-      _version: 9, id: "math-fraction", label: "分数", children: [],
+    await fse.outputJson(path.join(userDir, "nodes", "math-fraction", "node.json"), {
+      _version: 9, id: "math-fraction", label: "分数", parent: "math", children: [],
+    }, { spaces: 2 });
+    await fse.outputJson(path.join(userDir, "nodes", "_trash", "archived-lesson", "node.json"), {
+      _version: 9, id: "archived-lesson", label: "已归档", children: [],
     }, { spaces: 2 });
   }
 
@@ -1679,8 +1685,10 @@ describe("upgradeUserData (eager V9→V10: version stamp only)", () => {
 
     const mathNode = await fse.readJson(path.join(TEST_DIR, "v9user", "nodes", "math", "node.json"));
     assert.equal(mathNode._version, CURRENT_DATA_VERSION);
-    const fractionNode = await fse.readJson(path.join(TEST_DIR, "v9user", "nodes", "math", "math-fraction", "node.json"));
+    const fractionNode = await fse.readJson(path.join(TEST_DIR, "v9user", "nodes", "math-fraction", "node.json"));
     assert.equal(fractionNode._version, CURRENT_DATA_VERSION);
+    const archivedNode = await fse.readJson(path.join(TEST_DIR, "v9user", "nodes", "_trash", "archived-lesson", "node.json"));
+    assert.equal(archivedNode._version, CURRENT_DATA_VERSION);
 
     // config 内容不变
     const config = await fse.readJson(path.join(TEST_DIR, "v9user", "config.json"));

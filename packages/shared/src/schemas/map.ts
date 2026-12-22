@@ -3,10 +3,10 @@ import { z } from "zod";
 // --- Data version ---
 
 /** Current data version. Stored in map.json _version. */
-export const CURRENT_DATA_VERSION = 17;
+export const CURRENT_DATA_VERSION = 18;
 
 /** All data versions this code can parse. */
-export const SUPPORTED_DATA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] as const;
+export const SUPPORTED_DATA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] as const;
 
 /** Map legacy status values (removed in V2) to their V2 replacements. */
 export const LEGACY_NODE_STATUS_MAP: Record<string, string> = {
@@ -242,7 +242,7 @@ export const KnowledgeNodeV16Schema = z.object({
 });
 
 /** V17 node.json schema — introduces the Markdown note node type and its immutable identity. */
-export const KnowledgeNodeSchema = KnowledgeNodeV16Schema.extend({
+export const KnowledgeNodeV17Schema = KnowledgeNodeV16Schema.extend({
   node_type: NodeTypeSchema.default("knowledge"),
   /** Present only on real page:note nodes; never generated while reading legacy nodes. */
   note_uid: z.string().uuid().optional(),
@@ -265,6 +265,9 @@ export const KnowledgeNodeSchema = KnowledgeNodeV16Schema.extend({
   }
 });
 
+/** V18 changes tree relationships on disk and uses the V17 fields. */
+export const KnowledgeNodeSchema = KnowledgeNodeV17Schema;
+
 /** 是否软链接节点（`link_target` 为非空字符串即 link；null/undefined/空串均为真节点）。
  *  空串判负："" 不可能是合法节点 id（见 docs/node-id约束.md），读侧必须按真节点处理，
  *  非法值的拒绝由写侧 Guard 负责（schema 只保形状，沿 `primary_html_file` 既有宽容）。 */
@@ -282,6 +285,7 @@ export function resolveNodeSchema(version: number): z.ZodType {
   if (version <= 14) return KnowledgeNodeV14Schema;
   if (version === 15) return KnowledgeNodeV15Schema;
   if (version === 16) return KnowledgeNodeV16Schema;
+  if (version === 17) return KnowledgeNodeV17Schema;
   return KnowledgeNodeSchema;
 }
 

@@ -2,7 +2,7 @@ import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fse from "fs-extra";
 import path from "node:path";
-import { KnowledgeNodeSchema } from "@knowledge-world/shared";
+import { CURRENT_DATA_VERSION, KnowledgeNodeSchema } from "@knowledge-world/shared";
 import { removeDirWithRetry } from "../_test-utils.js";
 import { MapService } from "./map-service.js";
 import { noteManagedAssetPath, sha256Hex } from "./notes/note-assets.js";
@@ -18,7 +18,7 @@ void describe("MapService Markdown note boundaries", () => {
   void it("keeps the failed-migration schema scoped to its map", async () => {
     const maps: ReadonlyArray<{ mapId: string; version: number; failed: boolean }> = [
       { mapId: "map-broken", version: 16, failed: true },
-      { mapId: "map-current", version: 17, failed: false },
+      { mapId: "map-current", version: CURRENT_DATA_VERSION, failed: false },
     ];
     for (const { mapId, version, failed } of maps) {
       const userDir = path.join(TEST_DIR, mapId);
@@ -40,7 +40,7 @@ void describe("MapService Markdown note boundaries", () => {
       label: "Area notes",
       node_type: "page:note",
       note_uid: NOTE_UID,
-      _version: 17,
+      _version: CURRENT_DATA_VERSION,
     });
 
     await assert.rejects(service.addNoteNode("map-broken", "root", note), /successfully migrated V17 map/);
@@ -48,7 +48,7 @@ void describe("MapService Markdown note boundaries", () => {
 
     await service.addNoteNode("map-current", "root", note);
     const stored = await fse.readJson(path.join(TEST_DIR, "map-current", "nodes", "area-notes", "node.json"));
-    assert.equal(stored._version, 17);
+    assert.equal(stored._version, CURRENT_DATA_VERSION);
     assert.equal(stored.note_uid, NOTE_UID);
   });
 

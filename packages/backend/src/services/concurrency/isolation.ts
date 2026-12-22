@@ -14,6 +14,8 @@ import type { InternalPaths } from "./internal-paths.js";
 import { toDataRelative, resolveDataRelative } from "./internal-paths.js";
 import { toScopeKey } from "./scope-key.js";
 import {
+  clearMapIsolation,
+  getMapIsolation,
   markMapIsolated,
   snapshotMapRuntimeStates,
   type IsolationRecord,
@@ -28,6 +30,25 @@ export interface IsolationMarkerFile {
   readonly txId: string;
   readonly reason: string;
   readonly at: string;
+}
+
+function isNormalizerRecord(record: IsolationRecord | null): boolean {
+  return record?.txId === "normalizer" && record.reason.startsWith("disk normalization blocked: ");
+}
+
+/** Old validation flags can be retired before migrating an old map. Transaction flags take precedence. */
+export async function retireLegacyNormalizationIsolation(paths: InternalPaths, mapDir: string): Promise<void> {
+  if (!isNormalizerRecord(getMapIsolation(mapDir))) return;
+  const mapKey = toScopeKey(mapDir);
+  for (const entry of await fse.readdir(paths.isolatedRoot, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+    const file = path.join(paths.isolatedRoot, entry.name);
+    const marker: IsolationMarkerFile = await fse.readJson(file);
+    if (isNormalizerRecord(marker) && toScopeKey(resolveDataRelative(paths.dataRoot, marker.map)) === mapKey) {
+      await fse.unlink(file);
+    }
+  }
+  clearMapIsolation(mapDir);
 }
 
 function markerPath(paths: InternalPaths, mapDir: string): string {
@@ -122,7 +143,11 @@ export async function loadPersistedIsolation(paths: InternalPaths): Promise<Isol
         cause: err,
       });
     }
-    markMapIsolated(mapAbs, { txId: rec.txId, reason: rec.reason, at: rec.at });
+    const record = { txId: rec.txId, reason: rec.reason, at: rec.at };
+    const existing = getMapIsolation(mapAbs);
+    if (!existing || isNormalizerRecord(existing) || !isNormalizerRecord(record)) {
+      markMapIsolated(mapAbs, record);
+    }
     markers.push(rec as IsolationMarkerFile);
   }
   return markers;

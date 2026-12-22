@@ -13,6 +13,9 @@ import {
 import { logWarn, logError } from "./logger.js";
 import { backfillPrimaryHtmlFileTree } from "./map/primary-backfill.js";
 import { upgradeNodeV1toV2 } from "./migration/pure.js";
+import { migrateV17ToV18 } from "./migration/upgrade-map-v18.js";
+import { MapIsolatedError, MapRecoveryPendingError } from "./concurrency/errors.js";
+import { isMapIsolated } from "./concurrency/runtime-state.js";
 
 // Re-export pure functions for backward compatibility
 export {
@@ -1054,6 +1057,7 @@ const migrators: Record<number, Migrator> = {
   14: migrateV14ToV15,
   15: migrateV15ToV16,
   16: migrateV16ToV17,
+  17: migrateV17ToV18,
 };
 
 // --- Public API ---
@@ -1098,6 +1102,9 @@ export async function upgradeUserData(
   gitService: MigrationGitOps,
 ): Promise<MigrationResult> {
   const fromVersion = await readDataVersion(userId, dataDir);
+  if (isMapIsolated(path.join(dataDir, userId))) {
+    return { success: false, fromVersion, toVersion: CURRENT_DATA_VERSION, error: "Map is isolated for transaction recovery" };
+  }
 
   if (fromVersion === CURRENT_DATA_VERSION) {
     // 短路前顺手清掉历史失败标记：`_migration_failed` 是给"回滚后按老版本读"用的，
@@ -1127,33 +1134,29 @@ export async function upgradeUserData(
       if (!migrator) {
         throw new Error(`missing migrator for V${currentVersion}→V${currentVersion + 1}`);
       }
+      if (currentVersion === 17 && fromVersion < 17) {
+        // Finish V14 page binding before committing the V18 tree.
+        const nodesDir = path.join(dataDir, userId, "nodes");
+        if (await fse.pathExists(nodesDir)) await backfillPrimaryHtmlFileTree(nodesDir);
+      }
       await migrator(userId, dataDir);
       currentVersion++;
     }
 
-    // V14：`primary_html_file` 的存量回填。
-    // 必须在**所有 migrator 写盘之后**（纯 migrator 没有 fs，算不出派生主文件）。
-    // 语义 = 迁移即冻结现状（`primary = 迁移前的派生显示页`）⇒ 显示页不变；
-    // 幂等（已绑定不重算），零页面节点保持 null。见 primary-binding-field-design §5 ②。
-    const nodesDir = path.join(dataDir, userId, "nodes");
-    if (await fse.pathExists(nodesDir)) {
-      const backfilled = await backfillPrimaryHtmlFileTree(nodesDir);
-      logWarn("data-migrators: primary_html_file 回填完成", {
+    // A history snapshot failure cannot undo a completed V18 journal transaction.
+    try {
+      await gitService.autoCommit(userId, `migrate: V${fromVersion}→V${CURRENT_DATA_VERSION}`);
+    } catch (err) {
+      logWarn("data-migrators: upgrade committed but history snapshot failed", {
         userId,
-        toVersion: CURRENT_DATA_VERSION,
-        backfilled,
+        err: err instanceof Error ? err.message : String(err),
       });
     }
-
-    // 迁移成功 ⇒ 清掉历史失败标记（残留会让"迁移失败"语义误导，见 clearMigrationFailedFlag 注释）
-    await clearMigrationFailedFlag(userId, dataDir);
-
-    // Commit migration result
-    await gitService.autoCommit(userId, `migrate: V${fromVersion}→V${CURRENT_DATA_VERSION}`);
 
     return { success: true, fromVersion, toVersion: CURRENT_DATA_VERSION };
   } catch (err) {
     // Rollback: reset to pre-migration commit
+    if (err instanceof MapIsolatedError || err instanceof MapRecoveryPendingError) throw err;
     logError("data-migrators: migration failed, rolling back", {
       userId,
       fromVersion,
@@ -1162,7 +1165,7 @@ export async function upgradeUserData(
     });
 
     try {
-      await gitService.resetToCommit(userId, preMigrateCommit.fullHash);
+      if (fromVersion < 17) await gitService.resetToCommit(userId, preMigrateCommit.fullHash);
 
       // Mark migration as failed in map.json so code uses the old version's schema
       const mapPath = path.join(dataDir, userId, "map.json");
@@ -1199,6 +1202,7 @@ export async function upgradeUserData(
 export async function upgradeAllUsers(
   dataDir: string,
   gitService: MigrationGitOps,
+  userIds?: ReadonlySet<string>,
 ): Promise<MigrationResult[]> {
   const results: MigrationResult[] = [];
 
@@ -1207,6 +1211,7 @@ export async function upgradeAllUsers(
 
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
+      if (userIds && !userIds.has(entry.name)) continue;
       // Check if this looks like a user directory (contains map.json)
       const mapPath = path.join(dataDir, entry.name, "map.json");
       if (!(await fse.pathExists(mapPath))) continue;

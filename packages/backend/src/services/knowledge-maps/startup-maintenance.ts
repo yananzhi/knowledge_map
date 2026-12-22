@@ -14,6 +14,7 @@ import { GitStateService } from "../git-state-service.js";
 import fse from "fs-extra";
 import { logWarn } from "../logger.js";
 import { upgradeAllUsers, type MigrationResult } from "../data-migrators.js";
+import { completeConcurrencyStartup } from "../concurrency/startup.js";
 import {
   cleanupStaleStaging,
   migrateAllUserLayouts,
@@ -115,13 +116,16 @@ export async function runStartupMaintenance(dataRoot: string): Promise<StartupMa
 
   let legacyUpgrades: MigrationResult[] = [];
   try {
-    legacyUpgrades = await upgradeAllUsers(dataRoot, new GitStateService(dataRoot));
+    const scopes = await listDataScopes(dataRoot);
+    const activeLegacy = new Set(scopes.filter(scope => scope.layout === "v0").map(scope => scope.userId));
+    legacyUpgrades = await upgradeAllUsers(dataRoot, new GitStateService(dataRoot), activeLegacy);
   } catch {
     // upgradeAllUsers 自身已按用户吞错并记日志；这里只兜底遍历失败。
   }
 
   const layoutMigrations = await migrateAllUserLayouts(dataRoot);
   const mapUpgrades = await upgradeAllMaps(dataRoot);
+  await completeConcurrencyStartup(dataRoot);
 
   const operationRecovery = await recoverAllPendingOperations(dataRoot);
   const previewSweep = await sweepAllStalePreviews(dataRoot);
