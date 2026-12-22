@@ -1189,8 +1189,10 @@ export const KnowledgeMap = forwardRef<KnowledgeMapHandle, KnowledgeMapProps>(
               .attr("fill", "transparent")
               .attr("cursor", "pointer")
               .on("click", function (event) {
-                event.stopPropagation(); // prevent node-body click from also firing
+                // 编辑模式下不处理开页，且不能吞掉点击：让事件冒泡到 <g>，
+                // 由节点选择逻辑把被指示器覆盖的笔记/页面节点选中。
                 if (editModeRef.current) return;
+                event.stopPropagation(); // prevent node-body click from also firing
                 // Select the node (ensure selected, don't toggle)
                 if (onNodeSelectRef.current && selectedNodeIdRef.current !== d.data.id) {
                   onNodeSelectRef.current(d.data.id);
@@ -1494,8 +1496,8 @@ export const KnowledgeMap = forwardRef<KnowledgeMapHandle, KnowledgeMapProps>(
             }
             hit
               .on("click", function (event) {
-                event.stopPropagation();
                 if (editModeRef.current) return;
+                event.stopPropagation();
                 if (onNodeSelectRef.current && selectedNodeIdRef.current !== d.data.id) {
                   onNodeSelectRef.current(d.data.id);
                 }

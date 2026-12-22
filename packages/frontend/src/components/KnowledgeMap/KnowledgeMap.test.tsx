@@ -1010,6 +1010,50 @@ describe("KnowledgeMap", () => {
     expect(onNodeSelect).toHaveBeenCalledWith("math-function");
   });
 
+  it("edit mode: clicking a note node's 📝 indicator selects it instead of being swallowed", async () => {
+    const data = makeMapData();
+    data.nodes["math-notes"] = {
+      id: "math-notes",
+      label: "笔记",
+      parent: "math",
+      children: [],
+      level: "general",
+      tags: [],
+      status: "unvisited",
+      relations: [],
+      node_type: "page:note",
+      note_uid: "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced",
+      html_files: [],
+      has_html: false,
+      has_note: true,
+      guidance: null,
+      _version: 1,
+    };
+    data.nodes["math"].children.push("math-notes");
+    mockApiGetMap.mockResolvedValueOnce(data);
+
+    const onSelectedNodesChange = vi.fn();
+    const onNodePageOpen = vi.fn();
+    const { container } = renderMap({
+      editMode: true,
+      selectedNodeIds: new Set<string>(),
+      onSelectedNodesChange,
+      onNodePageOpen,
+    });
+    await waitForNodes(container, 7);
+
+    const noteNode = container.querySelector('[data-node-id="math-notes"]')!;
+    const indicatorHit = noteNode.querySelector(".page-indicator-hit")!;
+    fireEvent.click(indicatorHit);
+
+    await waitFor(() => {
+      expect(onSelectedNodesChange).toHaveBeenCalled();
+    });
+    const selected = onSelectedNodesChange.mock.calls.at(-1)?.[0] as Set<string>;
+    expect(selected.has("math-notes")).toBe(true);
+    expect(onNodePageOpen).not.toHaveBeenCalled();
+  });
+
   // BUG: after a node's label wraps to multiple lines (via d3 update), clicking
   // the 📄 page indicator no longer opens the page in the real browser. Root
   // cause: the update branch (nodeMerge.each) does sel.selectAll(".node-label")

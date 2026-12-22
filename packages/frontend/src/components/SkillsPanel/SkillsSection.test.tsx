@@ -74,9 +74,13 @@ describe("SkillsSection（M10 UI）", () => {
   it("内置进只读区：显名称+i18n标签+查看+开关，列表不直接暴露原文案，无「复制为我的」", async () => {
     installTransport({ list: { skills: [BUILTIN], superseded: [], userRootMissing: true } });
     render(<SkillsSection />);
-    await waitFor(() => expect(screen.getByText(/你还没有自己的 Skill/)).toBeTruthy());
+    // Wait for the async list to land: the empty-state can render while the
+    // builtin section is still empty (loading race under smoke's parallel load).
+    await waitFor(() => {
+      expect(screen.getByText(/你还没有自己的 Skill/)).toBeTruthy();
+      expect(screen.getByTestId("builtin-row-batch")).toBeTruthy();
+    });
     // 内置区：名称可见（S6 反转），但 description 原文案不在列表直接渲染（要点"查看"才读全文）
-    expect(screen.getByTestId("builtin-row-batch")).toBeTruthy();
     expect(screen.getByText("批量建页")).toBeTruthy(); // i18n 通用标签
     expect(screen.queryByText("一次批量生成多个页面。")).toBeNull();
     expect(screen.queryByLabelText("batch actions")).toBeNull(); // 内置行无 ⋯ 菜单
