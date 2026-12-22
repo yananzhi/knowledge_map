@@ -4,6 +4,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import type { ReactNode } from "react";
 import { collapseDoubleBackslashLatex } from "@knowledge-world/shared";
+import { parsePageAddress } from "../../hooks/pageFileUrl.js";
 
 /**
  * Renders a chat message's markdown content with the custom-protocol link
@@ -24,21 +25,9 @@ import { collapseDoubleBackslashLatex } from "@knowledge-world/shared";
  * Extracted from ChatPanel.tsx — pure presentation, no state, no refs.
  */
 
-/** 识别指向本应用学习页面的链接（/api/pages/{userId}/{nodeId}/{file}），返回站内路径 */
+/** 识别指向本应用学习页面的链接，返回站内路径。 */
 export function appPagePathOf(href: string): string | null {
-  let pathname: string;
-  if (/^https?:\/\//i.test(href)) {
-    try {
-      pathname = new URL(href).pathname;
-    } catch {
-      return null;
-    }
-  } else if (href.startsWith("/")) {
-    pathname = href;
-  } else {
-    return null;
-  }
-  return /^\/api\/pages\/[^/]+\/[^/]+\/[^/]/.test(pathname) ? pathname : null;
+  return parsePageAddress(href)?.path ?? null;
 }
 
 /** 链接文本扁平化为纯文本（作为应用内 tab 标题） */

@@ -59,6 +59,25 @@ describe("usePageVersionPoller (Scheme C central batch poller)", () => {
     expect(onStale).toHaveBeenCalledWith(["t1"]);
   });
 
+  it("watches the explicit address in the current map and ignores the same node in another map", async () => {
+    const tabs = [
+      T("current", "/api/users/u1/maps/map-a/pages/node-a/viz/demo.html?refresh=2#diagram"),
+      T("other", "/api/users/u1/maps/map-b/pages/node-a/viz/demo.html"),
+    ];
+    const file = { nodeId: "node-a", file: "viz/demo.html" };
+    const fetchVersions = vi.fn(async () => ({ "node-a/viz/demo.html": "v1" }));
+    const onStale = vi.fn();
+    const options = { userId: "u1", mapId: "map-a", tabs, onStale, intervalMs: 1000, fetchVersions };
+    renderHook(() => usePageVersionPoller(options));
+    await tick(0);
+    expect(fetchVersions).toHaveBeenCalledWith("u1", [file]);
+    expect(onStale).not.toHaveBeenCalled();
+
+    fetchVersions.mockResolvedValueOnce({ "node-a/viz/demo.html": "v2" });
+    await tick(1000);
+    expect(onStale).toHaveBeenCalledExactlyOnceWith(["current"]);
+  });
+
   it("many tabs share one request per tick", async () => {
     const tabs = Array.from({ length: 10 }, (_, i) => T(`t${i}`, `/api/pages/u1/node-${i}/node-${i}.html`));
     const { fetchVersions } = setup(tabs, {});

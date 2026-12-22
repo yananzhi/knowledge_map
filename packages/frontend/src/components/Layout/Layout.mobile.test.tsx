@@ -16,6 +16,7 @@ import "@testing-library/jest-dom";
 import React, { useState } from "react";
 import { DeviceContext, type DeviceType } from "../../contexts/DeviceContext.js";
 import { DeploymentModeContext } from "../../contexts/DeploymentModeContext.js";
+import { setCurrentMapId } from "../../services/map-scope.js";
 
 // ---------------------------------------------------------------------------
 // Mock child components — simple stubs with data-testid + prop capture
@@ -212,6 +213,28 @@ describe("Layout: mobile vs desktop structural branching", () => {
     );
 
     expect(screen.queryByTestId("LeftSidebar")).not.toBeInTheDocument();
+  });
+
+  it("opening a saved chat page link selects the scoped page in the mobile viewer", async () => {
+    setCurrentMapId("map-physics");
+    try {
+      render(
+        <TestWrapper device="mobile">
+          <Layout onLogout={vi.fn()} />
+        </TestWrapper>,
+      );
+      const openPage = mockProps.ChatPanel.onOpenPage;
+      if (typeof openPage !== "function") throw new Error("ChatPanel did not receive its page link handler");
+
+      await act(async () => {
+        openPage("/api/pages/map-physics/metric-diagonal/lesson.html", "Metric tensor");
+      });
+
+      expect(screen.getByTestId("PageViewer")).toBeVisible();
+      expect(mockProps.PageViewer.url).toBe("/api/users/test-user/maps/map-physics/pages/metric-diagonal/lesson.html");
+    } finally {
+      setCurrentMapId(null);
+    }
   });
 
   // ---- Test 3: Desktop renders LeftSidebar, no mobile nav ----

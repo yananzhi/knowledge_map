@@ -17,6 +17,21 @@ const PAGE_LINK_MD =
   "👉 点击开始第2课：[光的反射与平面镜成像 - 互动学习页](/api/pages/u1/light-reflection/light-reflection.html)";
 
 describe("MessageContent - 应用内页面链接拦截", () => {
+  it("explicit map page links open inside the app with their query and anchor", () => {
+    const onOpenPage = vi.fn();
+    render(<MessageContent
+      content="[Updated page](http://localhost:3001/api/users/default/maps/map-physics/pages/metric-diagonal/lesson.html?v=2#table)"
+      streaming={false}
+      onOpenPage={onOpenPage}
+      t={t}
+    />);
+    fireEvent.click(screen.getByRole("link", { name: "Updated page" }));
+    expect(onOpenPage).toHaveBeenCalledWith(
+      "/api/users/default/maps/map-physics/pages/metric-diagonal/lesson.html?v=2#table",
+      "Updated page",
+    );
+  });
+
   it("相对路径 /api/pages/ 链接点击调用 onOpenPage（应用内打开，不再 target=_blank）", () => {
     const onOpenPage = vi.fn();
     render(

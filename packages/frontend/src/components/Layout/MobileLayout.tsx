@@ -177,7 +177,7 @@ export function MobileLayout(props: LayoutViewProps) {
             selectedNodeId={selectedNodeId}
             activeTab={mobileActivePage ?? activeTab ?? null}
             onOpenPage={(url, title) => {
-              openPageTab(url, title);
+              handleMobilePageClick(openPageTab(url, title));
               setMobileView("pages");
             }}
             onOpenNote={openNoteTab}

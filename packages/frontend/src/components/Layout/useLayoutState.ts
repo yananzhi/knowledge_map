@@ -35,8 +35,10 @@ import { useViewStateSync } from "../../hooks/useViewStateSync.js";
 import { putViewStateBeacon } from "../../services/view-state-beacon.js";
 import { useMapSyncPoller } from "../../hooks/useMapSyncPoller.js";
 import { usePageVersionPoller } from "../../hooks/usePageVersionPoller.js";
+import { parsePageFileUrl, resolveTabPageUrl } from "../../hooks/pageFileUrl.js";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
 import { useDeploymentMode } from "../../contexts/DeploymentModeContext.js";
+import { useMapsOptional } from "../../contexts/MapContext.js";
 import { nextMobileSelectedPageId } from "./mobile-view-selection.js";
 import { markNoteTabsForReload } from "./reload-note-tabs.js";
 import type { ChatPanelHandle } from "../ChatPanel/ChatPanel.js";
@@ -89,6 +91,9 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   const { t, i18n } = useTranslation();
   const isMobile = useIsMobile();
   const deploymentMode = useDeploymentMode();
+  const maps = useMapsOptional();
+  const mapId = maps?.currentMapId ?? getCurrentMapId();
+  const compatMapId = maps?.compatMapId ?? null;
 
   const [chatWidth, setChatWidth] = usePersistedState(`knowledge-world:ui:${USER_ID}:chatWidth:v2`, DEFAULT_WIDTH, { throttleMs: 300 });
   const [collapsed, setCollapsed] = usePersistedState(`knowledge-world:ui:${USER_ID}:chatCollapsed`, false);
@@ -623,18 +628,19 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     });
     if (updatedNodeIds?.length) {
       setHighlightNodeIds(updatedNodeIds);
+      const scope = { userId: USER_ID, mapId, compatMapId };
       // Mark matching page tabs as "needs refresh" instead of auto-refreshing,
       // so quiz/exam pages preserve their state (answers, scroll, markings)
       setTabs((prev) => prev.map((t) => {
         if (!t.url) return t;
-        const match = t.url.match(/\/api\/pages\/[^/]+\/([^/]+)\//);
-        if (match && updatedNodeIds.includes(match[1])) {
+        const page = parsePageFileUrl(t.url, scope);
+        if (page && updatedNodeIds.includes(page.nodeId)) {
           return { ...t, needsRefresh: true };
         }
         return t;
       }));
     }
-  }, [tabs, mapRefreshKey]);
+  }, [mapRefreshKey, mapId, compatMapId]);
 
   /** Reload the map tree. When markTabs is true (sync poller + manual refresh),
    *  also flag all open page tabs as needsRefresh so stale page content shows a
@@ -694,6 +700,8 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   // per tick for all open pages, only changed tabs get needsRefresh.
   usePageVersionPoller({
     userId: USER_ID,
+    mapId,
+    compatMapId,
     tabs,
     onStale: (tabIds) => {
       setTabs((prev) => prev.map((t) => (tabIds.includes(t.id) ? { ...t, needsRefresh: true } : t)));
@@ -722,21 +730,27 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   const openPageTab = useCallback((url: string, title?: string, silent = false, linkInfo?: LinkInfo, mapNodeId?: string): string => {
     // 去重读 tabsRef（不在 updater 里生成 id / 不在 updater 里读状态）：
     // updater 在 React 严格模式下可能被执行两次，id 必须在外面生成才稳定。
-    const existing = tabsRef.current.find((t) => t.url === url);
+    const scope = { userId: USER_ID, mapId, compatMapId };
+    const pageUrl = resolveTabPageUrl(url, scope);
+    const existing = tabsRef.current.find(tab => tab.url === pageUrl)
+      ?? tabsRef.current.find(tab => tab.url && resolveTabPageUrl(tab.url, scope) === pageUrl);
     if (existing) {
+      if (existing.url !== pageUrl) {
+        setTabs(prev => prev.map(tab => tab.id === existing.id ? { ...tab, url: pageUrl } : tab));
+      }
       setActiveTabId(existing.id);
       if (!silent) viewSyncPokeRef.current();
       return existing.id;
     }
     const newId = `page-${Date.now()}`;
     setTabs((prev) => {
-      if (prev.some((t) => t.url === url)) return prev; // 并发/批处理下的双保险
-      return [...prev, { id: newId, title: title || t("layout.learningPage"), url, ...(mapNodeId ? { mapNodeId } : {}), ...(linkInfo ? { linkInfo } : {}) }];
+      if (prev.some((t) => t.url === pageUrl)) return prev; // 并发/批处理下的双保险
+      return [...prev, { id: newId, title: title || t("layout.learningPage"), url: pageUrl, ...(mapNodeId ? { mapNodeId } : {}), ...(linkInfo ? { linkInfo } : {}) }];
     });
     setActiveTabId(newId);
     if (!silent) viewSyncPokeRef.current();
     return newId;
-  }, [t]);
+  }, [t, mapId, compatMapId]);
 
   /**
    * P2-2c 旧地址找回：切到目标图并打开目标页。

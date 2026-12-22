@@ -6,7 +6,9 @@ import type { Tab } from "../components/TabBar/TabBar.js";
 
 export interface UsePageVersionPollerOptions {
   userId: string;
-  /** All open tabs; only /api/pages/... tabs are polled. */
+  mapId?: string | null;
+  compatMapId?: string | null;
+  /** Watch open pages served by this map's batch versions endpoint. */
   tabs: Tab[];
   /** Invoked with the ids of tabs whose page version changed. */
   onStale: (tabIds: string[]) => void;
@@ -22,7 +24,7 @@ export interface UsePageVersionPollerOptions {
  * many tabs are open — never N parallel polls. Only tabs whose version
  * changed are reported via onStale, so editing page A never dirties page B.
  *
- * - First poll (and after userId change) establishes a baseline silently.
+ * - First poll (and after a map switch) establishes a baseline silently.
  * - Tabs opened later baseline silently on their first sighting.
  * - Zero page tabs → no request at all.
  * - Hidden tab pauses; visible resumes with an immediate catch-up poll.
@@ -30,12 +32,13 @@ export interface UsePageVersionPollerOptions {
  */
 export function usePageVersionPoller({
   userId,
+  mapId = null,
+  compatMapId = null,
   tabs,
   onStale,
   intervalMs = 3000,
   fetchVersions = apiGetPageVersions,
 }: UsePageVersionPollerOptions): void {
-  const baselineRef = useRef<Map<string, string | null>>(new Map());
   const onStaleRef = useRef(onStale);
   onStaleRef.current = onStale;
   const fetchRef = useRef(fetchVersions);
@@ -43,13 +46,9 @@ export function usePageVersionPoller({
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
 
-  const prevUserIdRef = useRef(userId);
-  if (prevUserIdRef.current !== userId) {
-    prevUserIdRef.current = userId;
-    baselineRef.current = new Map();
-  }
-
   useEffect(() => {
+    const scope = { userId, mapId, compatMapId };
+    const baseline = new Map<string, string | null>();
     let intervalId: ReturnType<typeof setInterval> | null = null;
     let cancelled = false;
     // Guard against overlapping requests: a tick that fires while the
@@ -66,7 +65,7 @@ export function usePageVersionPoller({
       const seen = new Set<string>();
       for (const t of current) {
         if (!t.url) continue;
-        const ref = parsePageFileUrl(t.url);
+        const ref = parsePageFileUrl(t.url, scope);
         if (!ref) continue;
         const key = pageVersionKey(ref);
         const ids = keyToTabIds.get(key);
@@ -84,14 +83,13 @@ export function usePageVersionPoller({
         // No open pages — drop the baseline so a later reopen re-baselines
         // silently instead of comparing against a stale version (which would
         // flag a freshly loaded tab) and so the map never grows unbounded.
-        baselineRef.current.clear();
+        baseline.clear();
         return;
       }
       inFlight = true;
       try {
         const versions = await fetchRef.current(userId, files);
         if (cancelled) return;
-        const baseline = baselineRef.current;
         const changedTabIds: string[] = [];
         // New keys baseline silently on first sighting (newly opened tabs).
         for (const f of files) {
@@ -149,5 +147,5 @@ export function usePageVersionPoller({
       stop();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [userId, intervalMs]);
+  }, [userId, mapId, compatMapId, intervalMs]);
 }
