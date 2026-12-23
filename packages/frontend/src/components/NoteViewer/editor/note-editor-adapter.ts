@@ -146,23 +146,64 @@ function convertInlineMathContent(content: readonly NoteInlineContent[], pending
   return converted;
 }
 
-function convertInlineMath(block: NoteBlock, pendingFormulas: string[]): NoteBlock {
-  if (block.type === "paragraph") {
-    return {
-      ...block,
-      content: convertInlineMathContent(block.content, pendingFormulas),
-      children: block.children.map((child) => convertInlineMath(child, pendingFormulas)),
-    };
-  }
-  if (block.type === "heading") {
-    return {
-      ...block,
-      content: convertInlineMathContent(block.content, pendingFormulas),
-      children: block.children.map((child) => convertInlineMath(child, pendingFormulas)),
-    };
-  }
+interface NoteTableContentLike {
+  readonly type: "tableContent";
+  readonly rows: ReadonlyArray<{ readonly cells: readonly unknown[] }>;
+}
 
-  return { ...block, children: block.children.map((child) => convertInlineMath(child, pendingFormulas)) };
+function isTableContent(value: unknown): value is NoteTableContentLike {
+  return typeof value === "object"
+    && value !== null
+    && (value as { type?: unknown }).type === "tableContent"
+    && Array.isArray((value as { rows?: unknown }).rows);
+}
+
+function convertInlineMathTableContent(content: NoteTableContentLike, pendingFormulas: string[]): unknown {
+  return {
+    ...content,
+    rows: content.rows.map((row) => ({
+      ...row,
+      cells: row.cells.map((cell) => {
+        if (Array.isArray(cell)) {
+          return convertInlineMathContent(cell as readonly NoteInlineContent[], pendingFormulas);
+        }
+        if (
+          typeof cell === "object"
+          && cell !== null
+          && Array.isArray((cell as { content?: unknown }).content)
+        ) {
+          return {
+            ...cell,
+            content: convertInlineMathContent(
+              (cell as { content: readonly NoteInlineContent[] }).content,
+              pendingFormulas,
+            ),
+          };
+        }
+        return cell;
+      }),
+    })),
+  };
+}
+
+function convertInlineMath(block: NoteBlock, pendingFormulas: string[]): NoteBlock {
+  const content = (block as { content?: unknown }).content;
+  let convertedContent = content;
+  if (Array.isArray(content)) {
+    convertedContent = convertInlineMathContent(
+      content as readonly NoteInlineContent[],
+      pendingFormulas,
+    );
+  } else if (isTableContent(content)) {
+    convertedContent = convertInlineMathTableContent(content, pendingFormulas);
+  }
+  const withContent = convertedContent === content
+    ? block
+    : ({ ...block, content: convertedContent } as NoteBlock);
+  return {
+    ...withContent,
+    children: block.children.map((child) => convertInlineMath(child, pendingFormulas)),
+  } as NoteBlock;
 }
 
 const SELECTION_CONTENT_TYPES = new Set([

@@ -26,6 +26,9 @@ describe("note summary prompts", () => {
       assert.match(prompt, /工具调用/);
       assert.match(prompt, /严禁写入/);
       assert.match(prompt, /不要原样抄录整段对话或整篇回答/);
+      assert.match(prompt, /严格遵循标准 Markdown（GFM）语法/);
+      assert.match(prompt, /列表每项单独一行/);
+      assert.match(prompt, /必须成对闭合/);
       assert.match(prompt, /只输出 Markdown 正文/);
       assert.match(prompt, new RegExp(NOTE_SUMMARY_MODE_LABELS[mode]));
     }

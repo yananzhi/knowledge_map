@@ -46,6 +46,29 @@ describe("Markdown source slices", () => {
     expect(updated).toBe(source.replace("# 标题", "## 标题"));
     expect(updated.endsWith(":::")).toBe(true);
   });
+  it("classifies a single-line $$...$$ paragraph as display math without touching source bytes", () => {
+    const source = "前文\n\n$$ds^2 = g_{\\mu\\nu}\\,dx^\\mu dx^\\nu$$\n\n- **要点**：见 $a+b$\n";
+    const document = parseMarkdownSource(source);
+    expect(applyMarkdownSliceReplacements(document, [])).toBe(source);
+    const display = document.slices.find((slice) => slice.markdown.startsWith("$$"));
+    expect(display?.nodeType).toBe("math");
+    expect(display?.mathFormula).toBe("ds^2 = g_{\\mu\\nu}\\,dx^\\mu dx^\\nu");
+    expect(display?.inlineMathFormulas).toBeUndefined();
+    const paragraph = document.slices.find((slice) => slice.markdown === "前文");
+    expect(paragraph?.nodeType).toBe("paragraph");
+    const list = document.slices.find((slice) => slice.nodeType === "list");
+    expect(list?.inlineMathFormulas).toEqual(["a+b"]);
+  });
+
+  it("keeps inline $$...$$ inside a larger paragraph as inline math", () => {
+    const source = "这是一个段落，其中含有 $$x=1$$ 的行内公式。\n";
+    const document = parseMarkdownSource(source);
+    const slice = document.slices[0];
+    expect(slice?.nodeType).toBe("paragraph");
+    expect(slice?.inlineMathFormulas).toEqual(["x=1"]);
+    expect(slice?.mathFormula).toBeUndefined();
+  });
+
   it("rejects duplicate and foreign slice replacements", async () => {
     const document = parseMarkdownSource(await readFile(fixturePath, "utf8"));
     const first = document.slices[0];

@@ -130,6 +130,21 @@ function protectedReasonFor(node: MarkdownAstNode, markdown: string): ProtectedM
   return undefined;
 }
 
+/**
+ * remark-math 把单行 `$$...$$` 解析成 paragraph > inlineMath，而多行
+ * `$$\n...\n$$` 才是 math 节点。两者都应作为独立公式块展示，且不能在
+ * 行内公式转换时残留 `$$...$$` 外侧的孤立 `$`。
+ */
+function singleLineDisplayMath(node: MarkdownAstNode, markdown: string): string | null {
+  if (node.type !== "paragraph") return null;
+  const trimmed = markdown.trim();
+  if (!trimmed.startsWith("$$") || !trimmed.endsWith("$$") || trimmed.length <= 4) return null;
+  if (node.children?.length !== 1) return null;
+  const child = node.children[0];
+  if (!child || child.type !== "inlineMath" || typeof child.value !== "string") return null;
+  return child.value;
+}
+
 export function parseMarkdownSource(source: string): MarkdownSourceDocument {
   const parsed: unknown = markdownParser.parse(source);
   if (!isAstNode(parsed) || parsed.type !== "root" || !parsed.children) {
@@ -147,16 +162,22 @@ export function parseMarkdownSource(source: string): MarkdownSourceDocument {
     }
 
     const markdown = source.slice(start, end);
-    const protectedReason = protectedReasonFor(node, markdown);
-    const formulas = inlineMathFormulas(node);
+    const displayMath = singleLineDisplayMath(node, markdown);
+    const nodeType = displayMath !== null ? "math" : node.type;
+    const protectedReason = displayMath !== null ? undefined : protectedReasonFor(node, markdown);
+    const formulas = displayMath !== null ? [] : inlineMathFormulas(node);
     slices.push({
       id: `source-${index}`,
       start,
       end,
       markdown,
-      nodeType: node.type,
+      nodeType,
       ...(protectedReason ? { protectedReason } : {}),
-      ...(node.type === "math" && typeof node.value === "string" ? { mathFormula: node.value } : {}),
+      ...(displayMath !== null
+        ? { mathFormula: displayMath }
+        : node.type === "math" && typeof node.value === "string"
+          ? { mathFormula: node.value }
+          : {}),
       ...(formulas.length > 0 ? { inlineMathFormulas: formulas } : {}),
     });
     previousEnd = end;
