@@ -1,6 +1,6 @@
 /**
  * 路由层：地图范围内的普通聊天（未带 noteTarget）也要装配笔记工具，
- * 让 agent 能自己选择父节点并调用 propose_note_create 新建 Markdown 笔记。
+ * 让 agent 能自己选择父节点并调用 create_note 新建 Markdown 笔记。
  */
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -98,7 +98,7 @@ describe("Chat Send 路由 — 地图聊天自动装配笔记工具", () => {
     await removeDirWithRetry(TEST_DIR);
   });
 
-  it("exposes propose_note_create to the agent without a noteTarget", async () => {
+  it("exposes create_note to the agent without a noteTarget", async () => {
     const res = await app.inject({
       method: "POST",
       url: `/api/users/${FIXTURE_USER}/maps/${FIXTURE_MAP_A}/chat`,
@@ -106,8 +106,9 @@ describe("Chat Send 路由 — 地图聊天自动装配笔记工具", () => {
     });
     assert.equal(res.statusCode, 200, res.body.slice(0, 300));
     assert.ok(
-      getToolNames().includes("propose_note_create"),
-      `地图聊天应把 propose_note_create 交给模型，实际工具: ${getToolNames().join(", ")}`,
+      getToolNames().includes("create_note"),
+      `地图聊天应把 create_note 交给模型，实际工具: ${getToolNames().join(", ")}`,
     );
+    assert.equal(getToolNames().includes("propose_note_create"), false);
   });
 });

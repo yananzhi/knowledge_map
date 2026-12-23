@@ -448,27 +448,62 @@ describe("note proposals (AI change suggestions)", () => {
     assert.equal(dismissedApply.statusCode, 409, dismissedApply.body);
   });
 
-  it("creates a from-answer proposal directly in ready state under the map lock", async () => {
+  it("applies a direct AI edit with an AI Git version and leaves no proposal behind", async () => {
     await setup("## 公式\n\n底乘高\n");
     const base = await readNote();
-    const proposal = await noteService.createProposalFromAnswer({
+    const edited = await noteService.applyAiEdit({
       requestId: randomUUID(),
-      sessionId: "session-1",
-      answerId: "answer-1",
-      content: "补充一句：面积单位是平方单位。",
-      mode: "append",
-      target: { kind: "existing", nodeId: NOTE_ID, noteUid: NOTE_UID },
-      summary: "从回答追加",
-    });
-    assert.equal(proposal.status, "ready");
-    assert.equal(proposal.proposalId.length > 0, true);
-    const stored = await noteService.getProposal(proposal.proposalId);
-    assert.equal(stored.status, "ready");
-    const applied = await applyProposal(proposal.proposalId, {
-      requestId: randomUUID(),
+      nodeId: NOTE_ID,
       noteUid: NOTE_UID,
       baseRevision: base.revision,
+      proposedMarkdown: "## 公式\n\n底 × 高 ÷ 2\n",
+      summary: "直接修改",
     });
-    assert.equal(applied.statusCode, 200, applied.body);
+    assert.notEqual(edited.revision, base.revision);
+    assert.equal(edited.changeCount, 1);
+    assert.equal(edited.snapshot.markdown, "## 公式\n\n底 × 高 ÷ 2\n");
+    assert.equal(edited.commit.length > 0, true);
+    const history = await noteService.listHistory(NOTE_ID, NOTE_UID);
+    assert.equal(history.entries[0]?.source, "ai");
+    assert.equal(history.entries[0]?.summary, "AI 修改 · 面积课笔记 · 1 处");
+    const proposalDir = path.join(mapDir, ".kw-notes", "proposals");
+    const files = (await fse.pathExists(proposalDir))
+      ? (await fse.readdir(proposalDir)).filter((name) => name.endsWith(".json"))
+      : [];
+    assert.deepEqual(files, []);
+
+    await assert.rejects(
+      noteService.applyAiEdit({
+        requestId: randomUUID(),
+        nodeId: NOTE_ID,
+        noteUid: NOTE_UID,
+        baseRevision: base.revision,
+        proposedMarkdown: "stale write\n",
+        summary: "过期修改",
+      }),
+      (error: unknown) => error instanceof NoteServiceError && error.code === "NOTE_CONFLICT",
+    );
+  });
+
+  it("creates a note directly with an AI Git version and leaves no proposal behind", async () => {
+    await setup("## 公式\n\n底乘高\n");
+    const created = await noteService.applyAiCreate({
+      requestId: randomUUID(),
+      parentId: "root",
+      title: "新笔记",
+      markdown: "## 新笔记\n\n正文\n",
+      summary: "测试创建",
+    });
+    assert.equal(created.label, "新笔记");
+    assert.equal(created.snapshot.markdown, "## 新笔记\n\n正文\n");
+    assert.equal(created.commit.length > 0, true);
+    const history = await noteService.listHistory(created.nodeId, created.noteUid);
+    assert.equal(history.entries[0]?.source, "ai");
+    assert.equal(history.entries[0]?.summary, "AI 新建 · 新笔记");
+    const proposalDir = path.join(mapDir, ".kw-notes", "proposals");
+    const files = (await fse.pathExists(proposalDir))
+      ? (await fse.readdir(proposalDir)).filter((name) => name.endsWith(".json"))
+      : [];
+    assert.deepEqual(files, []);
   });
 });

@@ -100,6 +100,33 @@ export const NoteCreateResultSchema = z.object({
 }).strict();
 export type NoteCreateResult = z.infer<typeof NoteCreateResultSchema>;
 
+export const NoteSummaryModeSchema = z.enum(["detailed", "classic", "memory"]);
+export type NoteSummaryMode = z.infer<typeof NoteSummaryModeSchema>;
+
+export const NoteSummaryFromMessageRequestSchema = z.object({
+  requestId: z.string().uuid(),
+  sessionId: z.string().min(1),
+  answerId: z.string().min(1),
+  selectedText: z.string().min(1).optional(),
+  mode: NoteSummaryModeSchema,
+  target: z.object({
+    kind: z.literal("existing"),
+    nodeId: z.string().min(1),
+    noteUid: z.string().uuid(),
+    baseRevision: z.string().min(1),
+  }).strict(),
+}).strict();
+export type NoteSummaryFromMessageRequest = z.infer<typeof NoteSummaryFromMessageRequestSchema>;
+
+export const NoteSummaryResultSchema = z.object({
+  mode: NoteSummaryModeSchema,
+  markdown: z.string(),
+  revision: z.string().min(1),
+  commit: z.string().nullable(),
+  snapshot: NoteSnapshotSchema,
+}).strict();
+export type NoteSummaryResult = z.infer<typeof NoteSummaryResultSchema>;
+
 export const NoteSaveResultSchema = z.object({
   requestId: z.string().uuid(),
   changed: z.boolean(),
@@ -281,40 +308,6 @@ export const NoteProposalSchema = z.object({
   previewRevision: z.string().min(1).optional(),
 }).strip();
 export type NoteProposal = z.infer<typeof NoteProposalSchema>;
-
-export const NoteProposalFromMessageTargetSchema = z.union([
-  z.object({
-    kind: z.literal("existing"),
-    nodeId: z.string().min(1),
-    noteUid: z.string().uuid(),
-  }),
-  z.object({
-    kind: z.literal("new"),
-    parentId: z.string().min(1),
-    title: z.string().trim().min(1).max(160),
-  }),
-]);
-export type NoteProposalFromMessageTarget = z.infer<typeof NoteProposalFromMessageTargetSchema>;
-
-export const NoteProposalFromMessageRequestSchema = z.object({
-  requestId: z.string().uuid(),
-  sessionId: z.string().min(1).optional(),
-  session_id: z.string().min(1).optional(),
-  answerId: z.string().min(1).optional(),
-  answer_id: z.string().min(1).optional(),
-  selectedText: z.string().min(1).optional(),
-  selected_text: z.string().min(1).optional(),
-  mode: z.enum(["append", "replace"]).optional(),
-  target: NoteProposalFromMessageTargetSchema,
-}).strict().superRefine((value, ctx) => {
-  if (!value.sessionId && !value.session_id) {
-    ctx.addIssue({ code: "custom", path: ["sessionId"], message: "sessionId is required" });
-  }
-  if (!value.answerId && !value.answer_id) {
-    ctx.addIssue({ code: "custom", path: ["answerId"], message: "answerId is required" });
-  }
-});
-export type NoteProposalFromMessageRequest = z.infer<typeof NoteProposalFromMessageRequestSchema>;
 
 export const NoteMergeChoiceSchema = z.enum(["keep_current", "take_proposal", "keep_both", "manual"]);
 export type NoteMergeChoice = z.infer<typeof NoteMergeChoiceSchema>;

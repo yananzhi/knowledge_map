@@ -51,7 +51,7 @@ vi.mock("../../services/api/index.js", () => ({
   apiGetLlmCatalog: vi.fn(() => Promise.resolve({ models: [], active_llm: null })),
   apiSubmitAskResponse: vi.fn(() => Promise.resolve({ ok: true })),
   apiGetPendingAsk: vi.fn(() => Promise.resolve({ ask: null })),
-  apiCreateNoteProposalFromMessage: vi.fn(),
+  apiSummarizeNoteFromMessage: vi.fn(),
 }));
 
 vi.mock("../../services/config.js", () => ({

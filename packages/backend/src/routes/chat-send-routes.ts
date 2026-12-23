@@ -37,8 +37,6 @@ interface SessionTurnRunOptions {
   readonly holderId?: string | null;
   readonly signal?: AbortSignal;
   readonly onWait?: (holder: { sessionId: string } | null) => void;
-  /** Runs after the turn body and before the session lease is released. */
-  readonly beforeRelease?: () => Promise<void>;
 }
 
 /**
@@ -67,11 +65,7 @@ async function runSessionTurn<T>(
   try {
     return await fn();
   } finally {
-    try {
-      await opts.beforeRelease?.();
-    } finally {
-      lease.release();
-    }
+    lease.release();
   }
 }
 
@@ -435,8 +429,6 @@ export function registerChatSendRoute(
     // (long agent turns are fine; the 60s is a queue give-up, not a hold cap).
     const CHAT_LOCK_TIMEOUT_MS = 60_000;
     let lockAcquired = false;
-    let sawAgentErrorEvent = false;
-    let turnCompletedNormally = false;
     const lockWaitStartMs = Date.now();
     try {
       await runSessionTurn(
@@ -465,9 +457,6 @@ export function registerChatSendRoute(
               if (event.type === "tool_call_end") {
                 toolCallCount++;
               }
-              if (event.type === "error") {
-                sawAgentErrorEvent = true;
-              }
               if (event.type === "done") {
                 traceId = (event as any).trace_id;
                 if ((event as any).updated_nodes) {
@@ -477,9 +466,6 @@ export function registerChatSendRoute(
                 // onWriteTool callback is the primary signal (fires earlier, and
                 // on paths where done is never received).
                 turnHadWrite = turnHadWrite || ((event as any).had_write_tool ?? false);
-                if ((event as any).error !== true && !sawAgentErrorEvent) {
-                  turnCompletedNormally = true;
-                }
               }
             }
 
@@ -575,23 +561,6 @@ export function registerChatSendRoute(
                 ? `该会话正在进行上一轮回复（${holder.sessionId.slice(0, 8)}），已排队等待…`
                 : "其他操作正在进行，已排队等待…",
             })}\n\n`);
-          },
-          // Proposal ready depends on this turn's own writes and terminal
-          // state. Mark ready before releasing the session lease so the next
-          // queued turn cannot start while the card is still pending.
-          beforeRelease: async () => {
-            if (turnCompletedNormally && !streamAbortController.signal.aborted && noteWiring && noteService) {
-              for (const proposalId of noteWiring.createdProposalIds) {
-                try {
-                  await noteService.markProposalReady(proposalId);
-                } catch (markError) {
-                  req.log.error(
-                    { userId, sessionId: activeSessionId, proposalId, err: markError },
-                    "chat: failed to mark a note proposal ready before releasing session lease",
-                  );
-                }
-              }
-            }
           },
         },
       );

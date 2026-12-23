@@ -17,6 +17,8 @@ import {
   NoteSaveVersionRequestSchema,
   NoteSaveVersionResultSchema,
   NoteSnapshotSchema,
+  NoteSummaryFromMessageRequestSchema,
+  NoteSummaryResultSchema,
   NoteTargetSchema,
 } from "./notes.js";
 
@@ -80,6 +82,27 @@ void describe("Markdown note shared contracts", () => {
     }).success, true);
     assert.equal(NoteErrorSchema.safeParse({ code: "NOTE_CONFLICT", requestId, currentRevision: "r1", message: "conflict" }).success, true);
     assert.equal(NoteErrorSchema.safeParse({ code: "DUPLICATE_LABEL", suggestedLabel: "Notes (2)", message: "duplicate" }).success, true);
+  });
+
+  void it("validates summarize-message requests and results", () => {
+    const snapshot = {
+      nodeId: "area-notes", noteUid: uid, label: "Notes", revision: "r1", markdown: "Base",
+      assets: [], canWrite: true, linkSourceId: null, savedAt: null,
+      history: { available: false, lastCommit: null, pending: true },
+    };
+    const request = {
+      requestId,
+      sessionId: "s1",
+      answerId: "a1",
+      mode: "memory",
+      target: { kind: "existing", nodeId: "area-notes", noteUid: uid, baseRevision: "r1" },
+    };
+    assert.equal(NoteSummaryFromMessageRequestSchema.safeParse(request).success, true);
+    assert.equal(NoteSummaryFromMessageRequestSchema.safeParse({ ...request, mode: "short" }).success, false);
+    assert.equal(NoteSummaryFromMessageRequestSchema.safeParse({ ...request, target: { ...request.target, baseRevision: "" } }).success, false);
+    assert.equal(NoteSummaryResultSchema.safeParse({
+      mode: "detailed", markdown: "## 总结", revision: "r2", commit: "c1", snapshot: { ...snapshot, revision: "r2" },
+    }).success, true);
   });
 
   void it("validates a temporary chat note target and proposal apply contracts", () => {

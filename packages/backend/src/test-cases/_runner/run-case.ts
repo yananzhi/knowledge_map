@@ -114,7 +114,7 @@ export interface CaseDefinition {
     reviewAnimationMode?: "off" | "auto" | "always";
     /** 启用与测试会话共用的地图锁，供后台主 Agent 交接验收。 */
     sharedMapService?: boolean;
-    /** 装配无绑定目标的笔记工具（propose_note_create），验证 Agent 自选父节点新建 Markdown 笔记。 */
+    /** 装配无绑定目标的笔记工具（create_note），验证 Agent 自选父节点新建 Markdown 笔记。 */
     noteTools?: boolean;
   };
   expected?: CaseExpected;

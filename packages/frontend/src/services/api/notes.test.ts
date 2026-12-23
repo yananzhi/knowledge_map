@@ -10,7 +10,7 @@ import {
   apiGetNoteProposal,
   apiApplyNoteProposal,
   apiDismissNoteProposal,
-  apiCreateNoteProposalFromMessage,
+  apiSummarizeNoteFromMessage,
   apiReadNote,
   apiReadNoteRevision,
   apiSaveNote,
@@ -253,38 +253,53 @@ describe("notes API contract", () => {
     expect(calls[0]?.params._method).toBe("POST");
   });
 
-  it("creates a ready proposal from an answer through the explicit map route", async () => {
+  it("summarizes an answer into the note through the explicit map route", async () => {
     const calls: Array<{ channel: string; params: Record<string, unknown> }> = [];
-    const proposalId = "a86e1d8b-6464-48d6-8b56-b00f74aa7d18";
+    const requestId = "a86e1d8b-6464-48d6-8b56-b00f74aa7d18";
+    const nextSnapshot: NoteSnapshot = {
+      ...snapshot,
+      revision: "sha256:revision-2",
+      markdown: "## 公式\n\n底乘高\n\n## 经典总结\n\n**要点**\n",
+    };
     const transport = createTransport({
-      proposalId,
-      kind: "change",
-      status: "ready",
-      target: { ...scope, nodeId: "area-notes", noteUid: snapshot.noteUid },
-      baseRevision: snapshot.revision,
-      changeCount: 1,
-      createdAt: "2026-12-15T00:00:00.000Z",
-      updatedAt: "2026-12-15T00:01:00.000Z",
+      mode: "classic",
+      markdown: "## 经典总结\n\n**要点**",
+      revision: nextSnapshot.revision,
+      commit: "commit-2",
+      snapshot: nextSnapshot,
     }, calls);
-    const proposal = await apiCreateNoteProposalFromMessage(scope, {
-      requestId: "a86e1d8b-6464-48d6-8b56-b00f74aa7d18",
+    const result = await apiSummarizeNoteFromMessage(scope, {
+      requestId,
       sessionId: "session-1",
       answerId: "answer-1",
       selectedText: "Answer body",
-      mode: "append",
-      target: { kind: "existing", nodeId: "area-notes", noteUid: snapshot.noteUid },
+      mode: "classic",
+      target: {
+        kind: "existing",
+        nodeId: "area-notes",
+        noteUid: snapshot.noteUid,
+        baseRevision: snapshot.revision,
+      },
     }, transport);
-    expect(proposal.status).toBe("ready");
-    expect(calls[0]?.channel).toBe("notes:proposal-from-message");
+    expect(result.mode).toBe("classic");
+    expect(result.markdown).toBe("## 经典总结\n\n**要点**");
+    expect(result.commit).toBe("commit-2");
+    expect(calls[0]?.channel).toBe("notes:summarize-message");
     expect(calls[0]?.params._url).toBe(
-      "/api/users/e2enotes/maps/map-math/map/notes/proposals/from-message",
+      "/api/users/e2enotes/maps/map-math/map/notes/summarize-message",
     );
     expect(calls[0]?.params._method).toBe("POST");
     expect(calls[0]?.params).toMatchObject({
       sessionId: "session-1",
       answerId: "answer-1",
       selectedText: "Answer body",
-      mode: "append",
+      mode: "classic",
+      target: {
+        kind: "existing",
+        nodeId: "area-notes",
+        noteUid: snapshot.noteUid,
+        baseRevision: snapshot.revision,
+      },
     });
   });
 });

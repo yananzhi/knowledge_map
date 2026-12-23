@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import fse from "fs-extra";
 import path from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -56,7 +55,6 @@ function toolsFor(
     sessionId,
     ...(chatImages ? { chatImages } : {}),
     readState: createNoteTurnReadState(),
-    createdProposalIds: [],
   };
   const ctx: ToolContext = {
     userId: FIXTURE_USER,
@@ -71,11 +69,25 @@ async function readSnapshot(): Promise<NoteSnapshot> {
   return noteService.readNote(NOTE_ID, NOTE_UID);
 }
 
-async function propose(tools: ReturnType<typeof toolsFor>["tools"], args: Record<string, unknown>) {
-  return tools.propose_note_change!.execute(args);
+async function edit(tools: ReturnType<typeof toolsFor>["tools"], args: Record<string, unknown>) {
+  return tools.edit_note!.execute(args);
 }
 
-describe("Note tools: read_note / propose_note_change / propose_note_create", () => {
+async function create(tools: ReturnType<typeof toolsFor>["tools"], args: Record<string, unknown>) {
+  return tools.create_note!.execute(args);
+}
+
+function proposalsDir(): string {
+  return path.join(mapDir, ".kw-notes", "proposals");
+}
+
+async function proposalFiles(): Promise<string[]> {
+  return (await fse.pathExists(proposalsDir()))
+    ? (await fse.readdir(proposalsDir())).filter((name) => name.endsWith(".json"))
+    : [];
+}
+
+describe("Note tools: read_note / edit_note / create_note", () => {
   beforeEach(async () => {
     await removeDirWithRetry(TEST_DIR);
     const fixture = await createTwoMapsV1(TEST_DIR);
@@ -109,7 +121,7 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     return readSnapshot();
   }
 
-  it("reads the bound selection and replaces only that range, leaving identical code text untouched", async () => {
+  it("replaces the bound selection directly on disk, writes Git history, and leaves no proposal behind", async () => {
     const markdown = "## 公式\n\n原文甲：底乘高\n\n```\n底乘高\n```\n";
     const snapshot = await seed(markdown);
     const from = markdown.indexOf("底乘高");
@@ -128,43 +140,44 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.equal(readData.fullRead, true);
     assert.deepEqual(readData.ranges.map((range) => range.id).sort(), ["d1", "s1"]);
 
-    const proposed = await propose(tools, {
+    const edited = await edit(tools, {
       baseRevision: snapshot.revision,
       mode: "replace-selection",
       edits: [{ rangeId: "s1", markdown: "底 × 高 ÷ 2" }],
       summary: "补全公式",
     });
-    assert.equal(proposed.success, true, JSON.stringify(proposed));
-    const proposalRef = (proposed.data as { noteProposal: { proposalId: string; kind: string; changeCount: number } }).noteProposal;
-    assert.equal(proposalRef.kind, "change");
-    assert.equal(proposalRef.changeCount, 1);
-    assert.equal(wiring.readState.baseRevision, snapshot.revision);
+    assert.equal(edited.success, true, JSON.stringify(edited));
+    const data = edited.data as { revision: string; changeCount: number; mode: string };
+    assert.notEqual(data.revision, snapshot.revision);
+    assert.equal(data.changeCount, 1);
+    assert.equal(data.mode, "replace-selection");
 
-    const pending = await noteService.getProposal(proposalRef.proposalId);
-    assert.equal(pending.status, "pending");
-    const stored = await fse.readJson(
-      path.join(mapDir, ".kw-notes", "proposals", `${proposalRef.proposalId}.json`),
-    ) as { source?: { sessionId?: string; requestId?: string } };
-    assert.deepEqual(stored.source, {
-      sessionId: "session-note-tools",
-      requestId: "00000000-0000-4000-8000-000000000001",
-    });
-    await noteService.markProposalReady(proposalRef.proposalId);
-    const applied = await noteService.applyProposal(proposalRef.proposalId, {
-      requestId: randomUUID(),
-      noteUid: NOTE_UID,
-      baseRevision: snapshot.revision,
-    });
-    assert.equal(applied.status, "applied", JSON.stringify(applied));
     const expected = markdown.replace("原文甲：底乘高", "原文甲：底 × 高 ÷ 2");
     assert.equal(await fse.readFile(path.join(mapDir, "nodes", NOTE_ID, "note.md"), "utf8"), expected);
     assert.match(expected, /```\n底乘高\n```/);
+    assert.deepEqual(await proposalFiles(), [], "直接修改不应留下建议文件");
+
+    // Direct edit must create an AI Git version so the user can roll back.
+    const history = await noteService.listHistory(NOTE_ID, NOTE_UID);
+    assert.equal(history.entries[0]?.source, "ai");
+    assert.equal(history.entries[0]?.summary, "AI 修改 · 面积课笔记 · 补全公式");
+
+    // The previous read result is invalidated after the edit; continue only after re-reading.
+    assert.equal(wiring.readState.baseRevision, null);
+    assert.equal(wiring.readState.editedRevision, data.revision);
+    const staleEdit = await edit(tools, {
+      baseRevision: snapshot.revision,
+      mode: "append",
+      markdown: "不应写入",
+    });
+    assert.equal(staleEdit.success, false);
+    assert.match(staleEdit.display ?? "", /read_note/);
   });
 
   it("requires a prior read, the exact read revision, and real range IDs", async () => {
     const snapshot = await seed("A\nB\nC\n");
     const { tools, wiring } = toolsFor(target({ revision: snapshot.revision, selection: { from: 0, to: 1 } }));
-    const beforeRead = await propose(tools, {
+    const beforeRead = await edit(tools, {
       baseRevision: snapshot.revision,
       mode: "replace-selection",
       edits: [{ rangeId: "s1", markdown: "X" }],
@@ -173,7 +186,7 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.match(beforeRead.display ?? "", /read_note/);
 
     await tools.read_note!.execute({});
-    const wrongRevision = await propose(tools, {
+    const wrongRevision = await edit(tools, {
       baseRevision: "sha256:not-the-read-revision",
       mode: "replace-selection",
       edits: [{ rangeId: "s1", markdown: "X" }],
@@ -181,7 +194,7 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.equal(wrongRevision.success, false);
     assert.match(wrongRevision.display ?? "", /baseRevision/);
 
-    const forgedRange = await propose(tools, {
+    const forgedRange = await edit(tools, {
       baseRevision: snapshot.revision,
       mode: "replace-ranges",
       edits: [{ rangeId: "r999", markdown: "X" }],
@@ -189,7 +202,7 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.equal(forgedRange.success, false);
     assert.match(forgedRange.display ?? "", /rangeId/);
 
-    const overlapping = await propose(tools, {
+    const overlapping = await edit(tools, {
       baseRevision: snapshot.revision,
       mode: "replace-ranges",
       edits: [{ rangeId: "s1", markdown: "Y" }, { rangeId: "d1", markdown: "Z" }],
@@ -197,9 +210,91 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.equal(overlapping.success, false);
     assert.match(overlapping.display ?? "", /重叠/);
     assert.equal(wiring.readState.ranges.has("s1"), true);
+    assert.equal(await fse.readFile(path.join(mapDir, "nodes", NOTE_ID, "note.md"), "utf8"), "A\nB\nC\n");
   });
 
-  it("reads segments, only enables the full-document range after complete coverage, and gates rewrite by intent", async () => {
+  it("replace-text edits exact text, rejects missing/duplicate matches, and supports sequential edits after re-reading", async () => {
+    const markdown = "## 公式\n\n面积 = 底乘高\n\n```\n底乘高\n```\n";
+    const snapshot = await seed(markdown);
+    const { tools } = toolsFor(target({ revision: snapshot.revision, source: "page", intent: "append" }));
+    await tools.read_note!.execute({});
+
+    const missing = await edit(tools, {
+      baseRevision: snapshot.revision,
+      mode: "replace-text",
+      edits: [{ oldText: "不存在的原文", markdown: "X" }],
+    });
+    assert.equal(missing.success, false);
+    assert.match(missing.display ?? "", /找不到/);
+
+    const duplicate = await edit(tools, {
+      baseRevision: snapshot.revision,
+      mode: "replace-text",
+      edits: [{ oldText: "底乘高", markdown: "X" }],
+    });
+    assert.equal(duplicate.success, false);
+    assert.match(duplicate.display ?? "", /2 次/);
+
+    const first = await edit(tools, {
+      baseRevision: snapshot.revision,
+      mode: "replace-text",
+      edits: [{ oldText: "面积 = 底乘高", markdown: "面积 = 底 × 高 ÷ 2" }],
+      summary: "替换公式",
+    });
+    assert.equal(first.success, true, JSON.stringify(first));
+    assert.equal(
+      await fse.readFile(path.join(mapDir, "nodes", NOTE_ID, "note.md"), "utf8"),
+      "## 公式\n\n面积 = 底 × 高 ÷ 2\n\n```\n底乘高\n```\n",
+      "非目标位置的相同文字不应被改动",
+    );
+
+    const noReadYet = await edit(tools, {
+      baseRevision: snapshot.revision,
+      mode: "append",
+      markdown: "继续",
+    });
+    assert.equal(noReadYet.success, false, "上次修改后必须重新 read_note");
+
+    const secondRead = await tools.read_note!.execute({});
+    assert.equal(secondRead.success, true, JSON.stringify(secondRead));
+    const secondRevision = (secondRead.data as { revision: string }).revision;
+    const second = await edit(tools, {
+      baseRevision: secondRevision,
+      mode: "replace-text",
+      edits: [{ oldText: "## 公式", markdown: "## 公式（已修改）" }],
+      summary: "改标题",
+    });
+    assert.equal(second.success, true, JSON.stringify(second));
+    assert.equal(
+      await fse.readFile(path.join(mapDir, "nodes", NOTE_ID, "note.md"), "utf8"),
+      "## 公式（已修改）\n\n面积 = 底 × 高 ÷ 2\n\n```\n底乘高\n```\n",
+    );
+    const history = await noteService.listHistory(NOTE_ID, NOTE_UID);
+    assert.equal(history.entries.length >= 2, true);
+  });
+
+  it("supports replaceAll for repeated oldText and rejects an unchanged edit", async () => {
+    const snapshot = await seed("A\nA\n");
+    const { tools } = toolsFor(target({ revision: snapshot.revision, source: "page", intent: "append" }));
+    await tools.read_note!.execute({});
+    const same = await edit(tools, {
+      baseRevision: snapshot.revision,
+      mode: "replace-text",
+      edits: [{ oldText: "A", markdown: "A", replaceAll: true }],
+    });
+    assert.equal(same.success, false);
+    assert.match(same.display ?? "", /相同/);
+
+    const replaced = await edit(tools, {
+      baseRevision: snapshot.revision,
+      mode: "replace-text",
+      edits: [{ oldText: "A", markdown: "B", replaceAll: true }],
+    });
+    assert.equal(replaced.success, true, JSON.stringify(replaced));
+    assert.equal(await fse.readFile(path.join(mapDir, "nodes", NOTE_ID, "note.md"), "utf8"), "B\nB\n");
+  });
+
+  it("reads segments, appends with proper separation, and gates rewrite by full read and intent", async () => {
     const markdown = "0123456789\n";
     const snapshot = await seed(markdown);
     const rewriteTarget = target({ revision: snapshot.revision, intent: "rewrite", source: "page" });
@@ -208,7 +303,7 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     const rewriteTools = toolsFor(rewriteTarget);
     const partial = await rewriteTools.tools.read_note!.execute({ from: 0, to: 4 });
     assert.equal((partial.data as { fullRead: boolean }).fullRead, false);
-    const gated = await propose(rewriteTools.tools, {
+    const gated = await edit(rewriteTools.tools, {
       baseRevision: snapshot.revision,
       mode: "rewrite",
       markdown: "full replacement\n",
@@ -218,18 +313,34 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
 
     const rest = await rewriteTools.tools.read_note!.execute({ from: 4 });
     assert.equal((rest.data as { fullRead: boolean }).fullRead, true);
-    const rewritten = await propose(rewriteTools.tools, {
+    const rewritten = await edit(rewriteTools.tools, {
       baseRevision: snapshot.revision,
       mode: "rewrite",
       markdown: "full replacement\n",
     });
     assert.equal(rewritten.success, true, JSON.stringify(rewritten));
+    assert.equal(await fse.readFile(path.join(mapDir, "nodes", NOTE_ID, "note.md"), "utf8"), "full replacement\n");
 
-    const noIntent = toolsFor(target({ revision: snapshot.revision }));
+    const appendSnapshot = await seed("base\n");
+    const appendTools = toolsFor(target({ revision: appendSnapshot.revision, source: "page", intent: "append" }));
+    await appendTools.tools.read_note!.execute({});
+    const appended = await edit(appendTools.tools, {
+      baseRevision: appendSnapshot.revision,
+      mode: "append",
+      markdown: "追加段落\n",
+    });
+    assert.equal(appended.success, true, JSON.stringify(appended));
+    assert.equal(
+      await fse.readFile(path.join(mapDir, "nodes", NOTE_ID, "note.md"), "utf8"),
+      "base\n\n追加段落\n",
+    );
+
+    const intentSnapshot = await seed("base again\n");
+    const noIntent = toolsFor(target({ revision: intentSnapshot.revision }));
     if (noIntent.wiring.target) delete noIntent.wiring.target.selection;
     await noIntent.tools.read_note!.execute({});
-    const unauthorized = await propose(noIntent.tools, {
-      baseRevision: snapshot.revision,
+    const unauthorized = await edit(noIntent.tools, {
+      baseRevision: intentSnapshot.revision,
       mode: "rewrite",
       markdown: "another\n",
     });
@@ -237,19 +348,19 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.match(unauthorized.display ?? "", /授权|整篇/);
   });
 
-  it("rejects proposals for a read-only target while still allowing reads", async () => {
+  it("rejects edits for a read-only target while still allowing reads", async () => {
     const snapshot = await seed("A\nB\nC\n");
     const { tools } = toolsFor(target({ revision: snapshot.revision, readOnly: true, selection: { from: 0, to: 1 } }));
     const read = await tools.read_note!.execute({});
     assert.equal(read.success, true);
     assert.equal((read.data as { readOnly: boolean }).readOnly, true);
-    const proposed = await propose(tools, {
+    const edited = await edit(tools, {
       baseRevision: snapshot.revision,
       mode: "replace-selection",
       edits: [{ rangeId: "s1", markdown: "X" }],
     });
-    assert.equal(proposed.success, false);
-    assert.match(proposed.display ?? "", /只读/);
+    assert.equal(edited.success, false);
+    assert.match(edited.display ?? "", /只读/);
   });
 
   it("rejects a selection boundary inside a surrogate pair and an out-of-range selection", async () => {
@@ -267,7 +378,7 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.match(readOutOfRange.display ?? "", /超出/);
   });
 
-  it("registers propose_note_create for new targets without creating a node", async () => {
+  it("exposes edit_note / create_note only for existing targets and creates notes directly", async () => {
     const newTarget: NoteChatTarget = {
       kind: "new",
       parentId: "root",
@@ -277,95 +388,76 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
       requestId: "00000000-0000-4000-8000-000000000002",
     };
     const before = await mapService.readFullMap(FIXTURE_MAP_A);
-    const { tools, wiring } = toolsFor(newTarget);
+    const { tools } = toolsFor(newTarget);
     assert.equal(tools.read_note, undefined);
-    assert.equal(tools.propose_note_change, undefined);
-    assert.ok(tools.propose_note_create);
+    assert.equal(tools.edit_note, undefined);
+    assert.ok(tools.create_note);
 
     const existing = toolsFor(target());
     assert.ok(existing.tools.read_note);
-    assert.ok(existing.tools.propose_note_change);
-    assert.ok(existing.tools.propose_note_create, "existing targets can still create a separate new note");
+    assert.ok(existing.tools.edit_note);
+    assert.ok(existing.tools.create_note, "existing targets can still create a separate new note");
+    assert.equal(existing.tools.edit_note?.readOnly, false);
+    assert.equal(existing.tools.read_note?.readOnly, true);
 
-    const created = await tools.propose_note_create!.execute({
+    const created = await create(tools, {
       title: "新建笔记",
       markdown: "## 新建笔记\n\n正文\n",
       summary: "新建",
     });
     assert.equal(created.success, true, JSON.stringify(created));
-    const proposalRef = (created.data as {
-      noteProposal: { proposalId: string; kind: string; changeCount: number };
-    }).noteProposal;
-    assert.equal(proposalRef.kind, "create");
-    assert.equal(proposalRef.changeCount, 1);
-    assert.deepEqual(wiring.createdProposalIds, [proposalRef.proposalId]);
-
-    const proposal = await noteService.getProposal(proposalRef.proposalId);
-    assert.equal(proposal.status, "pending");
-    assert.equal(proposal.title, "新建笔记");
-    assert.equal(proposal.parentId, "root");
-    assert.equal(proposal.parentLabel, "数学");
-    assert.equal(proposal.target, undefined);
-    const stored = await fse.readJson(
-      path.join(mapDir, ".kw-notes", "proposals", `${proposalRef.proposalId}.json`),
-    ) as {
-      source?: { sessionId?: string; requestId?: string };
-      proposedMarkdown?: string;
+    const createdData = created.data as {
+      nodeId: string; noteUid: string; label: string; revision: string; commit: string;
     };
-    assert.equal(stored.proposedMarkdown, "## 新建笔记\n\n正文\n");
-    assert.deepEqual(stored.source, {
-      sessionId: "session-note-tools",
-      requestId: newTarget.requestId,
-    });
+    assert.equal(createdData.label, "新建笔记");
+    assert.deepEqual(created.updated_nodes, [createdData.nodeId]);
 
-    const duplicate = await tools.propose_note_create!.execute({
+    const mapAfter = await mapService.readFullMap(FIXTURE_MAP_A);
+    assert.equal(mapAfter.nodes[createdData.nodeId]?.label, "新建笔记");
+    assert.notDeepEqual(mapAfter, before);
+    assert.equal(
+      await fse.readFile(path.join(mapDir, "nodes", createdData.nodeId, "note.md"), "utf8"),
+      "## 新建笔记\n\n正文\n",
+    );
+    assert.deepEqual(await proposalFiles(), []);
+    const history = await noteService.listHistory(createdData.nodeId, createdData.noteUid);
+    assert.equal(history.entries[0]?.source, "ai");
+    assert.equal(history.entries[0]?.summary, "AI 新建 · 新建笔记");
+
+    const duplicate = await create(tools, {
       title: "函数",
       markdown: "重复标题",
     });
     assert.equal(duplicate.success, false);
-    assert.deepEqual(await mapService.readFullMap(FIXTURE_MAP_A), before);
+    assert.match(duplicate.display ?? "", /同名|可用名称/);
+    assert.deepEqual(await mapService.readFullMap(FIXTURE_MAP_A), mapAfter);
   });
 
   it("lets the agent choose parent_id when no note target is bound", async () => {
-    const { tools, wiring } = toolsFor(null);
+    const { tools } = toolsFor(null);
     assert.equal(tools.read_note, undefined);
-    assert.equal(tools.propose_note_change, undefined);
-    assert.ok(tools.propose_note_create);
+    assert.equal(tools.edit_note, undefined);
+    assert.ok(tools.create_note);
 
-    const missing = await tools.propose_note_create!.execute({
+    const missing = await create(tools, {
       title: "缺少父节点",
       markdown: "正文\n",
     });
     assert.equal(missing.success, false);
     assert.match(missing.display ?? "", /parent_id/);
 
-    const created = await tools.propose_note_create!.execute({
+    const created = await create(tools, {
       parent_id: "function",
       title: "导数笔记",
       markdown: "## 导数\n\n正文\n",
       summary: "新建",
     });
     assert.equal(created.success, true, JSON.stringify(created));
-    const proposalRef = (created.data as {
-      noteProposal: { proposalId: string; kind: string; changeCount: number };
-    }).noteProposal;
-    assert.equal(proposalRef.kind, "create");
-    assert.deepEqual(wiring.createdProposalIds, [proposalRef.proposalId]);
+    const createdData = created.data as { nodeId: string; label: string };
+    const mapAfter = await mapService.readFullMap(FIXTURE_MAP_A);
+    assert.equal(mapAfter.nodes[createdData.nodeId]?.parent, "function");
 
-    const proposal = await noteService.getProposal(proposalRef.proposalId);
-    assert.equal(proposal.status, "pending");
-    assert.equal(proposal.title, "导数笔记");
-    assert.equal(proposal.parentId, "function");
-    assert.equal(proposal.parentLabel, "函数");
-    const stored = await fse.readJson(
-      path.join(mapDir, ".kw-notes", "proposals", `${proposalRef.proposalId}.json`),
-    ) as { source?: { sessionId?: string; requestId?: string } };
-    assert.deepEqual(stored.source, {
-      sessionId: "session-note-tools",
-      requestId: wiring.requestId,
-    });
-
-    const missingParent = await tools.propose_note_create!.execute({
+    const missingParent = await create(tools, {
       parent_id: "no-such-node",
       title: "另一篇",
       markdown: "正文\n",
@@ -374,7 +466,7 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.match(missingParent.display ?? "", /父节点不存在/);
   });
 
-  it("rejects overriding the server-bound parent of a legacy new target", async () => {
+  it("rejects overriding the server-bound parent of a new target", async () => {
     const newTarget: NoteChatTarget = {
       kind: "new",
       parentId: "root",
@@ -384,7 +476,7 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
       requestId: "00000000-0000-4000-8000-000000000004",
     };
     const { tools } = toolsFor(newTarget);
-    const override = await tools.propose_note_create!.execute({
+    const override = await create(tools, {
       parent_id: "function",
       title: "另挂父节点",
       markdown: "正文\n",
@@ -392,33 +484,32 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.equal(override.success, false);
     assert.match(override.display ?? "", /绑定|更换/);
 
-    const accepted = await tools.propose_note_create!.execute({
+    const accepted = await create(tools, {
       title: "新建笔记",
       markdown: "正文\n",
     });
     assert.equal(accepted.success, true, JSON.stringify(accepted));
   });
 
-  it("offers propose_note_create alongside existing-note tools for an explicit new note request", async () => {
+  it("offers create_note alongside existing-note tools for an explicit new note request", async () => {
     const snapshot = await seed("原文\n");
     const { tools } = toolsFor(target({ revision: snapshot.revision }));
     assert.ok(tools.read_note);
-    assert.ok(tools.propose_note_change);
-    assert.ok(tools.propose_note_create);
+    assert.ok(tools.edit_note);
+    assert.ok(tools.create_note);
 
-    const created = await tools.propose_note_create!.execute({
+    const created = await create(tools, {
       parent_id: "function",
       title: "另起一篇",
       markdown: "新正文\n",
     });
     assert.equal(created.success, true, JSON.stringify(created));
-    const proposalId = (created.data as { noteProposal: { proposalId: string } }).noteProposal.proposalId;
-    const proposal = await noteService.getProposal(proposalId);
-    assert.equal(proposal.parentId, "function");
-    assert.equal(proposal.title, "另起一篇");
+    const data = created.data as { nodeId: string };
+    const mapAfter = await mapService.readFullMap(FIXTURE_MAP_A);
+    assert.equal(mapAfter.nodes[data.nodeId]?.parent, "function");
   });
 
-  it("lets propose_note_create include only this turn's chat images", async () => {
+  it("includes only this turn's chat images when creating a note", async () => {
     const bytes = await fse.readFile(RED_IMAGE);
     const image: ChatImage = {
       id: "att_tool_test_image",
@@ -437,25 +528,20 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
       requestId: "00000000-0000-4000-8000-000000000003",
     };
     const { tools } = toolsFor(newTarget, "session-note-tools", [image]);
-    const result = await tools.propose_note_create!.execute({
+    const result = await create(tools, {
       title: "Image note",
       markdown: "## Image note\n\nBody\n",
       includeChatImages: true,
     });
     assert.equal(result.success, true, JSON.stringify(result));
-    const proposalId = (result.data as {
-      noteProposal: { proposalId: string };
-    }).noteProposal.proposalId;
-    const stored = await fse.readJson(
-      path.join(mapDir, ".kw-notes", "proposals", `${proposalId}.json`),
-    ) as {
-      proposedMarkdown: string;
-      attachments?: Array<{ imageId: string; path: string }>;
-    };
-    assert.equal(stored.attachments?.[0]?.imageId, image.id);
-    assert.match(stored.proposedMarkdown, /!\[red triangle\]\(\.\/assets\/[a-f0-9]{64}\.png\)/);
+    const { nodeId } = result.data as { nodeId: string };
+    const noteBody = await fse.readFile(path.join(mapDir, "nodes", nodeId, "note.md"), "utf8");
+    assert.match(noteBody, /!\[red triangle\]\(\.\/assets\/[a-f0-9]{64}\.png\)/);
+    const assetName = /\.\/assets\/([a-f0-9]{64}\.png)/.exec(noteBody)?.[1];
+    assert.ok(assetName);
+    assert.equal(await fse.pathExists(path.join(mapDir, "nodes", nodeId, "assets", assetName)), true);
 
-    const rejected = await tools.propose_note_create!.execute({
+    const rejected = await create(tools, {
       title: "Other note",
       markdown: "Body\n",
       attachments: [{ imageId: "att_not_this_turn" }],
@@ -463,11 +549,16 @@ describe("Note tools: read_note / propose_note_change / propose_note_create", ()
     assert.equal(rejected.success, false);
   });
 
-  it("keeps creation and change instructions distinct in the note tool prompt", () => {
-    assert.match(NOTE_TOOL_PROMPT_RULES, /新建一篇 Markdown 笔记/);
-    assert.match(NOTE_TOOL_PROMPT_RULES, /parent_id/);
-    assert.match(NOTE_TOOL_PROMPT_RULES, /propose_note_create/);
+  it("keeps the note tool prompt aligned with direct editing and clean note content", () => {
+    assert.match(NOTE_TOOL_PROMPT_RULES, /edit_note/);
+    assert.match(NOTE_TOOL_PROMPT_RULES, /create_note/);
+    assert.match(NOTE_TOOL_PROMPT_RULES, /read_note/);
+    assert.match(NOTE_TOOL_PROMPT_RULES, /直接/);
+    assert.match(NOTE_TOOL_PROMPT_RULES, /思考过程/);
+    assert.match(NOTE_TOOL_PROMPT_RULES, /工具调用过程/);
+    assert.match(NOTE_TOOL_PROMPT_RULES, /整段回答原文/);
     assert.match(NOTE_TOOL_PROMPT_RULES, /普通提问只回答/);
     assert.match(NOTE_TOOL_PROMPT_RULES, /search_nodes/);
+    assert.doesNotMatch(NOTE_TOOL_PROMPT_RULES, /propose_note_/);
   });
 });

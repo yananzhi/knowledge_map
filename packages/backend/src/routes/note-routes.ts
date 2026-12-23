@@ -1,19 +1,21 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   NoteCreateRequestSchema,
-  NoteProposalFromMessageRequestSchema,
-  NoteProposalApplyRequestSchema,
-  NoteRestoreRequestSchema,
   NoteSaveRequestSchema,
   NoteSaveVersionRequestSchema,
   NoteImageCancelRequestSchema,
   NoteImageStageRequestSchema,
+  NoteProposalApplyRequestSchema,
+  NoteRestoreRequestSchema,
+  NoteSummaryFromMessageRequestSchema,
 } from "@knowledge-world/shared";
 import { isValidNodeId } from "../agents/path-guard.js";
+import { generateNoteSummary, NOTE_SUMMARY_MODE_LABELS } from "../agents/note-summary.js";
 import { NoteServiceError } from "../services/notes/note-service.js";
 import type { NoteService } from "../services/notes/note-service.js";
+import { resolveSessionEffectiveLlm } from "../services/session-llm-resolver.js";
 import { noteServiceForRequest } from "./note-service-factory.js";
-import { markMapScoped, requestChatService, scopedRoute } from "./request-scope.js";
+import { markMapScoped, requestChatService, requestConfigService, scopedRoute } from "./request-scope.js";
 
 const REQUEST_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -169,57 +171,101 @@ export async function noteRoutes(app: FastifyInstance): Promise<void> {
     }
   });
 
-  scopedRoute(app, "post", "/api/map/:userId/notes/proposals/from-message", async (req, reply) => {
+  scopedRoute(app, "post", "/api/map/:userId/notes/summarize-message", async (req, reply) => {
     const { userId: dirKey } = req.params as { userId: string };
-    const parsed = NoteProposalFromMessageRequestSchema.safeParse(req.body);
+    const parsed = NoteSummaryFromMessageRequestSchema.safeParse(req.body);
     if (!parsed.success) {
-      req.log.warn({ userId: dirKey, issues: parsed.error.issues }, "note: from-message validation failed");
-      return sendError(reply, 400, "INVALID_NOTE", "Invalid proposal from-message request");
+      req.log.warn({ userId: dirKey, issues: parsed.error.issues }, "note: summarize-message validation failed");
+      return sendError(reply, 400, "INVALID_NOTE", "Invalid note summary request");
     }
-    const requestId = parsed.data.requestId;
-    const sessionId = parsed.data.sessionId ?? parsed.data.session_id!;
-    const answerId = parsed.data.answerId ?? parsed.data.answer_id!;
-    const selectedText = parsed.data.selectedText ?? parsed.data.selected_text;
+    const input = parsed.data;
     try {
       const chatService = requestChatService(req);
-      const session = await chatService.readSession(dirKey, sessionId);
+      const session = await chatService.readSession(dirKey, input.sessionId);
       if (!session) {
-        req.log.warn({ userId: dirKey, sessionId }, "note: from-message source session missing");
+        req.log.warn({ userId: dirKey, sessionId: input.sessionId }, "note: summarize-message source session missing");
         return sendError(reply, 404, "NOTE_NOT_FOUND", "原会话不存在或已删除");
       }
-      const answer = session.messages.find((message) => message.id === answerId);
+      const answer = session.messages.find((message) => message.id === input.answerId);
       if (!answer) {
-        req.log.warn({ userId: dirKey, sessionId, answerId }, "note: from-message source answer missing");
+        req.log.warn({ userId: dirKey, sessionId: input.sessionId, answerId: input.answerId }, "note: summarize-message source answer missing");
         return sendError(reply, 404, "NOTE_NOT_FOUND", "原回答不存在或已删除");
       }
       if (answer.role !== "assistant") {
-        req.log.warn({ userId: dirKey, sessionId, answerId }, "note: from-message source is not an assistant answer");
+        req.log.warn({ userId: dirKey, sessionId: input.sessionId, answerId: input.answerId }, "note: summarize-message source is not an assistant answer");
         return sendError(reply, 400, "INVALID_NOTE", "来源不是助手回答");
       }
       const answerText = typeof answer.content === "string" ? answer.content : "";
       if (!answerText.trim()) {
-        req.log.warn({ userId: dirKey, sessionId, answerId }, "note: from-message source answer is empty");
-        return sendError(reply, 400, "INVALID_NOTE", "原回答没有可写入的内容");
+        req.log.warn({ userId: dirKey, sessionId: input.sessionId, answerId: input.answerId }, "note: summarize-message source answer is empty");
+        return sendError(reply, 400, "INVALID_NOTE", "原回答没有可总结的内容");
       }
-      if (selectedText !== undefined && !answerText.includes(selectedText)) {
-        req.log.warn({ userId: dirKey, sessionId, answerId }, "note: from-message selection is stale");
+      if (input.selectedText !== undefined && !answerText.includes(input.selectedText)) {
+        req.log.warn({ userId: dirKey, sessionId: input.sessionId, answerId: input.answerId }, "note: summarize-message selection is stale");
         return reply.code(409).send({
           code: "NOTE_CONFLICT",
           message: "所选内容已不在原回答中，请重新选择",
-          requestId,
+          requestId: input.requestId,
         });
       }
-      const proposal = await serviceFor(req, dirKey).createProposalFromAnswer({
-        requestId,
-        sessionId,
-        answerId,
-        content: selectedText ?? answerText,
-        mode: parsed.data.mode ?? "append",
-        target: parsed.data.target,
+      const service = serviceFor(req, dirKey);
+      const snapshot = await service.readNote(input.target.nodeId, input.target.noteUid);
+      if (snapshot.linkSourceId || !snapshot.canWrite) {
+        req.log.warn({ userId: dirKey, nodeId: input.target.nodeId }, "note: summarize-message target is read-only");
+        return sendError(reply, 409, "NOTE_READ_ONLY", "当前笔记为只读，不能写入总结");
+      }
+      if (snapshot.revision !== input.target.baseRevision) {
+        req.log.warn({ userId: dirKey, nodeId: input.target.nodeId }, "note: summarize-message base revision is stale");
+        return reply.code(409).send({
+          code: "NOTE_CONFLICT",
+          message: "笔记已有新内容，请重新打开笔记后再试",
+          currentRevision: snapshot.revision,
+          requestId: input.requestId,
+        });
+      }
+      const configCtx = requestConfigService(req);
+      const effective = await resolveSessionEffectiveLlm(configCtx.service, chatService, {
+        configUserId: configCtx.dirKey,
+        chatUserId: dirKey,
+        sessionId: input.sessionId,
       });
-      return reply.code(201).send(proposal);
+      const generated = await generateNoteSummary({
+        llmConfig: effective.config,
+        mode: input.mode,
+        sourceText: input.selectedText ?? answerText,
+        noteLabel: snapshot.label,
+        userId: dirKey,
+      });
+      const proposedMarkdown = appendSummaryMarkdown(snapshot.markdown, generated.markdown);
+      const applied = await service.applyAiEdit({
+        requestId: input.requestId,
+        nodeId: input.target.nodeId,
+        noteUid: input.target.noteUid,
+        baseRevision: input.target.baseRevision,
+        proposedMarkdown,
+        summary: `AI 总结 · ${NOTE_SUMMARY_MODE_LABELS[input.mode]}`,
+        commitSummary: `AI 总结（${NOTE_SUMMARY_MODE_LABELS[input.mode]}）· ${snapshot.label}`,
+      });
+      return reply.code(200).send({
+        mode: input.mode,
+        markdown: generated.markdown,
+        revision: applied.revision,
+        commit: applied.commit,
+        snapshot: applied.snapshot,
+      });
     } catch (err) {
-      return handleError(req, reply, err, requestId, undefined);
+      if (err instanceof NoteServiceError) {
+        return handleError(req, reply, err, input.requestId, input.target.nodeId);
+      }
+      req.log.error(
+        { userId: dirKey, sessionId: input.sessionId, answerId: input.answerId, mode: input.mode, err },
+        "note: summarize-message failed",
+      );
+      return reply.code(502).send({
+        code: "NOTE_SUMMARY_FAILED",
+        message: err instanceof Error ? `生成笔记总结失败：${err.message}` : "生成笔记总结失败，请稍后重试",
+        requestId: input.requestId,
+      });
     }
   });
 
@@ -273,4 +319,12 @@ function handleError(
 
 function sendError(reply: FastifyReply, status: number, code: string, message: string) {
   return reply.code(status).send({ code, message });
+}
+
+function appendSummaryMarkdown(base: string, summary: string): string {
+  const cleanSummary = summary.trim();
+  if (!cleanSummary) return base;
+  if (base.length === 0) return `${cleanSummary}\n`;
+  const separator = base.endsWith("\n\n") ? "" : base.endsWith("\n") ? "\n" : "\n\n";
+  return `${base}${separator}${cleanSummary}\n`;
 }

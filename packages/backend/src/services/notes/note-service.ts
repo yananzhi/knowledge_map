@@ -97,6 +97,23 @@ export interface NoteSaveResult {
   readonly snapshot: NoteSnapshot;
 }
 
+export interface NoteAiEditResult {
+  readonly revision: string;
+  readonly commit: string;
+  readonly beforeCommit: string | null;
+  readonly changeCount: number;
+  readonly snapshot: NoteSnapshot;
+}
+
+export interface NoteAiCreateResult {
+  readonly nodeId: string;
+  readonly noteUid: string;
+  readonly label: string;
+  readonly revision: string;
+  readonly commit: string;
+  readonly snapshot: NoteSnapshot;
+}
+
 export interface NoteServiceOptions {
   readonly mapService: MapService;
   readonly gitService: GitStateService;
@@ -520,6 +537,124 @@ export class NoteService {
   }
 
   /**
+   * Directly apply an AI edit to an existing note and immediately create a Git
+   * version (source "ai"). Used by agent edit tools and summary-to-note; no
+   * proposal card / manual confirmation is involved.
+   */
+  async applyAiEdit(input: {
+    readonly requestId: string;
+    readonly nodeId: string;
+    readonly noteUid: string;
+    readonly baseRevision: string;
+    readonly proposedMarkdown: string;
+    readonly summary?: string;
+    readonly commitSummary?: string;
+  }): Promise<NoteAiEditResult> {
+    return this.withMapLock(async () => {
+      const proposal = await this.createChangeProposal({
+        nodeId: input.nodeId,
+        noteUid: input.noteUid,
+        baseRevision: input.baseRevision,
+        proposedMarkdown: input.proposedMarkdown,
+        ...(input.summary ? { summary: input.summary } : {}),
+        initialStatus: "ready",
+      });
+      try {
+        const result = await this.applyProposalLocked(
+          proposal.proposalId,
+          {
+            requestId: input.requestId,
+            noteUid: input.noteUid,
+            baseRevision: input.baseRevision,
+          },
+          input.commitSummary ? { commitSummary: input.commitSummary } : undefined,
+        );
+        if (result.status !== "applied" && result.status !== "unchanged") {
+          throw this.error("NOTE_CONFLICT", "笔记内容已变化，请重新读取后再修改", 409, input.requestId, {
+            currentRevision: result.currentRevision,
+          });
+        }
+        const snapshot = await this.readNote(input.nodeId, input.noteUid);
+        return {
+          revision: result.revision,
+          commit: result.commit ?? "",
+          beforeCommit: result.status === "applied" ? result.beforeCommit : null,
+          changeCount: result.changeCount,
+          snapshot,
+        };
+      } finally {
+        await this.proposals.remove(proposal.proposalId).catch((error: unknown) => {
+          logWarn("note-service: failed to clean up ephemeral AI edit proposal", {
+            userId: this.options.scope.userId,
+            mapId: this.options.scope.mapId,
+            requestId: input.requestId,
+            proposalId: proposal.proposalId,
+            failure: error instanceof Error ? error.message : String(error),
+          });
+        });
+      }
+    });
+  }
+
+  /**
+   * Directly create a Markdown note from an AI request and commit its first Git
+   * version (source "ai").
+   */
+  async applyAiCreate(input: {
+    readonly requestId: string;
+    readonly parentId: string;
+    readonly title: string;
+    readonly markdown: string;
+    readonly summary?: string;
+    readonly source?: NoteProposalSource;
+    readonly chatImages?: readonly { readonly image: ChatImage; readonly alt?: string }[];
+  }): Promise<NoteAiCreateResult> {
+    return this.withMapLock(async () => {
+      // Ensure an existing repository before writing the new note so the
+      // first commit records the AI-authored version (not an initial-import
+      // snapshot that happens to include this note's files).
+      await this.prepareGitIgnoreBestEffort();
+      const proposal = await this.createNewNoteProposal({
+        parentId: input.parentId,
+        title: input.title,
+        markdown: input.markdown,
+        requestId: input.requestId,
+        ...(input.summary ? { summary: input.summary } : {}),
+        ...(input.source ? { source: input.source } : {}),
+        ...(input.chatImages ? { chatImages: input.chatImages } : {}),
+        initialStatus: "ready",
+      });
+      try {
+        const result = await this.applyProposalLocked(proposal.proposalId, {
+          requestId: input.requestId,
+        });
+        if ((result.status !== "applied" && result.status !== "unchanged") || !result.nodeId || !result.noteUid || !result.commit) {
+          throw this.error("NOTE_RECOVERY_REQUIRED", "AI 新建笔记未能确认结果，请核对地图", 503, input.requestId);
+        }
+        const snapshot = await this.readNote(result.nodeId, result.noteUid);
+        return {
+          nodeId: result.nodeId,
+          noteUid: result.noteUid,
+          label: snapshot.label,
+          revision: result.revision,
+          commit: result.commit,
+          snapshot,
+        };
+      } finally {
+        await this.proposals.remove(proposal.proposalId).catch((error: unknown) => {
+          logWarn("note-service: failed to clean up ephemeral AI create proposal", {
+            userId: this.options.scope.userId,
+            mapId: this.options.scope.mapId,
+            requestId: input.requestId,
+            proposalId: proposal.proposalId,
+            failure: error instanceof Error ? error.message : String(error),
+          });
+        });
+      }
+    });
+  }
+
+  /**
    * Create a runtime-only AI proposal. Does not take the map write lock: the
    * chat turn already holds it while the proposal tool runs. The note is read
    * as of the caller's revision and no note file is written here.
@@ -701,58 +836,6 @@ export class NoteService {
     return mapProposal(await this.readProposal(proposalId));
   }
 
-  /**
-   * Create a ready proposal from an already-validated chat answer. The route
-   * owns session/answer validation; this method only derives the target note
-   * body and never writes a note or Git before the user confirms apply.
-   */
-  async createProposalFromAnswer(input: {
-    readonly requestId: string;
-    readonly sessionId: string;
-    readonly answerId: string;
-    readonly content: string;
-    readonly mode: "append" | "replace";
-    readonly target:
-      | { readonly kind: "existing"; readonly nodeId: string; readonly noteUid: string }
-      | { readonly kind: "new"; readonly parentId: string; readonly title: string };
-    readonly summary?: string;
-  }): Promise<NoteProposal> {
-    return this.withMapLock(async () => {
-    const source: NoteProposalSource = {
-      sessionId: input.sessionId,
-      answerId: input.answerId,
-      requestId: input.requestId,
-    };
-    if (input.target.kind === "new") {
-      return this.createNewNoteProposal({
-        parentId: input.target.parentId,
-        title: input.target.title,
-        markdown: input.content,
-        requestId: input.requestId,
-        summary: input.summary?.trim() || "从回答新建笔记",
-        source,
-        initialStatus: "ready",
-      });
-    }
-    const snapshot = await this.readNote(input.target.nodeId, input.target.noteUid);
-    if (snapshot.linkSourceId) {
-      throw this.error("NOTE_READ_ONLY", "引用只读，不能从回答写入", 409);
-    }
-    const proposedMarkdown = input.mode === "replace"
-      ? input.content
-      : `${snapshot.markdown}${snapshot.markdown.endsWith("\n") ? "\n" : "\n\n"}${input.content}`;
-    return this.createChangeProposal({
-      nodeId: input.target.nodeId,
-      noteUid: input.target.noteUid,
-      baseRevision: snapshot.revision,
-      proposedMarkdown,
-      summary: input.summary?.trim() || "从回答写入笔记",
-      source,
-      initialStatus: "ready",
-    });
-    });
-  }
-
   /** Mark a pending proposal ready (serialized with dismiss/apply/other writers). */
   async markProposalReady(proposalId: string): Promise<NoteProposal> {
     return this.withMapLock(async () => {
@@ -798,6 +881,7 @@ export class NoteService {
   private async applyProposalLocked(
     proposalId: string,
     request: NoteProposalApplyRequest,
+    options?: { readonly commitSummary?: string },
   ): Promise<NoteProposalApplyResult> {
     this.assertWritable(request.requestId);
     const proposal = await this.readProposal(proposalId);
@@ -1029,7 +1113,7 @@ export class NoteService {
           finalMarkdown,
           finalAssets,
           beforeCommit,
-          `AI 修改 · ${note.label} · ${proposal.changeCount} 处`,
+          options?.commitSummary ?? `AI 修改 · ${note.label} · ${proposal.changeCount} 处`,
           session,
           "ai",
         );

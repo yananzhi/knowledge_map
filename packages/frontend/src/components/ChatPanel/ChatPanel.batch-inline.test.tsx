@@ -20,7 +20,7 @@ import { DeviceContext, type DeviceType } from "../../contexts/DeviceContext.js"
 import { ChatPanel, _clearRemountCache } from "./ChatPanel.js";
 import type { StreamCallbacks } from "../../services/transport.js";
 import type { ToolResultItem } from "../../services/api/index.js";
-import { apiApplyNoteProposal, apiCreateNoteProposalFromMessage, apiGetNoteProposal, apiGetSession } from "../../services/api/index.js";
+import { apiApplyNoteProposal, apiGetNoteProposal, apiGetSession, apiSummarizeNoteFromMessage } from "../../services/api/index.js";
 import type { NoteChatTarget, NoteScope, ToolCallResult } from "@knowledge-world/shared";
 import {
   registerActiveNoteChatProvider,
@@ -68,7 +68,7 @@ vi.mock("../../services/api/index.js", () => ({
   })),
   apiApplyNoteProposal: vi.fn(),
   apiDismissNoteProposal: vi.fn(),
-  apiCreateNoteProposalFromMessage: vi.fn(),
+  apiSummarizeNoteFromMessage: vi.fn(),
 }));
 
 vi.mock("../../services/config.js", () => ({
@@ -558,7 +558,7 @@ describe("ChatPanel note target", () => {
     expect(onLocateNode).toHaveBeenCalledWith(createdNodeId);
   });
 
-  it("auto-applies a live tool proposal to the active note and refreshes it", async () => {
+  it("refreshes the active note after a direct edit_note tool succeeds", async () => {
     const scope: NoteScope = { userId: "test-user", mapId: "map-1" };
     const noteUid = "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced";
     const refreshFromServer = vi.fn(async () => true);
@@ -577,17 +577,6 @@ describe("ChatPanel note target", () => {
       }),
       refreshFromServer,
     });
-    vi.mocked(apiApplyNoteProposal).mockClear();
-    vi.mocked(apiApplyNoteProposal).mockResolvedValueOnce({
-      status: "applied",
-      proposalId: "a86e1d8b-6464-48d6-8b56-b00f74aa7d18",
-      requestId: "c05cf879-8e0f-46bc-a2d2-f62f82352d47",
-      revision: "R2",
-      commit: "commit-2",
-      beforeCommit: null,
-      changeCount: 2,
-      existing: false,
-    });
 
     renderChatPanel("desktop", {
       activeTab: {
@@ -601,39 +590,34 @@ describe("ChatPanel note target", () => {
     });
     await sendMessage("把公式补充完整");
     act(() => {
-      getCallbacks().onToolCallStart?.({ tool_name: "propose_note_change", args: {}, call_id: "call-note-auto" });
+      getCallbacks().onToolCallStart?.({ tool_name: "edit_note", args: {}, call_id: "call-note-edit" });
       getCallbacks().onToolCallEnd?.({
-        call_id: "call-note-auto",
+        call_id: "call-note-edit",
         result: {
-          tool_name: "propose_note_change",
+          tool_name: "edit_note",
           args: {},
           result: "success",
-          display: "已生成修改建议",
-          data: {
-            noteProposal: {
-              proposalId: "a86e1d8b-6464-48d6-8b56-b00f74aa7d18",
-              kind: "change",
-              changeCount: 2,
-            },
-          },
+          display: "已修改笔记（1 处）；已写入并生成 Git 版本",
+          data: { revision: "R2", changeCount: 1 },
         },
       });
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("note-proposal-card")).toHaveAttribute("data-status", "applied");
+      expect(refreshFromServer).toHaveBeenCalledTimes(1);
     });
-    expect(apiApplyNoteProposal).toHaveBeenCalledTimes(1);
-    expect(refreshFromServer).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("note-proposal-card")).not.toBeInTheDocument();
   });
 
-  it("turns a completed assistant answer into a ready note proposal", async () => {
+  it("summarize-to-note offers three styles and writes the selected style into the active note", async () => {
     const scope: NoteScope = { userId: "test-user", mapId: "map-1" };
     const noteUid = "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced";
+    const refreshFromServer = vi.fn(async () => true);
+    const flush = vi.fn(async () => true);
     registerActiveNoteChatProvider({
       tabId: "note-tab-1",
       scope,
-      flush: async () => true,
+      flush,
       getTarget: () => ({
         kind: "existing",
         nodeId: "area-notes",
@@ -643,17 +627,26 @@ describe("ChatPanel note target", () => {
         intent: "append",
         readOnly: false,
       }),
-      refreshFromServer: async () => true,
+      refreshFromServer,
     });
-    vi.mocked(apiCreateNoteProposalFromMessage).mockClear();
-    vi.mocked(apiCreateNoteProposalFromMessage).mockResolvedValueOnce({
-      proposalId: "a86e1d8b-6464-48d6-8b56-b00f74aa7d18",
-      kind: "change",
-      status: "ready",
-      target: { ...scope, nodeId: "area-notes", noteUid },
-      baseRevision: "R1",
-      changeCount: 1,
-      createdAt: "2026-01-01T00:00:00.000Z",
+    vi.mocked(apiSummarizeNoteFromMessage).mockClear();
+    vi.mocked(apiSummarizeNoteFromMessage).mockResolvedValueOnce({
+      mode: "memory",
+      markdown: "## 方便记忆\n\n**关键概念**：速度 ──> 位移变化率",
+      revision: "R2",
+      commit: "commit-2",
+      snapshot: {
+        nodeId: "area-notes",
+        noteUid,
+        label: "Note",
+        revision: "R2",
+        markdown: "Base\n\n## 方便记忆\n\n**关键概念**：速度 ──> 位移变化率\n",
+        assets: [],
+        canWrite: true,
+        linkSourceId: null,
+        savedAt: "2026-01-01T00:00:00.000Z",
+        history: { available: true, lastCommit: "commit-2", pending: false },
+      },
     });
     vi.mocked(apiGetSession).mockResolvedValue({
       session: {
@@ -689,22 +682,106 @@ describe("ChatPanel note target", () => {
     });
 
     const button = await waitFor(() => {
-      const element = document.querySelector('[data-testid^="write-answer-to-note-"]');
+      const element = document.querySelector('[data-testid^="summarize-to-note-"]');
+      expect(element).not.toBeNull();
+      return element as HTMLButtonElement;
+    });
+    expect(button).toHaveTextContent("总结至笔记");
+    expect(document.querySelector('[data-testid^="write-answer-to-note-"]')).toBeNull();
+    fireEvent.click(button);
+
+    expect(await screen.findByTestId("summarize-to-note-1-detailed")).toHaveTextContent("详细总结");
+    expect(screen.getByTestId("summarize-to-note-1-classic")).toHaveTextContent("经典总结");
+    expect(screen.getByTestId("summarize-to-note-1-memory")).toHaveTextContent("方便记忆总结");
+    fireEvent.click(screen.getByTestId("summarize-to-note-1-memory"));
+
+    await waitFor(() => {
+      expect(apiSummarizeNoteFromMessage).toHaveBeenCalledWith(
+        scope,
+        expect.objectContaining({
+          sessionId: "s-new",
+          answerId: "answer-1",
+          mode: "memory",
+          target: {
+            kind: "existing",
+            nodeId: "area-notes",
+            noteUid,
+            baseRevision: "R1",
+          },
+        }),
+      );
+    });
+    expect(flush).toHaveBeenCalled();
+    expect(refreshFromServer).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(screen.getByTestId("summarize-to-note-applied-1")).toHaveTextContent("已总结并写入笔记（方便记忆总结）");
+    });
+  });
+
+  it("shows an error when summarize-to-note fails without claiming success", async () => {
+    const scope: NoteScope = { userId: "test-user", mapId: "map-1" };
+    const noteUid = "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced";
+    registerActiveNoteChatProvider({
+      tabId: "note-tab-1",
+      scope,
+      flush: async () => true,
+      getTarget: () => ({
+        kind: "existing",
+        nodeId: "area-notes",
+        noteUid,
+        revision: "R1",
+        source: "page",
+        intent: "append",
+        readOnly: false,
+      }),
+      refreshFromServer: vi.fn(async () => true),
+    });
+    vi.mocked(apiSummarizeNoteFromMessage).mockClear();
+    vi.mocked(apiSummarizeNoteFromMessage).mockRejectedValueOnce(new Error("总结模型暂时不可用"));
+    vi.mocked(apiGetSession).mockResolvedValue({
+      session: {
+        id: "s1",
+        title: "S1",
+        created_at: "2026-01-01T00:00:00Z",
+        messages: [{
+          id: "answer-1",
+          role: "assistant",
+          content: "Answer body",
+          ts: "2026-01-01T00:00:00Z",
+          status: "complete",
+          tool_results: [],
+          images: [],
+        }],
+      },
+    } as Awaited<ReturnType<typeof apiGetSession>>);
+
+    renderChatPanel("desktop", {
+      activeTab: {
+        id: "note-tab-1",
+        title: "Note",
+        type: "note",
+        noteScope: scope,
+        noteNodeId: "area-notes",
+        noteUid,
+      },
+    });
+    await sendMessage("Explain this");
+    await act(async () => {
+      getCallbacks().onChunk("Answer body");
+      getCallbacks().onDone({});
+    });
+
+    const button = await waitFor(() => {
+      const element = document.querySelector('[data-testid^="summarize-to-note-"]');
       expect(element).not.toBeNull();
       return element as HTMLButtonElement;
     });
     fireEvent.click(button);
+    fireEvent.click(await screen.findByTestId("summarize-to-note-1-classic"));
+
     await waitFor(() => {
-      expect(apiCreateNoteProposalFromMessage).toHaveBeenCalledWith(
-        scope,
-        expect.objectContaining({
-          mode: "append",
-          target: { kind: "existing", nodeId: "area-notes", noteUid },
-        }),
-      );
+      expect(screen.getByTestId("summarize-to-note-error-1")).toHaveTextContent("总结模型暂时不可用");
     });
-    await waitFor(() => {
-      expect(screen.getByTestId("note-proposal-card")).toHaveAttribute("data-status", "ready");
-    });
+    expect(screen.queryByTestId("summarize-to-note-applied-1")).not.toBeInTheDocument();
   });
 });

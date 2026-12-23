@@ -10,7 +10,6 @@ import {
   NoteOperationSchema,
   NoteProposalApplyRequestSchema,
   NoteProposalApplyResultSchema,
-  NoteProposalFromMessageRequestSchema,
   NoteProposalSchema,
   NoteRestoreApplyRequestSchema,
   NoteRestorePreviewSchema,
@@ -23,6 +22,8 @@ import {
   NoteSaveVersionResultSchema,
   NoteScopeSchema,
   NoteSnapshotSchema,
+  NoteSummaryFromMessageRequestSchema,
+  NoteSummaryResultSchema,
   type NoteCreateRequest,
   type NoteImageStageRequest,
   type NoteImageStageResult,
@@ -32,7 +33,6 @@ import {
   type NoteOperation,
   type NoteProposalApplyRequest,
   type NoteProposalApplyResult,
-  type NoteProposalFromMessageRequest,
   type NoteProposal,
   type NoteRestoreApplyRequest,
   type NoteRestorePreview,
@@ -45,6 +45,8 @@ import {
   type NoteSaveVersionResult,
   type NoteScope,
   type NoteSnapshot,
+  type NoteSummaryFromMessageRequest,
+  type NoteSummaryResult,
 } from "@knowledge-world/shared";
 import type { Transport } from "../transport.js";
 import { defaultTransport } from "./transport.js";
@@ -269,17 +271,17 @@ export async function apiDismissNoteProposal(
   }, (value) => NoteProposalSchema.parse(value));
 }
 
-export async function apiCreateNoteProposalFromMessage(
+export async function apiSummarizeNoteFromMessage(
   scope: NoteScope,
-  input: NoteProposalFromMessageRequest,
+  input: NoteSummaryFromMessageRequest,
   transport: Transport = defaultTransport(),
-): Promise<NoteProposal> {
-  const request = NoteProposalFromMessageRequestSchema.parse(input);
-  return requestParsed(transport, "notes:proposal-from-message", {
-    _url: `${noteBase(scope)}/notes/proposals/from-message`,
+): Promise<NoteSummaryResult> {
+  const request = NoteSummaryFromMessageRequestSchema.parse(input);
+  return requestParsed(transport, "notes:summarize-message", {
+    _url: `${noteBase(scope)}/notes/summarize-message`,
     _method: "POST",
     ...request,
-  }, (value) => NoteProposalSchema.parse(value));
+  }, (value) => NoteSummaryResultSchema.parse(value));
 }
 
 export async function apiReadNoteHistory(

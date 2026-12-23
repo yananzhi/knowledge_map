@@ -35,36 +35,42 @@ export interface NoteRange {
 export interface NoteTurnReadState {
   nodeId: string | null;
   noteUid: string | null;
+  label: string | null;
   baseRevision: string | null;
   markdown: string | null;
   ranges: Map<string, NoteRange>;
   coverage: Array<{ from: number; to: number }>;
   fullRead: boolean;
+  /** Latest revision produced by this turn's own direct edits (allows re-reading). */
+  editedRevision: string | null;
+  /** After an edit the original user selection offsets no longer point at the same text. */
+  selectionStale: boolean;
 }
 
 export interface NoteToolWiring {
   readonly service: NoteService;
   /** 本轮绑定的笔记目标；普通聊天（没有打开笔记）时为 null，仍可由 agent 自选父节点新建笔记。 */
   readonly target: NoteChatTarget | null;
-  /** 本轮请求号：用于新建建议的 source 关联；无 noteTarget 时由服务端生成。 */
+  /** 本轮请求号：用于新建笔记的 source 关联；无 noteTarget 时由服务端生成。 */
   readonly requestId: string;
   readonly sessionId?: string | null;
   /** User-provided chat images of the current turn; the only allowed attachment references. */
   readonly chatImages?: readonly import("@knowledge-world/shared").ChatImage[];
   readonly readState: NoteTurnReadState;
-  /** Proposals created by this turn. The chat route only marks these ready after releasing the map lock. */
-  readonly createdProposalIds: string[];
 }
 
 export function createNoteTurnReadState(): NoteTurnReadState {
   return {
     nodeId: null,
     noteUid: null,
+    label: null,
     baseRevision: null,
     markdown: null,
     ranges: new Map(),
     coverage: [],
     fullRead: false,
+    editedRevision: null,
+    selectionStale: false,
   };
 }
 
@@ -82,7 +88,6 @@ export function createNoteToolWiring(
     ...(sessionId ? { sessionId } : {}),
     ...(chatImages && chatImages.length > 0 ? { chatImages } : {}),
     readState: createNoteTurnReadState(),
-    createdProposalIds: [],
   };
 }
 

@@ -18,7 +18,7 @@ import {
   apiListSessionBatches,
   apiGetSessionCacheStats,
   apiGetLlmCatalog,
-  apiCreateNoteProposalFromMessage,
+  apiSummarizeNoteFromMessage,
   type ToolResultItem,
   type AskUserPayload,
   type SessionCacheView,
@@ -50,7 +50,7 @@ import { TurnStatsFooter } from "./TurnStatsFooter.js";
 import { BatchProgressPanel } from "../BatchProgressPanel/BatchProgressPanel.js";
 import { BatchInlineStatus } from "./BatchInlineStatus.js";
 import { friendlyErrorMsg, toLocalMessage, formatPlaceholderTitle, messageBatchIds, parseNoteProposalRef } from "./chat-helpers.js";
-import type { SessionMeta, ChatGuidanceWord, NoteScope, ChatNoteProposalRef, SelectionContext, FALLBACK_GUIDANCE as FALLBACK_GUIDANCE_TYPE } from "@knowledge-world/shared";
+import type { SessionMeta, ChatGuidanceWord, NoteScope, SelectionContext, FALLBACK_GUIDANCE as FALLBACK_GUIDANCE_TYPE } from "@knowledge-world/shared";
 import { describeSelectionLocation, describeSelectionSource } from "../../services/selection/selection-format.js";
 import { FALLBACK_GUIDANCE } from "@knowledge-world/shared";
 import {
@@ -311,79 +311,97 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     && activeNoteChatProvider !== null
     && suppressedNoteTargetTabId === activeNoteTab.id;
   const noteScope = useMemo<NoteScope>(() => ({ userId: USER_ID, mapId: lsMapId }), [lsMapId]);
-  const [liveNoteProposalIds, setLiveNoteProposalIds] = useState<Set<string>>(() => new Set());
-  const trackLiveNoteProposal = useCallback((proposalId: string) => {
-    setLiveNoteProposalIds((prev) => {
-      if (prev.has(proposalId)) return prev;
-      const next = new Set(prev);
-      next.add(proposalId);
-      return next;
-    });
-  }, []);
-  const settleLiveNoteProposal = useCallback((proposalId: string) => {
-    setLiveNoteProposalIds((prev) => {
-      if (!prev.has(proposalId)) return prev;
-      const next = new Set(prev);
-      next.delete(proposalId);
-      return next;
-    });
-  }, []);
-  const [answerProposals, setAnswerProposals] = useState<Record<string, ChatNoteProposalRef>>({});
-  const [answerProposalErrors, setAnswerProposalErrors] = useState<Record<string, string>>({});
-  const [writingAnswerId, setWritingAnswerId] = useState<string | null>(null);
-  const handleWriteAnswerToNote = useCallback(async (msg: { id?: string; content: string }, index: number) => {
+  type NoteSummaryMode = "detailed" | "classic" | "memory";
+  const [summaryMenuKey, setSummaryMenuKey] = useState<string | null>(null);
+  const [summarizingKey, setSummarizingKey] = useState<string | null>(null);
+  const [answerSummaryErrors, setAnswerSummaryErrors] = useState<Record<string, string>>({});
+  const [answerSummaryApplied, setAnswerSummaryApplied] = useState<Record<string, NoteSummaryMode>>({});
+  const handleSummarizeAnswerToNote = useCallback(async (
+    msg: { id?: string; content: string },
+    index: number,
+    mode: NoteSummaryMode,
+  ) => {
     if (!activeNoteTab || !activeNoteChatProvider || !activeSessionId) return;
     const messageKey = msg.id ?? String(index);
-    const target = activeNoteTab.noteScope ?? noteScope;
+    const targetScope = activeNoteTab.noteScope ?? noteScope;
     if (!activeNoteTab.noteNodeId || !activeNoteTab.noteUid) return;
-    setWritingAnswerId(messageKey);
-    setAnswerProposalErrors((prev) => {
+    setSummarizingKey(messageKey);
+    setAnswerSummaryApplied((prev) => {
+      const next = { ...prev };
+      delete next[messageKey];
+      return next;
+    });
+    setAnswerSummaryErrors((prev) => {
       const next = { ...prev };
       delete next[messageKey];
       return next;
     });
     try {
+      let flushed = false;
+      try {
+        flushed = await activeNoteChatProvider.flush();
+      } catch (err) {
+        throw new Error(err instanceof Error ? err.message : t("chat.summarizeToNoteSaveRequired"));
+      }
+      if (!flushed) throw new Error(t("chat.summarizeToNoteSaveRequired"));
+      const liveTarget = activeNoteChatProvider.getTarget();
+      if (
+        !liveTarget
+        || liveTarget.kind !== "existing"
+        || !liveTarget.nodeId
+        || !liveTarget.noteUid
+        || !liveTarget.revision
+        || liveTarget.readOnly
+      ) {
+        throw new Error(t("chat.summarizeToNoteUnavailable"));
+      }
       let answerId = msg.id;
       if (!answerId) {
         const { session: current } = await apiGetSession(USER_ID, activeSessionId);
-        if (!current) throw new Error(t("chat.writeAnswerToNoteFailed"));
+        if (!current) throw new Error(t("chat.summarizeToNoteFailed"));
         const persisted = [...current.messages]
           .reverse()
           .find((message) => message.role === "assistant" && message.content === msg.content);
         answerId = persisted?.id;
       }
-      if (!answerId) throw new Error(t("chat.writeAnswerToNoteFailed"));
+      if (!answerId) throw new Error(t("chat.summarizeToNoteFailed"));
       const selection = typeof window !== "undefined"
         ? window.getSelection()?.toString().trim() ?? ""
         : "";
       const selectedText = selection && msg.content.includes(selection) ? selection : undefined;
-      const proposal = await apiCreateNoteProposalFromMessage(target, {
+      const result = await apiSummarizeNoteFromMessage(targetScope, {
         requestId: createNoteRequestId(),
         sessionId: activeSessionId,
         answerId,
-        mode: "append",
+        mode,
         ...(selectedText ? { selectedText } : {}),
         target: {
           kind: "existing",
-          nodeId: activeNoteTab.noteNodeId,
-          noteUid: activeNoteTab.noteUid,
+          nodeId: liveTarget.nodeId,
+          noteUid: liveTarget.noteUid,
+          baseRevision: liveTarget.revision,
         },
       });
-      setAnswerProposals((prev) => ({
-        ...prev,
-        [messageKey]: {
-          proposalId: proposal.proposalId,
-          kind: proposal.kind,
-          changeCount: proposal.changeCount,
-        },
-      }));
+      setAnswerSummaryApplied((prev) => ({ ...prev, [messageKey]: result.mode }));
+      const refreshed = await activeNoteChatProvider.refreshFromServer?.();
+      if (refreshed === false) {
+        setAnswerSummaryErrors((prev) => ({
+          ...prev,
+          [messageKey]: t("chat.summarizeToNoteRefreshSkipped"),
+        }));
+      }
     } catch (error) {
-      setAnswerProposalErrors((prev) => ({
+      setAnswerSummaryApplied((prev) => {
+        const next = { ...prev };
+        delete next[messageKey];
+        return next;
+      });
+      setAnswerSummaryErrors((prev) => ({
         ...prev,
-        [messageKey]: error instanceof Error ? error.message : t("chat.writeAnswerToNoteFailed"),
+        [messageKey]: error instanceof Error ? error.message : t("chat.summarizeToNoteFailed"),
       }));
     } finally {
-      setWritingAnswerId(null);
+      setSummarizingKey(null);
     }
   }, [activeNoteTab, activeNoteChatProvider, activeSessionId, noteScope, t]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1842,8 +1860,10 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
             startPollingBatchProgress(batchId);
           }
           const noteProposal = parseNoteProposalRef(data.result.tool_name, data.result.data);
-          if (noteProposal && noteProposal.kind === "change" && data.result.result === "success") {
-            trackLiveNoteProposal(noteProposal.proposalId);
+          if (data.result.tool_name === "edit_note" && data.result.result === "success") {
+            void activeNoteChatProvider?.refreshFromServer?.().catch((error: unknown) => {
+              console.warn("[ChatPanel] failed to refresh note after edit_note:", error instanceof Error ? error.message : String(error));
+            });
           }
           setAllMessages((prev) => {
             const updated = [...prev];
@@ -2430,34 +2450,88 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                     t={t}
                   />
                   {!isUser && !isStreamingMsg && activeNoteTab && activeNoteChatProvider && (
-                    <button
-                      type="button"
-                      data-testid={`write-answer-to-note-${msg.id ?? messageKey}`}
-                      disabled={writingAnswerId === messageKey}
-                      onClick={() => { void handleWriteAnswerToNote(msg, i); }}
-                      style={{
-                        display: "block",
-                        marginTop: 6,
-                        padding: "2px 8px",
-                        border: "1px solid #a9c6df",
-                        borderRadius: 4,
-                        backgroundColor: "#fff",
-                        color: "#2f5b7f",
-                        fontSize: 12,
-                        cursor: writingAnswerId === messageKey ? "default" : "pointer",
-                      }}
-                    >
-                      {writingAnswerId === messageKey
-                        ? t("chat.writingAnswerToNote")
-                        : t("chat.writeAnswerToNote")}
-                    </button>
+                    <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                      <button
+                        type="button"
+                        data-testid={`summarize-to-note-${msg.id ?? messageKey}`}
+                        disabled={summarizingKey === messageKey}
+                        aria-haspopup="menu"
+                        aria-expanded={summaryMenuKey === messageKey}
+                        onClick={() => {
+                          setSummaryMenuKey((prev) => (prev === messageKey ? null : messageKey));
+                        }}
+                        style={{
+                          padding: "2px 8px",
+                          border: "1px solid #a9c6df",
+                          borderRadius: 4,
+                          backgroundColor: "#fff",
+                          color: "#2f5b7f",
+                          fontSize: 12,
+                          cursor: summarizingKey === messageKey ? "default" : "pointer",
+                        }}
+                      >
+                        {summarizingKey === messageKey
+                          ? t("chat.summarizingToNote")
+                          : t("chat.summarizeToNote")}
+                      </button>
+                      {summaryMenuKey === messageKey && summarizingKey !== messageKey && (
+                        <div
+                          role="menu"
+                          data-testid={`summarize-to-note-menu-${messageKey}`}
+                          style={{
+                            display: "inline-flex",
+                            gap: 4,
+                            padding: 4,
+                            border: "1px solid #d9d9d9",
+                            borderRadius: 6,
+                            backgroundColor: "#fff",
+                            boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+                          }}
+                        >
+                          {(["detailed", "classic", "memory"] as const).map((mode) => (
+                            <button
+                              key={mode}
+                              type="button"
+                              role="menuitem"
+                              data-testid={`summarize-to-note-${messageKey}-${mode}`}
+                              onClick={() => {
+                                setSummaryMenuKey(null);
+                                void handleSummarizeAnswerToNote(msg, i, mode);
+                              }}
+                              style={{
+                                padding: "2px 8px",
+                                border: "1px solid #e3e3e3",
+                                borderRadius: 4,
+                                backgroundColor: "#f8fafc",
+                                color: "#2f5b7f",
+                                fontSize: 12,
+                                cursor: "pointer",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {t(`chat.summarizeMode${mode.charAt(0).toUpperCase()}${mode.slice(1)}`)}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {answerSummaryApplied[messageKey] && (
+                        <span
+                          data-testid={`summarize-to-note-applied-${messageKey}`}
+                          style={{ fontSize: 12, color: "#2e7d32" }}
+                        >
+                          {t("chat.summarizeToNoteApplied", {
+                            mode: t(`chat.summarizeMode${answerSummaryApplied[messageKey]!.charAt(0).toUpperCase()}${answerSummaryApplied[messageKey]!.slice(1)}`),
+                          })}
+                        </span>
+                      )}
+                    </div>
                   )}
-                  {answerProposalErrors[messageKey] && (
+                  {answerSummaryErrors[messageKey] && (
                     <div
-                      data-testid={`write-answer-to-note-error-${messageKey}`}
+                      data-testid={`summarize-to-note-error-${messageKey}`}
                       style={{ marginTop: 4, color: "#b54747", fontSize: 12 }}
                     >
-                      {answerProposalErrors[messageKey]}
+                      {answerSummaryErrors[messageKey]}
                     </div>
                   )}
                   {(msg.status === "interrupted" || msg.status === "error") && (
@@ -2501,9 +2575,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                           <NoteProposalCard
                             proposal={tr.noteProposal}
                             scope={noteScope}
-                            autoApply={liveNoteProposalIds.has(tr.noteProposal.proposalId)}
                             activeNoteProvider={activeNoteChatProvider}
-                            onAutoApplySettled={settleLiveNoteProposal}
                             onMapUpdate={onMapUpdate}
                             onOpenNote={onOpenNote
                               ? (nodeId, label, noteUid, targetScope) => {
@@ -2535,20 +2607,6 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                   {!isUser && messageBatchIds(msg).map((bid) => (
                     <BatchInlineStatus key={bid} batchId={bid} progress={batchMap[bid] ?? null} />
                   ))}
-                  {answerProposals[messageKey] && (
-                    <NoteProposalCard
-                      proposal={answerProposals[messageKey]}
-                      scope={noteScope}
-                      activeNoteProvider={activeNoteChatProvider}
-                      onMapUpdate={onMapUpdate}
-                      onOpenNote={onOpenNote
-                        ? (nodeId, label, noteUid, targetScope) => {
-                            onOpenNote(nodeId, label, noteUid, false, targetScope);
-                          }
-                        : undefined}
-                      onLocateNode={onLocateNode}
-                    />
-                  )}
                 </div>
               </div>
             </React.Fragment>

@@ -10,17 +10,17 @@ import {
 } from "./_helpers.js";
 
 describe("note-create (real)", () => {
-  it("real: agent chooses the parent node and proposes a new Markdown note", async (t) => {
+  it("real: agent chooses the parent node and creates a new Markdown note directly", async (t) => {
     const realMode = (process.env.TEST_REAL_MODE ?? "mixed-cache-test") as RealMode;
     try {
       await runRealCaseAndSaveOnPass("note-create", { realMode, strictToolResults: true }, async (result) => {
         const step = result.steps[0];
         assert.ok(step, "应有一轮执行结果");
-        const createCalls = step.toolCalls.filter((call) => call.tool_name === "propose_note_create");
+        const createCalls = step.toolCalls.filter((call) => call.tool_name === "create_note");
         assert.equal(
           createCalls.length,
           1,
-          `应恰好调用一次 propose_note_create，实际调用: ${step.toolCalls.map((call) => call.tool_name).join(", ")}`,
+          `应恰好调用一次 create_note，实际调用: ${step.toolCalls.map((call) => call.tool_name).join(", ")}`,
         );
         const call = createCalls[0]!;
         assert.equal(call.result, "success", JSON.stringify(call));
@@ -38,23 +38,27 @@ describe("note-create (real)", () => {
           "新建 Markdown 笔记不应调用通用 create_node 代建",
         );
 
-        // 建议已落盘到 .kw-notes/proposals，但尚未真正建节点（应用由界面完成）。
+        // create_note 直接创建节点并写入正文，不再留下建议文件。
         const userDir = getUserDir(result);
         const proposalDir = path.join(userDir, ".kw-notes", "proposals");
-        const files = (await fse.pathExists(proposalDir))
+        const proposalFiles = await fse.pathExists(proposalDir)
           ? (await fse.readdir(proposalDir)).filter((name) => name.endsWith(".json"))
           : [];
-        assert.equal(files.length, 1, "应生成且只生成一条新建建议");
-        const proposal = (await fse.readJson(path.join(proposalDir, files[0]!))) as {
-          kind?: string;
-          parentId?: string;
-          parentLabel?: string;
-          title?: string;
+        assert.equal(proposalFiles.length, 0, "直接创建不应留下 proposal 文件");
+        const parentNode = (await fse.readJson(path.join(userDir, "nodes", "triangle", "node.json"))) as {
+          children?: string[];
         };
-        assert.equal(proposal.kind, "create");
-        assert.equal(proposal.parentId, "triangle");
-        assert.equal(proposal.parentLabel, "三角形");
-        assert.equal(proposal.title, "面积课笔记");
+        let created: { id?: string; label?: string; parent?: string; node_type?: string; note_uid?: string } | null = null;
+        for (const id of parentNode.children ?? []) {
+          const node = (await fse.readJson(path.join(userDir, "nodes", id, "node.json"))) as typeof created;
+          if (node?.label === "面积课笔记") created = node;
+        }
+        assert.ok(created && created.id, "地图中应直接出现新建的笔记节点");
+        assert.equal(created.parent, "triangle");
+        assert.equal(created.node_type, "page:note");
+        assert.ok(created.note_uid);
+        const notePath = path.join(userDir, "nodes", created.id, "note.md");
+        assert.equal(await fse.pathExists(notePath), true, `笔记正文应已写入: ${notePath}`);
       });
     } catch (err) {
       if (err instanceof SkipCaseError) {
