@@ -119,27 +119,69 @@ function protectedBlock(block: NoteBlock, slice: MarkdownSourceSlice): NoteParti
   };
 }
 
-function convertInlineMathContent(content: readonly NoteInlineContent[], pendingFormulas: string[]): NoteInlineContent[] {
+interface ProtectedInlineMath {
+  readonly markdown: string;
+  readonly formulas: ReadonlyMap<string, string>;
+}
+
+/**
+ * BlockNote's Markdown parser treats `_`, `*`, etc. inside `$...$` as Markdown
+ * emphasis, splitting text nodes and even dropping characters (e.g. `g_{00}`
+ * becomes italic `g{00}`). Replace each inline-math span with a plain token
+ * before parsing, then restore inlineMath nodes from the token afterwards.
+ */
+function protectInlineMath(slice: MarkdownSourceSlice): ProtectedInlineMath {
+  const spans = slice.inlineMathSpans ?? [];
+  if (spans.length === 0) return { markdown: slice.markdown, formulas: new Map() };
+  let markdown = slice.markdown;
+  const formulas = new Map<string, string>();
+  for (let index = spans.length - 1; index >= 0; index -= 1) {
+    const span = spans[index];
+    if (!span) continue;
+    const token = `KWINLINEMATHSPAN${index}TOKEN`;
+    formulas.set(token, span.formula);
+    markdown = `${markdown.slice(0, span.start)}${token}${markdown.slice(span.end)}`;
+  }
+  return { markdown, formulas };
+}
+
+function nextInlineMathToken(text: string, remaining: ReadonlySet<string>): { index: number; token: string } | null {
+  let bestIndex = -1;
+  let bestToken: string | null = null;
+  for (const token of remaining) {
+    const index = text.indexOf(token);
+    if (index >= 0 && (bestIndex < 0 || index < bestIndex)) {
+      bestIndex = index;
+      bestToken = token;
+    }
+  }
+  return bestToken === null ? null : { index: bestIndex, token: bestToken };
+}
+
+function convertInlineMathContent(
+  content: readonly NoteInlineContent[],
+  formulas: ReadonlyMap<string, string>,
+  remaining: Set<string>,
+): NoteInlineContent[] {
   const converted: NoteInlineContent[] = [];
   for (const item of content) {
-    if (item.type !== "text" || item.styles.code || pendingFormulas.length === 0) {
+    if (item.type !== "text" || item.styles.code || remaining.size === 0) {
       converted.push(item);
       continue;
     }
 
     let remainingText = item.text;
-    while (pendingFormulas.length > 0) {
-      const formula = pendingFormulas[0];
-      if (!formula) break;
-      const marker = `$${formula}$`;
-      const markerStart = remainingText.indexOf(marker);
-      if (markerStart < 0) break;
-
-      const before = remainingText.slice(0, markerStart);
+    while (remaining.size > 0) {
+      const hit = nextInlineMathToken(remainingText, remaining);
+      if (!hit) break;
+      const before = remainingText.slice(0, hit.index);
       if (before) converted.push({ type: "text", text: before, styles: item.styles });
-      converted.push({ type: "inlineMath", props: { formula }, content: undefined });
-      remainingText = remainingText.slice(markerStart + marker.length);
-      pendingFormulas.shift();
+      const formula = formulas.get(hit.token);
+      if (formula !== undefined) {
+        converted.push({ type: "inlineMath", props: { formula }, content: undefined });
+      }
+      remaining.delete(hit.token);
+      remainingText = remainingText.slice(hit.index + hit.token.length);
     }
     if (remainingText) converted.push({ type: "text", text: remainingText, styles: item.styles });
   }
@@ -158,14 +200,18 @@ function isTableContent(value: unknown): value is NoteTableContentLike {
     && Array.isArray((value as { rows?: unknown }).rows);
 }
 
-function convertInlineMathTableContent(content: NoteTableContentLike, pendingFormulas: string[]): unknown {
+function convertInlineMathTableContent(
+  content: NoteTableContentLike,
+  formulas: ReadonlyMap<string, string>,
+  remaining: Set<string>,
+): unknown {
   return {
     ...content,
     rows: content.rows.map((row) => ({
       ...row,
       cells: row.cells.map((cell) => {
         if (Array.isArray(cell)) {
-          return convertInlineMathContent(cell as readonly NoteInlineContent[], pendingFormulas);
+          return convertInlineMathContent(cell as readonly NoteInlineContent[], formulas, remaining);
         }
         if (
           typeof cell === "object"
@@ -176,7 +222,8 @@ function convertInlineMathTableContent(content: NoteTableContentLike, pendingFor
             ...cell,
             content: convertInlineMathContent(
               (cell as { content: readonly NoteInlineContent[] }).content,
-              pendingFormulas,
+              formulas,
+              remaining,
             ),
           };
         }
@@ -186,23 +233,28 @@ function convertInlineMathTableContent(content: NoteTableContentLike, pendingFor
   };
 }
 
-function convertInlineMath(block: NoteBlock, pendingFormulas: string[]): NoteBlock {
+function convertInlineMath(
+  block: NoteBlock,
+  formulas: ReadonlyMap<string, string>,
+  remaining: Set<string>,
+): NoteBlock {
   const content = (block as { content?: unknown }).content;
   let convertedContent = content;
   if (Array.isArray(content)) {
     convertedContent = convertInlineMathContent(
       content as readonly NoteInlineContent[],
-      pendingFormulas,
+      formulas,
+      remaining,
     );
   } else if (isTableContent(content)) {
-    convertedContent = convertInlineMathTableContent(content, pendingFormulas);
+    convertedContent = convertInlineMathTableContent(content, formulas, remaining);
   }
   const withContent = convertedContent === content
     ? block
     : ({ ...block, content: convertedContent } as NoteBlock);
   return {
     ...withContent,
-    children: block.children.map((child) => convertInlineMath(child, pendingFormulas)),
+    children: block.children.map((child) => convertInlineMath(child, formulas, remaining)),
   } as NoteBlock;
 }
 
@@ -301,7 +353,8 @@ export class BlockNoteMarkdownAdapter implements NoteEditorAdapter {
     const blocks: NotePartialBlock[] = [];
 
     for (const slice of document.slices) {
-      const parsedBlocks = this.editor.tryParseMarkdownToBlocks(slice.markdown);
+      const protectedMath = protectInlineMath(slice);
+      const parsedBlocks = this.editor.tryParseMarkdownToBlocks(protectedMath.markdown);
       const placeholder = parsedBlocks[0] ?? this.editor.tryParseMarkdownToBlocks(" ")[0];
       if (!placeholder) {
         throw new Error(`BlockNote could not create an editor placeholder for ${slice.id}`);
@@ -321,10 +374,10 @@ export class BlockNoteMarkdownAdapter implements NoteEditorAdapter {
       } else if (parsedBlocks.length === 0) {
         groupSlice = { ...slice, protectedReason: "extension" };
         blocksForSlice = [protectedBlock(placeholder, groupSlice)];
-      } else if (slice.inlineMathFormulas?.length) {
-        const pendingFormulas = [...slice.inlineMathFormulas];
-        const convertedBlocks = parsedBlocks.map((block) => convertInlineMath(block, pendingFormulas));
-        if (pendingFormulas.length > 0) {
+      } else if (protectedMath.formulas.size > 0) {
+        const remaining = new Set(protectedMath.formulas.keys());
+        const convertedBlocks = parsedBlocks.map((block) => convertInlineMath(block, protectedMath.formulas, remaining));
+        if (remaining.size > 0) {
           groupSlice = { ...slice, protectedReason: "math" };
           blocksForSlice = [protectedBlock(placeholder, groupSlice)];
         } else {

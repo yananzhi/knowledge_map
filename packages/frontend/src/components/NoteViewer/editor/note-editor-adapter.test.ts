@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { BlockNoteEditor } from "@blocknote/core";
 import type { NoteBlock, NoteEditor, NotePartialBlock } from "./note-editor-schema.js";
+import { noteEditorSchema } from "./note-editor-schema.js";
 import { BlockNoteMarkdownAdapter } from "./note-editor-adapter.js";
 
 function fakeBlock(id: string, type: string, text: string, props: Record<string, unknown> = {}): NoteBlock {
@@ -135,5 +137,34 @@ describe("BlockNoteMarkdownAdapter math support", () => {
     expect(tables).toHaveLength(1);
     expect(JSON.stringify(tables[0])).toContain('"inlineMath"');
     expect(JSON.stringify(tables[0])).toContain("g_{\\\\mu\\\\nu}");
+  });
+
+  it("keeps LaTeX underscores inside list-item inline math when parsed by the real BlockNote editor", () => {
+    const markdown = [
+      "### 两种尺度的对照",
+      "",
+      "$$ds^2 = g_{\\mu\\nu}\\,dx^\\mu dx^\\nu$$",
+      "",
+      "- **整个宇宙（大尺度）**：度规是 FLRW 度规；坐标用共动坐标 $(t,r,\\theta,\\varphi)$；典型分量 $g_{00}=-1$、$g_{11}=a^2/(1-kr^2)$。",
+      "- **太阳系附近**：度规用史瓦西度规（近似）；坐标用史瓦西坐标；地球表面处 $g_{00}\\approx-(1-1.4\\times10^{-9})$。",
+      "",
+    ].join("\n");
+    const editor = BlockNoteEditor.create({ schema: noteEditorSchema });
+    const adapter = new BlockNoteMarkdownAdapter(editor);
+
+    adapter.loadMarkdown(markdown);
+
+    const blocks = editor.document as unknown as NotePartialBlock[];
+    expect(findAllBlocks(blocks, (block) => block.type === "protectedMarkdown")).toEqual([]);
+    const mathBlocks = findAllBlocks(blocks, (block) => block.type === "math");
+    expect(mathBlocks).toHaveLength(1);
+    expect((mathBlocks[0] as { props?: { formula?: string } }).props?.formula)
+      .toBe("ds^2 = g_{\\mu\\nu}\\,dx^\\mu dx^\\nu");
+    const lists = findAllBlocks(blocks, (block) => block.type === "bulletListItem");
+    expect(lists).toHaveLength(2);
+    expect(hasInlineMath(lists[0]!, "g_{00}=-1")).toBe(true);
+    expect(hasInlineMath(lists[0]!, "g_{11}=a^2/(1-kr^2)")).toBe(true);
+    expect(hasInlineMath(lists[1]!, "g_{00}\\approx-(1-1.4\\times10^{-9})")).toBe(true);
+    expect(JSON.stringify(lists)).toContain("(t,r,\\\\theta,\\\\varphi)");
   });
 });

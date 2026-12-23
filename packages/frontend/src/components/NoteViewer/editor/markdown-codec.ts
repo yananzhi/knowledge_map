@@ -5,6 +5,14 @@ import { unified } from "unified";
 
 export type ProtectedMarkdownReason = "html" | "math" | "extension";
 
+export interface InlineMathSpan {
+  /** Offset relative to the slice markdown. */
+  readonly start: number;
+  /** Offset relative to the slice markdown (exclusive, includes delimiters). */
+  readonly end: number;
+  readonly formula: string;
+}
+
 export interface MarkdownSourceSlice {
   readonly id: string;
   readonly start: number;
@@ -14,6 +22,8 @@ export interface MarkdownSourceSlice {
   readonly protectedReason?: ProtectedMarkdownReason;
   readonly mathFormula?: string;
   readonly inlineMathFormulas?: readonly string[];
+  /** Inline-math source spans; used to shield formulas from BlockNote's Markdown parser. */
+  readonly inlineMathSpans?: readonly InlineMathSpan[];
 }
 
 export interface MarkdownSourceDocument {
@@ -117,6 +127,23 @@ function inlineMathFormulas(node: MarkdownAstNode): string[] {
   return formulas;
 }
 
+function inlineMathSpans(node: MarkdownAstNode, sliceStart: number): InlineMathSpan[] {
+  const spans: InlineMathSpan[] = [];
+  const visit = (current: MarkdownAstNode): void => {
+    if (current.type === "inlineMath" && typeof current.value === "string") {
+      const start = current.position?.start.offset;
+      const end = current.position?.end.offset;
+      if (typeof start === "number" && typeof end === "number" && start >= sliceStart && end > start) {
+        spans.push({ start: start - sliceStart, end: end - sliceStart, formula: current.value });
+        return;
+      }
+    }
+    for (const child of current.children ?? []) visit(child);
+  };
+  visit(node);
+  return spans;
+}
+
 function protectedReasonFor(node: MarkdownAstNode, markdown: string): ProtectedMarkdownReason | undefined {
   const syntaxReason = hasNodeType(node, protectedNodeReasons);
   if (syntaxReason) {
@@ -166,6 +193,7 @@ export function parseMarkdownSource(source: string): MarkdownSourceDocument {
     const nodeType = displayMath !== null ? "math" : node.type;
     const protectedReason = displayMath !== null ? undefined : protectedReasonFor(node, markdown);
     const formulas = displayMath !== null ? [] : inlineMathFormulas(node);
+    const spans = displayMath !== null ? [] : inlineMathSpans(node, start);
     slices.push({
       id: `source-${index}`,
       start,
@@ -179,6 +207,7 @@ export function parseMarkdownSource(source: string): MarkdownSourceDocument {
           ? { mathFormula: node.value }
           : {}),
       ...(formulas.length > 0 ? { inlineMathFormulas: formulas } : {}),
+      ...(spans.length > 0 ? { inlineMathSpans: spans } : {}),
     });
     previousEnd = end;
   }
