@@ -203,11 +203,11 @@ describe("knowledge-maps/layout-migration", () => {
       id: "root",
       label: "知识地图",
       _version: 1,
-      children: [],
+      children: [{ id: "math", label: "数学", ref: "nodes/math/node.json" }],
     });
-    await fse.outputJson(path.join(dir, "nodes", "root", "node.json"), {
-      id: "root",
-      label: "根",
+    await fse.outputJson(path.join(dir, "nodes", "math", "node.json"), {
+      id: "math",
+      label: "数学",
       status: "unvisited",
       children: [],
       relations: [],
@@ -232,7 +232,7 @@ describe("knowledge-maps/layout-migration", () => {
     const mapDir = spaceOf().mapDirOf(LEGACY_MAP_ID);
     const map = await fse.readJson(path.join(mapDir, "map.json"));
     assert.equal(map._version, CURRENT_DATA_VERSION);
-    const node = await fse.readJson(path.join(mapDir, "nodes", "root", "node.json"));
+    const node = await fse.readJson(path.join(mapDir, "nodes", "math", "node.json"));
     assert.equal(node._version, CURRENT_DATA_VERSION);
     const config = await fse.readJson(path.join(spaceOf().settingsDir, "config.json"));
     assert.equal(config.active_llm, "default");

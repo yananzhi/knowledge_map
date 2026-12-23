@@ -54,6 +54,12 @@ test.describe("D0 Markdown editor proof", () => {
   test("undo never clears the loaded note and narrow tools leave table actions visible", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await openNote(page, "/e2e/fixtures/notes/math/");
+    // 窄屏下大纲侧栏默认展开（10rem）会挤压编辑区；折叠后表格操作仍需贴住行右缘。
+    const outlineToggle = page.locator(".note-outline-toggle");
+    if ((await outlineToggle.getAttribute("aria-expanded")) === "true") {
+      await outlineToggle.click();
+      await expect(page.locator(".note-outline")).toHaveCount(0, { timeout: 2000 });
+    }
     const original = await page.getByTestId("markdown-export").textContent();
     await page.getByRole("button", { name: "撤销", exact: true }).click();
     await expect(page.locator("table")).toHaveCount(1, { timeout: 2000 });
@@ -147,17 +153,21 @@ test.describe("D0 Markdown editor proof", () => {
       body: "# 同名\n\n" + "正文\n\n".repeat(50) + "## 同名\n\n尾段",
     }));
     await openNote(page, "/e2e/fixtures/notes/math/");
-    const outline = page.getByRole("button", { name: "大纲", exact: true });
-    await outline.click({ timeout: 3000 });
-    await page.getByRole("dialog").getByRole("button", { name: "同名" }).last().click();
+    const outline = page.locator(".note-outline");
+    await expect(outline).toBeVisible({ timeout: 3000 });
+    await outline.getByRole("button", { name: "同名" }).last().click();
     await expect(page.locator("h2")).toBeInViewport();
     await page.keyboard.press("End");
     await page.keyboard.type("-two");
     await page.getByText("Read only", { exact: true }).click();
-    await outline.click();
-    await expect(page.getByRole("dialog")).toContainText("同名-two");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(outline).toContainText("同名-two");
+
+    // 侧栏可折叠/展开（替代旧弹窗）：折叠后隐藏导航，展开后标题仍为最新。
+    const toggle = page.locator(".note-outline-toggle");
+    await toggle.click();
+    await expect(page.locator(".note-outline")).toHaveCount(0);
+    await toggle.click();
+    await expect(page.locator(".note-outline")).toContainText("同名-two");
   });
 
   test("note05 finds text in the note and replaces all in a single undo step", async ({ page }) => {

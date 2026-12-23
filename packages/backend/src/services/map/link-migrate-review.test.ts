@@ -83,16 +83,17 @@ describe("review R7 [边界/类型] 非对象 node.json", () => {
     await removeDirWithRetry(TEST_DIR);
   });
 
-  it("REG: 数组 node.json 迁移后原样保留（非对象跳过并 warn；修自 BUG： former 直接改写致 _version 永不持久）", async () => {
+  it("V18 fail-closed: 数组 node.json 整库回滚（不再跳过坏节点迁移其余）", async () => {
     const userDir = await createV14UserDir("r7arr", { rawNodes: { weird: "[1, 2]" } });
     const target = path.join(userDir, "nodes", "weird", "node.json");
     const before = await fse.readFile(target, "utf8");
 
     const result = await runUpgrade("r7arr");
-    assert.equal(result.success, true);
+    assert.equal(result.success, false);
+    assert.match(result.error ?? "", /NODE_NOT_OBJECT weird/);
 
-    const after = await fse.readFile(target, "utf8");
-    assert.equal(after, before);
+    assert.equal(await fse.readFile(target, "utf8"), before);
+    assert.equal((await fse.readJson(path.join(userDir, "map.json")))._migration_failed, true);
   });
 
   it("LIM: null node.json 导致整库升级失败（下游 primary-backfill 对 null 非安全，超出 P0 范围；此处锁定：success:false + 回滚后文件原样 + map 打标）", async () => {
@@ -109,17 +110,18 @@ describe("review R7 [边界/类型] 非对象 node.json", () => {
     assert.equal((await fse.readJson(path.join(userDir, "map.json")))._migration_failed, true);
   });
 
-  it("REG: 数组 map.json 整库照迁（map 保持数组原样、nodes 正常升级；修自 BUG： former V14→V15 步无条件改写)", async () => {
+  it("V18 fail-closed: 数组 map.json 整库回滚且原样保留（旧 V14→V15 不再静默改写）", async () => {
     const userDir = await createV14UserDir("r7maparr");
     await fse.writeJson(path.join(userDir, "map.json"), [1, 2] as unknown as object, { spaces: 2 });
 
     const result = await runUpgrade("r7maparr");
-    assert.equal(result.success, true);
+    assert.equal(result.success, false);
+    assert.match(result.error ?? "", /MAP_NOT_OBJECT/);
 
     assert.deepEqual(await fse.readJson(path.join(userDir, "map.json")), [1, 2]);
     const mathNode = await fse.readJson(path.join(userDir, "nodes", "math", "node.json"));
-    assert.equal(mathNode._version, CURRENT_DATA_VERSION);
-    assert.equal(mathNode.link_target, null);
+    assert.equal(mathNode._version, 14);
+    assert.equal("link_target" in mathNode, false);
   });
 });
 
@@ -200,17 +202,19 @@ describe("review R10/R11 [错误路径] 损坏文件 fail-open", () => {
     await removeDirWithRetry(TEST_DIR);
   });
 
-  it("REG: 非法 JSON 的 node.json 不阻断整库迁移（坏文件原样，好节点照迁）", async () => {
+  it("V18 fail-closed: 非法 JSON node.json 阻断整库迁移并回滚（坏文件原样）", async () => {
     const userDir = await createV14UserDir("r10bad", { rawNodes: { broken: "{not-json" } });
     const badPath = path.join(userDir, "nodes", "broken", "node.json");
 
     const result = await runUpgrade("r10bad");
-    assert.equal(result.success, true);
+    assert.equal(result.success, false);
+    assert.match(result.error ?? "", /NODE_UNREADABLE broken/);
     assert.equal(await fse.readFile(badPath, "utf8"), "{not-json");
 
     const mathNode = await fse.readJson(path.join(userDir, "nodes", "math", "node.json"));
-    assert.equal(mathNode._version, CURRENT_DATA_VERSION);
-    assert.equal(mathNode.link_target, null);
+    assert.equal(mathNode._version, 14);
+    assert.equal("link_target" in mathNode, false);
+    assert.equal((await fse.readJson(path.join(userDir, "map.json")))._migration_failed, true);
   });
 
   it("LIM: 非法 JSON 的 map.json 整库升级失败（fail-closed + 回滚；行为与既有各版本一致，此处锁定：不抛、坏 map 原样）", async () => {
@@ -243,7 +247,9 @@ describe("review R12 [一致性] 节点级 warn 必须带 userId", () => {
   it("REG: V14→V15 节点迁移失败的 warn 带 userId（修自 BUG： former 只有 path；日志规范要求可搜到用户）", async () => {
     await createV14UserDir("r12warn", { rawNodes: { broken: "{not-json" } });
     const result = await runUpgrade("r12warn");
-    assert.equal(result.success, true);
+    // V18 严格校验会阻断并回滚整库，但 V14→V15 节点级迁移失败的 warn 仍应先产出。
+    assert.equal(result.success, false);
+    assert.match(result.error ?? "", /NODE_UNREADABLE broken/);
 
     const nodeWarns = warned.filter((line) => line.includes("failed to migrate node.json V14→V15"));
     assert.ok(nodeWarns.length >= 1, "应有一条节点级迁移 warn");

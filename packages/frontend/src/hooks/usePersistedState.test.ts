@@ -48,4 +48,25 @@ describe("usePersistedState null handling", () => {
     });
     expect(localStorage.getItem("arr")).toBe(JSON.stringify(["math"]));
   });
+
+  it("key 随当前地图切换时读取新键，不把旧图值写进新图键", () => {
+    localStorage.setItem("map-a:tabs", JSON.stringify(["a-tab"]));
+    localStorage.setItem("map-b:tabs", JSON.stringify(["b-tab"]));
+    const { result, rerender } = renderHook(
+      ({ key }) => usePersistedState<string[]>(key, []),
+      { initialProps: { key: "map-a:tabs" } },
+    );
+    expect(result.current[0]).toEqual(["a-tab"]);
+
+    rerender({ key: "map-b:tabs" });
+    expect(result.current[0]).toEqual(["b-tab"]);
+    expect(JSON.parse(localStorage.getItem("map-b:tabs")!)).toEqual(["b-tab"]);
+    expect(JSON.parse(localStorage.getItem("map-a:tabs")!)).toEqual(["a-tab"]);
+
+    // 新键无存储：回落默认值，绝不能把上一张图的值写进新键。
+    rerender({ key: "map-c:tabs" });
+    expect(result.current[0]).toEqual([]);
+    const storedC = localStorage.getItem("map-c:tabs");
+    expect(storedC === null || storedC === "[]").toBe(true);
+  });
 });

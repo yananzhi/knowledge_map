@@ -424,6 +424,12 @@ export async function planDiskNormalization(
       }
     }
     const nodeDir = path.join(nodesDir, id);
+    // V18 升级会遍历全部节点，但只应重写「确实有变化」的文件：
+    // 旧版已盖 CURRENT(18) 或重复迁移时保持原字节/mtime，避免无意义的写盘抖动。
+    const changedSemantically = JSON.stringify(clone) !== JSON.stringify(node.raw);
+    if (!addedNodes.has(id) && !changedSemantically) {
+      continue;
+    }
     repairs.push({
       file: toDataRelative(paths.dataRoot, path.join(nodeDir, "node.json")),
       content: stringify(clone),

@@ -1,4 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
+import fse from "fs-extra";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { normalizeThinkingModelKey } from "@knowledge-world/shared";
 import type { LlmCatalogEntry } from "../src/services/api/config.js";
 import { clearUserSessions, ensureUserConfig } from "./reset-user-state.js";
@@ -11,20 +14,91 @@ import { clearUserSessions, ensureUserConfig } from "./reset-user-state.js";
  *      → 切回再发 → model-switch 分隔带出现（notice 方案 A 进上下文且落盘）
  *  E5：删掉被会话引用的配置 → 回退全局 + 黄条（stale_override）
  *
- * 策略（抄 skill-batch-trigger.spec.ts）：
- * - 真后端（`node scripts/test.mjs e2e` 自动启停；单跑需自备 3001+5173），
- *   真 LLM（default 配置复制：deepseek flash + muse spark，两 key 均可用）。
+ * 策略：
+ * - 真后端 + 真 LLM；不依赖 default 配置里可能失效的第三方模型/key：
+ *   从 default 配置读取可用的 opencode-go base_url + api_key，为用户自建两条连接
+ *   （deepseek-v4.1-flash chat + deepseek-v4-pro responses），两条均走给定 key。
  * - 切换/持久化/删配置断言零 LLM；两轮 trivial 真机（1+1 / 2+2）只验
  *   “last_llm_route 生效 + 有 assistant 回复”，不验回复文本（容忍 LLM 抖动）。
  *
  * 运行：npx playwright test model-seat-switch
- * 注意：两轮真机约 2-4 分钟；失败先看 trigger 文案与会话 last_llm_route 再重跑。
+ * 注意：两轮真机约 1-3 分钟；失败先看 trigger 文案与会话 last_llm_route 再重跑。
  */
 
 const USER = "e2emodelseat";
 const DS_NAME = "OpenCode Go deepseek v4.1 flash";
 const DS_MODEL = "deepseek-v4.1-flash";
-const MUSE_MODEL = "muse-spark-1.3-contributor";
+const RESP_MODEL = "deepseek-v4-pro";
+const RESP_NAME = "OpenCode Go deepseek v4 pro responses";
+const RESP_ID = "e2e-opencode-deepseek-pro-responses";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BACKEND_DATA_ROOT = path.resolve(__dirname, "../../backend/data");
+
+/**
+ * 自包含用户配置：从 default 的 opencode-go 连接取 base_url/api_key，
+ * 写两条本用例需要的连接（chat flash + responses pro），避免 default 漂移到
+ * 失效的 muse/huanvel 配置导致“无可用 Responses 模型”。
+ */
+async function prepareDualModelConfig(): Promise<void> {
+  const candidates = [
+    path.join(BACKEND_DATA_ROOT, "_knowledge-maps", "default", "settings", "config.json"),
+    path.join(BACKEND_DATA_ROOT, "default", "config.json"),
+  ];
+  let template: { _version?: number; llms?: Record<string, Record<string, unknown>> } | null = null;
+  for (const p of candidates) {
+    if (await fse.pathExists(p)) {
+      template = (await fse.readJson(p)) as typeof template;
+      break;
+    }
+  }
+  if (!template?.llms) throw new Error("default config.json not found under backend/data");
+  const connections = Object.values(template.llms);
+  const source =
+    connections.find((c) => {
+      const base = String(c.base_url ?? "");
+      const models = Array.isArray(c.models) ? (c.models as Array<{ model?: string }>) : [];
+      return base.includes("opencode.ai/zen/go") && Boolean(c.api_key) && models.some((m) => m.model === DS_MODEL);
+    }) ??
+    connections.find((c) => String(c.base_url ?? "").includes("opencode.ai/zen/go") && Boolean(c.api_key));
+  if (!source) throw new Error("No opencode-go base_url/api_key configured in default config");
+
+  const llms: Record<string, Record<string, unknown>> = {
+    "e2e-opencode-deepseek-flash": {
+      name: DS_NAME,
+      protocol: "openai",
+      provider: String(source.provider ?? "opencode-go"),
+      base_url: String(source.base_url),
+      api_key: String(source.api_key),
+      default_model: DS_MODEL,
+      models: [{ model: DS_MODEL, thinking_effort: "xhigh", vision: true }],
+    },
+    [RESP_ID]: {
+      name: RESP_NAME,
+      protocol: "openai-responses",
+      provider: String(source.provider ?? "opencode-go"),
+      base_url: String(source.base_url),
+      api_key: String(source.api_key),
+      default_model: RESP_MODEL,
+      models: [{ model: RESP_MODEL }],
+    },
+  };
+  const config = {
+    ...template,
+    llms,
+    active_llm: "e2e-opencode-deepseek-flash",
+    privacyPolicyAccepted: true,
+    language: "zh-CN",
+  };
+  await fse.outputJson(path.join(BACKEND_DATA_ROOT, USER, "config.json"), config, { spaces: 2 });
+  if (await fse.pathExists(path.join(BACKEND_DATA_ROOT, "_knowledge-maps", USER))) {
+    await fse.outputJson(
+      path.join(BACKEND_DATA_ROOT, "_knowledge-maps", USER, "settings", "config.json"),
+      config,
+      { spaces: 2 },
+    );
+  }
+}
 
 async function apiJson(page: Page, method: string, url: string, body?: unknown) {
   return page.evaluate(
@@ -57,6 +131,7 @@ test.describe("聊天框切换模型+档位端到端", () => {
   test("E1 切模型/档位→持久化→生效→notice；E5 删配置→回退+黄条", async ({ page }) => {
     page.setDefaultTimeout(15000);
     await ensureUserConfig(USER, { overwrite: true });
+    await prepareDualModelConfig();
     await clearUserSessions(USER);
 
     // 只绕过登录，其余走真后端
@@ -73,10 +148,10 @@ test.describe("聊天框切换模型+档位端到端", () => {
     const catalogResponse = await page.request.get(`/api/config/${USER}/llm-catalog`);
     await expect(catalogResponse).toBeOK();
     const { models }: { models: LlmCatalogEntry[] } = await catalogResponse.json();
-    const muse = models.find(entry => entry.protocol === "openai-responses"
-      && normalizeThinkingModelKey(entry.model) === MUSE_MODEL && entry.available);
-    if (!muse) throw new Error(`No configured, available ${MUSE_MODEL} Responses model`);
-    const museModel = muse.model;
+    const responsesEntry = models.find(entry => entry.protocol === "openai-responses"
+      && normalizeThinkingModelKey(entry.model) === RESP_MODEL && entry.available);
+    if (!responsesEntry) throw new Error(`No configured, available ${RESP_MODEL} Responses model`);
+    const responsesModel = responsesEntry.model;
     // 全局 active 显式钉死后重载（ensure 复制来的 active 随 default 空间当前值漂移，
     // 全量 e2e 实测 drift 到 huanvel 导致初始断言挂；钉死+重载后用例自包含）。
     await apiJson(page, "PUT", `/api/config/${USER}/active-llm`, { name: DS_NAME });
@@ -93,13 +168,13 @@ test.describe("聊天框切换模型+档位端到端", () => {
 
     // 切到 muse
     await trigger.click();
-    await page.getByTestId(`model-seat-model-${museModel}`).click();
-    await expect(trigger).toContainText(museModel, { timeout: 15000 });
+    await page.getByTestId(`model-seat-model-${responsesModel}`).click();
+    await expect(trigger).toContainText(responsesModel, { timeout: 15000 });
 
     // 刷新持久化
     await page.reload();
     await page.waitForLoadState("networkidle").catch(() => { /* 兜底 */ });
-    await expect(page.getByTestId("model-seat-trigger")).toContainText(museModel, { timeout: 20000 });
+    await expect(page.getByTestId("model-seat-trigger")).toContainText(responsesModel, { timeout: 20000 });
 
     // 切档位 low
     await page.getByTestId("model-seat-effort-trigger").click();
@@ -117,7 +192,7 @@ test.describe("聊天框切换模型+档位端到端", () => {
     }, USER);
     await waitTurnIdle(page, USER, sid1);
     const s1 = await apiJson(page, "GET", `/api/chat/${USER}/sessions/${sid1}`);
-    expect(s1.json.session.last_llm_route).toBe("openai-responses://muse-spark-1.3-contributor");
+    expect(s1.json.session.last_llm_route).toBe(`openai-responses://${RESP_MODEL}`);
     const msgs1 = s1.json.session.messages as Array<{ role: string; content: string }>;
     expect(msgs1.some((m) => m.role === "assistant" && m.content.trim().length > 0)).toBe(true);
 
@@ -132,9 +207,9 @@ test.describe("聊天框切换模型+档位端到端", () => {
 
     // E5：给会话挂上 muse 覆盖后删掉该配置 → 回退全局 + 黄条
     await page.getByTestId("model-seat-trigger").click();
-    await page.getByTestId(`model-seat-model-${museModel}`).click();
-    await expect(page.getByTestId("model-seat-trigger")).toContainText(museModel, { timeout: 15000 });
-    const del = await apiJson(page, "DELETE", `/api/config/${USER}/llms/${encodeURIComponent(muse.name)}`);
+    await page.getByTestId(`model-seat-model-${responsesModel}`).click();
+    await expect(page.getByTestId("model-seat-trigger")).toContainText(responsesModel, { timeout: 15000 });
+    const del = await apiJson(page, "DELETE", `/api/config/${USER}/llms/${encodeURIComponent(responsesEntry.name)}`);
     expect(del.status).toBe(200);
     await page.reload();
     await page.waitForLoadState("networkidle").catch(() => { /* 兜底 */ });

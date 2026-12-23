@@ -35,7 +35,7 @@ async function createV14UserDir(userId: string): Promise<void> {
       _version: 14,
       id: "math",
       label: "数学",
-      children: ["math-density"],
+      children: [],
       status: "unvisited",
       relations: [],
       level: "general",

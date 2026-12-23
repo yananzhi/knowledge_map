@@ -13,20 +13,30 @@ function persistValue(key: string, v: unknown): void {
   } catch { /* ignore quota/private mode */ }
 }
 
+function readPersistedValue<T>(key: string, defaultValue: T): T {
+  try {
+    const stored = localStorage.getItem(key);
+    if (stored === null) return defaultValue;
+    return JSON.parse(stored) as T;
+  } catch {
+    return defaultValue;
+  }
+}
+
 export function usePersistedState<T>(
   key: string,
   defaultValue: T,
   options?: { throttleMs?: number }
 ): [T, React.Dispatch<React.SetStateAction<T>>] {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const stored = localStorage.getItem(key);
-      if (stored === null) return defaultValue;
-      return JSON.parse(stored) as T;
-    } catch {
-      return defaultValue;
-    }
-  });
+  const [value, setValue] = useState<T>(() => readPersistedValue(key, defaultValue));
+  // 同一个组件实例的 key 会随当前地图切换（例如 knowledge-world:map:<mapId>:tabs /
+  // collapsedNodeIds）。状态必须跟随 key 重新读取，否则旧图的值会被写进新图的键
+  //（切图后 B 图「折叠」A 图的节点 / 标签页串图）。
+  const [stateKey, setStateKey] = useState(key);
+  if (stateKey !== key) {
+    setStateKey(key);
+    setValue(readPersistedValue(key, defaultValue));
+  }
 
   const lastWriteRef = useRef(0);
   const pendingRef = useRef<{ value: T; timer: ReturnType<typeof setTimeout> | null }>({ value, timer: null });
