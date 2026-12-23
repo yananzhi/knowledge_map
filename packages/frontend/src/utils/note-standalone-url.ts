@@ -1,7 +1,7 @@
 import type { NoteScope } from "@knowledge-world/shared";
 
 /**
- * URL contract for the read-only standalone note page (`/note`).
+ * URL contract for the standalone note page (`/note`).
  *
  * Kept in one module so the tab context-menu builder and the standalone page
  * parser cannot drift apart on query parameter names.

@@ -46,8 +46,9 @@ const pageContext: SelectionContext = {
 
 function renderMenu(isMobile = false) {
   const sendMessageWithSelection = vi.fn();
+  const addSelectionToInput = vi.fn();
   const setMobileView = vi.fn();
-  const handle = { sendMessageWithSelection } as unknown as ChatPanelHandle;
+  const handle = { sendMessageWithSelection, addSelectionToInput } as unknown as ChatPanelHandle;
   render(
     <SelectionMenu
       isMobile={isMobile}
@@ -55,7 +56,7 @@ function renderMenu(isMobile = false) {
       setMobileView={setMobileView}
     />,
   );
-  return { sendMessageWithSelection, setMobileView };
+  return { sendMessageWithSelection, addSelectionToInput, setMobileView };
 }
 
 function openMenu(mode: "menu" | "pill" = "menu") {
@@ -132,6 +133,35 @@ describe("SelectionMenu", () => {
     fireEvent.change(input, { target: { value: "再举个例子" } });
     fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
     expect(sendMessageWithSelection).toHaveBeenCalledWith("再举个例子", pageContext);
+  });
+
+  it("fill-to-chat adds the selection to the chat input without sending", async () => {
+    const { sendMessageWithSelection, addSelectionToInput } = renderMenu();
+    openMenu();
+    await screen.findByTestId("selection-preset-explain-more");
+    fireEvent.change(screen.getByTestId("selection-menu-input"), { target: { value: "请解释一下" } });
+    fireEvent.click(screen.getByTestId("selection-fill-button"));
+    expect(addSelectionToInput).toHaveBeenCalledWith("请解释一下", pageContext);
+    expect(sendMessageWithSelection).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("selection-menu")).not.toBeInTheDocument();
+  });
+
+  it("fill-to-chat with empty input only fills the selection card (no default prompt)", async () => {
+    const { addSelectionToInput } = renderMenu();
+    openMenu();
+    await screen.findByTestId("selection-preset-explain-more");
+    fireEvent.click(screen.getByTestId("selection-fill-button"));
+    expect(addSelectionToInput).toHaveBeenCalledWith("", pageContext);
+  });
+
+  it("mobile: fill-to-chat switches to chat view", async () => {
+    const { addSelectionToInput, setMobileView } = renderMenu(true);
+    openMenu("pill");
+    fireEvent.click(screen.getByTestId("selection-ask-pill"));
+    await screen.findByTestId("selection-preset-explain-more");
+    fireEvent.click(screen.getByTestId("selection-fill-button"));
+    expect(setMobileView).toHaveBeenCalledWith("chat");
+    expect(addSelectionToInput).toHaveBeenCalledWith("", pageContext);
   });
 
   it("mobile: selection pill opens bottom sheet and switches to chat view on send", async () => {

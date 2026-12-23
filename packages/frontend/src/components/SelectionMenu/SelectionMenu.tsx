@@ -131,6 +131,14 @@ export function SelectionMenu({ isMobile, chatPanelRef, setMobileView }: Selecti
     chatPanelRef.current?.sendMessageWithSelection(trimmed, current.context);
   };
 
+  const fillPrompt = (prompt: string) => {
+    const current = getSelectionAskSnapshot();
+    if (!current) return;
+    closeSelectionAsk();
+    if (isMobile) setMobileView("chat");
+    chatPanelRef.current?.addSelectionToInput(prompt.trim(), current.context);
+  };
+
   const sourceLabel = describeSelectionSource(context.source, t);
   const locationLabel = describeSelectionLocation(context, t);
 
@@ -264,14 +272,24 @@ export function SelectionMenu({ isMobile, chatPanelRef, setMobileView }: Selecti
             >
               {t("selection.managePrompts")}
             </button>
-            <button
-              type="button"
-              className="selection-primary-button"
-              data-testid="selection-send-button"
-              onClick={() => sendPrompt(resolveSendPrompt(input, t))}
-            >
-              {t("selection.sendToChat")}
-            </button>
+            <div className="selection-actions-buttons">
+              <button
+                type="button"
+                className="selection-secondary-button"
+                data-testid="selection-fill-button"
+                onClick={() => fillPrompt(input)}
+              >
+                {t("selection.fillToChat")}
+              </button>
+              <button
+                type="button"
+                className="selection-primary-button"
+                data-testid="selection-send-button"
+                onClick={() => sendPrompt(resolveSendPrompt(input, t))}
+              >
+                {t("selection.sendToChat")}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -156,6 +156,39 @@ describe("ChatMessageSchema", () => {
       })
     );
   });
+
+  it("accepts multiple selection_contexts on a user message", () => {
+    const context = {
+      text: "选中的一段文字",
+      truncated: false,
+      source: { type: "page" as const, nodeId: "node-a", pageTitle: "页面" },
+      location: { headingPath: ["章节"] },
+    };
+    const msg = ChatMessageSchema.parse({
+      role: "user",
+      content: "对比这两段",
+      ts: "2026-05-15T10:00:00Z",
+      selection_contexts: [context, { ...context, text: "另一段选中的文字" }],
+    });
+    assert.equal(msg.selection_contexts?.length, 2);
+    assert.equal(msg.selection_contexts?.[1]?.text, "另一段选中的文字");
+  });
+
+  it("rejects a selection_contexts entry with empty text", () => {
+    assert.throws(() =>
+      ChatMessageSchema.parse({
+        role: "user",
+        content: "x",
+        ts: "2026-05-15T10:00:00Z",
+        selection_contexts: [{
+          text: "",
+          truncated: false,
+          source: { type: "page" },
+          location: {},
+        }],
+      })
+    );
+  });
 });
 
 describe("ChatToolResultSchema", () => {

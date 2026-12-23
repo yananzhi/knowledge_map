@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, act, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import React from "react";
 import type { SelectionContext } from "@knowledge-world/shared";
 import { DeviceContext, type DeviceType } from "../../contexts/DeviceContext.js";
 import { ChatPanel, type ChatPanelHandle, _clearRemountCache } from "./ChatPanel.js";
 import type { StreamCallbacks } from "../../services/transport.js";
+import {
+  registerActiveNoteChatProvider,
+  resetActiveNoteChatProviders,
+} from "../../services/notes/note-chat-context.js";
 
 const mocks = vi.hoisted(() => ({
   apiSendMessage: vi.fn(),
@@ -111,6 +115,7 @@ describe("ChatPanel sendMessageWithSelection", () => {
   });
 
   afterEach(() => {
+    resetActiveNoteChatProviders();
     vi.clearAllMocks();
   });
 
@@ -135,6 +140,125 @@ describe("ChatPanel sendMessageWithSelection", () => {
     expect(card).toHaveTextContent("大气压强产生的原因是空气受到重力作用");
     // 输入框未被预填（直接发送，不经过输入框）
     expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("");
+  });
+
+  it("addSelectionToInput fills cards + text without sending; multiple fills send as one multi-card message", async () => {
+    const ref = React.createRef<ChatPanelHandle>();
+    renderChatPanel(ref);
+    await waitForLoaded();
+    const secondContext: SelectionContext = {
+      ...selectionContext,
+      text: "第二段被选中的内容",
+    };
+
+    await act(async () => {
+      ref.current!.addSelectionToInput("先看第一段", selectionContext);
+    });
+    expect(mocks.apiSendMessage).not.toHaveBeenCalled();
+    expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("先看第一段");
+    expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(1);
+
+    await act(async () => {
+      ref.current!.addSelectionToInput("再看第二段", secondContext);
+    });
+    expect(mocks.apiSendMessage).not.toHaveBeenCalled();
+    expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("先看第一段\n再看第二段");
+    expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(2);
+
+    await act(async () => {
+      ref.current!.sendMessage("对比这两段");
+    });
+    await waitFor(() => {
+      expect(mocks.apiSendMessage).toHaveBeenCalledTimes(1);
+    });
+    const args = mocks.apiSendMessage.mock.calls[0]!;
+    expect(args[1]).toBe("对比这两段");
+    // Multi-card path uses the dedicated 12th arg; single-card legacy slot stays empty.
+    expect(args[10]).toBeUndefined();
+    expect(args[11]).toEqual([selectionContext, secondContext]);
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId("selection-context-card")).toHaveLength(2);
+    });
+    expect(screen.queryByTestId("pending-selection-cards")).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("selection-context-card")[0]).toHaveTextContent("大气压强产生的原因是空气受到重力作用");
+    expect(screen.getAllByTestId("selection-context-card")[1]).toHaveTextContent("第二段被选中的内容");
+  });
+
+  it("removes a filled selection card before sending", async () => {
+    const ref = React.createRef<ChatPanelHandle>();
+    renderChatPanel(ref);
+    await waitForLoaded();
+    const secondContext: SelectionContext = { ...selectionContext, text: "要移除的那一段" };
+
+    await act(async () => {
+      ref.current!.addSelectionToInput("", selectionContext);
+      ref.current!.addSelectionToInput("", secondContext);
+    });
+    expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(2);
+    fireEvent.click(screen.getByTestId("pending-selection-remove-0"));
+    expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(1);
+    expect(screen.getByTestId("pending-selection-card")).toHaveTextContent("要移除的那一段");
+
+    await act(async () => {
+      ref.current!.sendMessage("只问剩下的");
+    });
+    await waitFor(() => expect(mocks.apiSendMessage).toHaveBeenCalledTimes(1));
+    const args = mocks.apiSendMessage.mock.calls[0]!;
+    expect(args[10]).toEqual(secondContext);
+    expect(args[11]).toBeUndefined();
+  });
+
+  it("still sends the quoted message when an active note target refuses a normal mapped-selection error", async () => {
+    resetActiveNoteChatProviders();
+    const getTarget = vi.fn((selectionContexts?: readonly SelectionContext[]) => ({
+      kind: "existing" as const,
+      nodeId: "area-notes",
+      noteUid: "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced",
+      revision: "R1",
+      source: selectionContexts?.[0]?.location.markdownSelection ? "selection" as const : "page" as const,
+      intent: selectionContexts?.[0]?.location.markdownSelection ? "replace-selection" as const : "append" as const,
+      ...(selectionContexts?.[0]?.location.markdownSelection
+        ? { selection: { from: 1, to: 3 } }
+        : {}),
+      readOnly: false,
+    }));
+    registerActiveNoteChatProvider({
+      tabId: "note-tab-1",
+      scope: { userId: "test-user", mapId: "map-1" },
+      flush: async () => true,
+      getTarget,
+      getTargetError: () => "选区无法映射到正文",
+    });
+    const ref = React.createRef<ChatPanelHandle>();
+    render(
+      React.createElement(
+        DeviceContext.Provider,
+        { value: "desktop" as DeviceType },
+        React.createElement(ChatPanel, {
+          ref,
+          activeTab: {
+            id: "note-tab-1",
+            title: "面积课笔记",
+            type: "note",
+            noteScope: { userId: "test-user", mapId: "map-1" },
+            noteNodeId: "area-notes",
+            noteUid: "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced",
+          },
+        }),
+      ),
+    );
+    await waitForLoaded();
+
+    await act(async () => {
+      ref.current!.sendMessageWithSelection("请解释这段", selectionContext);
+    });
+    await waitFor(() => expect(mocks.apiSendMessage).toHaveBeenCalledTimes(1));
+    expect(getTarget).toHaveBeenCalledWith([selectionContext]);
+    const args = mocks.apiSendMessage.mock.calls[0]!;
+    expect(args[10]).toEqual(selectionContext);
+    const card = await screen.findByTestId("selection-context-card");
+    expect(card).toHaveTextContent("大气压强产生的原因是空气受到重力作用");
   });
 
   it("renders the quote card for persisted messages loaded from the session", async () => {

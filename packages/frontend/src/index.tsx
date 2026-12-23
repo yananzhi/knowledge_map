@@ -62,8 +62,8 @@ const isDepGraphRoute = window.location.pathname.replace(/\/+$/, "").endsWith("/
 
 if (isDepGraphRoute) document.title = "内置依赖树";
 
-// 笔记只读独立页（/note?user=...&map=...&node=...&uid=...）：供 TabBar「在浏览器中打开」
-// 在浏览器新标签 / 系统浏览器里单独展示一篇笔记，不挂 Layout / Tab / 编辑器。
+// 笔记独立页（/note?user=...&map=...&node=...&uid=...）：供 TabBar「在浏览器中打开」
+// 在浏览器新标签 / 系统浏览器里单独打开一篇可编辑笔记，不挂 Layout / Tab。
 const isNoteRoute = window.location.pathname.replace(/\/+$/, "").endsWith("/note");
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

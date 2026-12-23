@@ -1,4 +1,4 @@
-import type { NoteChatTarget, NoteScope } from "@knowledge-world/shared";
+import type { NoteChatTarget, NoteScope, SelectionContext } from "@knowledge-world/shared";
 import { createNoteRequestId } from "./request-id.js";
 
 /** 当前笔记页能提供的目标部分；请求号按每次发送单独生成。 */
@@ -10,12 +10,12 @@ export interface ActiveNoteChatProvider {
   /** 发送前等待人工稿成功；失败时调用方应保留输入且不发送。 */
   flush: () => Promise<boolean>;
   /** 返回发送时的最新已保存稿目标；笔记尚未就绪时返回 null。 */
-  getTarget: () => ActiveNoteChatTarget | null;
+  getTarget: (selectionContexts?: readonly SelectionContext[]) => ActiveNoteChatTarget | null;
   /**
    * Optional explicit refusal when the target exists but cannot be used safely
    * (for example a selection that cannot be mapped to Markdown source offsets).
    */
-  getTargetError?: () => string | null;
+  getTargetError?: (selectionContexts?: readonly SelectionContext[]) => string | null;
   /** AI 应用成功后，在本机无未保存修改时从服务端重新装载正文。 */
   refreshFromServer?: () => Promise<boolean>;
 }
@@ -62,6 +62,7 @@ export function getActiveNoteChatProvider(tabId?: string | null): ActiveNoteChat
 export async function resolveActiveNoteChatTarget(
   tabId?: string | null,
   requestId: string = createNoteRequestId(),
+  selectionContexts?: readonly SelectionContext[],
 ): Promise<NoteChatTargetResolution> {
   const provider = getActiveNoteChatProvider(tabId);
   if (!provider) return { status: "none" };
@@ -75,9 +76,12 @@ export async function resolveActiveNoteChatTarget(
   }
   if (!flushed) return { status: "not-ready" };
 
-  const targetError = provider.getTargetError?.();
+  // 划选菜单发起的提问使用右键时捕获的选区快照，不因实时选区丢失/不可映射而拒发消息。
+  const targetError = selectionContexts && selectionContexts.length > 0
+    ? undefined
+    : provider.getTargetError?.();
   if (targetError) return { status: "blocked", reason: targetError };
-  const target = provider.getTarget();
+  const target = provider.getTarget(selectionContexts);
   if (!target) return { status: "not-ready" };
   return { status: "ready", target: { ...target, requestId } };
 }

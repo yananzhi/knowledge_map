@@ -151,4 +151,43 @@ describe("Chat Send 路由 — selectionContext", () => {
     assert.match(allBodies, /章节「函数 › 一、函数的定义」/);
     assert.match(allBodies, /函数是两个非空集合之间的对应关系/);
   });
+
+  it("accepts multiple selectionContexts, persists them as selection_contexts and injects all into the LLM", async () => {
+    const second = { ...selectionContext, text: "第二段选中的文字" };
+    const res = await app.inject({
+      method: "POST",
+      url: `/api/users/${FIXTURE_USER}/maps/${FIXTURE_MAP_A}/chat`,
+      payload: {
+        message: "对比这两段",
+        selectionContexts: [selectionContext, second],
+      },
+    });
+    assert.equal(res.statusCode, 200, res.body.slice(0, 300));
+    assert.match(res.body, /"type":"done"/);
+
+    const chatService = new ChatService(path.join(fixture.spaceRoot, "maps"));
+    const index = await chatService.readIndex(FIXTURE_MAP_A);
+    const session = await chatService.readSession(FIXTURE_MAP_A, index.active_session_id!);
+    const userMessage = session!.messages.find((m) => m.role === "user");
+    assert.ok(userMessage);
+    assert.equal(userMessage!.selection_context, undefined);
+    assert.deepEqual(userMessage!.selection_contexts, [selectionContext, second]);
+
+    const allBodies = requestBodies().join("\n");
+    assert.match(allBodies, /函数是两个非空集合之间的对应关系/);
+    assert.match(allBodies, /第二段选中的文字/);
+  });
+
+  it("rejects malformed selectionContexts entries with 400", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: `/api/users/${FIXTURE_USER}/maps/${FIXTURE_MAP_A}/chat`,
+      payload: {
+        message: "对比",
+        selectionContexts: [selectionContext, { text: "", source: { type: "page" }, location: {} }],
+      },
+    });
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body, /selectionContexts/);
+  });
 });

@@ -97,6 +97,9 @@ export const ChatImageUploadSchema = z.object({
 
 export type ChatImageUpload = z.infer<typeof ChatImageUploadSchema>;
 
+/** 单条用户消息最多携带的划选引用卡片数。 */
+export const SELECTION_CONTEXTS_MAX = 20;
+
 export const ChatMessageSchema = z.object({
   /** Global-unique message id. Defaulted at parse time for legacy messages
    *  (lazy backfill persists it on next session write). */
@@ -129,6 +132,9 @@ export const ChatMessageSchema = z.object({
   /** 本轮用户通过划选菜单引用的内容（选区文本 + 来源/位置）。
    *  optional：老会话/普通消息缺席即无引用；chat 会话在版本化数据系统之外，无需递增版本。 */
   selection_context: SelectionContextSchema.optional(),
+  /** 一条消息可携带多张划选引用卡片（「填入到会话」多次累积后一次发送）。
+   *  单卡片仍写入 selection_context 兼容旧数据；多卡片写入本字段。 */
+  selection_contexts: z.array(SelectionContextSchema).max(SELECTION_CONTEXTS_MAX).optional(),
 });
 
 export type ChatMessage = z.infer<typeof ChatMessageSchema>;

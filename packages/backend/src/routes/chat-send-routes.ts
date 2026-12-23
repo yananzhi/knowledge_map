@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { ChatImageUploadSchema, NoteChatTargetSchema, SelectionContextSchema, type NoteChatTarget } from "@knowledge-world/shared";
+import { ChatImageUploadSchema, NoteChatTargetSchema, SELECTION_CONTEXTS_MAX, SelectionContextSchema, type NoteChatTarget } from "@knowledge-world/shared";
 import { ChatService } from "../services/chat-service.js";
 import { decodeUploadData, saveImages } from "../services/attachment-service.js";
 import { ConfigService } from "../services/config-service.js";
@@ -101,7 +101,7 @@ export function registerChatSendRoute(
     const configService = scopedConfig?.service ?? ctx.configService;
     const settingsKey = scopedConfig?.dirKey ?? userId;
     const dataDir = mapService.dataDir;
-    const body = req.body as { message: string; selected_node_id?: string | null; session_id?: string; active_page?: unknown; activePage?: unknown; images?: unknown; noteTarget?: unknown; selectionContext?: unknown; selection_context?: unknown };
+    const body = req.body as { message: string; selected_node_id?: string | null; session_id?: string; active_page?: unknown; activePage?: unknown; images?: unknown; noteTarget?: unknown; selectionContext?: unknown; selection_context?: unknown; selectionContexts?: unknown };
 
     if (!body.message?.trim()) {
       return reply.code(400).send({ error: "message is required" });
@@ -131,17 +131,33 @@ export function registerChatSendRoute(
       }
     }
 
-    // 划选菜单引用上下文（可选）：校验失败直接 400，必须在 SSE 头写出之前。
+    // 划选菜单引用上下文（可选）：单条（selectionContext）或多张卡片（selectionContexts）。
+    // 校验失败直接 400，必须在 SSE 头写出之前。
+    const selectionContexts: import("@knowledge-world/shared").SelectionContext[] = [];
     const rawSelectionContext = body.selectionContext ?? body.selection_context ?? null;
-    let selectionContext: import("@knowledge-world/shared").SelectionContext | undefined;
     if (rawSelectionContext !== null && rawSelectionContext !== undefined) {
       const parsedSelection = SelectionContextSchema.safeParse(rawSelectionContext);
       if (!parsedSelection.success) {
         req.log.warn({ userId, issues: parsedSelection.error.issues }, "chat: selectionContext validation failed");
         return reply.code(400).send({ error: "selectionContext 格式非法" });
       }
-      selectionContext = parsedSelection.data;
+      selectionContexts.push(parsedSelection.data);
     }
+    if (body.selectionContexts !== null && body.selectionContexts !== undefined) {
+      const parsedSelections = SelectionContextSchema.array()
+        .max(SELECTION_CONTEXTS_MAX)
+        .safeParse(body.selectionContexts);
+      if (!parsedSelections.success) {
+        req.log.warn({ userId, issues: parsedSelections.error.issues }, "chat: selectionContexts validation failed");
+        return reply.code(400).send({ error: "selectionContexts 格式非法" });
+      }
+      selectionContexts.push(...parsedSelections.data);
+    }
+    if (selectionContexts.length > SELECTION_CONTEXTS_MAX) {
+      req.log.warn({ userId, count: selectionContexts.length }, "chat: too many selection contexts");
+      return reply.code(400).send({ error: `selectionContexts 最多 ${SELECTION_CONTEXTS_MAX} 条` });
+    }
+    const selectionContextList = selectionContexts.length > 0 ? selectionContexts : undefined;
 
     // Ensure an active session exists
     const index = await chatService.readIndex(userId);
@@ -292,7 +308,7 @@ export function registerChatSendRoute(
       userMessage: body.message,
       selectedNodeId: body.selected_node_id,
       activePage,
-      ...(selectionContext ? { selectionContext } : {}),
+      ...(selectionContextList ? { selectionContexts: selectionContextList } : {}),
       ...(imageInputs.length > 0 ? { imageInputs } : {}),
       ...(noteWiring ? { noteTools: noteWiring } : {}),
       dataDir,

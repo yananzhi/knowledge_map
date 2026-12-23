@@ -14,6 +14,8 @@ const KEYS = [
   "menuLabel",
   "close",
   "sendToChat",
+  "fillToChat",
+  "removeFilled",
   "managePrompts",
   "inputPlaceholder",
   "defaultPrompt",

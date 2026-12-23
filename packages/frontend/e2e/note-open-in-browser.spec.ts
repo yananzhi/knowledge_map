@@ -5,9 +5,9 @@ import { resetViewStateToMap } from "./e2e-view-state.js";
 import { ensureUserConfig } from "./reset-user-state.js";
 
 /**
- * Acceptance: a note tab can be opened in its own browser tab as a read-only
- * `/note?...` page. Seeds a real note through the UI/API (no LLM involved) and
- * verifies the full create → open → update → delete cycle.
+ * Acceptance: a note tab can be opened in its own browser tab as an editable
+ * `/note?...` page (reusing NoteViewer). Seeds a real note through the UI/API
+ * (no LLM involved) and verifies the full create → open → edit/save → update → delete cycle.
  */
 const user = "e2enoteopenbrowser";
 
@@ -65,10 +65,10 @@ async function deleteNote(
   await request.post(`${mapUrl}/nodes/batch-delete`, { data: { node_ids: [nodeId] } });
 }
 
-test.describe("笔记标签：在浏览器中打开只读独立页", () => {
+test.describe("笔记标签：在浏览器中打开独立页（可编辑）", () => {
   test.setTimeout(120_000);
 
-  test("菜单可用 → 新标签只读渲染 → 外部更新刷新可见 → 删除后失效", async ({ page, context, request }) => {
+  test("菜单可用 → 新标签渲染可编辑 → 编辑保存生效 → 外部更新刷新可见 → 删除后失效", async ({ page, context, request }) => {
     const title = `独立页${randomUUID().slice(0, 6)}`;
     const { mapUrl, noteUrl, result } = await createNote(page, title);
     try {
@@ -108,20 +108,33 @@ test.describe("笔记标签：在浏览器中打开只读独立页", () => {
       if (mapId) expect(popupUrl.searchParams.get("map")).toBe(mapId);
       else expect(popupUrl.searchParams.get("map")).toBeNull();
 
-      await expect(popup.getByTestId("note-standalone-title")).toHaveText(title, { timeout: 20_000 });
-      await expect(popup.getByTestId("note-standalone-readonly")).toBeVisible();
-      const body = popup.getByTestId("note-standalone-body");
-      await expect(body).toContainText("首次正文-");
-      await expect(body.locator("table")).toHaveCount(1);
-      await expect(body.locator(".katex").first()).toBeVisible();
-      await expect(popup.locator('[contenteditable="true"]')).toHaveCount(0);
+      await expect(popup.getByTestId("note-viewer")).toBeVisible({ timeout: 20_000 });
+      await expect(popup.getByTestId("note-title")).toHaveText(title, { timeout: 20_000 });
+      const editor = popup.getByTestId("note-editor");
+      await expect(editor).toBeVisible({ timeout: 20_000 });
+      await expect(editor).toContainText("首次正文-");
+      await expect(popup.getByTestId("note-readonly")).toHaveCount(0);
+      const editable = editor.locator('[contenteditable="true"]').first();
+      await expect(editable).toBeVisible();
+
+      // 独立页可直接编辑并保存回同一篇笔记
+      const appendedText = `独立页编辑-${randomUUID().slice(0, 8)}`;
+      await editable.click();
+      await popup.keyboard.press("ControlOrMeta+End");
+      await popup.keyboard.insertText(appendedText);
+      await popup.keyboard.press("ControlOrMeta+s");
+      await expect(popup.getByTestId("note-save-status")).toContainText("已保存", { timeout: 20_000 });
+      const savedSnapshotResponse = await request.get(noteUrl);
+      expect(savedSnapshotResponse.ok()).toBe(true);
+      const savedSnapshot = NoteSnapshotSchema.parse(await savedSnapshotResponse.json());
+      expect(savedSnapshot.markdown).toContain(appendedText);
 
       const updatedMarkdown = `更新后的正文-${randomUUID().slice(0, 8)}`;
       await apiSave(request, noteUrl, result.noteUid, updatedMarkdown);
       await popup.reload();
-      await popup.getByTestId("note-standalone-body").waitFor({ timeout: 20_000 });
-      await expect(popup.getByTestId("note-standalone-body")).toContainText(updatedMarkdown);
-      await expect(popup.getByTestId("note-standalone-body")).not.toContainText("首次正文-");
+      await popup.getByTestId("note-editor").waitFor({ timeout: 20_000 });
+      await expect(popup.getByTestId("note-editor")).toContainText(updatedMarkdown, { timeout: 20_000 });
+      await expect(popup.getByTestId("note-editor")).not.toContainText("首次正文-");
 
       await deleteNote(request, mapUrl, result.nodeId);
       await popup.reload();

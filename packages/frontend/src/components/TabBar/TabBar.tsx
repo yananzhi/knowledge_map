@@ -78,7 +78,7 @@ export function TabBar({ tabs, activeTabId, onTabClick, onTabClose, onCloseAll, 
    *
    * 分三类：
    *   · 应用内路由（如内置依赖树 `/dependency-graph`）——独立页面，整页可开
-   *   · 笔记只读独立页（`/note?...`）——按 noteScope / noteNodeId / noteUid 现拼
+   *   · 笔记独立页（`/note?...`）——按 noteScope / noteNodeId / noteUid 现拼
    *   · 资源 URL（`/api/pages/...`、`/manual/...` 等）——直接开那个资源
    *
    * 为什么不一律用 `tab.url`：页签的 url 可能是**站内资源相对路径**，
@@ -92,7 +92,7 @@ export function TabBar({ tabs, activeTabId, onTabClick, onTabClose, onCloseAll, 
     if (tab.type === "dependency-graph") {
       return `${appBaseUrl()}/dependency-graph`;
     }
-    // 笔记：Markdown 不在独立 HTML 文件里，走前端只读独立页 /note
+    // 笔记：Markdown 不在独立 HTML 文件里，走前端独立页 /note（复用 NoteViewer，可编辑）
     if (tab.type === "note") {
       if (!tab.noteScope || !tab.noteNodeId || !tab.noteUid) return null;
       return buildNoteStandaloneUrl(tab.noteScope, tab.noteNodeId, tab.noteUid, appBaseUrl());

@@ -34,6 +34,7 @@ export function toLocalMessage(m: SharedChatMessage): ChatMessage {
     ...(m.kind ? { kind: m.kind } : {}),
     // 划选引用上下文透传（消息气泡上方渲染引用卡片）。
     ...(m.selection_context ? { selection_context: m.selection_context } : {}),
+    ...(m.selection_contexts && m.selection_contexts.length > 0 ? { selection_contexts: m.selection_contexts } : {}),
     // 2026-09-28 chat images：落盘图片元信息透传（历史气泡经附件路由回显）。
     ...(m.images && m.images.length > 0
       ? {

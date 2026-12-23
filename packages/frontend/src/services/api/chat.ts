@@ -215,6 +215,7 @@ export async function apiSendMessage(
   images?: ChatImageUpload[],
   noteTarget?: NoteChatTarget,
   selectionContext?: SelectionContext,
+  selectionContexts?: SelectionContext[],
 ): Promise<void> {
   let activePage: ActivePagePayload | null | undefined;
   let transport: Transport;
@@ -273,6 +274,9 @@ export async function apiSendMessage(
   }
   if (selectionContext) {
     params.selectionContext = selectionContext;
+  }
+  if (selectionContexts && selectionContexts.length > 0) {
+    params.selectionContexts = selectionContexts;
   }
   return transport.stream("chat:send", params, callbacks, signal);
 }

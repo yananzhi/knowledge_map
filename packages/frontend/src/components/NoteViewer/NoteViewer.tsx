@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { NoteRevision, NoteScope, NoteSnapshot, SelectionContext } from "@knowledge-world/shared";
 import { apiDeleteNode, apiReadNote, apiReadNoteAsset, apiSaveNote, NoteApiError } from "../../services/api/index.js";
@@ -10,7 +10,7 @@ import {
   writeNoteDraft,
   type NoteDraftRecord,
 } from "../../services/notes/draft-store.js";
-import type { NoteEditorAdapter, NoteMarkdownReadResult } from "./editor/note-editor-adapter.js";
+import type { NoteEditorAdapter, NoteMarkdownReadResult, NoteMarkdownSelectionResult } from "./editor/note-editor-adapter.js";
 import { createNoteRequestId } from "../../services/notes/request-id.js";
 import { registerActiveNoteChatProvider } from "../../services/notes/note-chat-context.js";
 import { getActiveDraftInstanceIds, registerActiveDraftInstance } from "../../services/notes/draft-instances.js";
@@ -23,12 +23,33 @@ import type { PastedNoteImage } from "./editor/note-clipboard-images.js";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
 import { extractDomSelection } from "../../services/selection/dom-selection.js";
 import { buildNoteSelectionContext } from "../../services/selection/context-builders.js";
-import { openSelectionAsk } from "../../services/selection/selection-ask-store.js";
+import {
+  getSelectionAskSnapshot,
+  openSelectionAsk,
+  subscribeSelectionAsk,
+} from "../../services/selection/selection-ask-store.js";
+import {
+  applySelectionHighlight,
+  clearSelectionHighlight,
+} from "../../services/selection/selection-highlight.js";
 import "./NoteViewer.css";
 
 const NoteEditorView = lazy(() =>
   import("./editor/NoteEditorView.js").then(({ NoteEditorView }) => ({ default: NoteEditorView })),
 );
+
+function isSafeUtf16Boundary(text: string, index: number): boolean {
+  if (index <= 0 || index >= text.length) return true;
+  const before = text.charCodeAt(index - 1);
+  const after = text.charCodeAt(index);
+  return !(before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff);
+}
+
+function isValidMarkdownRange(markdown: string, range: { readonly from: number; readonly to: number }): boolean {
+  if (!Number.isInteger(range.from) || !Number.isInteger(range.to)) return false;
+  if (range.from < 0 || range.to > markdown.length || range.from > range.to) return false;
+  return isSafeUtf16Boundary(markdown, range.from) && isSafeUtf16Boundary(markdown, range.to);
+}
 
 function createPreviewObjectUrl(blob: Blob): string | null {
   return typeof URL.createObjectURL === "function" ? URL.createObjectURL(blob) : null;
@@ -51,6 +72,8 @@ export interface NoteViewerProps {
   readonly tabId?: string;
   /** True only while this note tab is the active, visible page. Defaults to false. */
   readonly active?: boolean;
+  /** Keep document.title in sync with the note title (standalone /note page). */
+  readonly syncDocumentTitle?: boolean;
   readonly onNavigateBack?: () => void;
 }
 
@@ -67,7 +90,7 @@ function getOrCreateEditorInstanceId(tabId: string): string {
   }
 }
 
-export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, requireDraftConfirmation = false, tabId, active = false, onNavigateBack }: NoteViewerProps) {
+export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, requireDraftConfirmation = false, tabId, active = false, syncDocumentTitle = false, onNavigateBack }: NoteViewerProps) {
   const { t } = useTranslation();
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState("");
@@ -151,10 +174,41 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
       markdownSelection,
     );
   }, []);
+  const ownHighlightRef = useRef(false);
+  const selectionAsk = useSyncExternalStore(subscribeSelectionAsk, getSelectionAskSnapshot, getSelectionAskSnapshot);
+  useEffect(() => {
+    if (!ownHighlightRef.current) return;
+    const source = selectionAsk?.context.source;
+    const stillOwn = source?.type === "note"
+      && source.nodeId === nodeId
+      && source.noteUid === noteUid;
+    if (!stillOwn) {
+      ownHighlightRef.current = false;
+      clearSelectionHighlight();
+    }
+  }, [nodeId, noteUid, selectionAsk]);
+  useEffect(() => () => {
+    if (ownHighlightRef.current) {
+      ownHighlightRef.current = false;
+      clearSelectionHighlight();
+    }
+  }, []);
   const handleNoteContextMenu = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    const selection = window.getSelection();
+    const range = selection && selection.rangeCount > 0 && !selection.isCollapsed
+      ? selection.getRangeAt(0).cloneRange()
+      : null;
     const context = buildSelectionContext();
-    if (!context) return;
+    if (!context) {
+      if (ownHighlightRef.current) {
+        ownHighlightRef.current = false;
+        clearSelectionHighlight();
+      }
+      return;
+    }
     event.preventDefault();
+    clearSelectionHighlight();
+    ownHighlightRef.current = range ? applySelectionHighlight(range) : false;
     openSelectionAsk({ context, anchor: { x: event.clientX, y: event.clientY }, mode: "menu" });
   }, [buildSelectionContext]);
   useEffect(() => {
@@ -394,6 +448,11 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!syncDocumentTitle) return;
+    document.title = snapshot?.label ?? t("note.badge");
+  }, [snapshot?.label, syncDocumentTitle, t]);
 
   useEffect(() => {
     unmountedRef.current = false;
@@ -779,6 +838,35 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
     return !dirtyRef.current;
   }, [send]);
 
+  // 划选菜单发送时优先复用右键瞬间捕获的选区快照：焦点移进弹层输入框后，
+  // 实时选区可能丢失或不可映射，不能再回头读实时选区来判定聊天能不能发。
+  const resolveNoteSelection = useCallback(
+    (selectionContexts?: readonly SelectionContext[]): NoteMarkdownSelectionResult => {
+      const snap = snapshotRef.current;
+      if (snap && selectionContexts && selectionContexts.length > 0) {
+        const matching = [...selectionContexts].reverse().find((ctx) => (
+          ctx.source.type === "note"
+          && ctx.source.nodeId === snap.nodeId
+          && ctx.source.noteUid === snap.noteUid
+        ));
+        if (matching) {
+          const range = matching.location.markdownSelection;
+          if (range && isValidMarkdownRange(snap.markdown, range)) {
+            return {
+              status: "ready",
+              selection: { from: range.from, to: range.to },
+              selectedText: matching.text,
+              markdownText: snap.markdown.slice(range.from, range.to),
+            };
+          }
+          return { status: "empty" };
+        }
+      }
+      return adapterRef.current?.readMarkdownSelection() ?? { status: "empty" };
+    },
+    [],
+  );
+
   // 聊天发送时通过这个 provider 等待人工稿保存，再取最新已保存 revision。
   // 移动端进入聊天视图时会把笔记页保留在 hidden 容器中（仅 type=note），
   // 因此 provider 在聊天期间仍然有效。
@@ -791,12 +879,15 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
       refreshFromServer: async () => (
         refreshFromServerRef.current ? refreshFromServerRef.current() : false
       ),
-      getTarget: () => {
+      getTarget: (selectionContexts?: readonly SelectionContext[]) => {
         const snap = snapshotRef.current;
         if (!snap || applyingRef.current) return null;
-        const mapped = adapterRef.current?.readMarkdownSelection();
-        if (mapped?.status === "blocked") return null;
-        const selection = mapped?.status === "ready" ? mapped.selection : undefined;
+        let mapped = resolveNoteSelection(selectionContexts);
+        if (mapped.status === "blocked" && selectionContexts && selectionContexts.length > 0) {
+          mapped = { status: "empty" };
+        }
+        if (mapped.status === "blocked") return null;
+        const selection = mapped.status === "ready" ? mapped.selection : undefined;
         return {
           kind: "existing",
           nodeId: snap.nodeId,
@@ -808,12 +899,13 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
           readOnly: readOnlyRef.current || !snap.canWrite || snap.linkSourceId !== null,
         };
       },
-      getTargetError: () => {
+      getTargetError: (selectionContexts?: readonly SelectionContext[]) => {
+        if (selectionContexts && selectionContexts.length > 0) return null;
         const mapped = adapterRef.current?.readMarkdownSelection();
         return mapped?.status === "blocked" ? t("note.selectionUnavailable") : null;
       },
     });
-  }, [flushForAction, scope, t, tabId]);
+  }, [flushForAction, resolveNoteSelection, scope, t, tabId]);
 
   const handleRestored = useCallback((next: NoteSnapshot) => {
     snapshotRef.current = next;

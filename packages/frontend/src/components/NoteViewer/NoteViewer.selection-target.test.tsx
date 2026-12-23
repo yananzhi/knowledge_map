@@ -2,12 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import React from "react";
-import type { NoteScope, NoteSnapshot } from "@knowledge-world/shared";
+import type { NoteScope, NoteSnapshot, SelectionContext } from "@knowledge-world/shared";
 import {
   getActiveNoteChatProvider,
   resetActiveNoteChatProviders,
   resolveActiveNoteChatTarget,
 } from "../../services/notes/note-chat-context.js";
+import {
+  getSelectionAskSnapshot,
+  resetSelectionAskStore,
+} from "../../services/selection/selection-ask-store.js";
 import { NoteViewer } from "./NoteViewer.js";
 
 const mocks = vi.hoisted(() => ({
@@ -63,7 +67,7 @@ vi.mock("./editor/NoteEditorView.js", () => ({
         readMarkdown: () => ({ status: "ready", markdown: "![red](./assets/hash.png)\n", changedSliceIds: [] }),
       });
     }, [onAdapterReady]);
-    return React.createElement("div", { "data-testid": "note-editor" });
+    return React.createElement("div", { "data-testid": "note-editor" }, "原文甲：底乘高");
   },
 }));
 
@@ -134,8 +138,32 @@ beforeEach(() => {
 
 afterEach(() => {
   resetActiveNoteChatProviders();
+  resetSelectionAskStore();
+  window.getSelection()?.removeAllRanges();
   vi.clearAllMocks();
 });
+
+async function rightClickSelection(): Promise<SelectionContext> {
+  const editor = await screen.findByTestId("note-editor");
+  const textNode = editor.firstChild!;
+  const text = textNode.textContent ?? "";
+  const start = text.indexOf("底乘高");
+  const range = document.createRange();
+  range.setStart(textNode, start);
+  range.setEnd(textNode, start + "底乘高".length);
+  const selection = window.getSelection()!;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  const body = editor.closest(".note-viewer-body")!;
+  fireEvent.contextMenu(body, { clientX: 90, clientY: 70 });
+  await waitFor(() => {
+    expect(getSelectionAskSnapshot()).not.toBeNull();
+  });
+  const context = getSelectionAskSnapshot()!.context;
+  window.getSelection()?.removeAllRanges();
+  resetSelectionAskStore();
+  return context;
+}
 
 describe("NoteViewer chat selection target", () => {
   it("publishes a mapped selection with replace-selection intent", async () => {
@@ -192,6 +220,61 @@ describe("NoteViewer chat selection target", () => {
     expect(result.status).toBe("blocked");
     if (result.status !== "blocked") return;
     expect(result.reason.length).toBeGreaterThan(0);
+  });
+
+  it("keeps using the right-click selection snapshot after focus loss makes the live editor selection unusable", async () => {
+    mocks.selectionResult = {
+      status: "ready",
+      selection: { from: 11, to: 14 },
+      selectedText: "底乘高",
+      markdownText: "底乘高",
+    };
+    await renderViewer();
+    const captured = await rightClickSelection();
+    expect(captured.location.markdownSelection).toEqual({ from: 11, to: 14 });
+
+    // 焦点移进「补充你的要求」输入框后，实时编辑器选区不可映射 / 为空。
+    mocks.selectionResult = {
+      status: "blocked",
+      reason: "selection was lost after focus moved to the popup input",
+    };
+    const result = await resolveActiveNoteChatTarget("selection-tab", requestId, [captured]);
+    expect(result).toEqual({
+      status: "ready",
+      target: expect.objectContaining({
+        kind: "existing",
+        nodeId: "area-notes",
+        noteUid,
+        revision: "R1",
+        source: "selection",
+        intent: "replace-selection",
+        selection: { from: 11, to: 14 },
+        requestId,
+      }),
+    });
+  });
+
+  it("still sends with a page-append target when the right-click selection cannot map to Markdown", async () => {
+    mocks.selectionResult = {
+      status: "blocked",
+      reason: "selection is inside a block that cannot be mapped to Markdown",
+    };
+    await renderViewer();
+    const captured = await rightClickSelection();
+    expect(captured.location.markdownSelection).toBeUndefined();
+
+    const result = await resolveActiveNoteChatTarget("selection-tab", requestId, [captured]);
+    expect(result.status).toBe("ready");
+    if (result.status !== "ready") return;
+    expect(result.target).toMatchObject({
+      kind: "existing",
+      nodeId: "area-notes",
+      noteUid,
+      source: "page",
+      intent: "append",
+      revision: "R1",
+    });
+    expect(result.target.selection).toBeUndefined();
   });
 
   it("downloads the current note as a Markdown zip with its referenced images", async () => {

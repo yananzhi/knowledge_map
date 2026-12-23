@@ -70,6 +70,8 @@ export interface ChatPanelHandle {
   sendMessage: (text: string) => void;
   /** 划选菜单直接发送：带选区上下文（文本 + 来源/位置），立即发往当前会话。 */
   sendMessageWithSelection: (text: string, selectionContext: SelectionContext) => void;
+  /** 划选菜单「填入到会话」：只把选区卡片与可选要求填入输入区，不发送；可多次累积。 */
+  addSelectionToInput: (prompt: string, selectionContext: SelectionContext) => void;
   /** Cross-device view-state restore: load a session by id (same path as clicking it). */
   loadSessionById: (sessionId: string) => Promise<void>;  /**
    * 外部**预填**输入框（不发送）：如 Skill 管理面板的「用对话创建」——
@@ -116,8 +118,10 @@ export interface ChatMessage {
   images?: Array<{ id: string; mediaType: string; name?: string; dataUrl?: string }>;
   /** 消息种类（P0-3）：model-switch = 切模型 notice，渲染为灰色分隔带而非气泡。 */
   kind?: "model-switch";
-  /** 本轮划选引用上下文（用户消息气泡上方渲染引用卡片）。 */
+  /** 本轮划选引用上下文（单卡片/旧数据；用户消息气泡上方渲染引用卡片）。 */
   selection_context?: SelectionContext;
+  /** 一条消息携带多张划选引用卡片（「填入到会话」累积后发送）。 */
+  selection_contexts?: SelectionContext[];
 }
 
 /** 待发送图片（本地 state，未上传）。 */
@@ -292,6 +296,14 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
   const pendingImagesRef = useRef<PendingImage[]>([]);
   pendingImagesRef.current = pendingImages;
+  /** 「填入到会话」累积的划选引用卡片；发送成功后随消息清空。 */
+  const [pendingSelections, setPendingSelections] = useState<SelectionContext[]>([]);
+  const pendingSelectionsRef = useRef<SelectionContext[]>([]);
+  pendingSelectionsRef.current = pendingSelections;
+  const updatePendingSelections = useCallback((next: SelectionContext[]) => {
+    pendingSelectionsRef.current = next;
+    setPendingSelections(next);
+  }, []);
   const activeNoteTab = activeTab?.type === "note" ? activeTab : null;
   const activeNoteChatProvider = useActiveNoteChatProvider(activeNoteTab?.id ?? null);
   const [suppressedNoteTargetTabId, setSuppressedNoteTargetTabId] = useState<string | null>(null);
@@ -589,7 +601,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   // 忙时排队：程序化发送（测验页评估等）在忙时进入队列，空闲后自动补发。
   // 后台：静默丢弃导致用户点了评估却无事发生（页面转圈、后端无请求），且无任何日志可查。
   // 队列只保留一条（最新意图为准），补发时校验会话未切换，串会话则丢弃。
-  const queuedMessageRef = useRef<{ text: string; sid: string; selectionContext?: SelectionContext } | null>(null);
+  const queuedMessageRef = useRef<{ text: string; sid: string; selectionContexts: SelectionContext[] } | null>(null);
   const prevStreamingRef = useRef(false);
   useEffect(() => {
     if (prevStreamingRef.current && !streaming) {
@@ -597,7 +609,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       queuedMessageRef.current = null;
       if (q) {
         if (activeSessionIdRef.current === q.sid) {
-          void handleSendWithMessage(q.text, q.selectionContext);
+          void handleSendWithMessage(q.text, q.selectionContexts);
         } else {
           console.warn("[ChatPanel] queued message dropped (session switched)");
         }
@@ -746,6 +758,17 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     sendMessage: handleSendWithMessage,
     sendMessageWithSelection: (text: string, selectionContext: SelectionContext) => {
       void handleSendWithMessage(text, selectionContext);
+    },
+    addSelectionToInput: (prompt: string, selectionContext: SelectionContext) => {
+      updatePendingSelections([...pendingSelectionsRef.current, selectionContext]);
+      const trimmed = prompt.trim();
+      if (trimmed) {
+        setInput((prev) => {
+          const existing = prev.trimEnd();
+          return existing ? `${existing}\n${trimmed}` : trimmed;
+        });
+      }
+      textareaRef.current?.focus();
     },
     loadSessionById: (sessionId: string) => loadSession(sessionId, { baseline: true }),
     prefillInput: (text: string) => {
@@ -1465,10 +1488,26 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     }
   }, [refreshSessionList]);
 
-  async function handleSendWithMessage(text: string, selectionContext?: SelectionContext) {
-    // 纯文本为空但有待发送图片时允许发送（纯图提问）；两者都空才拒绝。
+  async function handleSendWithMessage(text: string, selectionInput?: SelectionContext | readonly SelectionContext[]) {
+    // 纯文本为空但有待发送图片/划选卡片时允许发送；之后若文本仍空用默认提示词。
     const imagesToSend = pendingImagesRef.current;
+    const passedContexts: SelectionContext[] = selectionInput
+      ? (Array.isArray(selectionInput) ? [...selectionInput] : [selectionInput as SelectionContext])
+      : [];
+    const selectionContexts: SelectionContext[] = [
+      ...pendingSelectionsRef.current,
+      ...passedContexts,
+    ];
+    if (!text && selectionContexts.length > 0) {
+      text = t("selection.defaultPrompt");
+    }
     if (!text && imagesToSend.length === 0) return;
+    const selectionFields: Pick<ChatMessage, "selection_context" | "selection_contexts"> =
+      selectionContexts.length === 1
+        ? { selection_context: selectionContexts[0]! }
+        : selectionContexts.length > 1
+          ? { selection_contexts: selectionContexts }
+          : {};
     if (modelSwitchPending || (effectiveModel?.vision === false && imagesToSend.length > 0)) return;
     // 用户手势：解锁提示音 AudioContext（自动播放策略要求手势后 resume）
     unlockNotifyAudio();
@@ -1485,7 +1524,8 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       if (queuedMessageRef.current) {
         console.warn("[ChatPanel] sendMessage queue overwritten by newer message");
       }
-      queuedMessageRef.current = { text, sid, ...(selectionContext ? { selectionContext } : {}) };
+      queuedMessageRef.current = { text, sid, selectionContexts };
+      if (pendingSelectionsRef.current.length > 0) updatePendingSelections([]);
       setStatus(t("chat.errors.queued"));
       console.warn("[ChatPanel] sendMessage queued while streaming, will flush when idle");
       return;
@@ -1499,7 +1539,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       const now = new Date().toISOString();
       setAllMessages((prev) => [
         ...prev,
-        { role: "user" as const, content: text, ts: now, ...(selectionContext ? { selection_context: selectionContext } : {}) },
+        { role: "user" as const, content: text, ts: now, ...selectionFields },
         {
           role: "assistant" as const,
           content: t("chat.llmNotConfiguredMsg"),
@@ -1507,6 +1547,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         },
       ]);
       setInput("");
+      if (pendingSelectionsRef.current.length > 0) updatePendingSelections([]);
       return;
     }
 
@@ -1535,18 +1576,26 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     const noteTargetResult: NoteChatTargetResolution =
       !activeNoteTab || noteTargetSuppressed
         ? { status: "none" }
-        : await resolveActiveNoteChatTarget(activeNoteTab.id);
+        : await resolveActiveNoteChatTarget(
+            activeNoteTab.id,
+            undefined,
+            selectionContexts.length > 0 ? selectionContexts : undefined,
+          );
     if (noteTargetResult.status === "not-ready") {
-      setStatus(t("chat.noteTargetNotReady"));
-      return;
-    }
-    if (noteTargetResult.status === "blocked") {
-      setStatus(noteTargetResult.reason);
-      return;
+      if (selectionContexts.length === 0) {
+        setStatus(t("chat.noteTargetNotReady"));
+        return;
+      }
+    } else if (noteTargetResult.status === "blocked") {
+      if (selectionContexts.length === 0) {
+        setStatus(noteTargetResult.reason);
+        return;
+      }
     }
     const noteTarget = noteTargetResult.status === "ready" ? noteTargetResult.target : undefined;
 
     setInput("");
+    if (pendingSelectionsRef.current.length > 0) updatePendingSelections([]);
     // Clear draft from localStorage
     try { localStorage.removeItem(getDraftKey(sid)); } catch { /* ignore */ }
     setStreaming(true);
@@ -1568,7 +1617,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       role: "user",
       content: text,
       ts: new Date().toISOString(),
-      ...(selectionContext ? { selection_context: selectionContext } : {}),
+      ...selectionFields,
       // 乐观回显：服务端 id 回来前用本地 dataUrl 渲染；onDone 后走会话重载对齐真实 id。
       ...(imagesToSend.length > 0
         ? {
@@ -1870,7 +1919,8 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       controller.signal,
       uploadImages,
       noteTarget,
-      selectionContext,
+      selectionContexts.length === 1 ? selectionContexts[0] : undefined,
+      selectionContexts.length > 1 ? selectionContexts : undefined,
     );
     abortRef.current = null;
   } catch (err) {
@@ -1914,8 +1964,8 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
 
   async function handleSend() {
     const text = input.trim();
-    // 有待发送图片时允许纯图发送（文本可空）。
-    if ((!text && pendingImagesRef.current.length === 0) || streaming || modelSwitchPending) return;
+    // 有待发送图片/划选卡片时允许无文本发送。
+    if ((!text && pendingImagesRef.current.length === 0 && pendingSelectionsRef.current.length === 0) || streaming || modelSwitchPending) return;
     await handleSendWithMessage(text);
   }
 
@@ -1927,7 +1977,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     ? Math.ceil((allMessages.reduce((sum, message) => sum + message.content.length, 0) + input.length) / 3.5)
       + (currentCatalogModel?.max_tokens ?? 0)
     : 0;
-  const canSend = !modelSwitchPending && (input.trim().length > 0 || pendingImages.length > 0)
+  const canSend = !modelSwitchPending && (input.trim().length > 0 || pendingImages.length > 0 || pendingSelections.length > 0)
     && !((effectiveModel?.vision ?? currentCatalogModel?.vision) === false && pendingImages.length > 0);
 
   const activeSessionTitle = activeSessionId
@@ -2335,21 +2385,24 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                     textAlign: "left",
                   }}
                 >
-                  {/* 划选引用卡片（结构化 selection_context）：来源 + 位置 + 选中文本 */}
-                  {msg.selection_context && (
-                    <div className="selection-context-card" data-testid="selection-context-card">
+                  {/* 划选引用卡片（结构化 selection_context / selection_contexts）：来源 + 位置 + 选中文本 */}
+                  {[
+                    ...(msg.selection_context ? [msg.selection_context] : []),
+                    ...(msg.selection_contexts ?? []),
+                  ].map((context, contextIndex) => (
+                    <div className="selection-context-card" data-testid="selection-context-card" key={contextIndex}>
                       <div className="selection-context-meta" data-testid="selection-context-source">
-                        {describeSelectionSource(msg.selection_context.source, t)}
+                        {describeSelectionSource(context.source, t)}
                         {(() => {
-                          const locationText = describeSelectionLocation(msg.selection_context!, t);
+                          const locationText = describeSelectionLocation(context, t);
                           return locationText ? <span> · {locationText}</span> : null;
                         })()}
                       </div>
                       <div className="selection-context-text" data-testid="selection-context-text">
-                        {msg.selection_context.text}
+                        {context.text}
                       </div>
                     </div>
-                  )}
+                  ))}
                   {/* 消息图片（2026-09-28 chat images）：乐观消息用本地 dataUrl，历史用附件路由 */}
                   {msg.images && msg.images.length > 0 && (
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: msg.content ? 6 : 0 }}>
@@ -2634,6 +2687,64 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         {(effectiveModel?.vision ?? currentCatalogModel?.vision) === false && pendingImages.length > 0 && (
           <div role="status" style={{ padding: "4px 12px" }}>
             {t("chat.modelSeat.pendingImages", { defaultValue: "This model cannot read the attached images. Choose an image-capable model or remove the images." })}
+          </div>
+        )}
+        {/* 填入到会话的划选引用卡片（可累积多张，发送后随消息发出） */}
+        {pendingSelections.length > 0 && (
+          <div
+            data-testid="pending-selection-cards"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 6,
+              padding: "8px 12px 0",
+              maxHeight: 200,
+              overflowY: "auto",
+            }}
+          >
+            {pendingSelections.map((context, index) => (
+              <div
+                key={index}
+                className="selection-context-card"
+                data-testid="pending-selection-card"
+                style={{ position: "relative", marginBottom: 0, paddingRight: 28 }}
+              >
+                <button
+                  type="button"
+                  data-testid={`pending-selection-remove-${index}`}
+                  aria-label={t("selection.removeFilled")}
+                  title={t("selection.removeFilled")}
+                  onClick={() => updatePendingSelections(pendingSelectionsRef.current.filter((_, i) => i !== index))}
+                  style={{
+                    position: "absolute",
+                    top: 4,
+                    right: 4,
+                    width: 18,
+                    height: 18,
+                    padding: 0,
+                    border: "none",
+                    borderRadius: "50%",
+                    background: "transparent",
+                    color: "#6b8195",
+                    fontSize: 14,
+                    lineHeight: 1,
+                    cursor: "pointer",
+                  }}
+                >
+                  ×
+                </button>
+                <div className="selection-context-meta" data-testid="pending-selection-source">
+                  {describeSelectionSource(context.source, t)}
+                  {(() => {
+                    const locationText = describeSelectionLocation(context, t);
+                    return locationText ? <span> · {locationText}</span> : null;
+                  })()}
+                </div>
+                <div className="selection-context-text" data-testid="pending-selection-text">
+                  {context.text}
+                </div>
+              </div>
+            ))}
           </div>
         )}
         {/* 待发送图片 rail（2026-09-28 chat images）：缩略图 + 删除，发送后清空 */}

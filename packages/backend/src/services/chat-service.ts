@@ -114,14 +114,25 @@ export interface ChatModelMessage {
 async function toModelMessage(
   dataDir: string,
   userId: string,
-  m: { role: "user" | "assistant"; content: string; ts: string; images?: ChatImage[]; selection_context?: SelectionContext },
+  m: {
+    role: "user" | "assistant";
+    content: string;
+    ts: string;
+    images?: ChatImage[];
+    selection_context?: SelectionContext;
+    selection_contexts?: SelectionContext[];
+  },
   memImages?: Map<string, ChatTurnImage>,
   stripImages?: boolean,
 ): Promise<ChatModelMessage> {
   const refs = m.images ?? [];
+  const selectionContexts = [
+    ...(m.selection_context ? [m.selection_context] : []),
+    ...(m.selection_contexts ?? []),
+  ];
   const withSelection = (text: string): string => (
-    m.selection_context
-      ? `${formatSelectionContextForModel(m.selection_context)}\n\n${text}`
+    selectionContexts.length > 0
+      ? `${selectionContexts.map((ctx) => formatSelectionContextForModel(ctx)).join("\n\n")}\n\n${text}`
       : text
   );
   if (refs.length === 0) {
