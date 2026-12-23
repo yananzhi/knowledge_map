@@ -4,7 +4,9 @@
  * U1/U2/U4/U5/U6 走真机（见 test-real/cancel-routing-real.test.ts）。
  * U3 用脚本化 mock（确定性）：2 个 running 批次 fixture + 同会话 turn
  * `把批量任务停一下` → 断言模型调 list_batches 后调 ask_user，且选项含两 batch_id。
- * 注意：ask_user short 档 2 分钟无应答自动继续，本用例约 2.5 分钟。
+ * 以前靠 short 档超时自动续跑，要真实等满 2 分钟；现在用 startAskAutoAnswer
+ * 在 ask_user 挂起时模拟用户作答（真实工具 Promise 唤醒路径），seconds 级完成。
+ * 超时路径本身由 ask-user-tool.test.ts 用注入短超时独立覆盖。
  */
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -15,6 +17,7 @@ import { TestContext } from "./test-context.js";
 import { TaskBatchService } from "../services/task-batch-service.js";
 import { readTraceLog } from "./trace.js";
 import { removeDirWithRetry } from "../_test-utils.js";
+import { startAskAutoAnswer } from "../test-cases/_runner/ask-answer-harness.js";
 import type { SSEEvent } from "@knowledge-world/shared";
 import type { TaskBatch } from "@knowledge-world/shared";
 
@@ -105,7 +108,7 @@ describe("取消选路 U3：多 running 批次必须 ask_user 消歧（mock）",
     await seedRunningBatch("u1", "batch-u3-b", sessionId);
 
     // run1: activate_skill → 收尾文本；run2（同一 mock 续消费）：list_batches →
-    // ask_user（2 分钟超时自动继续）→ 收尾文本
+    // ask_user（挂起后由 startAskAutoAnswer 模拟用户作答）→ 收尾文本
     const model = createMockModel({
       multiRound: [
         { toolCalls: [{ toolName: "activate_skill", args: { skill: "batch", reason: "用户要停下批量任务" } }] },
@@ -125,7 +128,17 @@ describe("取消选路 U3：多 running 批次必须 ask_user 消歧（mock）",
       llmConfig: llmConfig(), modelOverride: model as never,
       skillBatch: true,
     } satisfies AgentFlowInput;
-    const events = await collectSSEEvents(executeAgentFlow(input));
+    // 挂起即用真实 ask-response 唤醒（不再等 short 档 120s 超时）。
+    const auto = startAskAutoAnswer(TEST_DIR, "u1", (ask) => ({
+      selected_options: [ask.options[0] ?? "batch-u3-a"],
+    }));
+    let events: SSEEvent[];
+    try {
+      events = await collectSSEEvents(executeAgentFlow(input));
+    } finally {
+      auto.stop();
+    }
+    assert.ok(auto.answered.length >= 1, "ask_user 应挂起并被应答后同 turn 续跑");
     assert.equal(events.filter((e) => e.type === "done").length, 1, "全局只能有 1 个 done");
 
     // 注意：list_batches 是 silent 工具，不发 SSE tool_call_start（agent-flow.ts

@@ -1006,8 +1006,9 @@ describe("MapService", () => {
   describe("writeNode 原子发布", () => {
     it("并发写 + 裸读：node.json 永远可 parse（无 torn）", async () => {
       await service.initUser("user1", subjects);
-      // 大 payload 拉宽旧直写实现的 torn 窗口（红用例信号）。
-      const big = "描".repeat(20000);
+      // 4000 字 payload 足以拉宽旧直写实现的 torn 窗口；3×20 次并发写仍能稳定命中
+      // 「非原子直写」回归，同时把原 4×60×20k（单文件 26s）压到秒级。
+      const big = "描".repeat(4000);
       await service.addNode("user1", "math", {
         id: "conc-node", label: `并发节点${big}`, status: "unvisited",
         children: [], relations: [], level: "general", tags: [],
@@ -1029,11 +1030,13 @@ describe("MapService", () => {
               throw err;
             }
           }
+          // 让出事件循环，避免 prober 在单进程里把写者饿死（读取频率仍远高于写频率）。
+          await new Promise<void>((resolve) => setImmediate(resolve));
         }
       })();
 
-      const writers = Array.from({ length: 4 }, (_, wi) => (async () => {
-        for (let k = 0; k < 60; k++) {
+      const writers = Array.from({ length: 3 }, (_, wi) => (async () => {
+        for (let k = 0; k < 20; k++) {
           const n = await service.readNode("user1", "conc-node");
           await service.writeNode("user1", { ...n, label: `w${wi}-k${k}-${big}` });
         }

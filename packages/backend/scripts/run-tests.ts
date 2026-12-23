@@ -19,6 +19,8 @@
  *   real:live            — 真机里「直连真机」的那半（resolveRealLLMConfig，无视 --real-mode，慢且烧 token）
  *   all                  — all src test files (incl test-real)
  *   manifest             — files listed in scripts/smoke.manifest.json (backend array)
+ *   precommit            — mock minus files listed in scripts/full.manifest.json (Pre-Commit fast suite)
+ *   full-only            — files listed in scripts/full.manifest.json (Full Test long suite)
  *   mock-slow            — complement of manifest within mock scope (Smoke Slow)
  *
  * Options:
@@ -39,6 +41,7 @@ const __dirname = path.dirname(__filename);
 const BACKEND_ROOT = path.resolve(__dirname, "..");
 const PROJECT_ROOT = path.resolve(BACKEND_ROOT, "..", "..");
 const MANIFEST_PATH = path.join(PROJECT_ROOT, "scripts", "smoke.manifest.json");
+const FULL_MANIFEST_PATH = path.join(PROJECT_ROOT, "scripts", "full.manifest.json");
 
 // Every backend test process must use the project-local browser runtime.
 // (scripts/test.mjs also sets these; this covers direct `npm run test:*`.)
@@ -60,7 +63,18 @@ if (process.version !== "v20.19.1" && process.env.KW_SKIP_NODE_CHECK !== "1") {
 // ---------------------------------------------------------------------------
 
 interface Args {
-  scope: "mock" | "cases" | "real" | "real:replay" | "real:live" | "all" | "manifest" | "mock-slow" | "browser";
+  scope:
+    | "mock"
+    | "cases"
+    | "real"
+    | "real:replay"
+    | "real:live"
+    | "all"
+    | "manifest"
+    | "precommit"
+    | "full-only"
+    | "mock-slow"
+    | "browser";
   realMode?: string;
   concurrency?: number;
   /** 断点续跑：跳过「所有 case 的 sidecar 都已重锚」的回放型文件（仅 refresh / only-cached 有意义）。 */
@@ -140,6 +154,8 @@ function getDirsForScope(scope: Args["scope"]): { dirs: string[]; exclude: strin
     case "all":
       return { dirs: ["src"], exclude: [] };
     case "manifest":
+    case "precommit":
+    case "full-only":
     case "mock-slow":
     case "browser":
       // Manifest/browser scopes use the same discovery as mock, then filter.
@@ -163,6 +179,12 @@ interface SmokeManifest {
   frontend: string[];
 }
 
+interface FullManifest {
+  version: number;
+  backend: string[];
+  frontend: string[];
+}
+
 function loadManifest(): SmokeManifest {
   if (!fse.existsSync(MANIFEST_PATH)) {
     throw new Error(`Smoke manifest not found: ${MANIFEST_PATH}`);
@@ -171,35 +193,53 @@ function loadManifest(): SmokeManifest {
   return raw as SmokeManifest;
 }
 
+function loadFullManifest(): FullManifest {
+  if (!fse.existsSync(FULL_MANIFEST_PATH)) {
+    throw new Error(`Full Test manifest not found: ${FULL_MANIFEST_PATH}`);
+  }
+  const raw = fse.readJsonSync(FULL_MANIFEST_PATH);
+  return raw as FullManifest;
+}
+
 /**
  * Validate manifest paths against the discovered set of test files.
  * Rules:
  *   1. Normalize to forward slashes
  *   2. Every manifest entry must match a discovered file (no typos/escapes)
- *   3. At least 20 files (sanity threshold)
+ *   3. At least `minCount` files (sanity threshold against empty/truncated lists)
  */
-function validateManifest(manifestFiles: string[], discoveredFiles: string[]): string[] {
+function validateFileList(
+  label: string,
+  manifestFiles: string[],
+  discoveredFiles: string[],
+  minCount: number,
+): string[] {
   const discoveredSet = new Set(
     discoveredFiles.map(f => path.relative(BACKEND_ROOT, f).split(path.sep).join("/")),
   );
 
-  // Normalize manifest paths
   const normalized = manifestFiles.map(f => f.split(path.sep).join("/"));
 
   // Rule 2: every entry must exist in discovered set
   const missing = normalized.filter(f => !discoveredSet.has(f));
   if (missing.length > 0) {
     throw new Error(
-      `Manifest contains ${missing.length} file(s) not found in mock test discovery:\n  ${missing.join("\n  ")}`,
+      `${label} contains ${missing.length} file(s) not found in mock test discovery:\n  ${missing.join("\n  ")}`,
     );
   }
 
   // Rule 3: minimum count
-  if (normalized.length < 20) {
-    throw new Error(`Manifest has only ${normalized.length} backend files; minimum is 20`);
+  if (normalized.length < minCount) {
+    throw new Error(
+      `${label} has only ${normalized.length} backend files; minimum is ${minCount}`,
+    );
   }
 
   return normalized;
+}
+
+function validateManifest(manifestFiles: string[], discoveredFiles: string[]): string[] {
+  return validateFileList("Manifest", manifestFiles, discoveredFiles, 20);
 }
 
 // ---------------------------------------------------------------------------
@@ -342,6 +382,39 @@ async function main(): Promise<void> {
     // Convert validated relative paths back to absolute for spawning
     testFiles = validated.map(f => path.resolve(BACKEND_ROOT, f));
     scopeLabel = `manifest (${testFiles.length} files)`;
+  } else if (args.scope === "precommit") {
+    const manifest = loadManifest();
+    const validatedSmoke = validateManifest(manifest.backend, allFiles);
+    const full = loadFullManifest();
+    const validatedFull = validateFileList(
+      "Full manifest (backend)",
+      full.backend ?? [],
+      allFiles,
+      20,
+    );
+    const smokeSet = new Set(validatedSmoke);
+    const overlap = validatedFull.filter(f => smokeSet.has(f));
+    if (overlap.length > 0) {
+      throw new Error(
+        `Smoke and Full manifests overlap (${overlap.length} file(s)); a test cannot be in both:\n  ${overlap.join("\n  ")}`,
+      );
+    }
+    const fullSet = new Set(validatedFull);
+    testFiles = allFiles.filter(f => {
+      const rel = path.relative(BACKEND_ROOT, f).split(path.sep).join("/");
+      return !fullSet.has(rel);
+    });
+    scopeLabel = `precommit (${testFiles.length} files)`;
+  } else if (args.scope === "full-only") {
+    const full = loadFullManifest();
+    const validated = validateFileList(
+      "Full manifest (backend)",
+      full.backend ?? [],
+      allFiles,
+      20,
+    );
+    testFiles = validated.map(f => path.resolve(BACKEND_ROOT, f));
+    scopeLabel = `full-only (${testFiles.length} files)`;
   } else if (args.scope === "mock-slow") {
     const manifest = loadManifest();
     const manifestSet = new Set(

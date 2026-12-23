@@ -10,7 +10,7 @@
 - **临时工作树（项目根的兄弟目录，本机为 `D:\work_dir\kw_tmp_worktree`，即 `../kw_tmp_worktree`；本地分支 `kw_tmp`）**：临时任务 / 试验代码用。可以改 `packages/`、`scripts/` 等任何代码，但**成果只能 cherry-pick 回 `dev`，禁止在这棵树里 `push`**。
   - **初始化 / 同步（= 对齐 dev 最新代码）**：在这棵树内执行 `git fetch origin && git rebase origin/dev`；树内没有待交付工作时可直接 `git reset --hard origin/dev` 对齐。同步前先确认树内没有**尚未 cherry-pick 到 `dev`** 的提交。
   - **交付（仅当用户明确下达提交指令时）**：① 在这棵树内 `git commit`；② 到主工作树（`dev`）：先 `git stash push` 隔离不属于本次提交的在途改动 → `git cherry-pick <sha>` → 按下方「提交前强制规则」跑 smoke / amend 测试标签 / `git stash pop` / `push`；③ cherry-pick 冲突时**停下问用户**，不得用 merge 绕过。
-  - 这棵树默认没有 `node_modules` / `.env` / `.claude` / 各包 `dist/`（都在 `.gitignore` 内），首次跑测试或起服务前需 `npm install`、从主工作树复制 `.env`，并按依赖顺序编译 `shared → backend → frontend`（已实测：不编译则 smoke 的 `backend:manifest` / `frontend:manifest` 必失败；编译后 smoke 全绿约 221s）。
+  - 这棵树默认没有 `node_modules` / `.env` / `.claude` / 各包 `dist/`（都在 `.gitignore` 内），首次跑测试或起服务前需 `npm install`、从主工作树复制 `.env`，并按依赖顺序编译 `shared → backend → frontend`（已实测：不编译则 smoke 的 `backend:manifest` / `frontend:manifest` 必失败；编译后 smoke 全绿约 40s，2026-12-23 实测，目标 <60s）。
 - **动手前先确认自己在哪个工作树**：`git rev-parse --show-toplevel` 看路径，`git branch --show-current` 看分支。路径落在 `.claude/worktrees/doc` 就只能改文档；路径落在 `kw_tmp_worktree` 可以改代码、但交付只能走 cherry-pick；只有主工作树（`dev`）是 push 出口。
 - commit / 分支同步由用户自己管理，Agent 不要自作主张 merge / rebase / cherry-pick。**唯一例外**：用户明确下达提交指令且工作发生在 `kw_tmp_worktree` 时，按上面「交付」流程 cherry-pick 到 `dev`；其余场景一律不动分支。
 
@@ -83,7 +83,7 @@ npm --version    # v10.x
 node scripts/test.mjs smoke   # 必须全绿
 ```
 
-**本机耗时参考**：smoke ≈ 3 分钟、pre-commit ≈ 9 分钟（远高于脚本注释里标的 50s/90s，设超时/CI 预算按实测来）。
+**本机耗时参考（2026-12-23 实测，Node v20.19.1）**：smoke ≈ **39s**（硬目标 <60s）、pre-commit ≈ **244s**（硬目标 <5min）；Full Test（`node scripts/test.mjs full`，周度/大版本）无硬上限，含 Full-only 长用例 + 真 Chromium + E2E + 真 LLM real。若耗时明显高于这些数字，先确认是否用错 Node / 机器争抢。
 PATH 默认是 v22，直接 `node scripts/test.mjs smoke` 会用错版本；v22 下测试大多也能过，但**通过 ≠ 打包态一致**——
 涉及 `Blob`/`FileReader`/glob/`Uint8Array` 的用例、以及打包相关验收，必须在 v20.19.1 下复跑。
 
@@ -636,10 +636,12 @@ npm run test:all      # 全量：mock + real（mixed-cache-test 模式）
 
 | 命令 | 范围 | 说明 |
 |---|---|---|
-| `node scripts/test.mjs smoke` | shared+backend+frontend+electron+audit | 提交前跑（~90s，不含 e2e/real） |
+| `node scripts/test.mjs smoke` | shared+backend:manifest+frontend:manifest+electron+audit+scripts | **提交前跑（<60s 目标，实测 ~39s；不含 e2e/real）** |
+| `node scripts/test.mjs pre-commit` | shared+backend:precommit+frontend:precommit+electron+audit+scripts | **提交前全量 mock（<5min 目标，实测 ~244s；排除 Full-only 长用例）** |
+| `node scripts/test.mjs full [--no-real]` | pre-commit + full-only + 真 Chromium + e2e + backend real | **Full Test（周度/大版本；`--no-real` 跳过 LLM）** |
 | `node scripts/test.mjs backend:real:refresh` | backend real（refresh） | keyless 刷新录制 hash（0 token） |
 | `node scripts/test.mjs all` | smoke + backend-real | 含真实 LLM（mixed-cache-test） |
-| `node scripts/test.mjs release` | shared+backend+frontend+electron+audit+e2e+packaged-e2e | **发版前跑**（~8-10min，Windows 专用，含重新打包 + 打包产物 E2E，不含 real LLM） |
+| `node scripts/test.mjs release` | shared+backend+frontend+electron+audit+e2e+packaged-e2e | **发版前跑**（Windows 专用，含重新打包 + 打包产物 E2E，不含 real LLM） |
 
 ### 打包相关测试（按需跑，不在 test:all 内）
 
@@ -773,10 +775,12 @@ npm run build -w @knowledge-world/electron
 
 ### 测试命令
 
-**提交前 smoke 测试**（~90s，覆盖 shared + backend mock + frontend + electron，不含 real LLM 和 e2e）：
+**提交前 smoke / pre-commit 测试**（三层门禁：Smoke <60s；Pre-Commit <5min，全量 mock 减去 Full-only 长用例；Full Test 含 Full-only + 真 Chromium + E2E + real，周度/大版本跑）：
 
 ```bash
-node scripts/test.mjs smoke
+node scripts/test.mjs smoke        # ~39s（提交前必跑）
+node scripts/test.mjs pre-commit   # ~244s（全量 mock，提交前/合并前）
+node scripts/test.mjs full         # Full Test（周度/大版本；--no-real 跳过 LLM）
 ```
 
 **全量测试**（smoke + backend real LLM mixed-cache-test，晚上跑）：

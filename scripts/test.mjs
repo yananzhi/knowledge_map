@@ -9,11 +9,19 @@
  * Usage:
  *   node scripts/test.mjs <target> [options]
  *
+ * 套件分层（2026-12-23 定稿）：
+ *   Smoke（`smoke`，目标 <60s）         = smoke.manifest.json 快用例 + shared/electron/audit/scripts
+ *   Pre-Commit（`pre-commit`，目标 <5min）= 全量 mock 去掉 full.manifest.json 长用例
+ *   Full Test（`full`）                 = pre-commit 全部 + full-only 长用例 + 真 Chromium
+ *                                         + E2E + 真实 LLM real（周度/大版本跑；--no-real 可跳过）
+ *
  * Targets:
  *   shared              Shared package schema tests
- *   backend             Backend mock tests (full mock scope)
- *   backend:manifest     Backend tests in smoke manifest (fast subset)
- *   backend:slow         Backend tests NOT in manifest (Smoke Slow)
+ *   backend             Backend mock tests (all, incl. long/full-only)
+ *   backend:manifest     Backend Smoke subset (smoke.manifest.json)
+ *   backend:precommit    Backend mock minus Full-only (Pre-Commit suite)
+ *   backend:full-only    Backend long tests from full.manifest.json (Full Test only)
+ *   backend:slow         Backend tests NOT in smoke manifest (legacy Smoke Slow)
  *   backend:browser      Real Chromium tests only (project-local runtime, serial)
  *   browser              Browser preflight + real Chromium tests
  *   backend:cases       Backend test-case framework only
@@ -23,25 +31,32 @@
  *   backend:real:refresh Backend keyless refresh (replay + rewrite prompt_hash, 0 token)
  *   backend:all         Full backend tests (mock + real)
  *   frontend            Frontend component tests (all)
- *   frontend:manifest    Frontend tests in smoke manifest (fast subset)
- *   frontend:slow        Frontend tests NOT in manifest (Smoke Slow)
+ *   frontend:manifest    Frontend Smoke subset (smoke.manifest.json)
+ *   frontend:precommit   Frontend all minus Full-only
+ *   frontend:full-only   Frontend long tests from full.manifest.json
+ *   frontend:slow        Frontend tests NOT in smoke manifest (legacy Smoke Slow)
  *   e2e                 Frontend E2E tests (Playwright, auto-starts backend)
  *   electron            Electron package tests
  *   audit               node_modules whitelist vs esbuild external
  *   scripts             Test-harness guards (scripts/ *.test.mjs, recursive)
- *   smoke               Smoke suite (shared + backend:manifest + frontend:manifest + electron + audit + scripts)
- *   smoke-slow          Smoke Slow (backend:slow + frontend:slow)
- *   pre-commit          Full pre-commit suite (all mock tests)
- *   all                 Smoke + backend real (mixed-cache-test)
+ *   smoke               Smoke suite (<60s target)
+ *   pre-commit          Pre-Commit suite (<5min target)
+ *   full (full-test)    Full Test suite (weekly / major release; includes long + e2e + real)
+ *   smoke-slow          Legacy complement of smoke manifest
+ *   all                 Smoke + backend real
  *   release             Full release suite (incl. e2e + packaged-e2e, Windows-only)
  *
  * Options:
  *   --no-stop-backend   Keep backend running after e2e
+ *   --no-real           full target: skip backend:real (no LLM config / no token use)
+ *   Env: KW_BACKEND_CONCURRENCY / KW_FRONTEND_FORKS override defaults (cores-2 / cores/3)
+ *        KW_BACKEND_START_TIMEOUT_MS override E2E backend cold-start timeout (default 300000)
  */
 
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -53,6 +68,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, "..");
 const MANIFEST_PATH = path.join(__dirname, "smoke.manifest.json");
+const FULL_MANIFEST_PATH = path.join(__dirname, "full.manifest.json");
 const PACKAGES = {
   shared: path.join(PROJECT_ROOT, "packages", "shared"),
   backend: path.join(PROJECT_ROOT, "packages", "backend"),
@@ -114,6 +130,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = process.env.KW_PLAYWRIGHT_BROWSERS_PATH;
 
 const argv = process.argv.slice(2);
 const noStopBackend = argv.includes("--no-stop-backend");
+const noReal = argv.includes("--no-real");
 const target = argv.find(a => !a.startsWith("--")) || "";
 
 // ---------------------------------------------------------------------------
@@ -125,6 +142,57 @@ function loadManifest() {
     throw new Error(`Smoke manifest not found: ${MANIFEST_PATH}`);
   }
   return JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf-8"));
+}
+
+function loadFullManifest() {
+  if (!fs.existsSync(FULL_MANIFEST_PATH)) {
+    throw new Error(`Full Test manifest not found: ${FULL_MANIFEST_PATH}`);
+  }
+  return JSON.parse(fs.readFileSync(FULL_MANIFEST_PATH, "utf-8"));
+}
+
+function availableCores() {
+  return os.availableParallelism?.() ?? os.cpus().length;
+}
+
+/**
+ * Backend `node --test` file concurrency. Defaults to min(8, cores-2) so the
+ * suite scales with the machine but never melts down from unbounded spawning.
+ * Override: KW_BACKEND_CONCURRENCY=<n>.
+ */
+function backendConcurrency() {
+  const env = parseInt(process.env.KW_BACKEND_CONCURRENCY ?? "", 10);
+  if (Number.isFinite(env) && env > 0) return env;
+  return Math.max(2, Math.min(8, availableCores() - 2));
+}
+
+/**
+ * Frontend vitest fork pool size. Defaults to min(6, floor(cores/3)).
+ * Override: KW_FRONTEND_FORKS=<n>.
+ */
+function frontendForks() {
+  const env = parseInt(process.env.KW_FRONTEND_FORKS ?? "", 10);
+  if (Number.isFinite(env) && env > 0) return env;
+  return Math.max(2, Math.min(6, Math.floor(availableCores() / 3)));
+}
+
+/** Frontend Pre-Commit files = all discovered − Full-only manifest list + sanity guards. */
+function frontendPrecommitFiles() {
+  const smoke = loadManifest();
+  const full = loadFullManifest();
+  const all = discoverFrontendFiles();
+  const allSet = new Set(all);
+  const fullList = Array.isArray(full.frontend) ? full.frontend : [];
+  const missing = fullList.filter((f) => !allSet.has(f));
+  if (missing.length > 0) {
+    throw new Error(`Full manifest frontend references missing file(s):\n  ${missing.join("\n  ")}`);
+  }
+  const fullSet = new Set(fullList);
+  const overlap = (smoke.frontend ?? []).filter((f) => fullSet.has(f));
+  if (overlap.length > 0) {
+    throw new Error(`Frontend smoke/full manifests overlap (${overlap.length} file(s)):\n  ${overlap.join("\n  ")}`);
+  }
+  return all.filter((f) => !fullSet.has(f));
 }
 
 /** Discover all frontend test files (same logic as vitest config). */
@@ -200,7 +268,10 @@ function runCommand(name, cmd, args, opts = {}) {
 // ---------------------------------------------------------------------------
 
 function runShared() {
-  return runCommand("shared", "npm", ["test"], { cwd: PACKAGES.shared, shell: true });
+  return runCommand("shared", process.execPath, ["scripts/run-tests-glob.mjs"], {
+    cwd: PACKAGES.shared,
+    shell: false,
+  });
 }
 
 function runBackend(scope = "mock", concurrency) {
@@ -231,18 +302,23 @@ function preflightFailed(results) {
   return !results.every((r) => r.passed);
 }
 
-function runFrontend(files, label) {
+function runFrontend(files, label, forks = frontendForks()) {
   if (!files || files.length === 0) {
     return Promise.resolve({ name: label, passed: true, durationMs: 0 });
   }
-  // Windows cmd.exe 命令行上限 8191 字符：测试文件数随功能增长（2026-10-30 V15 达 151 个，
-  // 全量约 8300 字符），必须分块跑，否则 "The command line is too long" 直接红。
-  // 按累计长度切块（每块 <6000，留余量给 npx/vitest 前后缀），块间串行、全过才算过。
+  // 直接 spawn vitest 入口（shell:false）而不是 npx + cmd.exe：Windows 的
+  // CreateProcess 命令行上限是 32767（cmd.exe 只有 8191），因此 213 个文件的
+  // 全量套件基本能装进一个进程，省掉多次 vitest 冷启动。
+  const vitestBin = path.join(PROJECT_ROOT, "node_modules", "vitest", "vitest.mjs");
+  const direct = fs.existsSync(vitestBin);
+  const cmd = direct ? process.execPath : "npx";
+  const baseArgs = direct ? [vitestBin, "run"] : ["vitest", "run"];
+  const chunkLimit = direct ? 24000 : 6000;
   const chunks = [];
   let cur = [];
   let curLen = 0;
   for (const f of files) {
-    if (curLen + f.length + 1 > 6000 && cur.length > 0) {
+    if (curLen + f.length + 1 > chunkLimit && cur.length > 0) {
       chunks.push(cur);
       cur = [];
       curLen = 0;
@@ -255,11 +331,17 @@ function runFrontend(files, label) {
     const start = Date.now();
     for (let i = 0; i < chunks.length; i++) {
       const tag = chunks.length > 1 ? `${label}[${i + 1}/${chunks.length}]` : label;
-      const r = await runCommand(tag, "npx", [
-        "vitest", "run", ...chunks[i],
-        "--poolOptions.forks.maxForks=2",
-        "--poolOptions.forks.minForks=2",
-      ], { cwd: PACKAGES.frontend, shell: true });
+      const r = await runCommand(
+        tag,
+        cmd,
+        [
+          ...baseArgs,
+          ...chunks[i],
+          "--poolOptions.forks.maxForks=" + forks,
+          "--poolOptions.forks.minForks=" + forks,
+        ],
+        { cwd: PACKAGES.frontend, shell: !direct },
+      );
       if (!r.passed) {
         return { name: label, passed: false, durationMs: Date.now() - start, stderr: r.stderr };
       }
@@ -330,7 +412,9 @@ function isBackendRunning() {
   });
 }
 
-async function startBackend(timeoutMs = 30000) {
+async function startBackend(
+  timeoutMs = parseInt(process.env.KW_BACKEND_START_TIMEOUT_MS ?? "300000", 10),
+) {
   if (await isBackendRunning()) {
     console.log(`[test.mjs] Backend already running on port ${BACKEND_PORT}`);
     return;
@@ -413,31 +497,79 @@ async function runSuites(suites) {
   return results;
 }
 
+/**
+ * Smoke — 最快门禁（目标 <60s）：只跑 smoke.manifest.json 圈定的快用例 +
+ * shared/electron/audit/scripts。不含真浏览器用例，故不跑 browser preflight。
+ */
 async function runSmokeSuite() {
   const manifest = loadManifest();
-  const preflight = await runBrowserPreflightSuite();
-  if (preflightFailed(preflight)) return preflight;
-  const rest = await runSuites([
+  return runSuites([
     { name: "shared", run: runShared },
-    { name: "backend:manifest", run: () => runBackend("manifest", 2) },
+    { name: "backend:manifest", run: () => runBackend("manifest", backendConcurrency()) },
     { name: "frontend:manifest", run: () => runFrontend(manifest.frontend, "frontend:manifest") },
     { name: "electron", run: runElectron },
     { name: "audit", run: runAudit },
     { name: "scripts", run: runScriptTests },
   ]);
-  return [...preflight, ...rest];
 }
 
+/**
+ * Smoke Slow — 兼容旧入口：smoke 之外的全部 mock 文件（含 Full-only）。
+ * 新代码请用 pre-commit（不含 Full-only）或 full（含全部）。
+ */
 async function runSmokeSlowSuite() {
   const manifest = loadManifest();
   const frontendSlow = complement(discoverFrontendFiles(), manifest.frontend);
   const preflight = await runBrowserPreflightSuite();
   if (preflightFailed(preflight)) return preflight;
   const rest = await runSuites([
-    { name: "backend:slow", run: () => runBackend("mock-slow", 2) },
+    { name: "backend:slow", run: () => runBackend("mock-slow", backendConcurrency()) },
     { name: "frontend:slow", run: () => runFrontend(frontendSlow, "frontend:slow") },
   ]);
   return [...preflight, ...rest];
+}
+
+/**
+ * Pre-Commit — 提交前全量回归（目标 <5min）：smoke ⊆ pre-commit，
+ * 但排除 scripts/full.manifest.json 里的长耗时用例（它们只在 Full Test 跑）。
+ */
+async function runPreCommitSuite() {
+  return runSuites([
+    { name: "shared", run: runShared },
+    { name: "backend:precommit", run: () => runBackend("precommit", backendConcurrency()) },
+    { name: "frontend:precommit", run: () => runFrontend(frontendPrecommitFiles(), "frontend:precommit") },
+    { name: "electron", run: runElectron },
+    { name: "audit", run: runAudit },
+    { name: "scripts", run: runScriptTests },
+  ]);
+}
+
+/**
+ * Full Test — 周度/大版本全量（耗时长但都必须保留的用例）：
+ * pre-commit 全部 + Full-only 长用例 + 真浏览器 + 前端 E2E + 真 LLM real 套件。
+ * 可用 --no-real 跳过真实 LLM 部分（CI/无模型配置时）。
+ */
+async function runFullSuite() {
+  const full = loadFullManifest();
+  const preflight = await runBrowserPreflightSuite();
+  if (preflightFailed(preflight)) return preflight;
+  const main = await runSuites([
+    { name: "shared", run: runShared },
+    { name: "backend:precommit", run: () => runBackend("precommit", backendConcurrency()) },
+    { name: "backend:full-only", run: () => runBackend("full-only", backendConcurrency()) },
+    { name: "frontend:precommit", run: () => runFrontend(frontendPrecommitFiles(), "frontend:precommit") },
+    { name: "frontend:full-only", run: () => runFrontend(full.frontend ?? [], "frontend:full-only") },
+    { name: "electron", run: runElectron },
+    { name: "audit", run: runAudit },
+    { name: "scripts", run: runScriptTests },
+  ]);
+  const longSuites = [
+    { name: "e2e", run: runE2E },
+    { name: "e2e:note-editor", run: runNoteEditorE2E },
+  ];
+  if (!noReal) longSuites.push({ name: "backend:real", run: () => runBackend("real") });
+  const longResults = await runSuites(longSuites);
+  return [...preflight, ...main, ...longResults];
 }
 
 // ---------------------------------------------------------------------------
@@ -481,9 +613,7 @@ async function runReleaseSuite() {
   if (preflightFailed(preflight)) return preflight;
   const results = await runSuites([
     { name: "shared", run: runShared },
-    // 全量 mock 与 manifest/slow 同限并发 2：不限并发时 M8（30s 轮询）等时序敏感用例在并行风暴下饿死
-    // （2026-10-30 V15 实测：不限并发连挂 M8；--test-concurrency 2 全量 4699 全绿）。
-    { name: "backend", run: () => runBackend("mock", 2) },
+    { name: "backend", run: () => runBackend("mock", backendConcurrency()) },
     { name: "frontend", run: () => runFrontend(discoverFrontendFiles(), "frontend") },
     { name: "electron", run: runElectron },
     { name: "audit", run: runAudit },
@@ -533,11 +663,15 @@ async function main() {
       case "shared":
         results = await runSuites([{ name: "shared", run: runShared }]); break;
       case "backend":
-        results = await runSuites([{ name: "backend", run: () => runBackend("mock", 2) }]); break;
+        results = await runSuites([{ name: "backend", run: () => runBackend("mock", backendConcurrency()) }]); break;
       case "backend:manifest":
-        results = await runSuites([{ name: "backend:manifest", run: () => runBackend("manifest", 2) }]); break;
+        results = await runSuites([{ name: "backend:manifest", run: () => runBackend("manifest", backendConcurrency()) }]); break;
+      case "backend:precommit":
+        results = await runSuites([{ name: "backend:precommit", run: () => runBackend("precommit", backendConcurrency()) }]); break;
+      case "backend:full-only":
+        results = await runSuites([{ name: "backend:full-only", run: () => runBackend("full-only", backendConcurrency()) }]); break;
       case "backend:slow":
-        results = await runSuites([{ name: "backend:slow", run: () => runBackend("mock-slow", 2) }]); break;
+        results = await runSuites([{ name: "backend:slow", run: () => runBackend("mock-slow", backendConcurrency()) }]); break;
       case "backend:browser":
         results = await runSuites([{ name: "backend:browser", run: () => runBackend("browser", 1) }]); break;
       case "browser": {
@@ -571,6 +705,15 @@ async function main() {
         results = await runSuites([{ name: "frontend:manifest", run: () => runFrontend(m.frontend, "frontend:manifest") }]);
         break;
       }
+      case "frontend:precommit": {
+        results = await runSuites([{ name: "frontend:precommit", run: () => runFrontend(frontendPrecommitFiles(), "frontend:precommit") }]);
+        break;
+      }
+      case "frontend:full-only": {
+        const full = loadFullManifest();
+        results = await runSuites([{ name: "frontend:full-only", run: () => runFrontend(full.frontend ?? [], "frontend:full-only") }]);
+        break;
+      }
       case "frontend:slow": {
         const m = loadManifest();
         results = await runSuites([{ name: "frontend:slow", run: () => runFrontend(complement(discoverFrontendFiles(), m.frontend), "frontend:slow") }]);
@@ -591,23 +734,11 @@ async function main() {
         results = await runSmokeSuite(); break;
       case "smoke-slow":
         results = await runSmokeSlowSuite(); break;
-      case "pre-commit": {
-        const preflight = await runBrowserPreflightSuite();
-        if (preflightFailed(preflight)) {
-          results = preflight;
-          break;
-        }
-        const rest = await runSuites([
-          { name: "shared", run: runShared },
-          { name: "backend", run: () => runBackend("mock", 2) },
-          { name: "frontend", run: () => runFrontend(discoverFrontendFiles(), "frontend") },
-          { name: "electron", run: runElectron },
-          { name: "audit", run: runAudit },
-          { name: "scripts", run: runScriptTests },
-        ]);
-        results = [...preflight, ...rest];
-        break;
-      }
+      case "full":
+      case "full-test":
+        results = await runFullSuite(); break;
+      case "pre-commit":
+        results = await runPreCommitSuite(); break;
       case "all": {
         const smoke = await runSmokeSuite();
         const real = await runSuites([{ name: "backend-real", run: () => runBackend("real") }]);
@@ -636,13 +767,20 @@ async function main() {
 function printUsage() {
   console.log(`Usage: node scripts/test.mjs <target> [options]
 
-Targets:
+分层套件:
+  smoke               Smoke (<60s)：smoke.manifest 快用例 + shared/electron/audit/scripts
+  pre-commit          Pre-Commit (<5min)：全量 mock 去掉 full.manifest 长用例
+  full, full-test     Full Test（周度/大版本）：pre-commit + full-only + 真 Chromium + E2E + real
+
+单套件:
   shared              Shared package schema tests
-  backend             Backend mock tests (full)
-  backend:manifest     Backend smoke manifest subset (fast)
-  backend:slow         Backend tests NOT in manifest
-  backend:browser      Real Chromium tests only (project-local runtime, serial)
-  browser              Browser preflight + real Chromium tests
+  backend             Backend mock tests (all)
+  backend:manifest    Backend Smoke subset
+  backend:precommit   Backend mock minus Full-only
+  backend:full-only   Backend Full-only long tests
+  backend:slow        Backend complement of smoke manifest (legacy)
+  backend:browser     Real Chromium tests only (project-local runtime, serial)
+  browser             Browser preflight + real Chromium tests
   backend:cases       Test-case framework only
   backend:real        Real LLM tests (mixed-cache)
   backend:real:record Real LLM tests + record
@@ -650,20 +788,22 @@ Targets:
   backend:real:refresh Keyless: replay recordings + rewrite prompt_hash (0 token)
   backend:all         All backend tests (mock + real)
   frontend            Frontend component tests (all)
-  frontend:manifest    Frontend smoke manifest subset (fast)
-  frontend:slow        Frontend tests NOT in manifest
+  frontend:manifest   Frontend Smoke subset
+  frontend:precommit  Frontend all minus Full-only
+  frontend:full-only  Frontend Full-only long tests
+  frontend:slow       Frontend complement of smoke manifest (legacy)
   e2e                 Frontend E2E tests (Playwright, auto-starts backend)
   electron            Electron package tests
   audit               node_modules consistency check
   scripts             Test-harness guards (scripts/ *.test.mjs, recursive)
-  smoke               Smoke suite (fast subset, <=60s)
-  smoke-slow          Slow tests (complement of smoke)
-  pre-commit          Full pre-commit suite (all mock tests)
+  smoke-slow          Legacy: smoke manifest complement (backend+frontend)
   all                 Smoke + backend real
   release             Full release suite (incl. e2e + packaged-e2e, Windows-only)
 
 Options:
   --no-stop-backend   Keep backend running after e2e
+  --no-real           full: skip backend:real (no LLM config / no token use)
+  Env: KW_BACKEND_CONCURRENCY / KW_FRONTEND_FORKS override defaults.
 `);
 }
 
