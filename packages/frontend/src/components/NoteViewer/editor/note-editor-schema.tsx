@@ -2,6 +2,7 @@ import {
   BlockNoteSchema,
   defaultBlockSpecs,
   defaultInlineContentSpecs,
+  defaultStyleSpecs,
   type Block,
   type BlockNoteEditor,
   type InlineContent,
@@ -120,6 +121,62 @@ const inlineMath = createReactInlineContentSpec(
   },
 );
 
+const inlineImage = createReactInlineContentSpec(
+  {
+    type: "inlineImage",
+    content: "none",
+    propSchema: {
+      url: { default: "" },
+      alt: { default: "" },
+      title: { default: "" },
+      href: { default: "" },
+    },
+  },
+  {
+    render: function InlineImage({ inlineContent }) {
+      const { url, alt, title, href } = inlineContent.props;
+      const image = (
+        <img src={url} alt={alt} title={title || undefined} />
+      );
+      return (
+        <span className="note-inline-image" contentEditable={false} data-note-inline-image>
+          {href ? (
+            <a href={href} target="_blank" rel="noopener noreferrer nofollow">{image}</a>
+          ) : image}
+        </span>
+      );
+    },
+    toExternalHTML: function InlineImageExternal({ inlineContent }) {
+      const { url, alt, title, href } = inlineContent.props;
+      return (
+        <span>
+          {href ? <a href={href}><img src={url} alt={alt} title={title || undefined} /></a> : <img src={url} alt={alt} title={title || undefined} />}
+        </span>
+      );
+    },
+  },
+);
+
+const richQuoteBlock = createReactBlockSpec(
+  {
+    type: "richQuote",
+    content: "none",
+    propSchema: {},
+  },
+  {
+    render: function RichQuoteBlock() {
+      return <span className="note-rich-quote-anchor" contentEditable={false} data-note-rich-quote />;
+    },
+    toExternalHTML: function RichQuoteBlockExternal({
+      childrenRef,
+    }: {
+      childrenRef: (node: HTMLElement | null) => void;
+    }) {
+      return <blockquote ref={childrenRef} />;
+    },
+  },
+);
+
 const protectedMarkdownBlock = createReactBlockSpec(
   {
     type: "protectedMarkdown",
@@ -141,15 +198,36 @@ const protectedMarkdownBlock = createReactBlockSpec(
   },
 );
 
+// BlockNote's default code mark excludes every other mark (bold, italic,
+// links, ...). CommonMark allows code spans inside emphasis/links and GFM
+// tables; relaxing the exclusion keeps the mark combination representable in
+// the editor while preserving the existing input rules and rendering.
+const relaxedCodeMark = defaultStyleSpecs.code.implementation.mark.extend({
+  excludes: "",
+});
+const relaxedCodeStyle: (typeof defaultStyleSpecs)["code"] = {
+  config: defaultStyleSpecs.code.config,
+  implementation: {
+    ...defaultStyleSpecs.code.implementation,
+    mark: relaxedCodeMark,
+  },
+};
+
 export const noteEditorSchema = BlockNoteSchema.create({
   blockSpecs: {
     ...defaultBlockSpecs,
     math: mathBlock(),
+    richQuote: richQuoteBlock(),
     protectedMarkdown: protectedMarkdownBlock(),
   },
   inlineContentSpecs: {
     ...defaultInlineContentSpecs,
     inlineMath,
+    inlineImage,
+  },
+  styleSpecs: {
+    ...defaultStyleSpecs,
+    code: relaxedCodeStyle,
   },
 });
 

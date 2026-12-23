@@ -1,13 +1,14 @@
 import { TextSelection } from "@tiptap/pm/state";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { NoteSelection } from "@knowledge-world/shared";
-import type { NoteBlock, NoteEditor, NoteInlineContent, NotePartialBlock } from "./note-editor-schema.js";
+import type { NoteBlock, NoteEditor, NotePartialBlock } from "./note-editor-schema.js";
 import {
   applyMarkdownSliceReplacements,
   parseMarkdownSource,
   type MarkdownSourceDocument,
   type MarkdownSourceSlice,
 } from "./markdown-codec.js";
+import { convertMarkdownDocumentToBlocks } from "./markdown-blocks.js";
 import {
   mapVisibleSelectionToMarkdown,
   type EditorSelectionBlock,
@@ -101,6 +102,39 @@ function fingerprint(block: NoteBlock): string {
   return JSON.stringify(block);
 }
 
+/**
+ * Serializes blocks to Markdown for source reconstruction. BlockNote's
+ * HTML→Markdown exporter ignores headings inside a blockquote, so rich quote
+ * blocks (multi-block blockquotes) are serialized recursively with `> ` lines
+ * instead of being flattened through the built-in exporter.
+ */
+function serializeBlocksToMarkdown(editor: NoteEditor, blocks: readonly NoteBlock[]): string {
+  const parts: string[] = [];
+  let buffer: NoteBlock[] = [];
+
+  const flush = (): void => {
+    if (buffer.length === 0) return;
+    const text = editor.blocksToMarkdownLossy(buffer).replace(/\n+$/, "");
+    if (text.length > 0) parts.push(text);
+    buffer = [];
+  };
+
+  for (const block of blocks) {
+    const record = block as unknown as { type?: string; children?: readonly NoteBlock[] };
+    if (record.type === "richQuote") {
+      flush();
+      const children = Array.isArray(record.children) ? record.children : [];
+      const inner = serializeBlocksToMarkdown(editor, children).replace(/\n+$/, "");
+      parts.push(inner.split("\n").map((line) => (line.length > 0 ? `> ${line}` : ">")).join("\n"));
+      continue;
+    }
+    buffer.push(block);
+  }
+  flush();
+
+  return parts.length > 0 ? `${parts.join("\n\n")}\n` : "";
+}
+
 function requireBlockId(block: NotePartialBlock): string {
   if (!block.id) {
     throw new Error("BlockNote produced a source block without an ID");
@@ -108,154 +142,23 @@ function requireBlockId(block: NotePartialBlock): string {
   return block.id;
 }
 
-function protectedBlock(block: NoteBlock, slice: MarkdownSourceSlice): NotePartialBlock {
+function createBlockId(): string {
+  const cryptoApi: { randomUUID?: () => string } | undefined = typeof globalThis.crypto !== "undefined"
+    ? globalThis.crypto as { randomUUID?: () => string }
+    : undefined;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  return `markdown-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function protectedBlock(slice: MarkdownSourceSlice): NotePartialBlock {
   return {
-    id: block.id,
+    id: createBlockId(),
     type: "protectedMarkdown",
     props: {
       markdown: slice.markdown,
       reason: slice.protectedReason ?? "extension",
     },
   };
-}
-
-interface ProtectedInlineMath {
-  readonly markdown: string;
-  readonly formulas: ReadonlyMap<string, string>;
-}
-
-/**
- * BlockNote's Markdown parser treats `_`, `*`, etc. inside `$...$` as Markdown
- * emphasis, splitting text nodes and even dropping characters (e.g. `g_{00}`
- * becomes italic `g{00}`). Replace each inline-math span with a plain token
- * before parsing, then restore inlineMath nodes from the token afterwards.
- */
-function protectInlineMath(slice: MarkdownSourceSlice): ProtectedInlineMath {
-  const spans = slice.inlineMathSpans ?? [];
-  if (spans.length === 0) return { markdown: slice.markdown, formulas: new Map() };
-  let markdown = slice.markdown;
-  const formulas = new Map<string, string>();
-  for (let index = spans.length - 1; index >= 0; index -= 1) {
-    const span = spans[index];
-    if (!span) continue;
-    const token = `KWINLINEMATHSPAN${index}TOKEN`;
-    formulas.set(token, span.formula);
-    markdown = `${markdown.slice(0, span.start)}${token}${markdown.slice(span.end)}`;
-  }
-  return { markdown, formulas };
-}
-
-function nextInlineMathToken(text: string, remaining: ReadonlySet<string>): { index: number; token: string } | null {
-  let bestIndex = -1;
-  let bestToken: string | null = null;
-  for (const token of remaining) {
-    const index = text.indexOf(token);
-    if (index >= 0 && (bestIndex < 0 || index < bestIndex)) {
-      bestIndex = index;
-      bestToken = token;
-    }
-  }
-  return bestToken === null ? null : { index: bestIndex, token: bestToken };
-}
-
-function convertInlineMathContent(
-  content: readonly NoteInlineContent[],
-  formulas: ReadonlyMap<string, string>,
-  remaining: Set<string>,
-): NoteInlineContent[] {
-  const converted: NoteInlineContent[] = [];
-  for (const item of content) {
-    if (item.type !== "text" || item.styles.code || remaining.size === 0) {
-      converted.push(item);
-      continue;
-    }
-
-    let remainingText = item.text;
-    while (remaining.size > 0) {
-      const hit = nextInlineMathToken(remainingText, remaining);
-      if (!hit) break;
-      const before = remainingText.slice(0, hit.index);
-      if (before) converted.push({ type: "text", text: before, styles: item.styles });
-      const formula = formulas.get(hit.token);
-      if (formula !== undefined) {
-        converted.push({ type: "inlineMath", props: { formula }, content: undefined });
-      }
-      remaining.delete(hit.token);
-      remainingText = remainingText.slice(hit.index + hit.token.length);
-    }
-    if (remainingText) converted.push({ type: "text", text: remainingText, styles: item.styles });
-  }
-  return converted;
-}
-
-interface NoteTableContentLike {
-  readonly type: "tableContent";
-  readonly rows: ReadonlyArray<{ readonly cells: readonly unknown[] }>;
-}
-
-function isTableContent(value: unknown): value is NoteTableContentLike {
-  return typeof value === "object"
-    && value !== null
-    && (value as { type?: unknown }).type === "tableContent"
-    && Array.isArray((value as { rows?: unknown }).rows);
-}
-
-function convertInlineMathTableContent(
-  content: NoteTableContentLike,
-  formulas: ReadonlyMap<string, string>,
-  remaining: Set<string>,
-): unknown {
-  return {
-    ...content,
-    rows: content.rows.map((row) => ({
-      ...row,
-      cells: row.cells.map((cell) => {
-        if (Array.isArray(cell)) {
-          return convertInlineMathContent(cell as readonly NoteInlineContent[], formulas, remaining);
-        }
-        if (
-          typeof cell === "object"
-          && cell !== null
-          && Array.isArray((cell as { content?: unknown }).content)
-        ) {
-          return {
-            ...cell,
-            content: convertInlineMathContent(
-              (cell as { content: readonly NoteInlineContent[] }).content,
-              formulas,
-              remaining,
-            ),
-          };
-        }
-        return cell;
-      }),
-    })),
-  };
-}
-
-function convertInlineMath(
-  block: NoteBlock,
-  formulas: ReadonlyMap<string, string>,
-  remaining: Set<string>,
-): NoteBlock {
-  const content = (block as { content?: unknown }).content;
-  let convertedContent = content;
-  if (Array.isArray(content)) {
-    convertedContent = convertInlineMathContent(
-      content as readonly NoteInlineContent[],
-      formulas,
-      remaining,
-    );
-  } else if (isTableContent(content)) {
-    convertedContent = convertInlineMathTableContent(content, formulas, remaining);
-  }
-  const withContent = convertedContent === content
-    ? block
-    : ({ ...block, content: convertedContent } as NoteBlock);
-  return {
-    ...withContent,
-    children: block.children.map((child) => convertInlineMath(child, formulas, remaining)),
-  } as NoteBlock;
 }
 
 const SELECTION_CONTENT_TYPES = new Set([
@@ -349,46 +252,24 @@ export class BlockNoteMarkdownAdapter implements NoteEditorAdapter {
 
   loadMarkdown(markdown: string): void {
     const document = parseMarkdownSource(markdown);
+    const blocksByTopLevelNode = convertMarkdownDocumentToBlocks(markdown);
+    if (blocksByTopLevelNode.length !== document.slices.length) {
+      throw new Error("Markdown block conversion did not align with source slices");
+    }
     const groups: SourceGroup[] = [];
     const blocks: NotePartialBlock[] = [];
 
-    for (const slice of document.slices) {
-      const protectedMath = protectInlineMath(slice);
-      const parsedBlocks = this.editor.tryParseMarkdownToBlocks(protectedMath.markdown);
-      const placeholder = parsedBlocks[0] ?? this.editor.tryParseMarkdownToBlocks(" ")[0];
-      if (!placeholder) {
-        throw new Error(`BlockNote could not create an editor placeholder for ${slice.id}`);
+    for (const [index, slice] of document.slices.entries()) {
+      if (slice.protectedReason) {
+        const block = protectedBlock(slice);
+        groups.push({ slice, blockIds: [requireBlockId(block)] });
+        blocks.push(block);
+        continue;
       }
 
-      let groupSlice = slice;
-      let blocksForSlice: NotePartialBlock[];
-      if (slice.protectedReason || slice.nodeType === "definition") {
-        groupSlice = { ...slice, protectedReason: slice.protectedReason ?? "extension" };
-        blocksForSlice = [protectedBlock(placeholder, groupSlice)];
-      } else if (slice.nodeType === "math") {
-        blocksForSlice = [{
-          id: placeholder.id,
-          type: "math",
-          props: { formula: slice.mathFormula ?? slice.markdown.replace(/^\$\$|\$\$$/g, "").trim() },
-        }];
-      } else if (parsedBlocks.length === 0) {
-        groupSlice = { ...slice, protectedReason: "extension" };
-        blocksForSlice = [protectedBlock(placeholder, groupSlice)];
-      } else if (protectedMath.formulas.size > 0) {
-        const remaining = new Set(protectedMath.formulas.keys());
-        const convertedBlocks = parsedBlocks.map((block) => convertInlineMath(block, protectedMath.formulas, remaining));
-        if (remaining.size > 0) {
-          groupSlice = { ...slice, protectedReason: "math" };
-          blocksForSlice = [protectedBlock(placeholder, groupSlice)];
-        } else {
-          blocksForSlice = convertedBlocks;
-        }
-      } else {
-        blocksForSlice = parsedBlocks;
-      }
-
-      groups.push({ slice: groupSlice, blockIds: blocksForSlice.map(requireBlockId) });
-      blocks.push(...blocksForSlice);
+      const converted = blocksByTopLevelNode[index] ?? [];
+      groups.push({ slice, blockIds: converted.map(requireBlockId) });
+      blocks.push(...converted);
     }
 
     if (document.slices.length === 0) {
@@ -487,16 +368,21 @@ export class BlockNoteMarkdownAdapter implements NoteEditorAdapter {
       const blocks = [...leadingNew, ...segments.flatMap((segment) => segment.blocks)];
       return {
         status: "ready",
-        markdown: blocks.length > 0 ? this.editor.blocksToMarkdownLossy(blocks) : "",
+        markdown: blocks.length > 0 ? serializeBlocksToMarkdown(this.editor, blocks) : "",
         changedSliceIds: [],
       };
     }
 
     const firstSegmentGroupIndex = segments.at(0)?.groupIndex;
-    const leadingTargetIndex = firstSegmentGroupIndex ?? 0;
+    const firstEditableGroupIndex = this.sourceGroups.findIndex((group) => group.blockIds.length > 0);
+    const leadingTargetIndex = firstSegmentGroupIndex
+      ?? (firstEditableGroupIndex >= 0 ? firstEditableGroupIndex : 0);
     const replacements: Array<{ sliceId: string; markdown: string }> = [];
 
     for (const [groupIndex, group] of this.sourceGroups.entries()) {
+      // Link reference definitions are represented purely in the source and
+      // have no editor blocks; keep their original Markdown untouched.
+      if (group.blockIds.length === 0) continue;
       const slice = group.slice;
       const segment = segments.find((candidate) => candidate.groupIndex === groupIndex);
       const leading = groupIndex === leadingTargetIndex ? leadingNew : [];
@@ -508,7 +394,7 @@ export class BlockNoteMarkdownAdapter implements NoteEditorAdapter {
             reason: `A protected Markdown block was removed: ${slice.id}`,
           };
         }
-        const markdown = leading.length > 0 ? this.editor.blocksToMarkdownLossy(leading) : "";
+        const markdown = leading.length > 0 ? serializeBlocksToMarkdown(this.editor, leading) : "";
         if (markdown !== slice.markdown) replacements.push({ sliceId: slice.id, markdown });
         continue;
       }
@@ -543,9 +429,9 @@ export class BlockNoteMarkdownAdapter implements NoteEditorAdapter {
         const beforeBlocks = [...leading, ...newBefore];
         const afterBlocks = newAfter;
         const parts = [
-          beforeBlocks.length > 0 ? this.editor.blocksToMarkdownLossy(beforeBlocks) : "",
+          beforeBlocks.length > 0 ? serializeBlocksToMarkdown(this.editor, beforeBlocks) : "",
           slice.markdown,
-          afterBlocks.length > 0 ? this.editor.blocksToMarkdownLossy(afterBlocks) : "",
+          afterBlocks.length > 0 ? serializeBlocksToMarkdown(this.editor, afterBlocks) : "",
         ].filter((part) => part.length > 0);
         const markdown = parts.join("\n\n");
         if (markdown !== slice.markdown) replacements.push({ sliceId: slice.id, markdown });
@@ -556,9 +442,9 @@ export class BlockNoteMarkdownAdapter implements NoteEditorAdapter {
         const beforeBlocks = [...leading, ...newBefore];
         const afterBlocks = newAfter;
         const parts = [
-          beforeBlocks.length > 0 ? this.editor.blocksToMarkdownLossy(beforeBlocks) : "",
+          beforeBlocks.length > 0 ? serializeBlocksToMarkdown(this.editor, beforeBlocks) : "",
           slice.markdown,
-          afterBlocks.length > 0 ? this.editor.blocksToMarkdownLossy(afterBlocks) : "",
+          afterBlocks.length > 0 ? serializeBlocksToMarkdown(this.editor, afterBlocks) : "",
         ].filter((part) => part.length > 0);
         const markdown = parts.join("\n\n");
         if (markdown !== slice.markdown) replacements.push({ sliceId: slice.id, markdown });
@@ -567,7 +453,7 @@ export class BlockNoteMarkdownAdapter implements NoteEditorAdapter {
 
       replacements.push({
         sliceId: slice.id,
-        markdown: this.editor.blocksToMarkdownLossy([...leading, ...segment.blocks]),
+        markdown: serializeBlocksToMarkdown(this.editor, [...leading, ...segment.blocks]),
       });
     }
 

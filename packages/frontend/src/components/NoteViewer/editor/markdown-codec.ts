@@ -182,9 +182,12 @@ export function parseMarkdownSource(source: string): MarkdownSourceDocument {
   let previousEnd = 0;
 
   for (const [index, node] of parsed.children.entries()) {
-    const start = node.position?.start.offset;
+    const rawStart = node.position?.start.offset;
     const end = node.position?.end.offset;
-    if (start === undefined || end === undefined || start < previousEnd || end < start || end > source.length) {
+    // remark can report a Setext heading starting at an earlier definition
+    // (e.g. "[foo]: /url\nbar\n==="); clamp so source slices stay disjoint.
+    const start = rawStart === undefined ? undefined : Math.max(rawStart, previousEnd);
+    if (start === undefined || end === undefined || end < start || end > source.length) {
       throw new Error(`Markdown source positions are invalid at block ${index}`);
     }
 

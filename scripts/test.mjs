@@ -31,6 +31,7 @@
  *   backend:real:refresh Backend keyless refresh (replay + rewrite prompt_hash, 0 token)
  *   backend:all         Full backend tests (mock + real)
  *   frontend            Frontend component tests (all)
+ *   markdown-test       Markdown Test（CommonMark/GFM/markdown-it 数据集渲染回归）
  *   frontend:manifest    Frontend Smoke subset (smoke.manifest.json)
  *   frontend:precommit   Frontend all minus Full-only
  *   frontend:full-only   Frontend long tests from full.manifest.json
@@ -700,6 +701,8 @@ async function main() {
         results = await runSuites([{ name: "backend:all", run: () => runBackend("all") }]); break;
       case "frontend":
         results = await runSuites([{ name: "frontend", run: () => runFrontend(discoverFrontendFiles(), "frontend") }]); break;
+      case "markdown-test":
+        results = await runSuites([{ name: "markdown-test", run: () => runFrontend(["src/markdown-test/markdown-test.test.tsx"], "markdown-test") }]); break;
       case "frontend:manifest": {
         const m = loadManifest();
         results = await runSuites([{ name: "frontend:manifest", run: () => runFrontend(m.frontend, "frontend:manifest") }]);
@@ -788,6 +791,7 @@ function printUsage() {
   backend:real:refresh Keyless: replay recordings + rewrite prompt_hash (0 token)
   backend:all         All backend tests (mock + real)
   frontend            Frontend component tests (all)
+  markdown-test       Markdown Test (CommonMark/GFM/markdown-it rendering suite)
   frontend:manifest   Frontend Smoke subset
   frontend:precommit  Frontend all minus Full-only
   frontend:full-only  Frontend Full-only long tests

@@ -277,3 +277,15 @@
   overflow: auto;
   white-space: pre-wrap;
 }
+
+/* Multi-block blockquote: rendered as a styled container around its child blocks. */
+.note-editor-view .bn-block-content[data-content-type="richQuote"] {
+  display: none;
+}
+
+.note-editor-view .bn-block:has(> .bn-block-content[data-content-type="richQuote"]),
+.note-editor-view .bn-block:has(> .react-renderer > .bn-block-content[data-content-type="richQuote"]) {
+  border-left: 2px solid #7d797a;
+  color: #7d797a;
+  padding-left: 1em;
+}
