@@ -16,6 +16,44 @@ test.use({ hasTouch: true });
 
 test("mobile: tapping a guidance word sends message to chat", async ({ page }) => {
   test.setTimeout(90000);
+  // This is a UI flow test, not a real-LLM test: mock guidance + chat SSE locally so no external LLM runs.
+  await page.route("**/api/chat/default/guidance*", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        words: [
+          { text: "这句话什么意思？", message: "这句话是什么意思？" },
+          { text: "举个例子", message: "能举个例子吗？" },
+        ],
+        is_fallback: false,
+      }),
+    }),
+  );
+  await page.route("**/api/nodes/default/math/guidance", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        words: [
+          { text: "这句话什么意思？", message: "这句话是什么意思？" },
+          { text: "举个例子", message: "能举个例子吗？" },
+        ],
+        is_fallback: false,
+      }),
+    }),
+  );
+  await page.route("**/api/chat/default", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    return route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      headers: { "Cache-Control": "no-cache" },
+      body:
+        `data: ${JSON.stringify({ type: "text", content: "这是 Mock LLM 的回复。" })}\n\n` +
+        `data: ${JSON.stringify({ type: "done", trace_id: "mock-guide" })}\n\n`,
+    });
+  });
   // Emulate a real phone — triggers isMobile=true in DeviceContext.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?user=default");

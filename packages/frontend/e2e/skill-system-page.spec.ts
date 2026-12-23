@@ -24,10 +24,12 @@ import { clearUserBatches, ensureUserConfig } from "./reset-user-state.js";
  * - 图注"详细程度"这种质量判断不进本用例（test-real R-2）。
  *
  * 运行：npx playwright test skill-system-page
- * 注意：真 LLM，两轮建页 ≈ 8-15 分钟；失败时先看产物 HTML 再重跑（retries=1）。
+ * 真 LLM 行为用例，默认跳过；设置 KW_E2E_REAL_LLM=1 且本地 LLM 配置可用时才运行。
+ * 注意：两轮建页 ≈ 8-15 分钟；失败时先看产物 HTML 再重跑（retries=1）。
  */
 
 const BASE = "http://localhost:5173";
+const RUN_REAL_LLM = process.env.KW_E2E_REAL_LLM === "1";
 /**
  * 2026-10-18：改为**每次运行全新用户**。这些用例断言「建出了新页面」（fresh 节点差集），
  * 而旧写法复用固定用户 `e2eskill-sys3`，历次运行留下的页面让模型 create_node 直接报
@@ -197,6 +199,7 @@ test.describe("系统 Skill 建页铁律端到端", () => {
   test.setTimeout(25 * 60 * 1000);
 
   test("E2E-3：铁律生效（指纹+长度+图注）→ 停用后新页无指纹", async ({ page }) => {
+    test.skip(!RUN_REAL_LLM, "requires a working real LLM; set KW_E2E_REAL_LLM=1 to run");
     await gotoUser(page, USER);
     await cleanUserSkills(page, USER);
     await openSkills(page);

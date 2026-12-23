@@ -20,7 +20,7 @@ import { clearUserBatches, ensureUserConfig } from "./reset-user-state.js";
  * - B 只验冲突节 + 双方名字 + 坚持保存成功；歧义/不可执行/影响面不进 E2E。
  *
  * 运行：npx playwright test skill-system-review
- * 其中 E2E-5B 依赖真 LLM，默认跳过；设置 KW_E2E_REAL_LLM=1 且本地 LLM 配置可用时才运行。
+ * 真 LLM 行为用例，默认跳过；设置 KW_E2E_REAL_LLM=1 且本地 LLM 配置可用时才运行。
  */
 
 const BASE = "http://localhost:5173";
@@ -116,6 +116,7 @@ test.describe("开关与审核端到端", () => {
   test.setTimeout(15 * 60 * 1000);
 
   test("E2E-5A：停用 skill-author → 建技能不出 save 卡片 → 重启用恢复", async ({ page }) => {
+    test.skip(!RUN_REAL_LLM, "requires a working real LLM; set KW_E2E_REAL_LLM=1 to run");
     // 固定用户长期复用：配置可能是旧 provider/过期 Key。用 default 的当前配置覆盖，
     // 保证审核与闲聊都走同一套可用真 LLM。
     await ensureUserConfig(USER, { overwrite: true });

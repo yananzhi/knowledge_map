@@ -16,6 +16,10 @@ export default defineConfig({
   // note-editor.spec.ts runs against its own Vite fixture server (e2e/note-editor.vite.config.ts)
   // via note-editor-playwright.config.ts; it must not be picked up by the app dev-server config.
   testIgnore: ["**/multi-map-e09-perf.spec.ts", "**/note-editor.spec.ts"],
+  // 默认 E2E 统一使用本地 Mock LLM（把 data 下测试配置临时指向 mock 服务并在结束后恢复）；
+  // KW_E2E_REAL_LLM=1 时 globalSetup 跳过，真机用例走真实配置。
+  globalSetup: "./e2e/global-mock-llm-setup.ts",
+  globalTeardown: "./e2e/global-mock-llm-teardown.ts",
   // Retry once: the D3/SVG e2e specs occasionally flake on first run under load
   // (node not rendered within 20s, srcdoc origin race) — a retry absorbs that
   // without masking real regressions (a consistently-failing test still fails

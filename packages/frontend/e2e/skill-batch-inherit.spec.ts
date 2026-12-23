@@ -27,10 +27,12 @@ import { clearUserBatches, ensureUserConfig } from "./reset-user-state.js";
  * - 每页指纹是严格 EACH（Skill 原文"每个页面"）；若模型多建了页同样要含。
  *
  * 运行：npx playwright test skill-batch-inherit
- * 注意：真 LLM，全程 ≈ 15-30 分钟；失败时先看产物页与 trace 再重跑（retries=1）。
+ * 真 LLM 行为用例，默认跳过；设置 KW_E2E_REAL_LLM=1 且本地 LLM 配置可用时才运行。
+ * 注意：全程 ≈ 15-30 分钟；失败时先看产物页与 trace 再重跑（retries=1）。
  */
 
 const BASE = "http://localhost:5173";
+const RUN_REAL_LLM = process.env.KW_E2E_REAL_LLM === "1";
 /**
  * 2026-10-18：改为**每次运行全新用户**。本用例轮询「批量跑完后新增页面数 > 0」，复用固定用户
  * `e2eskill-sys4` 时历次运行的同名页面会让 create_node 报「节点已存在」→ 永远 fresh=0 假红。
@@ -227,6 +229,7 @@ test.describe("按需 Skill 批量透传端到端", () => {
   test.setTimeout(60 * 60 * 1000);
 
   test("E2E-4：计时器约定透传批量（每页标记 + trace 激活事件）", async ({ page }) => {
+    test.skip(!RUN_REAL_LLM, "requires a working real LLM; set KW_E2E_REAL_LLM=1 to run");
     await gotoUser(page, USER);
     await cleanUserSkills(page, USER);
     await openSkills(page);

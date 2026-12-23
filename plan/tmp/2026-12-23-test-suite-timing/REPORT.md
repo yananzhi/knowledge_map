@@ -232,3 +232,35 @@ TAP 聚合显示 backend:manifest 里已混入大量后来变重的用例（原�
   跳过 8 个均为 env 条件用例（`KW_E2E_REAL_LLM=1` / `KW_E2E_LLM_*` / `PHYSICS_E2E_DATA_DIR`）。
 - Full Test 组合预计：precommit 224s + backend full-only 797.6s + frontend full-only 27.4s + e2e 1626s
   ≈ **45min**（不含 real LLM 全量）；全流程各组成行已分别验证通过。
+
+## 8. E2E Mock LLM 化（同日追加）
+
+背景：检查后端日志发现默认 E2E 除了消息类用例外，选中节点/打开笔记触发的 guidance 等也会调用
+外部 LLM（上一轮全量 E2E 产生 615 次 opencode + 84 次 commandcode 外呼）；且 `model-seat-switch`
+之前依赖真实 opencode 模型（还被改成过昂贵的 deepseek-v4-pro）。按要求：**非真机用例不访问真实 LLM**。
+
+实施：
+- 新增 `packages/frontend/e2e/mock-llm-server.ts`：本地 Mock LLM，支持 `POST /chat/completions`
+  （openai chat SSE）与 `POST /responses`（openai-responses SSE）以及 GET `/models`；每次启动用随机端口。
+- 新增 `global-mock-llm-setup.ts` / `global-mock-llm-teardown.ts` 并挂到 `playwright.config.ts`：
+  - 未设 `KW_E2E_REAL_LLM=1` 时：启动本地 mock 服务，临时把 `packages/backend/data` 下所有用户
+    LLM 配置（V0/V1）的 base_url 改为本地 mock、key 改为 mock-key（移除 proxy_url），备份到
+    `packages/frontend/data-test/e2e-mock-llm/`；全部用例结束后恢复配置并杀掉 mock 进程。
+  - `KW_E2E_REAL_LLM=1` 时跳过改写（真机用例走真实配置）。
+- `model-seat-switch`：彻底去掉真实 opencode 配置与 key；测试内自建本地 mock 服务，配置两条本地连接
+  （openai → `deepseek-v4.1-flash` 仅作 catalog/thinking 档位测试标签、openai-responses → `gpt-6.2-sol`
+  同样只是标签），两轮对话全部打到本地 mock（并断言请求只到 `/v1/...`），不访问任何外部模型。
+- `mobile-guidance-word`：`page.route` 把 guidance 与 `/api/chat/default` 改为脚本化 SSE，不再触发真实 LLM。
+- `selection-ask`：之前已用本地 mock OpenAI server（18590），保持。
+- 真 LLM 行为用例统一默认跳过，设置 `KW_E2E_REAL_LLM=1` 才运行：
+  `skill-system-chat`（E2E-1/E2E-2）、`skill-system-page`（E2E-3）、`skill-batch-inherit`（E2E-4）、
+  `skill-system-review`（E2E-5A/5B）、`skill-batch-trigger`、`concurrency-note-during-turn`、
+  `concurrency-session-cancel`、`note-table-live`；以及需要专用 env 的 `llm-multi-model-copy`、`physics-deep-teaching`。
+
+复验（`data/logs/test-suite-timing/e2e-mock-final.log`）：
+- 默认 E2E：**61 passed / 0 failed / 13 skipped（490.6s = 8.2min）**；note-editor：22 passed（30.6s）；
+  TOTAL 521.2s（8.7min），比 Mock 化前 1626.1s（27.1min）快 **3.1×**。
+- 13 skipped 均为显式环境条件（上述真机用例 + llm-multi-model 2 + physics 1）。
+- 后端日志 `llm-fetch` 66 次请求全部是本地 mock 端口（127.0.0.1:10068/18590/13135），**外部 LLM 外呼 0 次**。
+- 测试结束后用户配置已恢复原值、mock 状态目录已清理；targeted 复测：model-seat-switch 16.4s、
+  mobile-guidance-word 8.0s、skill-system-chat 2 条 skip。

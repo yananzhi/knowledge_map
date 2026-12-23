@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalizeThinkingModelKey } from "@knowledge-world/shared";
 import type { LlmCatalogEntry } from "../src/services/api/config.js";
+import { startMockLlmServer } from "./mock-llm-server.js";
 import { clearUserSessions, ensureUserConfig } from "./reset-user-state.js";
 
 /**
@@ -15,70 +16,59 @@ import { clearUserSessions, ensureUserConfig } from "./reset-user-state.js";
  *  E5：删掉被会话引用的配置 → 回退全局 + 黄条（stale_override）
  *
  * 策略：
- * - 真后端 + 真 LLM；不依赖 default 配置里可能失效的第三方模型/key：
- *   从 default 配置读取可用的 opencode-go base_url + api_key，为用户自建两条连接
- *   （deepseek-v4.1-flash chat + deepseek-v4-pro responses），两条均走给定 key。
- * - 切换/持久化/删配置断言零 LLM；两轮 trivial 真机（1+1 / 2+2）只验
- *   “last_llm_route 生效 + 有 assistant 回复”，不验回复文本（容忍 LLM 抖动）。
+ * - 真后端 + 本地 Mock LLM（mock-llm-server.ts，/chat/completions 与 /responses 两条真实协议）。
+ *   不连任何真实 LLM、不读任何 api_key；本用例只验 UI/路由/持久化/notice，不验模型能力。
+ * - 自建两条指向本地 mock 的连接：
+ *     chat:      openai          model=deepseek-v4.1-flash（仅作为 THINKING_CATALOG 里已有档位能力的测试标签）
+ *     responses: openai-responses model=gpt-6.2-sol（同上；两个字符串都不会发往外部服务）
  *
  * 运行：npx playwright test model-seat-switch
- * 注意：两轮真机约 1-3 分钟；失败先看 trigger 文案与会话 last_llm_route 再重跑。
  */
 
 const USER = "e2emodelseat";
-const DS_NAME = "OpenCode Go deepseek v4.1 flash";
+const DS_NAME = "Mock Chat Model";
 const DS_MODEL = "deepseek-v4.1-flash";
-const RESP_MODEL = "deepseek-v4-pro";
-const RESP_NAME = "OpenCode Go deepseek v4 pro responses";
-const RESP_ID = "e2e-opencode-deepseek-pro-responses";
+const RESP_MODEL = "gpt-6.2-sol";
+const RESP_NAME = "Mock Responses Model";
+const RESP_ID = "e2e-mock-responses";
+const CHAT_ID = "e2e-mock-chat";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND_DATA_ROOT = path.resolve(__dirname, "../../backend/data");
 
 /**
- * 自包含用户配置：从 default 的 opencode-go 连接取 base_url/api_key，
- * 写两条本用例需要的连接（chat flash + responses pro），避免 default 漂移到
- * 失效的 muse/huanvel 配置导致“无可用 Responses 模型”。
+ * 自包含用户配置：两条连接都指向本地 Mock LLM，不依赖 default 的任何真实配置/key。
+ * 仅借用 default config.json 的无关字段（_version/language/content_gen 等）。
  */
-async function prepareDualModelConfig(): Promise<void> {
+async function prepareDualModelConfig(mockBaseUrl: string): Promise<void> {
   const candidates = [
     path.join(BACKEND_DATA_ROOT, "_knowledge-maps", "default", "settings", "config.json"),
     path.join(BACKEND_DATA_ROOT, "default", "config.json"),
   ];
-  let template: { _version?: number; llms?: Record<string, Record<string, unknown>> } | null = null;
+  let template: Record<string, unknown> = {};
   for (const p of candidates) {
     if (await fse.pathExists(p)) {
-      template = (await fse.readJson(p)) as typeof template;
+      template = (await fse.readJson(p)) as Record<string, unknown>;
       break;
     }
   }
-  if (!template?.llms) throw new Error("default config.json not found under backend/data");
-  const connections = Object.values(template.llms);
-  const source =
-    connections.find((c) => {
-      const base = String(c.base_url ?? "");
-      const models = Array.isArray(c.models) ? (c.models as Array<{ model?: string }>) : [];
-      return base.includes("opencode.ai/zen/go") && Boolean(c.api_key) && models.some((m) => m.model === DS_MODEL);
-    }) ??
-    connections.find((c) => String(c.base_url ?? "").includes("opencode.ai/zen/go") && Boolean(c.api_key));
-  if (!source) throw new Error("No opencode-go base_url/api_key configured in default config");
-
+  const baseUrl = `${mockBaseUrl}/v1`;
   const llms: Record<string, Record<string, unknown>> = {
-    "e2e-opencode-deepseek-flash": {
+    [CHAT_ID]: {
       name: DS_NAME,
       protocol: "openai",
-      provider: String(source.provider ?? "opencode-go"),
-      base_url: String(source.base_url),
-      api_key: String(source.api_key),
+      provider: "mock",
+      base_url: baseUrl,
+      api_key: "mock-key",
       default_model: DS_MODEL,
-      models: [{ model: DS_MODEL, thinking_effort: "xhigh", vision: true }],
+      models: [{ model: DS_MODEL, vision: true }],
     },
     [RESP_ID]: {
       name: RESP_NAME,
       protocol: "openai-responses",
-      provider: String(source.provider ?? "opencode-go"),
-      base_url: String(source.base_url),
-      api_key: String(source.api_key),
+      provider: "mock",
+      base_url: baseUrl,
+      api_key: "mock-key",
       default_model: RESP_MODEL,
       models: [{ model: RESP_MODEL }],
     },
@@ -86,7 +76,7 @@ async function prepareDualModelConfig(): Promise<void> {
   const config = {
     ...template,
     llms,
-    active_llm: "e2e-opencode-deepseek-flash",
+    active_llm: CHAT_ID,
     privacyPolicyAccepted: true,
     language: "zh-CN",
   };
@@ -129,9 +119,13 @@ test.describe("聊天框切换模型+档位端到端", () => {
   test.setTimeout(10 * 60 * 1000);
 
   test("E1 切模型/档位→持久化→生效→notice；E5 删配置→回退+黄条", async ({ page }) => {
+    const mock = await startMockLlmServer({
+      reply: (request) => (request.body.includes("1+1") ? "2" : "4"),
+    });
+    try {
     page.setDefaultTimeout(15000);
     await ensureUserConfig(USER, { overwrite: true });
-    await prepareDualModelConfig();
+    await prepareDualModelConfig(mock.baseUrl);
     await clearUserSessions(USER);
 
     // 只绕过登录，其余走真后端
@@ -166,7 +160,7 @@ test.describe("聊天框切换模型+档位端到端", () => {
     // 初始：全局 active（deepseek flash）
     await expect(trigger).toContainText(DS_MODEL, { timeout: 15000 });
 
-    // 切到 muse
+    // 切到 responses 连接（本地 Mock LLM）
     await trigger.click();
     await page.getByTestId(`model-seat-model-${responsesModel}`).click();
     await expect(trigger).toContainText(responsesModel, { timeout: 15000 });
@@ -181,7 +175,7 @@ test.describe("聊天框切换模型+档位端到端", () => {
     await page.getByTestId("model-seat-effort-low").click();
     await expect(page.getByTestId("model-seat-effort-trigger")).toContainText("low", { timeout: 15000 });
 
-    // 发一轮 trivial 真机 → last_llm_route 生效 muse
+    // 发一轮 → last_llm_route 生效 responses（本地 Mock LLM）
     await page.locator("textarea").first().fill("1+1=?只回数字");
     await page.locator('button[aria-label="发送消息"]').click();
     await expect(page.locator('button[aria-label="停止生成"]')).toHaveCount(0, { timeout: 4 * 60 * 1000 });
@@ -196,7 +190,7 @@ test.describe("聊天框切换模型+档位端到端", () => {
     const msgs1 = s1.json.session.messages as Array<{ role: string; content: string }>;
     expect(msgs1.some((m) => m.role === "assistant" && m.content.trim().length > 0)).toBe(true);
 
-    // 切回 deepseek 再发一轮 → notice 分隔带出现
+    // 切回 chat 再发一轮 → notice 分隔带出现
     await page.getByTestId("model-seat-trigger").click();
     await page.getByTestId(`model-seat-model-${DS_MODEL}`).click();
     await expect(page.getByTestId("model-seat-trigger")).toContainText(DS_MODEL, { timeout: 15000 });
@@ -205,7 +199,7 @@ test.describe("聊天框切换模型+档位端到端", () => {
     await expect(page.locator('button[aria-label="停止生成"]')).toHaveCount(0, { timeout: 4 * 60 * 1000 });
     await expect(page.getByTestId("model-switch-divider").first()).toBeVisible({ timeout: 15000 });
 
-    // E5：给会话挂上 muse 覆盖后删掉该配置 → 回退全局 + 黄条
+    // E5：给会话挂上 responses 覆盖后删掉该配置 → 回退全局 + 黄条
     await page.getByTestId("model-seat-trigger").click();
     await page.getByTestId(`model-seat-model-${responsesModel}`).click();
     await expect(page.getByTestId("model-seat-trigger")).toContainText(responsesModel, { timeout: 15000 });
@@ -215,5 +209,13 @@ test.describe("聊天框切换模型+档位端到端", () => {
     await page.waitForLoadState("networkidle").catch(() => { /* 兜底 */ });
     await expect(page.getByTestId("model-seat-stale-banner")).toBeVisible({ timeout: 20000 });
     await expect(page.getByTestId("model-seat-trigger")).toContainText(DS_MODEL, { timeout: 15000 });
+
+    // 两轮真实对话都只打到本地 Mock LLM（chat + responses 两条协议均被走到）。
+    expect(mock.requests.some((r) => r.url.includes("/responses"))).toBe(true);
+    expect(mock.requests.some((r) => r.url.includes("/chat/completions"))).toBe(true);
+    expect(mock.requests.every((r) => r.url.startsWith("/v1/"))).toBe(true);
+    } finally {
+      await mock.close();
+    }
   });
 });

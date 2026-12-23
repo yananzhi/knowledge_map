@@ -783,6 +783,10 @@ node scripts/test.mjs pre-commit   # ~224s（全量 mock，提交前/合并前�
 node scripts/test.mjs full         # Full Test（周度/大版本；--no-real 跳过 LLM）
 ```
 
+默认 E2E（`node scripts/test.mjs e2e`）通过 `playwright.config.ts` 的 globalSetup 自动使用**本地 Mock LLM**
+（临时把 `packages/backend/data` 下用户 LLM 配置指向本地 mock，结束后恢复），不产生外部 LLM 调用；
+真 LLM 行为用例默认 skip，需要设 `KW_E2E_REAL_LLM=1` 才运行（走真实模型配置）。
+
 **全量测试**（smoke + backend real LLM mixed-cache-test，晚上跑）：
 
 ```bash

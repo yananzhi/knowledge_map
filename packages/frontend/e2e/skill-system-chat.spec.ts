@@ -23,11 +23,13 @@ import { test, expect, type Page } from "@playwright/test";
  * - “无指纹”断言统一开新会话再验，排除模型沿历史的惯性复述（设计 §5 风险 2）。
  *
  * 运行：npx playwright test skill-system-chat
- * 注意：真 LLM，E2E-1 约 4 轮 ≈ 6-10 分钟，E2E-2 约 3 轮 ≈ 5-8 分钟；
+ * 真 LLM 行为用例，默认跳过；设置 KW_E2E_REAL_LLM=1 且本地 LLM 配置可用时才运行。
+ * 注意：E2E-1 约 4 轮 ≈ 6-10 分钟，E2E-2 约 3 轮 ≈ 5-8 分钟；
  * 失败时先看最后 assistant 原文再重跑（playwright.config retries=1）。
  */
 
 const BASE = "http://localhost:5173";
+const RUN_REAL_LLM = process.env.KW_E2E_REAL_LLM === "1";
 const USER1 = "e2eskill-sys1";
 const USER2 = "e2eskill-sys2";
 
@@ -213,6 +215,7 @@ test.describe("系统 Skill 影响聊天端到端", () => {
   test.setTimeout(20 * 60 * 1000);
 
   test("E2E-1：系统 Skill 改称谓（建→两轮生效→停用→删）", async ({ page }) => {
+    test.skip(!RUN_REAL_LLM, "requires a working real LLM; set KW_E2E_REAL_LLM=1 to run");
     await gotoUser(page, USER1);
     await cleanUserSkills(page, USER1);
     await openSkills(page);
@@ -239,6 +242,7 @@ test.describe("系统 Skill 影响聊天端到端", () => {
   });
 
   test("E2E-2：系统 Skill 改语气（建→两轮生效→删）", async ({ page }) => {
+    test.skip(!RUN_REAL_LLM, "requires a working real LLM; set KW_E2E_REAL_LLM=1 to run");
     await gotoUser(page, USER2);
     await cleanUserSkills(page, USER2);
     await openSkills(page);
