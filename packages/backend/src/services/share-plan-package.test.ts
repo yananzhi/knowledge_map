@@ -217,6 +217,7 @@ describe("share 包契约 · upgradeManifest 迁移链（C03/C04/C05/C06/C07/C15
     });
     assert.equal(parsed.kind, "subtree");
     assert.equal(parsed.format_version, CURRENT_FORMAT_VERSION);
+    assert.equal(parsed.root_id, "math");
   });
 
   it("C05 missing format_version defaults to v1 and migrates to current", () => {

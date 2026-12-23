@@ -83,7 +83,7 @@ npm --version    # v10.x
 node scripts/test.mjs smoke   # 必须全绿
 ```
 
-**本机耗时参考（2026-12-23 实测，Node v20.19.1）**：smoke ≈ **39s**（硬目标 <60s）、pre-commit ≈ **244s**（硬目标 <5min）；Full Test（`node scripts/test.mjs full`，周度/大版本）无硬上限，含 Full-only 长用例 + 真 Chromium + E2E + 真 LLM real。若耗时明显高于这些数字，先确认是否用错 Node / 机器争抢。
+**本机耗时参考（2026-12-23 实测，Node v20.19.1）**：smoke ≈ **35.5s**（硬目标 <60s）、pre-commit ≈ **224s**（硬目标 <5min）；Full Test（`node scripts/test.mjs full`，周度/大版本）无硬上限，含 Full-only 长用例 + 真 Chromium + E2E + 真 LLM real。若耗时明显高于这些数字，先确认是否用错 Node / 机器争抢。
 PATH 默认是 v22，直接 `node scripts/test.mjs smoke` 会用错版本；v22 下测试大多也能过，但**通过 ≠ 打包态一致**——
 涉及 `Blob`/`FileReader`/glob/`Uint8Array` 的用例、以及打包相关验收，必须在 v20.19.1 下复跑。
 
@@ -636,8 +636,8 @@ npm run test:all      # 全量：mock + real（mixed-cache-test 模式）
 
 | 命令 | 范围 | 说明 |
 |---|---|---|
-| `node scripts/test.mjs smoke` | shared+backend:manifest+frontend:manifest+electron+audit+scripts | **提交前跑（<60s 目标，实测 ~39s；不含 e2e/real）** |
-| `node scripts/test.mjs pre-commit` | shared+backend:precommit+frontend:precommit+electron+audit+scripts | **提交前全量 mock（<5min 目标，实测 ~244s；排除 Full-only 长用例）** |
+| `node scripts/test.mjs smoke` | shared+backend:manifest+frontend:manifest+electron+audit+scripts | **提交前跑（<60s 目标，实测 ~35.5s；不含 e2e/real）** |
+| `node scripts/test.mjs pre-commit` | shared+backend:precommit+frontend:precommit+electron+audit+scripts | **提交前全量 mock（<5min 目标，实测 ~224s；排除 Full-only 长用例）** |
 | `node scripts/test.mjs full [--no-real]` | pre-commit + full-only + 真 Chromium + e2e + backend real | **Full Test（周度/大版本；`--no-real` 跳过 LLM）** |
 | `node scripts/test.mjs backend:real:refresh` | backend real（refresh） | keyless 刷新录制 hash（0 token） |
 | `node scripts/test.mjs all` | smoke + backend-real | 含真实 LLM（mixed-cache-test） |
@@ -778,8 +778,8 @@ npm run build -w @knowledge-world/electron
 **提交前 smoke / pre-commit 测试**（三层门禁：Smoke <60s；Pre-Commit <5min，全量 mock 减去 Full-only 长用例；Full Test 含 Full-only + 真 Chromium + E2E + real，周度/大版本跑）：
 
 ```bash
-node scripts/test.mjs smoke        # ~39s（提交前必跑）
-node scripts/test.mjs pre-commit   # ~244s（全量 mock，提交前/合并前）
+node scripts/test.mjs smoke        # ~35.5s（提交前必跑）
+node scripts/test.mjs pre-commit   # ~224s（全量 mock，提交前/合并前）
 node scripts/test.mjs full         # Full Test（周度/大版本；--no-real 跳过 LLM）
 ```
 

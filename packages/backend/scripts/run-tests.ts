@@ -483,7 +483,10 @@ async function main(): Promise<void> {
   }
 
   // Build node --test command (flags only; files come from per-chunk spawn below)
-  const nodeArgs = ["--import", "tsx", "--test"];
+  // --test-force-exit：大量测试会触发 fire-and-forget 后台任务（标题生成、guidance 等），
+  // 测试/hook 全部结束后残留 timer 会把进程拖到几十秒甚至数分钟才退出（实测 R5 单测
+  // 5.6s 完成但进程挂 240s+）。测试断言已全部 await/收尾，不在退出阶段等待残留句柄。
+  const nodeArgs = ["--import", "tsx", "--test", "--test-force-exit"];
   // H-串行（2026-09-21，P0-4 收口）：写盘的真实模式（record/refresh）默认串行，
   // 防并发录制不保真；判定逻辑抽到 real-concurrency.ts 由单测锁定。
   const effectiveConcurrency = resolveEffectiveConcurrency(args.scope, args.realMode, args.concurrency);

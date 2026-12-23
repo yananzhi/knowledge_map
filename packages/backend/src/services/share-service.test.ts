@@ -6,42 +6,13 @@ import path from "node:path";
 import AdmZip from "adm-zip";
 import { MapService } from "./map-service.js";
 import { ShareService, remapHtmlUrls, topologicalSort } from "./share-service.js";
-import { upgradeManifest, CURRENT_FORMAT_VERSION } from "./share-migrators.js";
+import { CURRENT_FORMAT_VERSION } from "./share-migrators.js";
 import { CURRENT_DATA_VERSION } from "@knowledge-world/shared";
 import type { ShareZipManifest } from "@knowledge-world/shared";
 import type { WrongBookFile } from "@knowledge-world/shared";
 import type { QuizEvaluationFile } from "@knowledge-world/shared";
 
 const TEST_DIR = path.join(process.cwd(), "data-test-share-service");
-
-describe("share-migrators", () => {
-  it("upgradeManifest parses v1 manifest", () => {
-    const raw = {
-      format_version: 1,
-      data_version: 5,
-      root_id: "math",
-      exported_at: "2025-01-01T00:00:00Z",
-    };
-    const result = upgradeManifest(raw);
-    // v1 to v2 to v3 migration supplies the package kind and advances the manifest format.
-    assert.equal(result.format_version, CURRENT_FORMAT_VERSION);
-    assert.equal(result.kind, "subtree");
-    assert.equal(result.root_id, "math");
-  });
-
-  it("upgradeManifest defaults format_version to 1 when missing", () => {
-    const raw = { data_version: 5, root_id: "math", exported_at: "2025-01-01T00:00:00Z" };
-    const result = upgradeManifest(raw);
-    // 缺字段按 v1 处理，再走同一条迁移链升到当前版本
-    assert.equal(result.format_version, CURRENT_FORMAT_VERSION);
-    assert.equal(result.kind, "subtree");
-  });
-
-  it("upgradeManifest rejects future version", () => {
-    const raw = { format_version: 99, root_id: "x", exported_at: "2025-01-01T00:00:00Z" };
-    assert.throws(() => upgradeManifest(raw), /format_version 99 not supported/);
-  });
-});
 
 describe("ShareService (ZIP)", () => {
   let mapService: MapService;

@@ -7,8 +7,8 @@
 
 | 套件 | 优化前 | 优化后（实测） | 硬目标 |
 |---|---|---|---|
-| Smoke (`smoke`) | **572.5s**（backend:manifest 523.6s + frontend:manifest 39.8s） | **~39s**（backend:manifest ~19s + frontend:manifest ~13s + shared/electron/audit/scripts ~7s） | **< 60s ✅** |
-| Pre-Commit (`pre-commit`) | 超过 10 分钟即中止（仅跑完第一个 backend chunk 就 >10min；按全量逐文件实测推算 >13min） | **~244s**（backend:precommit ~172s + frontend:precommit ~66s + 其余 ~6s） | **< 5min ✅** |
+| Smoke (`smoke`) | **572.5s**（backend:manifest 523.6s + frontend:manifest 39.8s） | **~35.5s**（backend:manifest 16.1s + frontend:manifest 13.4s + shared/electron/audit/scripts ~6s） | **< 60s ✅** |
+| Pre-Commit (`pre-commit`) | 超过 10 分钟即中止（仅跑完第一个 backend chunk 就 >10min；按全量逐文件实测推算 >13min） | **~224s**（backend:precommit 155.8s + frontend:precommit 61.7s + 其余 ~6s） | **< 5min ✅** |
 | Full Test (`full`) | 无此套件（长用例混在 pre-commit 里） | 新增；承载 Full-only 长用例 + 真 Chromium + E2E + real LLM（周度/大版本跑） | 无硬上限 |
 
 ## 2. 基线测量
@@ -130,6 +130,7 @@ TAP 聚合显示 backend:manifest 里已混入大量后来变重的用例（原�
 | Real LLM 回放 | `data/logs/test-suite-timing/real-note-create-only-cached.log` | **4s** 全绿（0 token 回放） |
 | Real LLM 真机 | `data/logs/test-suite-timing/real-note-create-force-real.log` | **14s** 全绿（测试段 11.4s；`deepseek-v4.1-flash` 非 fast） |
 | E2E（完整 35 spec + note-editor） | `data/logs/test-suite-timing/e2e-final2.log` | 墙钟 1407s：e2e 1359.3s（61 过 / 5 败 / 9 跳过）+ note-editor 38.0s（20 过 / 2 败）；失败与本次改动无关（见 §6.3） |
+| E2E 修复后全量复验 | `data/logs/test-suite-timing/e2e-final3.log` | e2e **1595.7s（26.6min）66 passed / 0 failed / 8 skipped**；note-editor **30.4s 22 passed**；总 1626.1s |
 
 ## 6. 最终验收细节
 
@@ -186,3 +187,48 @@ TAP 聚合显示 backend:manifest 里已混入大量后来变重的用例（原�
 - 运行长套件时仍须完整日志落盘（勿截尾）；`plan/tmp/2026-12-23-test-suite-timing/logs/` 保留了本轮全量输出（约 17MB+）。
 - 清单后续维护：新增长用例时若耗时超过门禁预算，加入 `scripts/full.manifest.json`；
   改动清单后跑 `node scripts/test.mjs scripts`（含 `test-manifest-guard`）。
+
+## 7. 后续修复与二次优化（同日追加）
+
+### 7.1 修复失败（commit `aaa8616c`）
+
+| 问题 | 根因 | 修复 |
+|---|---|---|
+| Full-only 3 文件失败：`layout-migration` / `link-migrate` / `link-migrate-review` | ① V18 严格树校验后，老夹具本身非法（V1 用例给 `root` 建节点目录 → `INVALID_ID`；V14 夹具 `math.children=["math-density"]` 无该节点 → `MISSING_CHILD`）；② `link-migrate-review` 4 条旧断言仍锁 V18 之前的 fail-open（坏 node/map 跳过继续迁） | 夹具改为合法树（valid node id / 去掉悬空 child）；4 条期望改为 V18 fail-closed（整库回滚、坏文件原样、`_migration_failed`、保留 V14→V15 warn 检查）；`disk-normalizer` 对语义未变节点跳过重写（保住 R8 的 mtime/bytes 不变断言）。单跑 10/10、11/11、5/5 全绿 |
+| E2E 多图 4 个失败（f02×2、f03、release） | `usePersistedState` 在 key 变化（切图使 key 从 A 变 B）时不重读新 key，仍持有旧图 state，随后把旧图值写入新图键 → B 图继承 A 图 `collapsedNodeIds`（function 被隐藏）与 `tabs`（标签串图/丢失） | hook 增加 key 变化时重读新键的 render-phase 重置；加单测锁定切 key 不串写。多图 3 个 spec 6/6 通过 |
+| E2E `model-seat-switch` | 测试依赖 default 配置里的 `muse-spark-1.3-contributor` Responses 模型，但该模型在当前 key 下已不可用（`/models` 无此模型/区域限制）；V1 default 里只剩失效 huanvel key 的 responses 模型 | 测试自包含：从 default 读 opencode-go 的 base_url/key，为用户自建两条连接（`deepseek-v4.1-flash` chat + `deepseek-v4-pro` responses）；按实际模型断言 route；33s 通过 |
+| E2E note-editor 2 个失败 | WIP 已将大纲从弹窗改成常驻侧栏，旧 spec 仍按"点击大纲按钮开 dialog"操作；窄屏下侧栏占 10rem 挤压表格测量 | 按新侧栏交互更新 note06（点击大纲项/折叠展开/实时刷新）；窄屏用例先折叠侧栏再验表格操作；22/22 通过 |
+| 冷启动 192s | `packages/backend/data` 112 用户/434MB，首次启动维护全量迁移/扫描；首次完成后第二次启动 9.7-10s | `startBackend` 默认超时 30s→300s（`KW_BACKEND_START_TIMEOUT_MS` 可覆盖）；未删除用户数据 |
+
+### 7.2 二次提速与清理
+
+- **`--test-force-exit`（backend runner）**：大量测试本身早早结束，但 fire-and-forget 后台任务残留 timer
+  把进程拖住（实测 R5 单测 5.6s 完成、进程 240s 超时仍未退出）。在 `run-tests.ts` 固定加该 flag。
+  - Backend Full-only：1039.1s → **797.6s（13.3min）且 96 文件全绿**（其中浏览器 serial chunk 仍约 8min）。
+  - Pre-Commit：241.4s → **224.0s**（backend:precommit 155.8s + frontend:precommit 61.7s）。
+  - Smoke：约 **35.5s**（backend:manifest 16.1s + frontend:manifest 13.4s）。
+- **删除重复用例**：`share-service.test.ts` 的 3 条 `upgradeManifest` 用例与 `share-plan-package.test.ts`
+  C04/C05/C15 重复，删除前者并把 `root_id` 断言补进 C04（保留全部断言点）。
+- **删除死用例**：`ChatPanel.test.tsx` 中 2 条长期 `it.skip`（带 TODO，已间接覆盖/需重写 mock）；
+  删除只含 1 条永久 skip 的 `e2e/electron-navigate-back.spec.ts`（注释明确真实行为由 packaged-e2e 覆盖）。
+  E2E 现有 36 个 spec，默认套件 34 个。
+- **未再合并/删除的结论**：全库无跨文件语义重复（精确同名仅通用短名；近似标题对 0）；review/隔离/层级测试
+  互补；C6/C7/C8/D6、R 系列共享 harness 但覆盖不同操作交错；合并文件收益（少量启动开销）远小于
+  破坏隔离/并行度与失败定位的风险。剩余长用例（R 系列真实数据回退、note 历史/proposal、git/migration、
+  真 Chromium 视觉审核、E2E 真 LLM 批次）保留在 Full Test，其中单文件最长的 R5 约 128s（两次 revert 各 ~59s，
+  受 Git 逐文件读快照成本支配）。
+
+### 7.3 验证汇总（2026-12-23 追加）
+
+- 后端修复单跑：`layout-migration` 11/11、`link-migrate` 5/5、`link-migrate-review` 10/10、
+  `legacy-upgrade` / `stage1-map-integration` / `data-migrators` / `data-migrators-note` /
+  `disk-normalizer` / `journal-crash-recovery` 全部通过。
+- 前端修复单跑：`usePersistedState.test.ts` 5/5、`ChatPanel.test.tsx` 等 57/57 通过；
+  多图 E2E 6/6、note-editor 22/22、model-seat-switch 1/1。
+- Full-only 重跑：**PASS 797.6s（96 文件全绿）**。
+- Smoke：**PASS 35.5s**；Pre-Commit：**PASS 224.0s**。
+- E2E 全量重跑（`data/logs/test-suite-timing/e2e-final3.log`）：**PASS**
+  e2e 默认套件 **1595.7s（26.6min）66 passed / 0 failed / 8 skipped** + note-editor **30.4s 22 passed**；
+  跳过 8 个均为 env 条件用例（`KW_E2E_REAL_LLM=1` / `KW_E2E_LLM_*` / `PHYSICS_E2E_DATA_DIR`）。
+- Full Test 组合预计：precommit 224s + backend full-only 797.6s + frontend full-only 27.4s + e2e 1626s
+  ≈ **45min**（不含 real LLM 全量）；全流程各组成行已分别验证通过。
