@@ -195,6 +195,25 @@ describe("ChatPanel sendMessageWithSelection", () => {
     expect(sentCards[1]).toHaveTextContent("再看第二段");
   });
 
+  it("填入引用后待发送卡片区可作为可收缩的滚动区（输入区封顶时不得把工具栏/状态栏顶出）", async () => {
+    const ref = React.createRef<ChatPanelHandle>();
+    renderChatPanel(ref);
+    await waitForLoaded();
+
+    await act(async () => {
+      ref.current!.addSelectionToInput("先看第一段", selectionContext);
+    });
+
+    const cards = screen.getByTestId("pending-selection-cards");
+    // .kw-composer > * 默认 flex-shrink: 0；若这里不覆盖为可收缩，聊天栏高度封顶（60%）时
+    // composer 会被压缩、卡片区内容溢出，把工具栏和底部状态栏盖住/顶出可视区。
+    expect(cards.style.flexShrink).toBe("1");
+    expect(cards.style.minHeight).not.toBe("");
+    expect(parseFloat(cards.style.minHeight)).toBe(0);
+    expect(cards.style.overflowY).toBe("auto");
+    expect(cards.style.maxHeight).toBe("200px");
+  });
+
   it("removes a filled card together with its own requirement before sending", async () => {
     const ref = React.createRef<ChatPanelHandle>();
     renderChatPanel(ref);

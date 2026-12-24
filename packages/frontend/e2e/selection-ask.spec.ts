@@ -365,6 +365,32 @@ test.describe("selection ask menu (learning page + note)", () => {
     await expect(page.getByTestId("pending-selection-instruction-1")).toHaveValue("再看第二段");
     expect(requestBodies().length).toBe(beforeCount);
 
+    // 回归守卫（真机布局）：填入引用卡片后，输入区整体被 60% 高度封顶时，
+    // 待发送卡片区必须收缩并内部滚动，不得把工具栏/底部状态栏盖住或顶出可视区。
+    const composerLayout = await page.evaluate(() => {
+      const composer = document.querySelector(".kw-composer") as HTMLElement | null;
+      const toolbar = document.querySelector(".kw-toolbar") as HTMLElement | null;
+      const status = document.querySelector('[data-testid="chat-status-bar"]') as HTMLElement | null;
+      if (!composer || !toolbar || !status) return null;
+      const composerRect = composer.getBoundingClientRect();
+      const toolbarRect = toolbar.getBoundingClientRect();
+      const statusRect = status.getBoundingClientRect();
+      const hit = document.elementFromPoint(statusRect.left + statusRect.width / 2, statusRect.top + statusRect.height / 2);
+      return {
+        composerOverflow: composer.scrollHeight - composer.clientHeight,
+        toolbarBottom: toolbarRect.bottom,
+        composerBottom: composerRect.bottom,
+        statusBottom: statusRect.bottom,
+        viewportHeight: window.innerHeight,
+        statusHitInside: Boolean(hit && status.contains(hit)),
+      };
+    });
+    expect(composerLayout, "composer / toolbar / status bar should be rendered").not.toBeNull();
+    expect(composerLayout!.composerOverflow, "composer contents must not overflow into the status bar").toBeLessThanOrEqual(1);
+    expect(composerLayout!.toolbarBottom).toBeLessThanOrEqual(composerLayout!.composerBottom + 1);
+    expect(composerLayout!.statusBottom).toBeLessThanOrEqual(composerLayout!.viewportHeight + 1);
+    expect(composerLayout!.statusHitInside, "status bar must not be covered by overflowing composer content").toBe(true);
+
     // 一次发送：一个用户消息携带两张引用卡片
     await page.getByLabel("发送消息").click();
     await expect(page.getByTestId("pending-selection-card")).toHaveCount(0);

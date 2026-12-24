@@ -2770,6 +2770,10 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                 gap: 6,
                 maxHeight: 200,
                 overflowY: "auto",
+                // .kw-composer > * 默认 flex-shrink: 0；输入区被 60% 封顶时，
+                // 卡片区必须可收缩并内部滚动，否则会把工具栏和底部状态栏顶出可视区
+                flexShrink: 1,
+                minHeight: 0,
               }}
             >
               {pendingSelections.map((context, index) => (
