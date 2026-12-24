@@ -23,6 +23,7 @@ import {
   resetChatRevisions,
 } from "../services/chat-service.js";
 import { activeTurnRegistry } from "../services/debug/active-turn-registry.js";
+import { sessionTurnRegistry } from "../services/concurrency/session-turn-registry.js";
 
 const TEST_DIR = path.join(process.cwd(), "data-test-chat-session-routes");
 
@@ -53,6 +54,34 @@ describe("Chat Session Routes", () => {
     await removeDirWithRetry(TEST_DIR);
     resetChatRevisions();
     activeTurnRegistry.clear();
+    sessionTurnRegistry.clear();
+  });
+
+  describe("POST /api/chat/:userId/sessions/:sessionId/compact", () => {
+    it("returns a conflict while another session turn owns the lease", async () => {
+      const session = await new ChatService(TEST_DIR).createSession("user1");
+      const lease = sessionTurnRegistry.tryClaim("user1", session.id);
+      assert.ok(lease);
+      try {
+        const res = await app.inject({
+          method: "POST",
+          url: `/api/chat/user1/sessions/${session.id}/compact`,
+        });
+        assert.equal(res.statusCode, 409);
+        assert.equal(res.json().error, "session-busy");
+      } finally {
+        lease.release();
+      }
+    });
+
+    it("returns not-found for a session outside this map scope", async () => {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/chat/user1/sessions/missing-session/compact",
+      });
+      assert.equal(res.statusCode, 404);
+      assert.equal(res.json().error, "session-not-found");
+    });
   });
 
   describe("GET /api/chat/:userId/revision", () => {

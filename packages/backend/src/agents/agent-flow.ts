@@ -1506,6 +1506,7 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
       skillShared && skillShared.handoffMessageIds.length > 0 ? skillShared.handoffMessageIds : undefined,
       // 2026-09-28 chat images：本 turn 新附图片（缺席即纯文本）。
       input.imageInputs,
+      effectiveSessionId,
     ));
 
     const updatedNodes: string[] = [];
@@ -2337,6 +2338,7 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
             input.timeoutSeconds ? input.timeoutSeconds * 1000 : undefined,
             undefined,
             input.imageInputs,
+            effectiveSessionId,
           );
           for await (const chunk of retryResult.result.textStream) {
             fullContent += chunk;

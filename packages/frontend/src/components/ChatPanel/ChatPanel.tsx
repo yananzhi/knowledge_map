@@ -5,6 +5,7 @@ import {
   apiAbortChat,
   apiListSessions,
   apiGetSession,
+  apiCompactSession,
   apiCreateSession,
   apiActivateSession,
   apiDeleteSession,
@@ -660,6 +661,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   const loadIdRef = useRef(0);
   const alignIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const compactAbortRef = useRef<AbortController | null>(null);
   // SSE 存活标记：区分"正常流（提交后等 tool_call_end 清卡）"与
   // "parked（SSE 已死，tool_call_end 永不到）"。send 置 true；
   // onDone/onError/fetch-throw 置 false；新实例初始 false
@@ -1573,6 +1575,50 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   }, [refreshSessionList]);
 
   async function handleSendWithMessage(text: string, selectionInput?: SelectionContext | readonly SelectionContext[]) {
+    const normalizedText = text.trim();
+    if (normalizedText === "/compact") {
+      const sid = activeSessionIdRef.current;
+      if (!sid) {
+        setStatus(t("chat.compact.noSession", { defaultValue: "没有可压缩的会话" }));
+        return;
+      }
+      if (streaming || pendingAskRef.current) {
+        setStatus(t("chat.compact.busy", { defaultValue: "当前会话正在执行，稍后再试" }));
+        return;
+      }
+      if (compactAbortRef.current) {
+        setStatus(t("chat.compact.running", { defaultValue: "正在压缩会话…" }));
+        return;
+      }
+      const controller = new AbortController();
+      compactAbortRef.current = controller;
+      const cancelOnSessionChange = (): void => {
+        if (activeSessionIdRef.current !== sid) controller.abort();
+      };
+      const timer = window.setInterval(cancelOnSessionChange, 100);
+      setStatus(t("chat.compact.running", { defaultValue: "正在压缩会话…" }));
+      try {
+        await apiCompactSession(USER_ID, sid, controller.signal);
+        if (activeSessionIdRef.current === sid) setStatus(t("chat.compact.done", { defaultValue: "会话压缩完成" }));
+      } catch (error) {
+        if (controller.signal.aborted) {
+          if (activeSessionIdRef.current === sid) setStatus(t("chat.compact.cancelled", { defaultValue: "已取消会话压缩" }));
+        } else if (activeSessionIdRef.current === sid) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (message.includes("no-compaction-range")) {
+            setStatus(t("chat.compact.nothingToCompact", { defaultValue: "当前没有可压缩的早期对话" }));
+          } else if (message.includes("session-busy")) {
+            setStatus(t("chat.compact.busy", { defaultValue: "当前会话正忙，稍后再试" }));
+          } else {
+            setStatus(t("chat.compact.failed", { defaultValue: "会话压缩失败" }));
+          }
+        }
+      } finally {
+        window.clearInterval(timer);
+        if (compactAbortRef.current === controller) compactAbortRef.current = null;
+      }
+      return;
+    }
     // 纯文本为空但有待发送图片/划选卡片时允许发送；之后若文本仍空用默认提示词。
     const imagesToSend = pendingImagesRef.current;
     const passedContexts: SelectionContext[] = selectionInput
@@ -2990,6 +3036,11 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         <div className="kw-composer-status" data-testid="chat-status-bar" aria-label={t("chat.composerStatusAria", { defaultValue: "状态与显示选项" })}>
           {status && (
             <span className="kw-composer-status-text" role="status">{status}</span>
+          )}
+          {status === t("chat.compact.running", { defaultValue: "正在压缩会话…" }) && compactAbortRef.current && (
+            <button type="button" onClick={() => compactAbortRef.current?.abort()} aria-label={t("chat.stopGeneration")}>
+              {t("chat.stopGeneration")}
+            </button>
           )}
           {cacheView !== null && cacheView.hitRate !== null && (
             <div style={{ display: "flex", alignItems: "center", minWidth: 0, maxWidth: "100%" }}>

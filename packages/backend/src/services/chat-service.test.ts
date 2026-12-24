@@ -5,6 +5,7 @@ import fse from "fs-extra";
 import path from "node:path";
 import { ChatService } from "./chat-service.js";
 import { createMockModel, type MockLLMResponse } from "../agents/mock-llm.js";
+import { createCompactionCheckpoint, prepareCompaction, projectCompactedHistory } from "./chat-compaction.js";
 
 const TEST_DIR = path.join(process.cwd(), "data-test-chat-service");
 
@@ -21,6 +22,74 @@ describe("ChatService", () => {
   });
 
   describe("multi-session", () => {
+    it("stores a compaction checkpoint without changing chat messages and invalidates it after covered edits", async () => {
+      const session = await service.createSession("user1");
+      const messages = Array.from({ length: 5 }, (_, index) => [
+        { role: "user" as const, content: `request ${index}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString() },
+        { role: "assistant" as const, content: `response ${index}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString() },
+      ]).flat();
+      for (const message of messages) await service.appendMessage("user1", session.id, message);
+
+      const before = await service.readSession("user1", session.id);
+      assert.ok(before);
+      const plan = prepareCompaction(before.messages);
+      assert.ok(plan);
+      const checkpoint = createCompactionCheckpoint(plan, "目标：继续推进；下一步按既定约束完成。", "mock-model");
+      assert.equal(await service.storeCompactionCheckpoint("user1", session.id, checkpoint, undefined), true);
+
+      const saved = await service.readSession("user1", session.id);
+      assert.ok(saved);
+      assert.deepEqual(saved.messages, before.messages);
+      assert.equal(projectCompactedHistory(saved.messages, saved.compaction).checkpointUsed, true);
+
+      const covered = saved.messages[0];
+      assert.ok(covered);
+      await service.appendOrUpdateMessage("user1", session.id, { ...covered, content: "edited covered request" });
+      const edited = await service.readSession("user1", session.id);
+      assert.ok(edited);
+      assert.equal(projectCompactedHistory(edited.messages, edited.compaction).checkpointUsed, false);
+    });
+
+    it("keeps a retained historical image intact when injecting the compaction summary", async () => {
+      const { saveImages } = await import("./attachment-service.js");
+      const png = Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        "base64",
+      );
+      const [meta] = await saveImages(TEST_DIR, "user1", [
+        { mediaType: "image/png", data: new Uint8Array(png), name: "retained.png" },
+      ]);
+      const session = await service.createSession("user1");
+      for (let index = 0; index < 2; index++) {
+        await service.appendMessage("user1", session.id, {
+          role: "user", content: `old request ${index}: please preserve the established learning constraints and unfinished work.`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        });
+        await service.appendMessage("user1", session.id, {
+          role: "assistant", content: `old answer ${index}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        });
+      }
+      await service.appendMessage("user1", session.id, {
+        role: "user", content: "remember this picture", ts: new Date().toISOString(), images: [meta],
+      });
+      const current = await service.readSession("user1", session.id);
+      assert.ok(current);
+      const plan = prepareCompaction(current.messages);
+      assert.ok(plan);
+      const checkpoint = createCompactionCheckpoint(plan, "Earlier goal and constraints remain active.", "mock-model");
+      assert.equal(await service.storeCompactionCheckpoint("user1", session.id, checkpoint, undefined), true);
+
+      const { result, messages } = await service.chatStream(
+        "user1", "continue", { provider: "deepseek", model: "test", api_key: "test-key", base_url: "https://api.deepseek.com" },
+        "assistant", undefined, createMockModel({ text: "continued" }), undefined, undefined, undefined, undefined, undefined,
+        undefined, undefined, session.id,
+      );
+      assert.match(String(messages[0]?.content), /Earlier goal and constraints remain active/);
+      const retainedImage = messages.find((message) => Array.isArray(message.content)
+        && message.content.some((part) => part.type === "image"));
+      assert.ok(retainedImage, "the retained historical image must remain in model context");
+      await result.text;
+    });
+
     it("createSession creates session file and updates index", async () => {
       const session = await service.createSession("user1", { nodeId: "math", title: "数学学习" });
 

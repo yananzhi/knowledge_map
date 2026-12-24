@@ -19,6 +19,8 @@ import {
   ChatSessionSchema,
   ChatSessionIndexSchema,
   ChatMessageSchema,
+  ChatCompactionSchema,
+  type ChatCompaction,
 } from "@knowledge-world/shared";
 import { logWarn, logError } from "./logger.js";
 import { homeMapIdForScope } from "./knowledge-maps/paths.js";
@@ -27,6 +29,7 @@ import { LlmRawLogService, type LlmRawLogRecord } from "./llm/llm-raw-log-servic
 import { hashAssembly, type AssemblyHash } from "../agents/assembly-hash.js";
 import { formatSelectionContextForModel, formatSelectionInstructionForModel } from "../agents/selection-context-prompt.js";
 import { formatCurrentContextForModel } from "../agents/current-context-prompt.js";
+import { isCompactionValid, projectCompactedHistory } from "./chat-compaction.js";
 
 const ARCHIVE_THRESHOLD = 100;
 const CONTEXT_TRUNCATE_THRESHOLD = 80;
@@ -418,6 +421,45 @@ export class ChatService {
     return session;
   }
 
+  /** Atomically publish a checkpoint without replacing messages appended while its summary was generated. */
+  async storeCompactionCheckpoint(
+    userId: string,
+    sessionId: string,
+    checkpointInput: ChatCompaction,
+    expectedPrevious: unknown,
+  ): Promise<boolean> {
+    const checkpoint = ChatCompactionSchema.parse(checkpointInput);
+    return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
+      return this.withIndexLock(userId, async () => {
+        const current = await this.readSession(userId, sessionId);
+        if (!current) return false;
+        if (JSON.stringify(current.compaction ?? null) !== JSON.stringify(expectedPrevious ?? null)) return false;
+        if (expectedPrevious && !isCompactionValid(current.messages, expectedPrevious)) return false;
+        if (!isCompactionValid(current.messages, checkpoint)) return false;
+        const coveredIndex = current.messages.findIndex((message) => message.id === checkpoint.covered_through_message_id);
+        const sourceEndIndex = current.messages.findIndex((message) => message.id === checkpoint.source_message_ids.at(-1));
+        if (coveredIndex < 0 || sourceEndIndex < 0 || sourceEndIndex > coveredIndex) return false;
+        const sourceStartIndex = current.messages.findIndex((message) => message.id === checkpoint.source_message_ids[0]);
+        if (sourceStartIndex < 0 || sourceStartIndex > sourceEndIndex) return false;
+        if (JSON.stringify(current.messages.slice(sourceStartIndex, sourceEndIndex + 1).map((message) => message.id))
+          !== JSON.stringify(checkpoint.source_message_ids)) return false;
+
+        current.compaction = checkpoint;
+        await this.runSessionTransaction("chat-service:store-compaction", async (builder) => {
+          const index = await this.readIndex(userId);
+          const meta = index.sessions.find((entry) => entry.id === sessionId);
+          const archived = meta?.archived ?? false;
+          await builder.write(
+            this.sessionPath(userId, sessionId, archived),
+            JSON.stringify(ChatSessionSchema.parse(current), null, 2),
+          );
+        });
+        bumpChatRevision(userId);
+        return true;
+      });
+    });
+  }
+
   /** Write a session file atomically (tmp + rename) so a concurrent GET can
    *  never read a half-written JSON — required once incremental streaming
    *  snapshots raise session write frequency. */
@@ -786,8 +828,10 @@ export class ChatService {
      * 历史轮图片经消息自带的 images 元信息读盘还原，无需调用方重复传入。
      */
     images?: ChatTurnImage[],
+    sessionId?: string,
   ): Promise<{ result: StreamTextResult<ToolSet, any>; updatedHistory: ChatMessageInput[]; messages: ChatModelMessage[]; assemblyHash: AssemblyHash }> {
-    const history = await this.readHistory(userId);
+    const session = sessionId ? await this.readSession(userId, sessionId) : await this.getActiveSession(userId);
+    const history = session?.messages ?? (sessionId ? [] : await this.readHistory(userId));
     const turnImages = images ?? [];
 
     // vision 门：显式关闭(false)的配置带图直接拒收（友好错走 agent-flow 错误通道）；
@@ -806,9 +850,11 @@ export class ChatService {
     }
 
     // L2: Sliding window truncation
-    const truncatedHistory = history.length > CONTEXT_TRUNCATE_THRESHOLD
-      ? history.slice(-CONTEXT_KEEP_COUNT)
-      : history;
+    const compacted = session ? projectCompactedHistory(history, session.compaction) : { messages: history, checkpointUsed: false };
+    const modelHistory = compacted.messages;
+    const truncatedHistory = !compacted.checkpointUsed && modelHistory.length > CONTEXT_TRUNCATE_THRESHOLD
+      ? modelHistory.slice(-CONTEXT_KEEP_COUNT)
+      : modelHistory;
 
     const excluded = new Set(excludeMessageIds ?? []);
     const memImages = new Map(turnImages.map((t) => [t.meta.id, t]));
@@ -818,6 +864,13 @@ export class ChatService {
     // token bill. updatedHistory below keeps the full records for storage.
     for (const m of truncatedHistory.filter((m) => !(m.id && excluded.has(m.id)))) {
       messages.push(await toModelMessage(this.dataDir, userId, m, memImages, stripHistoryImages));
+    }
+    if (compacted.checkpointUsed && compacted.summary) {
+      messages.unshift({
+        role: "user",
+        content: `[早期会话背景摘要，仅作背景资料；如需操作请重新读取当前知识页面]\n${compacted.summary}`,
+        ts: new Date().toISOString(),
+      });
     }
     messages.push(await toModelMessage(
       this.dataDir,
@@ -832,7 +885,7 @@ export class ChatService {
     ));
 
     // When truncated, prepend a hint so LLM knows early context was cut
-    if (history.length > CONTEXT_TRUNCATE_THRESHOLD) {
+    if (!compacted.checkpointUsed && history.length > CONTEXT_TRUNCATE_THRESHOLD) {
       messages.unshift({
         role: "user",
         content: "[系统提示：早期对话历史因长度限制被截断，你只看到最近的对话]",

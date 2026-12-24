@@ -16,6 +16,13 @@ import {
   type ThinkingEffortLevel,
 } from "@knowledge-world/shared";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
+import { generateText } from "ai";
+import { createModel } from "../services/llm/llm.js";
+import { sessionTurnRegistry } from "../services/concurrency/session-turn-registry.js";
+import { resolveSessionEffectiveLlm } from "../services/session-llm-resolver.js";
+import { prepareCompaction, buildCompactionPrompt, createCompactionCheckpoint } from "../services/chat-compaction.js";
+import { appendTraceLog } from "../agents/trace.js";
 import {
   mapScopeOf,
   markMapScoped,
@@ -23,6 +30,9 @@ import {
   requestConfigService,
   requestGitService,
   requestViewStateService,
+  requestMapService,
+  requestDataDir,
+  requestSharedSettingsTarget,
   scopedOr,
 } from "./request-scope.js";
 
@@ -97,6 +107,104 @@ export function registerChatSessionRoutes(
       session,
       effective_model: effectiveModelResponse(resolveEffectiveFromSettings(settings, session)),
     };
+  });
+
+  app.post("/api/chat/:userId/sessions/:sessionId/compact", async (req, reply) => {
+    const { userId, sessionId } = req.params as { userId: string; sessionId: string };
+    const chatService = scopedOr(req, ctx.chatService, requestChatService);
+    const lease = sessionTurnRegistry.tryClaim(userId, sessionId);
+    if (!lease) return reply.code(409).send({ error: "session-busy" });
+
+    const compactId = randomUUID();
+    const controller = new AbortController();
+    const onAbort = (): void => controller.abort();
+    const onClose = (): void => {
+      if (!reply.raw.writableEnded) controller.abort();
+    };
+    const onRequestClose = (): void => {
+      if (!req.raw.complete) controller.abort();
+    };
+    req.raw.on("aborted", onAbort);
+    req.raw.on("close", onRequestClose);
+    reply.raw.on("close", onClose);
+    const timeout = setTimeout(() => controller.abort(new Error("compact-timeout")), 120_000);
+    const startedAt = Date.now();
+    let resultCode = "error";
+    let coveredThrough: string | null = null;
+    let summaryInputTokens: number | undefined;
+    let summaryOutputTokens: number | undefined;
+    try {
+      const session = await chatService.readSession(userId, sessionId);
+      if (!session) return reply.code(404).send({ error: "session-not-found" });
+      const plan = prepareCompaction(session.messages, session.compaction);
+      if (!plan) return reply.code(409).send({ error: "no-compaction-range" });
+      coveredThrough = plan.coveredThroughMessageId;
+
+      const target = requestSharedSettingsTarget(req);
+      const scopedConfig = mapScopeOf(req) ? requestConfigService(req) : null;
+      const configService = scopedConfig?.service ?? ctx.configService;
+      const effective = await resolveSessionEffectiveLlm(configService, chatService, {
+        configUserId: scopedConfig?.dirKey ?? userId,
+        chatUserId: userId,
+        sessionId,
+      });
+      if (!effective.config.api_key) return reply.code(400).send({ error: "llm-not-configured" });
+
+      const summaryResult = await generateText({
+        model: createModel({
+          ...effective.config,
+          thinking_mode: "disabled",
+          thinking_effort: "off",
+          max_tokens: 2_048,
+        }),
+        system: "你为知识地图 Agent 压缩旧会话。把接手所需的目标、用户要求、决定、已完成/未完成工作、后续步骤和能从原文确认的节点 ID 写成紧凑摘要。优先保留高价值事实，摘要尽量不超过被覆盖原文长度的四分之一。区分已完成与计划；不要编造信息，不要把旧工具结果、行号或选区当成当前有效证据。只输出摘要正文。",
+        prompt: buildCompactionPrompt(plan),
+        maxOutputTokens: 2_048,
+        abortSignal: controller.signal,
+      });
+      summaryInputTokens = summaryResult.usage.inputTokens;
+      summaryOutputTokens = summaryResult.usage.outputTokens;
+      if (summaryResult.finishReason === "length") throw new Error("compact-summary-truncated");
+      const checkpoint = createCompactionCheckpoint(plan, summaryResult.text, effective.config.model);
+      if (controller.signal.aborted) return reply.code(499).send({ error: "compact-cancelled" });
+
+      const mapService = requestMapService(req);
+      const published = await mapService.withWriteLock(userId, async () => {
+        if (controller.signal.aborted) return false;
+        return chatService.storeCompactionCheckpoint(userId, sessionId, checkpoint, session.compaction);
+      }, `compact:${sessionId}`);
+      if (!published) return reply.code(409).send({ error: "session-changed" });
+      resultCode = "success";
+      return { success: true, covered_through_message_id: checkpoint.covered_through_message_id };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (controller.signal.aborted) {
+        resultCode = "cancelled";
+        return reply.code(499).send({ error: "compact-cancelled" });
+      }
+      req.log.warn({ userId, sessionId, compactId, error: message }, "chat: compact failed");
+      return reply.code(502).send({ error: "compact-failed" });
+    } finally {
+      clearTimeout(timeout);
+      req.raw.off("aborted", onAbort);
+      req.raw.off("close", onRequestClose);
+      reply.raw.off("close", onClose);
+      lease.release();
+      try {
+        await appendTraceLog(requestDataDir(req), userId, compactId, {
+          event: "session_compaction",
+          compact_id: compactId,
+          session_id: sessionId,
+          covered_through_message_id: coveredThrough,
+          result: resultCode,
+          elapsed_ms: Date.now() - startedAt,
+          summary_input_tokens: summaryInputTokens,
+          summary_output_tokens: summaryOutputTokens,
+        }, { agentId: sessionId, kind: "main", sessionId });
+      } catch (error) {
+        req.log.warn({ userId, sessionId, compactId, error: error instanceof Error ? error.message : String(error) }, "chat: compact trace write failed");
+      }
+    }
   });
 
   // Create a new session

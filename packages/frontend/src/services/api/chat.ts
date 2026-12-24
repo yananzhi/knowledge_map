@@ -31,6 +31,21 @@ export async function apiGetSession(
   return transport.request("chat:getSession", { _url: `/api/chat/${userId}/sessions/${sessionId}`, userId, sessionId }) as Promise<{ session: ChatSession | null; effective_model?: EffectiveModel }>;
 }
 
+export async function apiCompactSession(
+  userId: string,
+  sessionId: string,
+  signal?: AbortSignal,
+  transport: Transport = defaultTransport(),
+): Promise<{ success: true; covered_through_message_id: string }> {
+  return transport.request("chat:compactSession", {
+    _url: `/api/chat/${userId}/sessions/${sessionId}/compact`,
+    _method: "POST",
+    _signal: signal,
+    userId,
+    sessionId,
+  }) as Promise<{ success: true; covered_through_message_id: string }>;
+}
+
 /** 会话生效模型（后端已算好优先级，前端只做展示）。 */
 export interface EffectiveModel {
   config_id?: string | null;

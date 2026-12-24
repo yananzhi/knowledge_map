@@ -199,6 +199,19 @@ export const ChatSessionIndexSchema = z.object({
 
 export type ChatSessionIndex = z.infer<typeof ChatSessionIndexSchema>;
 
+/** Durable model-context checkpoint. Raw session messages remain untouched. */
+export const ChatCompactionSchema = z.object({
+  version: z.literal(1),
+  summary: z.string().min(1).max(20_000),
+  covered_through_message_id: z.string().min(1),
+  prefix_fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  source_message_ids: z.array(z.string().min(1)).min(1),
+  created_at: z.string().datetime(),
+  model: z.string().min(1),
+}).strict();
+
+export type ChatCompaction = z.infer<typeof ChatCompactionSchema>;
+
 export const ChatSessionSchema = z.object({
   id: z.string(),
   node_id: z.string().optional(),
@@ -217,6 +230,8 @@ export const ChatSessionSchema = z.object({
   /** 上轮实际生效的路由 key（`${protocol}://${归一化 model}`），供切模型 notice 比对。
    *  缺席 = 未知（老会话首轮不插 notice，避免误报）。 */
   last_llm_route: z.string().optional(),
+  /** Summary checkpoint for older chat turns; never replaces messages. */
+  compaction: ChatCompactionSchema.optional(),
   /** 归属知识地图（V1：创建时记录 dirKey；V0/老文件缺席）。
    *  会话不许跨图：readSession 发现归属与当前 scope 不符即视为不存在。
    *  chat 会话在版本化数据系统之外，加可选字段无需递增数据版本。 */

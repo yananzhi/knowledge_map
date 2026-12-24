@@ -47,6 +47,7 @@ let capturedSessionListProps: {
 // ---------------------------------------------------------------------------
 
 vi.mock("../../services/api/index.js", () => ({
+  apiCompactSession: vi.fn(() => Promise.resolve({ success: true, covered_through_message_id: "message-1" })),
   apiAbortChat: vi.fn(() => Promise.resolve({ aborted: true })),
   // M7-T15：会话缓存视图（默认无数据；需要数字的用例自行 mockResolvedValue）
   apiGetSessionCacheStats: vi.fn(() => Promise.resolve(null)),
@@ -193,6 +194,7 @@ async function switchToSessionB() {
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.clearAllMocks();
   localStorage.clear();
   capturedCallbacks = null;
   capturedSessionListProps = null;
@@ -214,6 +216,29 @@ afterEach(() => {
 // =============================================================================
 
 describe("ChatPanel", () => {
+  it("handles the exact /compact command without sending a chat message", async () => {
+    const { apiCompactSession, apiSendMessage } = await import("../../services/api/index.js");
+    const ref = React.createRef<ChatPanelHandle>();
+    localStorage.setItem("study_ai_last_session_localhost", "session-a");
+    renderChatPanel(ref);
+    await waitForLoad();
+    await act(async () => { ref.current?.sendMessage("/compact"); });
+    await waitFor(() => expect(apiCompactSession).toHaveBeenCalledWith("test-user", "session-a", expect.any(AbortSignal)));
+    expect(apiSendMessage).not.toHaveBeenCalled();
+    expect(screen.queryByText("/compact")).not.toBeInTheDocument();
+    expect(screen.getByText("会话压缩完成")).toBeInTheDocument();
+  });
+
+  it("does not intercept /compact as part of ordinary text", async () => {
+    const { apiCompactSession, apiSendMessage } = await import("../../services/api/index.js");
+    const ref = React.createRef<ChatPanelHandle>();
+    renderChatPanel(ref);
+    await waitForLoad();
+    await act(async () => { ref.current?.sendMessage("please /compact this later"); });
+    expect(apiCompactSession).not.toHaveBeenCalled();
+    expect(apiSendMessage).toHaveBeenCalled();
+  });
+
   // ===========================================================================
   // 7. Basic: renders chat messages
   // ===========================================================================
