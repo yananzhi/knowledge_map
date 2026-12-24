@@ -1,58 +1,197 @@
-.kw-ctx-bar {
-  border-top: 1px solid #edf2f6;
-  background: #f8fafc;
-  border-radius: 0 0 13px 13px;
-  padding: 2px 0;
+/* 当前上下文：独立可折叠卡片（位于输入消息框上方，不与输入框同框） */
+.kw-ctx-card {
+  position: relative;
+  flex-shrink: 0;
+  margin-bottom: 8px;
+  border: 1px solid #d4e0ea;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(25, 57, 84, .06);
+  container-type: inline-size;
+  container-name: kw-ctx-card;
 }
+.kw-ctx-card-head {
+  width: 100%;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 9px 0 10px;
+  border: 0;
+  background: #f7fafc;
+  color: #274760;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 11px;
+  font: inherit;
+  transition: background .12s;
+}
+.kw-ctx-card-head:hover { background: #eff5fa; }
+.kw-ctx-card:not(.is-collapsed) .kw-ctx-card-head {
+  border-bottom: 1px solid #eaf0f5;
+  border-radius: 11px 11px 0 0;
+}
+.kw-ctx-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.kw-ctx-card-title .kw-ctx-ic { color: #4f7896; }
+.kw-ctx-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.kw-ctx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 21px;
+  padding: 0 6px;
+  border: 1px dashed #cedbe6;
+  border-radius: 999px;
+  background: #fbfcfd;
+  color: #8a9dac;
+  font-size: 10.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.kw-ctx-chip .kw-ctx-ic { width: 12px; height: 12px; color: #95a8b8; }
+.kw-ctx-chip-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #cbd7e1;
+  flex-shrink: 0;
+}
+.kw-ctx-chip.has-value { border-style: solid; border-color: #bad2e4; background: #edf5fb; color: #2e5677; }
+.kw-ctx-chip.has-value .kw-ctx-ic { color: #487594; }
+.kw-ctx-chip.has-value .kw-ctx-chip-dot { background: #4ba476; }
+.kw-ctx-count {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 550;
+  color: #899cad;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.kw-ctx-card-chevron {
+  color: #6f8da3;
+  flex-shrink: 0;
+  transition: transform .16s ease, color .15s;
+}
+.kw-ctx-card-head:hover .kw-ctx-card-chevron { color: #355f7f; }
+.kw-ctx-card.is-collapsed .kw-ctx-card-chevron { transform: rotate(0deg); }
+.kw-ctx-card:not(.is-collapsed) .kw-ctx-card-chevron { transform: rotate(180deg); }
+.kw-ctx-card-body { background: #fff; border-radius: 0 0 11px 11px; }
+.kw-ctx-card-body[hidden] { display: none; }
+
 .kw-ctx-row {
   position: relative;
-  display: flex; align-items: center;
-  height: 28px; padding-right: 4px;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding-right: 5px;
   transition: background .12s;
 }
 .kw-ctx-row + .kw-ctx-row { border-top: 1px solid #eef3f7; }
-.kw-ctx-row:hover, .kw-ctx-row.is-open { background: #eff5fa; }
+.kw-ctx-row:hover, .kw-ctx-row.is-open { background: #f4f8fb; }
+.kw-ctx-row:last-child { border-radius: 0 0 11px 11px; }
 .kw-ctx-main {
-  flex: 1; min-width: 0; height: 100%;
-  display: flex; align-items: center; gap: 6px;
-  padding: 0 2px 0 10px; border: 0; background: transparent; color: inherit;
-  text-align: left; cursor: pointer; font: inherit;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 0 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
 }
 .kw-ctx-icon { display: inline-flex; color: #6387a2; flex-shrink: 0; }
 .kw-ctx-row:hover .kw-ctx-icon, .kw-ctx-row.is-open .kw-ctx-icon { color: #3d6b8d; }
 .kw-ctx-label { flex: 0 0 84px; font-size: 11.5px; font-weight: 500; color: #72889b; white-space: nowrap; }
 .kw-ctx-value {
-  flex: 1; min-width: 0; font-size: 12.5px; font-weight: 550; color: #2c4a62;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: #2c4a62;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .kw-ctx-value.empty { color: #9aa9b7; font-weight: 500; }
 .kw-ctx-chevron { color: #869bad; flex-shrink: 0; transition: color .12s, transform .12s; }
 .kw-ctx-row:hover .kw-ctx-chevron, .kw-ctx-row.is-open .kw-ctx-chevron { color: #3d6483; }
 .kw-ctx-row.is-open .kw-ctx-chevron { transform: rotate(180deg); }
 .kw-ctx-clear {
-  width: 22px; height: 22px; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%;
-  background: transparent; color: #869aab; display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer; transition: background .15s, color .15s;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #869aab;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background .15s, color .15s;
 }
 .kw-ctx-clear:hover { background: #e3ecf3; color: #3a5c77; }
 
 .kw-ctx-menu-backdrop { position: fixed; inset: 0; z-index: 35; }
 .kw-ctx-menu {
-  position: absolute; z-index: 40; left: 0; bottom: calc(100% + 4px);
+  position: absolute;
+  z-index: 40;
+  left: 6px;
+  bottom: calc(100% + 6px);
   width: min(320px, calc(100% - 12px));
-  max-height: 310px; overflow-y: auto; overscroll-behavior: contain;
-  padding: 6px; border: 1px solid #cfdae3; border-radius: 13px; background: #fff;
+  max-height: 310px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid #cfdae3;
+  border-radius: 13px;
+  background: #fff;
   box-shadow: 0 16px 38px rgba(24, 51, 75, .20), 0 2px 8px rgba(24, 51, 75, .06);
-  color: #203449; animation: kw-ctx-menu-in .12s ease-out;
+  color: #203449;
+  animation: kw-ctx-menu-in .12s ease-out;
 }
 @keyframes kw-ctx-menu-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 .kw-ctx-menu-heading { display: flex; align-items: center; gap: 8px; padding: 7px 8px 5px; font-size: 13.5px; font-weight: 650; color: #203449; }
 .kw-ctx-menu-heading .kw-ctx-ic { color: #4a7291; }
 .kw-ctx-menu-hint { padding: 0 8px 6px; font-size: 11.5px; line-height: 1.5; color: #8296a8; }
 .kw-ctx-option {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 6px 9px;
-  border: 0; border-radius: 7px; background: #fff; color: inherit; font: inherit; font-size: 12.5px;
-  text-align: left; cursor: pointer; transition: background .12s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background .12s;
 }
 .kw-ctx-option:hover { background: #f0f5f9; }
 .kw-ctx-option.selected { background: #e7f1f8; color: #1f5678; font-weight: 600; }
@@ -65,15 +204,26 @@
 .kw-ctx-option-none { margin-top: 4px; border-top: 1px solid #e8eef3; border-radius: 7px; color: #61778a; }
 .kw-ctx-option-none > svg { color: #8397a8; flex-shrink: 0; }
 
+/* 窄栏降级：先收起已选计数，再收起状态胶囊 */
+@container kw-ctx-card (max-width: 330px) {
+  .kw-ctx-count { display: none; }
+  .kw-ctx-chip { padding: 0 5px; gap: 2px; font-size: 10px; }
+  .kw-ctx-main { padding-left: 8px; gap: 5px; }
+  .kw-ctx-label { flex-basis: 82px; font-size: 11px; }
+  .kw-ctx-value { font-size: 12px; }
+  .kw-ctx-menu { width: calc(100% - 12px); }
+}
+@container kw-ctx-card (max-width: 290px) {
+  .kw-ctx-summary { display: none; }
+  .kw-ctx-card-title { flex: 1; }
+  .kw-ctx-count { display: none; }
+}
+
 /* 手机布局：触控目标放大 */
-.kw-chat-input-area.is-mobile .kw-ctx-row { height: 34px; }
+.kw-chat-input-area.is-mobile .kw-ctx-card-head { height: 40px; gap: 6px; padding: 0 8px; }
+.kw-chat-input-area.is-mobile .kw-ctx-chip { padding: 0 5px; gap: 2px; }
+.kw-chat-input-area.is-mobile .kw-ctx-row { height: 36px; }
 .kw-chat-input-area.is-mobile .kw-ctx-label { flex-basis: 88px; font-size: 12px; }
 .kw-chat-input-area.is-mobile .kw-ctx-value { font-size: 13px; }
 .kw-chat-input-area.is-mobile .kw-ctx-clear { width: 28px; height: 28px; }
 .kw-chat-input-area.is-mobile .kw-ctx-option { min-height: 44px; }
-
-@container chat-composer (max-width: 330px) {
-  .kw-ctx-main { padding-left: 8px; gap: 5px; }
-  .kw-ctx-label { flex-basis: 82px; font-size: 11px; }
-  .kw-ctx-value { font-size: 12px; }
-}

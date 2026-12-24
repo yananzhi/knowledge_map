@@ -650,6 +650,32 @@ describe("ChatPanel", () => {
       ).toBe(before);
     });
 
+    it("当前上下文是独立卡片，位于输入消息框上方（不与输入框同框）", async () => {
+      localStorage.setItem("study_ai_last_session_localhost", "session-b");
+      renderChatPanel();
+      await waitForLoad();
+
+      const card = screen.getByTestId("current-context-card");
+      const composer = card.parentElement?.querySelector(".kw-composer");
+      expect(card.parentElement).toHaveClass("kw-chat-input-area");
+      expect(composer).not.toBeNull();
+      expect(composer?.contains(card)).toBe(false);
+      expect(card.nextElementSibling).toBe(composer);
+    });
+
+    it("输入框自动增高不再写死 150px 上限（高度上限交给 CSS 的 3/5 输入区规则）", async () => {
+      localStorage.setItem("study_ai_last_session_localhost", "session-b");
+      renderChatPanel();
+      await waitForLoad();
+
+      const textarea = screen.getByPlaceholderText(/输入消息/) as HTMLTextAreaElement;
+      Object.defineProperty(textarea, "scrollHeight", { configurable: true, value: 420 });
+      fireEvent.change(textarea, { target: { value: "很长很长的消息" } });
+      await waitFor(() => {
+        expect(textarea.style.height).toBe("420px");
+      });
+    });
+
     // -----------------------------------------------------------------------
     // 草稿覆盖竞态：挂载时 activeSessionId 为 null，恢复会话是异步的；
     // 恢复落地时不得吞掉用户已经输入的文字（用户可能在等待恢复期间就打了字）。

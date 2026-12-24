@@ -1,10 +1,23 @@
 .kw-chat-input-area {
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  /* 整块输入区（上下文卡片 + 输入框 + 状态栏）最多占右侧聊天栏高度的 3/5；
+     消息内容再多也只让 textarea 内部滚动，不把整个聊天栏撑爆 */
+  max-height: 60%;
+  min-height: 0;
+  box-sizing: border-box;
   background: #fff;
   padding: 0 6px 4px;
 }
+.kw-chat-input-area > * { flex-shrink: 0; }
+.kw-chat-input-area > .kw-composer { flex-shrink: 1; }
+
 .kw-composer {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   container-type: inline-size;
   container-name: chat-composer;
   border: 1px solid #cddbe6;
@@ -17,11 +30,12 @@
   border-color: #a5c3da;
   box-shadow: 0 0 0 3px rgba(74, 144, 217, .10), 0 8px 22px rgba(25, 57, 84, .08);
 }
+.kw-composer > * { flex-shrink: 0; }
 .kw-composer > textarea {
   display: block;
+  flex: 0 1 auto;
   width: 100%;
   min-height: 54px;
-  max-height: 150px;
   padding: 12px 12px 4px;
   border: 0;
   outline: none;

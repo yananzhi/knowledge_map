@@ -110,4 +110,45 @@ describe("CurrentContextRows", () => {
     expect(screen.queryByTestId("current-context-menu-exam")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
+
+  it("collapses into a one-line summary card and expands again", () => {
+    const snap = seededSnapshot();
+    render(<CurrentContextRows snapshot={snap} onSelect={vi.fn()} onClear={vi.fn()} />);
+    const toggle = screen.getByTestId("current-context-toggle");
+    const body = screen.getByTestId("current-context-body");
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(body).not.toHaveAttribute("hidden");
+    expect(screen.getByTestId("current-context-count")).toHaveTextContent("已选 3/3");
+    expect(screen.getByTestId("current-context-chip-note")).toHaveClass("has-value");
+    expect(screen.getByTestId("current-context-chip-page")).toHaveClass("has-value");
+    expect(screen.getByTestId("current-context-chip-exam")).toHaveClass("has-value");
+
+    fireEvent.click(screen.getByTestId("current-context-trigger-note"));
+    expect(screen.getByTestId("current-context-menu-note")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("current-context-backdrop"));
+    expect(screen.queryByTestId("current-context-menu-note")).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(body).toHaveAttribute("hidden");
+    // 折叠态仍保留三项状态胶囊，便于一眼看出哪些槽位有值
+    expect(screen.getByTestId("current-context-chip-note")).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(body).not.toHaveAttribute("hidden");
+    expect(screen.getByTestId("current-context-row-note")).toBeVisible();
+  });
+
+  it("summary chips and selected count reflect empty slots", () => {
+    const snap = seededSnapshot();
+    const { rerender } = render(<CurrentContextRows snapshot={snap} onSelect={vi.fn()} onClear={vi.fn()} />);
+    const emptyPageAndExam: ChatContextSnapshot = { ...snap, page: null, exam: null };
+    rerender(<CurrentContextRows snapshot={emptyPageAndExam} onSelect={vi.fn()} onClear={vi.fn()} />);
+    expect(screen.getByTestId("current-context-chip-note")).toHaveClass("has-value");
+    expect(screen.getByTestId("current-context-chip-page")).not.toHaveClass("has-value");
+    expect(screen.getByTestId("current-context-chip-exam")).not.toHaveClass("has-value");
+    expect(screen.getByTestId("current-context-count")).toHaveTextContent("已选 1/3");
+  });
 });

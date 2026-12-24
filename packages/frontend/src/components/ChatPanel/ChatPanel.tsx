@@ -951,7 +951,8 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = Math.min(el.scrollHeight, 150) + "px";
+    // 最大高度由 CSS 按右侧聊天栏高度的 3/5 封顶（见 ChatComposer.css），超出后内部滚动
+    el.style.height = el.scrollHeight + "px";
   }, []);
 
   useEffect(() => {
@@ -2722,6 +2723,12 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
             {t("chat.modelSeat.pendingImages", { defaultValue: "This model cannot read the attached images. Choose an image-capable model or remove the images." })}
           </div>
         )}
+        {/* 当前上下文：独立可折叠卡片，位于输入消息框上方（不与输入框同框） */}
+        <CurrentContextRows
+          snapshot={chatContext}
+          onSelect={(type, key) => selectCurrentContext(type, key)}
+          onClear={(type) => clearCurrentContext(type)}
+        />
         <div className="kw-composer">
           {/* 填入到会话的划选引用卡片（可累积多张，发送后随消息发出） */}
           {pendingSelections.length > 0 && (
@@ -2931,12 +2938,6 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
             </div>
           </div>
 
-          {/* 三行当前上下文：当前笔记 / 当前学习页面 / 当前考试（可同时存在、可切换、可清空显示为空） */}
-          <CurrentContextRows
-            snapshot={chatContext}
-            onSelect={(type, key) => selectCurrentContext(type, key)}
-            onClear={(type) => clearCurrentContext(type)}
-          />
         </div>
 
         {/* 最底部状态栏：统计 + 工具卡片 / 提示音 常驻（不再收进菜单） */}

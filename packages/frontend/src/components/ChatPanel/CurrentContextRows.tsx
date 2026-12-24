@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChatContextCandidate, ChatContextSnapshot, ChatContextType } from "../../services/chat/current-context-store.js";
 import { candidateKey } from "../../services/chat/current-context-store.js";
@@ -49,15 +49,23 @@ function ExamIcon() {
   );
 }
 
+function LayersIcon() {
+  return (
+    <svg className="kw-ctx-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" />
+    </svg>
+  );
+}
+
 function TypeIcon({ type }: { type: ChatContextType }) {
   if (type === "note") return <NoteIcon />;
   if (type === "page") return <BookIcon />;
   return <ExamIcon />;
 }
 
-function ChevronIcon() {
+function ChevronIcon({ className = "kw-ctx-chevron" }: { className?: string }) {
   return (
-    <svg className="kw-ctx-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className={className} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="m6 9 6 6 6-6" />
     </svg>
   );
@@ -79,9 +87,14 @@ function CheckIcon() {
   );
 }
 
-/** 输入区底部三行：当前笔记 / 当前学习页面 / 当前考试（可同时存在、可切换、可清空显示为空）。 */
+/**
+ * 当前上下文卡片：当前笔记 / 当前学习页面 / 当前考试。
+ * 独立于输入消息框，放在其上方，可折叠成一行；展开后可同时切换、清空三槽。
+ */
 export function CurrentContextRows({ snapshot, onSelect, onClear }: CurrentContextRowsProps) {
   const { t } = useTranslation();
+  const bodyId = useId();
+  const [collapsed, setCollapsed] = useState(false);
   const [openType, setOpenType] = useState<ChatContextType | null>(null);
   const triggerRefs = useRef<Record<ChatContextType, HTMLButtonElement | null>>({ note: null, page: null, exam: null });
   const now = Date.now();
@@ -100,114 +113,168 @@ export function CurrentContextRows({ snapshot, onSelect, onClear }: CurrentConte
   }, [openType]);
 
   const labelFor = (type: ChatContextType): string => t(`chat.currentContext.${type}`);
+  const shortLabelFor = (type: ChatContextType): string => t(`chat.currentContext.${type}Short`);
   const selectedKeyFor = (type: ChatContextType): string | null => {
     const item = snapshot[type];
     return item ? candidateKey(item) : null;
   };
+  const selectedCount = TYPES.filter((type) => snapshot[type] !== null).length;
+  const toggleTitle = t(collapsed ? "chat.currentContext.expandAria" : "chat.currentContext.collapseAria");
 
   return (
-    <div className="kw-ctx-bar" role="group" aria-label={t("chat.currentContext.bar")}>
-      {TYPES.map((type) => {
-        const item: ChatContextCandidate | null = snapshot[type];
-        const label = labelFor(type);
-        const isOpen = openType === type;
-        const recent = snapshot.recent[type] as ChatContextCandidate[];
-        const selectedKey = selectedKeyFor(type);
-        const mainTitle = item
-          ? t("chat.currentContext.switchTitle", { label, title: item.title })
-          : t("chat.currentContext.selectTitle", { label });
-        return (
-          <div
-            key={type}
-            className={`kw-ctx-row${isOpen ? " is-open" : ""}${item ? "" : " is-empty"}`}
-            data-testid={`current-context-row-${type}`}
-          >
-            <button
-              type="button"
-              className="kw-ctx-main"
-              data-testid={`current-context-trigger-${type}`}
-              ref={(el) => { triggerRefs.current[type] = el; }}
-              aria-haspopup="listbox"
-              aria-expanded={isOpen}
-              title={mainTitle}
-              onClick={() => setOpenType((prev) => (prev === type ? null : type))}
+    <>
+      {openType && !collapsed && (
+        <div className="kw-ctx-menu-backdrop" data-testid="current-context-backdrop" onClick={() => setOpenType(null)} />
+      )}
+      <section
+        className={`kw-ctx-card${collapsed ? " is-collapsed" : ""}`}
+        data-testid="current-context-card"
+        aria-label={t("chat.currentContext.bar")}
+      >
+      <button
+        type="button"
+        className="kw-ctx-card-head"
+        data-testid="current-context-toggle"
+        aria-expanded={!collapsed}
+        aria-controls={bodyId}
+        aria-label={toggleTitle}
+        title={toggleTitle}
+        onClick={() => {
+          setOpenType(null);
+          setCollapsed((prev) => !prev);
+        }}
+      >
+        <span className="kw-ctx-card-title">
+          <LayersIcon />
+          <span>{t("chat.currentContext.bar")}</span>
+        </span>
+        <span className="kw-ctx-summary">
+          {TYPES.map((type) => {
+            const item: ChatContextCandidate | null = snapshot[type];
+            const chipTitle = `${labelFor(type)}：${item ? item.title : t("chat.currentContext.empty")}`;
+            return (
+              <span
+                key={type}
+                className={`kw-ctx-chip${item ? " has-value" : ""}`}
+                data-testid={`current-context-chip-${type}`}
+                title={chipTitle}
+              >
+                <TypeIcon type={type} />
+                <span className="kw-ctx-chip-label">{shortLabelFor(type)}</span>
+                <span className="kw-ctx-chip-dot" />
+              </span>
+            );
+          })}
+        </span>
+        <span className="kw-ctx-count" data-testid="current-context-count">
+          {t("chat.currentContext.selectedCount", { count: selectedCount })}
+        </span>
+        <ChevronIcon className="kw-ctx-card-chevron" />
+      </button>
+
+      <div className="kw-ctx-card-body" id={bodyId} data-testid="current-context-body" hidden={collapsed}>
+        {TYPES.map((type) => {
+          const item: ChatContextCandidate | null = snapshot[type];
+          const label = labelFor(type);
+          const isOpen = openType === type;
+          const mainTitle = item
+            ? t("chat.currentContext.switchTitle", { label, title: item.title })
+            : t("chat.currentContext.selectTitle", { label });
+          return (
+            <div
+              key={type}
+              className={`kw-ctx-row${isOpen ? " is-open" : ""}${item ? "" : " is-empty"}`}
+              data-testid={`current-context-row-${type}`}
             >
-              <span className="kw-ctx-icon"><TypeIcon type={type} /></span>
-              <span className="kw-ctx-label">{label}：</span>
-              <span className={`kw-ctx-value${item ? "" : " empty"}`}>{item ? item.title : t("chat.currentContext.empty")}</span>
-              <ChevronIcon />
-            </button>
-            {item && (
               <button
                 type="button"
-                className="kw-ctx-clear"
-                data-testid={`current-context-clear-${type}`}
-                aria-label={t("chat.currentContext.clearAria", { label })}
-                title={t("chat.currentContext.clearAria", { label })}
-                onClick={() => {
-                  onClear(type);
-                  setOpenType((prev) => (prev === type ? null : prev));
-                }}
+                className="kw-ctx-main"
+                data-testid={`current-context-trigger-${type}`}
+                ref={(el) => { triggerRefs.current[type] = el; }}
+                aria-haspopup="listbox"
+                aria-expanded={isOpen}
+                title={mainTitle}
+                onClick={() => setOpenType((prev) => (prev === type ? null : type))}
               >
-                <XIcon />
+                <span className="kw-ctx-icon"><TypeIcon type={type} /></span>
+                <span className="kw-ctx-label">{label}：</span>
+                <span className={`kw-ctx-value${item ? "" : " empty"}`}>{item ? item.title : t("chat.currentContext.empty")}</span>
+                <ChevronIcon />
               </button>
-            )}
-
-            {isOpen && (
-              <>
-                <div className="kw-ctx-menu-backdrop" data-testid="current-context-backdrop" onClick={() => setOpenType(null)} />
-                <div
-                  className="kw-ctx-menu"
-                  data-testid={`current-context-menu-${type}`}
-                  role="listbox"
-                  aria-label={t("chat.currentContext.selectTitle", { label })}
+              {item && (
+                <button
+                  type="button"
+                  className="kw-ctx-clear"
+                  data-testid={`current-context-clear-${type}`}
+                  aria-label={t("chat.currentContext.clearAria", { label })}
+                  title={t("chat.currentContext.clearAria", { label })}
+                  onClick={() => {
+                    onClear(type);
+                    setOpenType((prev) => (prev === type ? null : prev));
+                  }}
                 >
-                  <div className="kw-ctx-menu-heading"><TypeIcon type={type} /><span>{label}</span></div>
-                  <div className="kw-ctx-menu-hint">{t("chat.currentContext.menuHint")}</div>
-                  {recent.map((candidate) => {
-                    const key = candidateKey(candidate);
-                    const selected = key === selectedKey;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        className={`kw-ctx-option${selected ? " selected" : ""}`}
-                        data-testid={`current-context-option-${type}-${candidate.kind === "note" ? candidate.noteUid : candidate.htmlFile}`}
-                        role="option"
-                        aria-selected={selected}
-                        onClick={() => {
-                          onSelect(type, key);
-                          setOpenType(null);
-                        }}
-                      >
-                        <TypeIcon type={type} />
-                        <span className="kw-ctx-option-label">{candidate.title}</span>
-                        <span className="kw-ctx-option-time">{formatRecentTime(candidate.openedAt, now)}</span>
-                        <span className="kw-ctx-option-check"><CheckIcon /></span>
-                      </button>
-                    );
-                  })}
+                  <XIcon />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {openType && !collapsed && (() => {
+        const recent = snapshot.recent[openType] as ChatContextCandidate[];
+        const selectedKey = selectedKeyFor(openType);
+        return (
+            <div
+              className="kw-ctx-menu"
+              data-testid={`current-context-menu-${openType}`}
+              role="listbox"
+              aria-label={t("chat.currentContext.selectTitle", { label: labelFor(openType) })}
+            >
+              <div className="kw-ctx-menu-heading"><TypeIcon type={openType} /><span>{labelFor(openType)}</span></div>
+              <div className="kw-ctx-menu-hint">{t("chat.currentContext.menuHint")}</div>
+              {recent.map((candidate) => {
+                const key = candidateKey(candidate);
+                const selected = key === selectedKey;
+                return (
                   <button
+                    key={key}
                     type="button"
-                    className={`kw-ctx-option kw-ctx-option-none${selectedKey === null ? " selected" : ""}`}
-                    data-testid={`current-context-option-${type}-none`}
+                    className={`kw-ctx-option${selected ? " selected" : ""}`}
+                    data-testid={`current-context-option-${openType}-${candidate.kind === "note" ? candidate.noteUid : candidate.htmlFile}`}
                     role="option"
-                    aria-selected={selectedKey === null}
+                    aria-selected={selected}
                     onClick={() => {
-                      onSelect(type, null);
+                      onSelect(openType, key);
                       setOpenType(null);
                     }}
                   >
-                    <XIcon />
-                    <span className="kw-ctx-option-label">{t("chat.currentContext.noneOption")}</span>
+                    <TypeIcon type={openType} />
+                    <span className="kw-ctx-option-label">{candidate.title}</span>
+                    <span className="kw-ctx-option-time">{formatRecentTime(candidate.openedAt, now)}</span>
                     <span className="kw-ctx-option-check"><CheckIcon /></span>
                   </button>
-                </div>
-              </>
-            )}
-          </div>
+                );
+              })}
+              <button
+                type="button"
+                className={`kw-ctx-option kw-ctx-option-none${selectedKey === null ? " selected" : ""}`}
+                data-testid={`current-context-option-${openType}-none`}
+                role="option"
+                aria-selected={selectedKey === null}
+                onClick={() => {
+                  onSelect(openType, null);
+                  setOpenType(null);
+                }}
+              >
+                <XIcon />
+                <span className="kw-ctx-option-label">{t("chat.currentContext.noneOption")}</span>
+                <span className="kw-ctx-option-check"><CheckIcon /></span>
+              </button>
+            </div>
         );
-      })}
-    </div>
+      })()}
+      </section>
+    </>
   );
 }
