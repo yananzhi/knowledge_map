@@ -14,7 +14,7 @@ import { NoteStore } from "../../services/notes/note-store.js";
 import { NoteAssets } from "../../services/notes/note-assets.js";
 import { createNoteToolWiring, type NoteToolWiring } from "../../agents/tools/context.js";
 import { NOTE_TOOL_PROMPT_RULES } from "../../agents/tools/note-tools.js";
-import { CURRENT_DATA_VERSION, type CurrentContext } from "@knowledge-world/shared";
+import { CURRENT_DATA_VERSION, type CurrentContext, type SelectionContext } from "@knowledge-world/shared";
 import { BASE_SYSTEM_PROMPT, buildSystemPrompt } from "../../agents/context.js";
 import type { AgentContext } from "../../agents/context.js";
 import { createAgentTools } from "../../agents/tools.js";
@@ -93,6 +93,8 @@ export interface CaseDefinition {
     selected_node_id?: string | null;
     /** 本轮聊天输入区三槽快照（测试当前界面上下文注入/工具路由）。 */
     current_context?: CurrentContext;
+    /** 本轮携带的划选引用卡片（含每卡片 instruction；测试卡片-要求配对注入）。 */
+    selection_contexts?: SelectionContext[];
     /** V1 空间用例：本 step 跑在哪张图（mapId；"@名称" 按清单显示名解析，供接入类随机 id 用）。声明 v1_space 时必填。 */
     map_id?: string;
   }>;
@@ -1111,6 +1113,7 @@ export async function* runCaseStreaming(
           userId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.selection_contexts ? { selectionContexts: step.selection_contexts } : {}),
           ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir,
           llmConfig: VALID_LLM_CONFIG,
@@ -1148,6 +1151,7 @@ export async function* runCaseStreaming(
           userId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.selection_contexts ? { selectionContexts: step.selection_contexts } : {}),
           ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir,
           llmConfig: llmConfig as any,
@@ -1172,6 +1176,7 @@ export async function* runCaseStreaming(
           userId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.selection_contexts ? { selectionContexts: step.selection_contexts } : {}),
           ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir,
           llmConfig: llmConfig as any,
@@ -1225,6 +1230,7 @@ export async function* runCaseStreaming(
         userId,
         userMessage: step.user_message,
         selectedNodeId: step.selected_node_id ?? null,
+        ...(step.selection_contexts ? { selectionContexts: step.selection_contexts } : {}),
         dataDir,
         llmConfig: VALID_LLM_CONFIG,
         modelOverride: model as any,
@@ -1544,6 +1550,7 @@ export async function runCase(
           userId: stepUserId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.selection_contexts ? { selectionContexts: step.selection_contexts } : {}),
           ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir: stepDataDir,
           llmConfig: VALID_LLM_CONFIG,
@@ -1580,6 +1587,7 @@ export async function runCase(
           userId: stepUserId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.selection_contexts ? { selectionContexts: step.selection_contexts } : {}),
           ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir: stepDataDir,
           llmConfig: llmConfig as any,
@@ -1606,6 +1614,7 @@ export async function runCase(
           userId: stepUserId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.selection_contexts ? { selectionContexts: step.selection_contexts } : {}),
           ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir: stepDataDir,
           llmConfig: llmConfig as any,
@@ -1657,6 +1666,7 @@ export async function runCase(
         userId: stepUserId,
         userMessage: step.user_message,
         selectedNodeId: step.selected_node_id ?? null,
+        ...(step.selection_contexts ? { selectionContexts: step.selection_contexts } : {}),
         dataDir: stepDataDir,
         llmConfig: VALID_LLM_CONFIG,
         modelOverride: model as any,

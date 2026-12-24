@@ -174,6 +174,35 @@ describe("ChatMessageSchema", () => {
     assert.equal(msg.selection_contexts?.[1]?.text, "另一段选中的文字");
   });
 
+  it("preserves per-card instruction in selection_contexts and keeps legacy contexts valid", () => {
+    const context = {
+      text: "选中的一段文字",
+      truncated: false,
+      source: { type: "page" as const, nodeId: "node-a", pageTitle: "页面" },
+      location: { headingPath: ["章节"] },
+    };
+    const msg = ChatMessageSchema.parse({
+      role: "user",
+      content: "分别处理这两段",
+      ts: "2026-05-15T10:00:00Z",
+      selection_contexts: [
+        { ...context, instruction: "重点解释第一段" },
+        { ...context, text: "另一段选中的文字" },
+      ],
+    });
+    assert.equal(msg.selection_contexts?.[0]?.instruction, "重点解释第一段");
+    assert.equal(msg.selection_contexts?.[1]?.instruction, undefined);
+
+    const legacy = ChatMessageSchema.parse({
+      role: "user",
+      content: "旧消息",
+      ts: "2026-05-15T10:00:00Z",
+      selection_context: context,
+    });
+    assert.equal(legacy.selection_context?.text, "选中的一段文字");
+    assert.equal(legacy.selection_context?.instruction, undefined);
+  });
+
   it("rejects a selection_contexts entry with empty text", () => {
     assert.throws(() =>
       ChatMessageSchema.parse({

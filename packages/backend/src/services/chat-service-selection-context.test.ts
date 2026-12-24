@@ -108,6 +108,56 @@ void describe("ChatService selection_context", () => {
     assert.match(content, /> 大气压强产生的原因是空气受到重力作用/);
     assert.match(content, /> 第二段选中的内容/);
     assert.match(content, /对比这两段/);
+    assert.equal(content.includes("用户对引用"), false, "legacy contexts without instruction carry no requirement line");
+    await result.text;
+  });
+
+  void it("injects numbered quote blocks paired with each card's own instruction", async () => {
+    const second = { ...selectionContext, text: "第二段选中的内容" };
+    const firstWithInstruction = { ...selectionContext, instruction: "先看第一段" };
+    const secondWithInstruction = { ...second, instruction: "再看第二段" };
+    const session = await service.createSession("user1");
+    await service.appendMessage("user1", session.id, {
+      role: "user",
+      content: "对比这两段",
+      ts: new Date().toISOString(),
+      selection_contexts: [firstWithInstruction, secondWithInstruction],
+    });
+
+    const persisted = await service.readSession("user1", session.id);
+    assert.equal(persisted!.messages[0]!.selection_contexts?.[0]?.instruction, "先看第一段");
+    assert.equal(persisted!.messages[0]!.selection_contexts?.[1]?.instruction, "再看第二段");
+
+    const { result, messages } = await service.chatStream(
+      "user1",
+      "对比这两段",
+      {
+        provider: "deepseek",
+        model: "deepseek-v4-flash",
+        api_key: "test-key",
+        base_url: "https://api.deepseek.com",
+      },
+      "你是一个助手",
+      undefined,
+      createMockModel({ text: "好的" }),
+    );
+    const withContext = messages.find(
+      (m) => typeof m.content === "string" && m.content.includes("用户对引用 1 的要求"),
+    );
+    assert.ok(withContext, "model messages should include per-card instructions");
+    const content = withContext!.content as string;
+
+    const firstStart = content.indexOf("【引用 1 / 2】");
+    const firstEnd = content.indexOf("【引用结束】");
+    const firstInstruction = content.indexOf("用户对引用 1 的要求：\n先看第一段");
+    const secondStart = content.indexOf("【引用 2 / 2】");
+    const secondInstruction = content.indexOf("用户对引用 2 的要求：\n再看第二段");
+    assert.ok(firstStart >= 0 && firstEnd > firstStart && firstInstruction > firstEnd);
+    assert.ok(secondStart > firstInstruction && secondInstruction > secondStart);
+    assert.equal(content.slice(firstStart, firstEnd).includes("先看第一段"), false);
+
+    // 卡片各自的要求位于引用块外，尾部仍是本轮全局正文
+    assert.match(content, /再看第二段\n\n对比这两段$/);
     await result.text;
   });
 });

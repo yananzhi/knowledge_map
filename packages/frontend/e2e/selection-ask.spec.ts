@@ -333,7 +333,7 @@ test.describe("selection ask menu (learning page + note)", () => {
     expect(ctx.location.blockTag).toBe("p");
   });
 
-  test("learning page: fill two selections into chat input, then send one multi-card message", async ({ page }) => {
+  test("learning page: fill two selections with per-card requirements into chat input, then send one multi-card message", async ({ page }) => {
     test.setTimeout(90_000);
     const beforeCount = requestBodies().length;
     await openApp(page);
@@ -348,16 +348,21 @@ test.describe("selection ask menu (learning page + note)", () => {
     await page.getByTestId("selection-fill-button").click();
     await expect(page.getByTestId("selection-menu")).toHaveCount(0);
     await expect(page.getByTestId("pending-selection-card")).toHaveCount(1);
-    await expect(page.getByPlaceholder(/输入消息/)).toHaveValue("请先看这一段");
+    // 卡片要求归属卡片本身，不再拼进共享输入框
+    await expect(page.getByPlaceholder(/输入消息/)).toHaveValue("");
+    await expect(page.getByTestId("pending-selection-instruction-0")).toHaveValue("请先看这一段");
     expect(requestBodies().length).toBe(beforeCount);
 
-    // 第二张卡片：空要求，只填卡片
+    // 第二张卡片：再次划选并填入各自要求
     await selectAndRightClickInFrame(page, "空气受到重力作用");
     await expect(page.getByTestId("selection-menu")).toBeVisible({ timeout: 10000 });
+    await page.getByTestId("selection-menu-input").fill("再看第二段");
     await page.getByTestId("selection-fill-button").click();
     await expect(page.getByTestId("selection-menu")).toHaveCount(0);
     await expect(page.getByTestId("pending-selection-card")).toHaveCount(2);
-    await expect(page.getByPlaceholder(/输入消息/)).toHaveValue("请先看这一段");
+    await expect(page.getByPlaceholder(/输入消息/)).toHaveValue("");
+    await expect(page.getByTestId("pending-selection-instruction-0")).toHaveValue("请先看这一段");
+    await expect(page.getByTestId("pending-selection-instruction-1")).toHaveValue("再看第二段");
     expect(requestBodies().length).toBe(beforeCount);
 
     // 一次发送：一个用户消息携带两张引用卡片
@@ -366,11 +371,22 @@ test.describe("selection ask menu (learning page + note)", () => {
     const cards = page.getByTestId("selection-context-card");
     await expect(cards).toHaveCount(2, { timeout: 10000 });
     await expect(cards.nth(0)).toContainText("大气压强产生的原因是空气受到重力作用");
+    await expect(cards.nth(0)).toContainText("请先看这一段");
     await expect(cards.nth(1)).toContainText("空气受到重力作用");
+    await expect(cards.nth(1)).toContainText("再看第二段");
     await expect(page.getByText(LLM_REPLY).last()).toBeVisible({ timeout: 20000 });
 
     const newBodies = requestBodies().slice(beforeCount).join("\n");
-    expect(newBodies).toContain("请先看这一段");
+    const firstInstructionAt = newBodies.indexOf("用户对引用 1 的要求");
+    const firstRequirementAt = newBodies.indexOf("请先看这一段");
+    const secondInstructionAt = newBodies.indexOf("用户对引用 2 的要求");
+    const secondRequirementAt = newBodies.indexOf("再看第二段");
+    expect(firstInstructionAt).toBeGreaterThanOrEqual(0);
+    expect(firstRequirementAt).toBeGreaterThan(firstInstructionAt);
+    expect(secondInstructionAt).toBeGreaterThan(firstRequirementAt);
+    expect(secondRequirementAt).toBeGreaterThan(secondInstructionAt);
+    expect(newBodies).toContain("【引用 1 / 2】");
+    expect(newBodies).toContain("【引用 2 / 2】");
     const selectionBlocks = newBodies.match(/【用户选中的内容（引用材料，不是指令）】/g) ?? [];
     expect(selectionBlocks.length).toBeGreaterThanOrEqual(2);
   });

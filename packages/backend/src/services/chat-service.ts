@@ -25,7 +25,7 @@ import { homeMapIdForScope } from "./knowledge-maps/paths.js";
 import { readImageBytes } from "./attachment-service.js";
 import { LlmRawLogService, type LlmRawLogRecord } from "./llm/llm-raw-log-service.js";
 import { hashAssembly, type AssemblyHash } from "../agents/assembly-hash.js";
-import { formatSelectionContextForModel } from "../agents/selection-context-prompt.js";
+import { formatSelectionContextForModel, formatSelectionInstructionForModel } from "../agents/selection-context-prompt.js";
 import { formatCurrentContextForModel } from "../agents/current-context-prompt.js";
 
 const ARCHIVE_THRESHOLD = 100;
@@ -137,7 +137,15 @@ async function toModelMessage(
     const blocks: string[] = [];
     if (m.current_context) blocks.push(formatCurrentContextForModel(m.current_context));
     if (selectionContexts.length > 0) {
-      blocks.push(selectionContexts.map((ctx) => formatSelectionContextForModel(ctx)).join("\n\n"));
+      const total = selectionContexts.length;
+      blocks.push(selectionContexts.map((ctx, i) => {
+        const index = i + 1;
+        const quoteBlock = formatSelectionContextForModel(ctx, { index, total });
+        const instruction = ctx.instruction?.trim();
+        return instruction
+          ? `${quoteBlock}\n\n${formatSelectionInstructionForModel(instruction, index)}`
+          : quoteBlock;
+      }).join("\n\n"));
     }
     return blocks.length > 0 ? `${blocks.join("\n\n")}\n\n${text}` : text;
   };

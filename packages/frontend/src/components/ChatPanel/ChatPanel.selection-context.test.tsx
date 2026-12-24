@@ -142,7 +142,7 @@ describe("ChatPanel sendMessageWithSelection", () => {
     expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("");
   });
 
-  it("addSelectionToInput fills cards + text without sending; multiple fills send as one multi-card message", async () => {
+  it("addSelectionToInput fills cards with their own requirements without touching the global textarea; multiple fills send as one multi-card message", async () => {
     const ref = React.createRef<ChatPanelHandle>();
     renderChatPanel(ref);
     await waitForLoaded();
@@ -155,15 +155,19 @@ describe("ChatPanel sendMessageWithSelection", () => {
       ref.current!.addSelectionToInput("先看第一段", selectionContext);
     });
     expect(mocks.apiSendMessage).not.toHaveBeenCalled();
-    expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("先看第一段");
+    // 填入要求归属卡片，不再拼进共享输入框
+    expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("");
     expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(1);
+    expect(screen.getByTestId("pending-selection-instruction-0")).toHaveValue("先看第一段");
 
     await act(async () => {
       ref.current!.addSelectionToInput("再看第二段", secondContext);
     });
     expect(mocks.apiSendMessage).not.toHaveBeenCalled();
-    expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("先看第一段\n再看第二段");
+    expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("");
     expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(2);
+    expect(screen.getByTestId("pending-selection-instruction-0")).toHaveValue("先看第一段");
+    expect(screen.getByTestId("pending-selection-instruction-1")).toHaveValue("再看第二段");
 
     await act(async () => {
       ref.current!.sendMessage("对比这两段");
@@ -175,38 +179,85 @@ describe("ChatPanel sendMessageWithSelection", () => {
     expect(args[1]).toBe("对比这两段");
     // Multi-card path uses the dedicated 12th arg; single-card legacy slot stays empty.
     expect(args[10]).toBeUndefined();
-    expect(args[11]).toEqual([selectionContext, secondContext]);
+    expect(args[11]).toEqual([
+      { ...selectionContext, instruction: "先看第一段" },
+      { ...secondContext, instruction: "再看第二段" },
+    ]);
 
     await waitFor(() => {
       expect(screen.getAllByTestId("selection-context-card")).toHaveLength(2);
     });
     expect(screen.queryByTestId("pending-selection-cards")).not.toBeInTheDocument();
-    expect(screen.getAllByTestId("selection-context-card")[0]).toHaveTextContent("大气压强产生的原因是空气受到重力作用");
-    expect(screen.getAllByTestId("selection-context-card")[1]).toHaveTextContent("第二段被选中的内容");
+    const sentCards = screen.getAllByTestId("selection-context-card");
+    expect(sentCards[0]).toHaveTextContent("大气压强产生的原因是空气受到重力作用");
+    expect(sentCards[0]).toHaveTextContent("先看第一段");
+    expect(sentCards[1]).toHaveTextContent("第二段被选中的内容");
+    expect(sentCards[1]).toHaveTextContent("再看第二段");
   });
 
-  it("removes a filled selection card before sending", async () => {
+  it("removes a filled card together with its own requirement before sending", async () => {
     const ref = React.createRef<ChatPanelHandle>();
     renderChatPanel(ref);
     await waitForLoaded();
     const secondContext: SelectionContext = { ...selectionContext, text: "要移除的那一段" };
 
     await act(async () => {
-      ref.current!.addSelectionToInput("", selectionContext);
-      ref.current!.addSelectionToInput("", secondContext);
+      ref.current!.addSelectionToInput("第一张的要求", selectionContext);
+      ref.current!.addSelectionToInput("第二张的要求", secondContext);
     });
     expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(2);
+    expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("");
     fireEvent.click(screen.getByTestId("pending-selection-remove-0"));
     expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(1);
     expect(screen.getByTestId("pending-selection-card")).toHaveTextContent("要移除的那一段");
+    expect(screen.getByTestId("pending-selection-instruction-0")).toHaveValue("第二张的要求");
 
     await act(async () => {
       ref.current!.sendMessage("只问剩下的");
     });
     await waitFor(() => expect(mocks.apiSendMessage).toHaveBeenCalledTimes(1));
     const args = mocks.apiSendMessage.mock.calls[0]!;
-    expect(args[10]).toEqual(secondContext);
+    expect(args[10]).toEqual({ ...secondContext, instruction: "第二张的要求" });
     expect(args[11]).toBeUndefined();
+  });
+
+  it("edits a pending card's requirement and trims it on send; clearing it omits the field", async () => {
+    const ref = React.createRef<ChatPanelHandle>();
+    renderChatPanel(ref);
+    await waitForLoaded();
+
+    await act(async () => {
+      ref.current!.addSelectionToInput("第一版", selectionContext);
+    });
+    fireEvent.change(screen.getByTestId("pending-selection-instruction-0"), {
+      target: { value: "  改后的要求  " },
+    });
+    expect(screen.getByTestId("pending-selection-instruction-0")).toHaveValue("  改后的要求  ");
+
+    await act(async () => {
+      ref.current!.sendMessage("请解释");
+    });
+    await waitFor(() => expect(mocks.apiSendMessage).toHaveBeenCalledTimes(1));
+    let args = mocks.apiSendMessage.mock.calls[0]!;
+    expect(args[10]).toEqual({ ...selectionContext, instruction: "改后的要求" });
+    expect(await screen.findByTestId("selection-context-instruction")).toHaveTextContent("改后的要求");
+
+    mocks.apiSendMessage.mockClear();
+    await act(async () => {
+      ref.current!.addSelectionToInput("要清掉", selectionContext);
+    });
+    expect(screen.getByTestId("pending-selection-instruction-0")).toHaveValue("要清掉");
+    fireEvent.change(screen.getByTestId("pending-selection-instruction-0"), {
+      target: { value: "   " },
+    });
+    await act(async () => {
+      ref.current!.sendMessage("只保留全局文本");
+    });
+    await waitFor(() => expect(mocks.apiSendMessage).toHaveBeenCalledTimes(1));
+    args = mocks.apiSendMessage.mock.calls[0]!;
+    expect(args[1]).toBe("只保留全局文本");
+    expect(args[10]).toEqual(selectionContext);
+    expect("instruction" in args[10]).toBe(false);
   });
 
   it("still sends the quoted message when an active note target refuses a normal mapped-selection error", async () => {
@@ -277,7 +328,7 @@ describe("ChatPanel sendMessageWithSelection", () => {
             status: "complete",
             tool_results: [],
             images: [],
-            selection_context: selectionContext,
+            selection_context: { ...selectionContext, instruction: "请举例说明" },
           },
           {
             id: "m2",
@@ -297,5 +348,6 @@ describe("ChatPanel sendMessageWithSelection", () => {
     const card = await screen.findByTestId("selection-context-card");
     expect(card).toHaveTextContent("学习页面《大气压强》");
     expect(card).toHaveTextContent("大气压强产生的原因是空气受到重力作用");
+    expect(card).toHaveTextContent("请举例说明");
   });
 });

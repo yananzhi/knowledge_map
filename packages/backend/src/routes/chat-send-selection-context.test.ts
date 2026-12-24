@@ -178,6 +178,51 @@ describe("Chat Send 路由 — selectionContext", () => {
     assert.match(allBodies, /第二段选中的文字/);
   });
 
+  it("accepts per-card instructions, persists them and injects paired requirement lines into the LLM", async () => {
+    const first = { ...selectionContext, instruction: "请举一个生活例子" };
+    const second = { ...selectionContext, text: "第二段选中的文字", instruction: "只给结论" };
+    const res = await app.inject({
+      method: "POST",
+      url: `/api/users/${FIXTURE_USER}/maps/${FIXTURE_MAP_A}/chat`,
+      payload: {
+        message: "分别处理这两段",
+        selectionContexts: [first, second],
+      },
+    });
+    assert.equal(res.statusCode, 200, res.body.slice(0, 300));
+    assert.match(res.body, /"type":"done"/);
+
+    const chatService = new ChatService(path.join(fixture.spaceRoot, "maps"));
+    const index = await chatService.readIndex(FIXTURE_MAP_A);
+    const session = await chatService.readSession(FIXTURE_MAP_A, index.active_session_id!);
+    const userMessage = session!.messages.find((m) => m.role === "user");
+    assert.ok(userMessage);
+    assert.deepEqual(userMessage!.selection_contexts, [first, second]);
+
+    const allBodies = requestBodies().join("\n");
+    const firstInstruction = allBodies.indexOf("用户对引用 1 的要求");
+    const firstRequirement = allBodies.indexOf("请举一个生活例子");
+    const secondInstruction = allBodies.indexOf("用户对引用 2 的要求");
+    const secondRequirement = allBodies.indexOf("只给结论");
+    assert.ok(firstInstruction >= 0 && firstRequirement > firstInstruction);
+    assert.ok(secondInstruction > firstRequirement && secondRequirement > secondInstruction);
+    assert.match(allBodies, /【引用 1 \/ 2】/);
+    assert.match(allBodies, /【引用 2 \/ 2】/);
+  });
+
+  it("rejects an empty per-card instruction with 400", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: `/api/users/${FIXTURE_USER}/maps/${FIXTURE_MAP_A}/chat`,
+      payload: {
+        message: "对比",
+        selectionContexts: [{ ...selectionContext, instruction: "" }],
+      },
+    });
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body, /selectionContexts/);
+  });
+
   it("rejects malformed selectionContexts entries with 400", async () => {
     const res = await app.inject({
       method: "POST",

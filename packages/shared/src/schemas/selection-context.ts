@@ -63,12 +63,15 @@ export const SelectionLocationSchema = z.object({
 }).strict();
 export type SelectionLocation = z.infer<typeof SelectionLocationSchema>;
 
+export const SELECTION_TEXT_MAX_CHARS = 4000;
+export const SELECTION_INSTRUCTION_MAX_CHARS = 4000;
+
 export const SelectionContextSchema = z.object({
-  text: z.string().min(1).max(4000),
+  text: z.string().min(1).max(SELECTION_TEXT_MAX_CHARS),
   truncated: z.boolean().default(false),
   source: SelectionSourceSchema,
   location: SelectionLocationSchema,
+  /** 用户针对本张引用卡片填写的要求（可空；空/缺省 = 该卡片无单独要求）。 */
+  instruction: z.string().min(1).max(SELECTION_INSTRUCTION_MAX_CHARS).optional(),
 }).strict();
 export type SelectionContext = z.infer<typeof SelectionContextSchema>;
-
-export const SELECTION_TEXT_MAX_CHARS = 4000;

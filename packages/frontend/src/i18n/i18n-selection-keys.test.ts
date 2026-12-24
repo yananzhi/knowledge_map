@@ -16,6 +16,8 @@ const KEYS = [
   "sendToChat",
   "fillToChat",
   "removeFilled",
+  "cardRequirement",
+  "cardRequirementPlaceholder",
   "managePrompts",
   "inputPlaceholder",
   "defaultPrompt",

@@ -65,7 +65,7 @@ import { BatchInlineStatus } from "./BatchInlineStatus.js";
 import { friendlyErrorMsg, toLocalMessage, formatPlaceholderTitle, messageBatchIds, parseNoteProposalRef } from "./chat-helpers.js";
 import type { SessionMeta, ChatGuidanceWord, NoteScope, SelectionContext, CurrentContext, FALLBACK_GUIDANCE as FALLBACK_GUIDANCE_TYPE } from "@knowledge-world/shared";
 import { describeSelectionLocation, describeSelectionSource } from "../../services/selection/selection-format.js";
-import { FALLBACK_GUIDANCE } from "@knowledge-world/shared";
+import { FALLBACK_GUIDANCE, SELECTION_INSTRUCTION_MAX_CHARS } from "@knowledge-world/shared";
 import {
   getActiveNoteChatProvider,
   resolveActiveNoteChatTarget,
@@ -157,6 +157,27 @@ const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 const IMAGE_MIME_SET = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
 const PENDING_IMAGE_MAX_BYTES = 20 * 1024 * 1024;
 const PENDING_IMAGE_MAX_COUNT = 8;
+
+function withoutSelectionInstruction(context: SelectionContext): SelectionContext {
+  if (context.instruction === undefined) return context;
+  const next = { ...context };
+  delete next.instruction;
+  return next;
+}
+
+/** 卡片自带要求写入 context；空白要求视为未填写。 */
+function withSelectionInstruction(context: SelectionContext, raw: string): SelectionContext {
+  if (!raw.trim()) return withoutSelectionInstruction(context);
+  return { ...context, instruction: raw };
+}
+
+/** 发送前把卡片要求规范化（trim 后再落盘/发模型；空白要求移除字段）。 */
+function normalizeSelectionContext(context: SelectionContext): SelectionContext {
+  if (context.instruction === undefined) return context;
+  const trimmed = context.instruction.trim();
+  if (!trimmed) return withoutSelectionInstruction(context);
+  return trimmed === context.instruction ? context : { ...context, instruction: trimmed };
+}
 
 let pendingImageCounter = 0;
 
@@ -324,6 +345,11 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     pendingSelectionsRef.current = next;
     setPendingSelections(next);
   }, []);
+  const updatePendingSelectionInstruction = useCallback((index: number, raw: string) => {
+    updatePendingSelections(pendingSelectionsRef.current.map((context, i) => (
+      i === index ? withSelectionInstruction(context, raw) : context
+    )));
+  }, [updatePendingSelections]);
   // 当前界面上下文三槽（当前笔记 / 当前学习页面 / 当前考试）：按用户+地图持久化；
   // 清空后保持为空，只有打开/激活同类对象或手动选择才变化。
   const [chatContext, setChatContext] = useState<ChatContextSnapshot>(() => {
@@ -820,14 +846,11 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       void handleSendWithMessage(text, selectionContext);
     },
     addSelectionToInput: (prompt: string, selectionContext: SelectionContext) => {
-      updatePendingSelections([...pendingSelectionsRef.current, selectionContext]);
       const trimmed = prompt.trim();
-      if (trimmed) {
-        setInput((prev) => {
-          const existing = prev.trimEnd();
-          return existing ? `${existing}\n${trimmed}` : trimmed;
-        });
-      }
+      const nextContext = trimmed
+        ? withSelectionInstruction(selectionContext, trimmed)
+        : selectionContext;
+      updatePendingSelections([...pendingSelectionsRef.current, nextContext]);
       textareaRef.current?.focus();
     },
     loadSessionById: (sessionId: string) => loadSession(sessionId, { baseline: true }),
@@ -1558,7 +1581,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     const selectionContexts: SelectionContext[] = [
       ...pendingSelectionsRef.current,
       ...passedContexts,
-    ];
+    ].map(normalizeSelectionContext);
     if (!text && selectionContexts.length > 0) {
       text = t("selection.defaultPrompt");
     }
@@ -2481,6 +2504,12 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                       <div className="selection-context-text" data-testid="selection-context-text">
                         {context.text}
                       </div>
+                      {context.instruction && (
+                        <div className="selection-context-instruction" data-testid="selection-context-instruction">
+                          <span className="selection-context-instruction-label">{t("selection.cardRequirement")}</span>
+                          <span className="selection-context-instruction-text">{context.instruction.trim()}</span>
+                        </div>
+                      )}
                     </div>
                   ))}
                   {/* 消息图片（2026-09-28 chat images）：乐观消息用本地 dataUrl，历史用附件路由 */}
@@ -2783,6 +2812,19 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                   </div>
                   <div className="selection-context-text" data-testid="pending-selection-text">
                     {context.text}
+                  </div>
+                  <div className="selection-context-instruction">
+                    <span className="selection-context-instruction-label">{t("selection.cardRequirement")}</span>
+                    <textarea
+                      className="selection-context-instruction-input"
+                      data-testid={`pending-selection-instruction-${index}`}
+                      aria-label={t("selection.cardRequirement")}
+                      placeholder={t("selection.cardRequirementPlaceholder")}
+                      value={context.instruction ?? ""}
+                      rows={1}
+                      maxLength={SELECTION_INSTRUCTION_MAX_CHARS}
+                      onChange={(e) => updatePendingSelectionInstruction(index, e.target.value)}
+                    />
                   </div>
                 </div>
               ))}

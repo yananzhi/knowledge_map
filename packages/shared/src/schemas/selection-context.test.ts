@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   SelectionContextSchema,
   SelectionLocationSchema,
+  SELECTION_INSTRUCTION_MAX_CHARS,
   SELECTION_TEXT_MAX_CHARS,
 } from "./selection-context.js";
 import {
@@ -57,6 +58,27 @@ void describe("SelectionContextSchema", () => {
       location: { field: "explanation", startOffset: 0, endOffset: 4 },
     });
     assert.equal(wrongbook.success, true);
+  });
+
+  void it("accepts an optional per-card instruction and rejects invalid values", () => {
+    const withInstruction = SelectionContextSchema.parse({ ...pageContext, instruction: "请用生活例子解释" });
+    assert.equal(withInstruction.instruction, "请用生活例子解释");
+    assert.equal(SelectionContextSchema.parse(pageContext).instruction, undefined);
+    assert.equal(
+      SelectionContextSchema.safeParse({ ...pageContext, instruction: "" }).success,
+      false,
+    );
+    assert.equal(
+      SelectionContextSchema.safeParse({
+        ...pageContext,
+        instruction: "x".repeat(SELECTION_INSTRUCTION_MAX_CHARS + 1),
+      }).success,
+      false,
+    );
+    assert.equal(
+      SelectionContextSchema.safeParse({ ...pageContext, instruction: 123 }).success,
+      false,
+    );
   });
 
   void it("rejects invalid shapes and oversized text", () => {

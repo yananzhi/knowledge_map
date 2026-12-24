@@ -1,0 +1,43 @@
+{
+  "id": "selection-card-instructions",
+  "name": "划选两张引用卡片：每张卡片的要求分别配对并生效",
+  "description": "两张卡片各自带不同的 instruction：卡片一要求回答 ALPHA，卡片二要求回答 BETA。后端按卡片编号把要求紧邻对应引用块注入模型；模型应分别读出自己的要求，最终同时包含 ALPHA 与 BETA，且不出现 WRONG 分支。验到：模型上下文里卡片与要求配对被真实模型读到并遵守；不验：前端 UI（由组件/e2e 用例覆盖）。",
+  "mode": "real",
+  "steps": [
+    {
+      "user_message": "请按每张卡片各自的要求处理，最后把两条结果都告诉我。",
+      "selection_contexts": [
+        {
+          "text": "水在标准大气压下 100°C 沸腾。",
+          "truncated": false,
+          "source": {
+            "type": "page",
+            "nodeId": "selection-instructions-demo",
+            "pageTitle": "热学演示页面",
+            "htmlFile": "selection-instructions-demo.html"
+          },
+          "location": {
+            "headingPath": ["热学", "沸腾"],
+            "blockTag": "p"
+          },
+          "instruction": "如果这张卡片讲的是水沸腾，就只回复 ALPHA；否则回复 WRONG1。"
+        },
+        {
+          "text": "冰在 0°C 融化。",
+          "truncated": false,
+          "source": {
+            "type": "page",
+            "nodeId": "selection-instructions-demo",
+            "pageTitle": "热学演示页面",
+            "htmlFile": "selection-instructions-demo.html"
+          },
+          "location": {
+            "headingPath": ["热学", "熔化"],
+            "blockTag": "p"
+          },
+          "instruction": "如果这张卡片讲的是冰融化，就只回复 BETA；否则回复 WRONG2。"
+        }
+      ]
+    }
+  ]
+}
