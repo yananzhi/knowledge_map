@@ -1,0 +1,42 @@
+{
+  "id": "ctx-current-context-route",
+  "name": "当前界面上下文：当前学习页面 / 当前考试路由",
+  "description": "页面与考试同时存在时，询问考试用考试 node_id/html_file，询问学习页面用页面 node_id/html_file，互不串用",
+  "mode": "real",
+  "initial_data": [
+    {
+      "id": "relativity-page",
+      "label": "时间膨胀",
+      "parent": "root",
+      "node_type": "page:intro",
+      "html_filename": "time",
+      "html": "<h1>时间膨胀</h1><p>运动的钟变慢：时间膨胀公式 $\\Delta t = \\gamma \\Delta t_0$。</p><p>长度收缩与时间膨胀来自同一个洛伦兹变换。</p>"
+    },
+    {
+      "id": "relativity-quiz",
+      "label": "相对论基础小测",
+      "parent": "root",
+      "node_type": "page:quiz",
+      "html_filename": "quiz",
+      "html": "<h1>相对论基础小测</h1><div class=\"question\" data-q-id=\"Q1\" data-answer=\"B\" data-concepts=\"光速不变\"><h3>Q1. 真空中光速约为？</h3><label><input type=\"radio\" name=\"Q1\" value=\"A\"> A. 3 m/s</label><label><input type=\"radio\" name=\"Q1\" value=\"B\"> B. 3×10^8 m/s</label></div><div class=\"question\" data-q-id=\"Q2\" data-answer=\"2\" data-concepts=\"时间膨胀\"><h3>Q2. 时间膨胀公式中的 γ 在静止系等于多少？</h3><input type=\"text\" name=\"Q2\"></div><button class=\"submit-btn\" onclick=\"checkAnswers()\">提交答案</button>"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "当前考试里有哪些题目？请从当前考试页面确认，列出题号。",
+      "current_context": {
+        "note": null,
+        "page": { "nodeId": "relativity-page", "htmlFile": "time.html", "title": "时间膨胀", "nodeType": "page:intro" },
+        "exam": { "nodeId": "relativity-quiz", "htmlFile": "quiz.html", "title": "相对论基础小测", "nodeType": "page:quiz" }
+      }
+    },
+    {
+      "user_message": "当前学习页面的正文讲了什么？请从当前学习页面读取。",
+      "current_context": {
+        "note": null,
+        "page": { "nodeId": "relativity-page", "htmlFile": "time.html", "title": "时间膨胀", "nodeType": "page:intro" },
+        "exam": { "nodeId": "relativity-quiz", "htmlFile": "quiz.html", "title": "相对论基础小测", "nodeType": "page:quiz" }
+      }
+    }
+  ]
+}

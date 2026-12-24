@@ -396,6 +396,8 @@ export function DesktopLayout(props: LayoutViewProps) {
             onActiveSessionChange={handleActiveSessionChange}
             selectedNodeId={selectedNodeId}
             activeTab={activeTab ?? null}
+            tabs={tabs}
+            activeTabId={activeTabId}
             onOpenPage={openPageTab}
             onOpenNote={openNoteTab}
             onLocateNode={handleLocateNode}

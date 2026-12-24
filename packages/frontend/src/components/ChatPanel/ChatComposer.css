@@ -1,0 +1,107 @@
+.kw-chat-input-area {
+  flex-shrink: 0;
+  background: #fff;
+  padding: 0 6px 4px;
+}
+.kw-composer {
+  position: relative;
+  container-type: inline-size;
+  container-name: chat-composer;
+  border: 1px solid #cddbe6;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(25, 57, 84, .07), 0 1px 0 rgba(255, 255, 255, .9) inset;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.kw-composer:focus-within {
+  border-color: #a5c3da;
+  box-shadow: 0 0 0 3px rgba(74, 144, 217, .10), 0 8px 22px rgba(25, 57, 84, .08);
+}
+.kw-composer > textarea {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  max-height: 150px;
+  padding: 12px 12px 4px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: #213547;
+  font-size: 14px;
+  line-height: 1.55;
+  font-family: inherit;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.kw-composer > textarea::placeholder { color: #98a5b0; }
+.kw-composer > textarea:disabled { color: #8a99a6; }
+
+.kw-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 3px 5px 7px;
+  min-width: 0;
+}
+.kw-toolbar-left { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.kw-toolbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+.kw-attach-btn {
+  width: 28px; height: 28px; flex-shrink: 0; padding: 0;
+  border: 1px solid #d5e1ea; border-radius: 50%; background: #fbfdfe; color: #48657c;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, transform .1s;
+}
+.kw-attach-btn:hover { background: #edf5fa; border-color: #bfd3e2; color: #2c5878; }
+.kw-attach-btn:active { transform: scale(.95); }
+
+.kw-send-btn {
+  width: 30px; height: 30px; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%;
+  background: #4a90d9; color: #fff; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background .15s, color .15s, transform .1s, box-shadow .15s;
+  box-shadow: 0 2px 6px rgba(58, 121, 187, .28);
+}
+.kw-send-btn:hover:not(:disabled) { background: #3a80c8; }
+.kw-send-btn:active:not(:disabled) { transform: scale(.94); }
+.kw-send-btn:disabled { background: #e7edf2; color: #9dadba; cursor: default; box-shadow: none; }
+.kw-send-btn.kw-stop-btn { background: #d32f2f; box-shadow: 0 2px 6px rgba(180, 50, 50, .25); }
+.kw-send-btn.kw-stop-btn:hover:not(:disabled) { background: #b71c1c; }
+
+/* 底部状态栏：统计（复用 StatsPills）+ 工具卡片 / 提示音 常驻，不再收进菜单 */
+.kw-composer-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  padding: 6px 4px 2px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #8b98a4;
+}
+.kw-composer-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #8b98a4;
+}
+.kw-composer-status-checks { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; }
+.kw-composer-status-check {
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  color: #536473; font-size: 11px; font-weight: 500; cursor: pointer; user-select: none;
+}
+.kw-composer-status-check input { width: 13px; height: 13px; margin: 0; accent-color: #1677ff; cursor: pointer; }
+
+/* 待发送内容区（引用卡片 / 图片 / 警告）沿用原结构，只调整与圆角卡片的间距 */
+.kw-composer .kw-pending-zone { padding: 8px 10px 0; }
+.kw-chat-input-warning { padding: 4px 10px 0; font-size: 12px; }
+.kw-chat-input-top-hint { padding: 6px 10px 0; font-size: 12px; color: #8a6d00; }
+
+/* 手机布局 */
+.kw-chat-input-area.is-mobile .kw-composer > textarea { min-height: 58px; padding-top: 13px; font-size: 15px; }
+.kw-chat-input-area.is-mobile .kw-attach-btn,
+.kw-chat-input-area.is-mobile .kw-send-btn { width: 36px; height: 36px; }
+.kw-chat-input-area.is-mobile .kw-toolbar { padding: 3px 5px 8px; }
+.kw-chat-input-area.is-mobile .kw-composer-status { padding-top: 7px; gap: 4px 10px; }

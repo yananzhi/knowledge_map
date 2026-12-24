@@ -13,7 +13,6 @@ const TYPES = [
   { nodeType: "knowledge", slug: "knowledge" },
   { nodeType: "page:note", slug: "note" },
   { nodeType: "page:quiz", slug: "quiz" },
-  { nodeType: "page:exercise", slug: "exercise" },
 ] as const;
 
 type MatrixType = (typeof TYPES)[number]["nodeType"];
@@ -39,7 +38,7 @@ async function createTypedNode(
     return;
   }
 
-  const hasQuestionPage = nodeType === "page:quiz" || nodeType === "page:exercise";
+  const hasQuestionPage = nodeType === "page:quiz";
   const htmlFile = `${id}.html`;
   await service.addNode(USER, parentId, {
     id,
@@ -82,7 +81,7 @@ describe("node_type × operation matrix", () => {
     await removeDirWithRetry(TEST_DIR);
   });
 
-  it("新建子节点：4 种父类型 × 4 种子节点类型全部允许", async () => {
+  it("新建子节点：3 种父类型 × 3 种子节点类型全部允许", async () => {
     const failures: string[] = [];
     for (const parent of TYPES) {
       const parentId = `add-parent-${parent.slug}`;
@@ -101,7 +100,7 @@ describe("node_type × operation matrix", () => {
     assert.deepEqual(failures, [], failures.join("\n"));
   });
 
-  it("复制：4 种源类型 × 4 种目标父类型全部允许", async () => {
+  it("复制：3 种源类型 × 3 种目标父类型全部允许", async () => {
     const failures: string[] = [];
     for (const target of TYPES) {
       const targetId = `clone-parent-${target.slug}`;
@@ -135,7 +134,7 @@ describe("node_type × operation matrix", () => {
     assert.deepEqual(failures, [], failures.join("\n"));
   });
 
-  it("移动：4 种源类型 × 4 种目标父类型全部允许", async () => {
+  it("移动：3 种源类型 × 3 种目标父类型全部允许", async () => {
     const failures: string[] = [];
     for (const target of TYPES) {
       const targetId = `move-parent-${target.slug}`;

@@ -132,7 +132,7 @@ describe("hook / D1 钩子决策", () => {
     assert.deepEqual([...SYSTEM_MANAGED_NODE_TYPES], ["page:wrongbook"]);
   });
 
-  it("④ page:quiz / page:exercise → **跑但不自动修**", () => {
+  it("④ page:quiz → **跑但不自动修**", () => {
     for (const t of REPORT_ONLY_NODE_TYPES) {
       const d = decideHook({
         visualReviewMode: "auto",

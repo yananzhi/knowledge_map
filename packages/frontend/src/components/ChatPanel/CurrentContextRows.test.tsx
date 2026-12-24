@@ -1,0 +1,113 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import React from "react";
+import { CurrentContextRows } from "./CurrentContextRows.js";
+import {
+  configureCurrentContextStore,
+  getCurrentContextSnapshot,
+  recordOpenedTab,
+  resetCurrentContextStoreForTests,
+  type ChatContextSnapshot,
+} from "../../services/chat/current-context-store.js";
+
+const NOTE_UID = "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced";
+
+function seededSnapshot(): ChatContextSnapshot {
+  recordOpenedTab({
+    id: "note-tab-1",
+    title: "面积课笔记",
+    type: "note",
+    noteScope: { userId: "u1", mapId: "m1" },
+    noteNodeId: "area-notes",
+    noteUid: NOTE_UID,
+  });
+  recordOpenedTab({
+    id: "page-1",
+    title: "时间膨胀",
+    type: "page",
+    url: "/api/pages/u1/relativity/time.html",
+    mapNodeId: "relativity",
+    nodeType: "page:intro",
+  });
+  recordOpenedTab({
+    id: "page-2",
+    title: "相对论基础小测",
+    type: "page",
+    url: "/api/pages/u1/relativity-quiz/quiz.html",
+    mapNodeId: "relativity-quiz",
+    nodeType: "page:quiz",
+  });
+  return getCurrentContextSnapshot();
+}
+
+describe("CurrentContextRows", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetCurrentContextStoreForTests();
+    configureCurrentContextStore("u1", "m1");
+  });
+
+  it("renders three rows with note / learning page / exam titles", () => {
+    const snap = seededSnapshot();
+    render(<CurrentContextRows snapshot={snap} onSelect={vi.fn()} onClear={vi.fn()} />);
+    expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("当前笔记：");
+    expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("面积课笔记");
+    expect(screen.getByTestId("current-context-row-page")).toHaveTextContent("当前学习页面：");
+    expect(screen.getByTestId("current-context-row-page")).toHaveTextContent("时间膨胀");
+    expect(screen.getByTestId("current-context-row-exam")).toHaveTextContent("当前考试：");
+    expect(screen.getByTestId("current-context-row-exam")).toHaveTextContent("相对论基础小测");
+  });
+
+  it("opens the note picker, selects a recent note and reports onSelect with the candidate key", () => {
+    const snap = seededSnapshot();
+    recordOpenedTab({
+      id: "note-tab-2",
+      title: "微积分基本定理",
+      type: "note",
+      noteScope: { userId: "u1", mapId: "m1" },
+      noteNodeId: "calculus-notes",
+      noteUid: "11111111-2222-4333-8444-555555555555",
+    });
+    const withRecent = getCurrentContextSnapshot();
+    const onSelect = vi.fn();
+    render(<CurrentContextRows snapshot={withRecent} onSelect={onSelect} onClear={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("current-context-trigger-note"));
+    const menu = screen.getByTestId("current-context-menu-note");
+    expect(menu).toHaveTextContent("微积分基本定理");
+    expect(menu).toHaveTextContent("面积课笔记");
+    expect(menu).toHaveTextContent("不指定（显示为空）");
+    fireEvent.click(screen.getByTestId(`current-context-option-note-${NOTE_UID}`));
+    expect(onSelect).toHaveBeenCalledWith("note", `area-notes:${NOTE_UID}`);
+    expect(screen.queryByTestId("current-context-menu-note")).not.toBeInTheDocument();
+  });
+
+  it("clear button calls onClear; empty row shows 空 without clear button and can open the picker", () => {
+    const snap = seededSnapshot();
+    const onClear = vi.fn();
+    const onSelect = vi.fn();
+    const { rerender } = render(<CurrentContextRows snapshot={snap} onSelect={onSelect} onClear={onClear} />);
+    fireEvent.click(screen.getByTestId("current-context-clear-page"));
+    expect(onClear).toHaveBeenCalledWith("page");
+
+    const emptySnap: ChatContextSnapshot = { ...snap, page: null };
+    rerender(<CurrentContextRows snapshot={emptySnap} onSelect={onSelect} onClear={onClear} />);
+    const pageRow = screen.getByTestId("current-context-row-page");
+    expect(pageRow).toHaveTextContent("空");
+    expect(screen.queryByTestId("current-context-clear-page")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("current-context-trigger-page"));
+    fireEvent.click(screen.getByTestId("current-context-option-page-none"));
+    expect(onSelect).toHaveBeenCalledWith("page", null);
+  });
+
+  it("Escape closes the picker and returns focus to the trigger", () => {
+    const snap = seededSnapshot();
+    render(<CurrentContextRows snapshot={snap} onSelect={vi.fn()} onClear={vi.fn()} />);
+    const trigger = screen.getByTestId("current-context-trigger-exam");
+    fireEvent.click(trigger);
+    expect(screen.getByTestId("current-context-menu-exam")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("current-context-menu-exam")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+});

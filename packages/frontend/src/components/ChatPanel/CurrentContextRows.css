@@ -1,0 +1,79 @@
+.kw-ctx-bar {
+  border-top: 1px solid #edf2f6;
+  background: #f8fafc;
+  border-radius: 0 0 13px 13px;
+  padding: 2px 0;
+}
+.kw-ctx-row {
+  position: relative;
+  display: flex; align-items: center;
+  height: 28px; padding-right: 4px;
+  transition: background .12s;
+}
+.kw-ctx-row + .kw-ctx-row { border-top: 1px solid #eef3f7; }
+.kw-ctx-row:hover, .kw-ctx-row.is-open { background: #eff5fa; }
+.kw-ctx-main {
+  flex: 1; min-width: 0; height: 100%;
+  display: flex; align-items: center; gap: 6px;
+  padding: 0 2px 0 10px; border: 0; background: transparent; color: inherit;
+  text-align: left; cursor: pointer; font: inherit;
+}
+.kw-ctx-icon { display: inline-flex; color: #6387a2; flex-shrink: 0; }
+.kw-ctx-row:hover .kw-ctx-icon, .kw-ctx-row.is-open .kw-ctx-icon { color: #3d6b8d; }
+.kw-ctx-label { flex: 0 0 84px; font-size: 11.5px; font-weight: 500; color: #72889b; white-space: nowrap; }
+.kw-ctx-value {
+  flex: 1; min-width: 0; font-size: 12.5px; font-weight: 550; color: #2c4a62;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.kw-ctx-value.empty { color: #9aa9b7; font-weight: 500; }
+.kw-ctx-chevron { color: #869bad; flex-shrink: 0; transition: color .12s, transform .12s; }
+.kw-ctx-row:hover .kw-ctx-chevron, .kw-ctx-row.is-open .kw-ctx-chevron { color: #3d6483; }
+.kw-ctx-row.is-open .kw-ctx-chevron { transform: rotate(180deg); }
+.kw-ctx-clear {
+  width: 22px; height: 22px; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: #869aab; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.kw-ctx-clear:hover { background: #e3ecf3; color: #3a5c77; }
+
+.kw-ctx-menu-backdrop { position: fixed; inset: 0; z-index: 35; }
+.kw-ctx-menu {
+  position: absolute; z-index: 40; left: 0; bottom: calc(100% + 4px);
+  width: min(320px, calc(100% - 12px));
+  max-height: 310px; overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px; border: 1px solid #cfdae3; border-radius: 13px; background: #fff;
+  box-shadow: 0 16px 38px rgba(24, 51, 75, .20), 0 2px 8px rgba(24, 51, 75, .06);
+  color: #203449; animation: kw-ctx-menu-in .12s ease-out;
+}
+@keyframes kw-ctx-menu-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.kw-ctx-menu-heading { display: flex; align-items: center; gap: 8px; padding: 7px 8px 5px; font-size: 13.5px; font-weight: 650; color: #203449; }
+.kw-ctx-menu-heading .kw-ctx-ic { color: #4a7291; }
+.kw-ctx-menu-hint { padding: 0 8px 6px; font-size: 11.5px; line-height: 1.5; color: #8296a8; }
+.kw-ctx-option {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 6px 9px;
+  border: 0; border-radius: 7px; background: #fff; color: inherit; font: inherit; font-size: 12.5px;
+  text-align: left; cursor: pointer; transition: background .12s;
+}
+.kw-ctx-option:hover { background: #f0f5f9; }
+.kw-ctx-option.selected { background: #e7f1f8; color: #1f5678; font-weight: 600; }
+.kw-ctx-option > .kw-ctx-ic { color: #58738a; flex-shrink: 0; }
+.kw-ctx-option-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kw-ctx-option-time { flex-shrink: 0; font-size: 10.5px; font-weight: 500; color: #93a3b1; white-space: nowrap; }
+.kw-ctx-option.selected .kw-ctx-option-time { color: #6e8da4; }
+.kw-ctx-option-check { display: inline-flex; color: #2c6b91; flex-shrink: 0; }
+.kw-ctx-option:not(.selected) .kw-ctx-option-check { visibility: hidden; }
+.kw-ctx-option-none { margin-top: 4px; border-top: 1px solid #e8eef3; border-radius: 7px; color: #61778a; }
+.kw-ctx-option-none > svg { color: #8397a8; flex-shrink: 0; }
+
+/* 手机布局：触控目标放大 */
+.kw-chat-input-area.is-mobile .kw-ctx-row { height: 34px; }
+.kw-chat-input-area.is-mobile .kw-ctx-label { flex-basis: 88px; font-size: 12px; }
+.kw-chat-input-area.is-mobile .kw-ctx-value { font-size: 13px; }
+.kw-chat-input-area.is-mobile .kw-ctx-clear { width: 28px; height: 28px; }
+.kw-chat-input-area.is-mobile .kw-ctx-option { min-height: 44px; }
+
+@container chat-composer (max-width: 330px) {
+  .kw-ctx-main { padding-left: 8px; gap: 5px; }
+  .kw-ctx-label { flex-basis: 82px; font-size: 11px; }
+  .kw-ctx-value { font-size: 12px; }
+}

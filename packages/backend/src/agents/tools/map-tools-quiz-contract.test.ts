@@ -1,9 +1,9 @@
 /**
  * map-tools-quiz-contract.test.ts — 题页结构契约入口校验（线上练习页事故）。
  *
- * 事故：html-authoring 执行轮建的 page:exercise 正文零 data-q-id，
+ * 事故：html-authoring 执行轮建的 page:quiz 正文零 data-q-id，
  * create_node 直接包裹落盘 → localStorage 持久化与评估通道静默失效。
- * 契约：node_type 为 page:quiz/page:exercise 且传入 html 时，
+ * 契约：node_type 为 page:quiz/page:quiz 且传入 html 时，
  * 正文必须含 ≥1 个 data-q-id 元素，且 body 不得覆盖框架核心函数。
  */
 import { describe, it, before, after, beforeEach, afterEach } from "node:test";
@@ -81,7 +81,7 @@ function pageGenInput(nodeId: string): SubAgentRunInput {
     taskId: "pg-qc-1",
     type: "page-gen",
     description: "生成练习页",
-    inputs: { parentId: "math", nodeId, constraints: { node_type: "page:exercise" } },
+    inputs: { parentId: "math", nodeId, constraints: { node_type: "page:quiz" } },
     ctx: { userId: "user1", dataDir: TEST_DIR },
     model: createMockModel({ text: "done" }),
     runtime: { selfCheckMode: "off" },
@@ -110,13 +110,13 @@ describe("题页结构契约入口校验", () => {
     await removeDirWithRetry(TEST_DIR);
   });
 
-  it("create_node 建 page:exercise 但正文零 data-q-id → 必须拒绝且不落盘", async () => {
+  it("create_node 建 page:quiz 但正文零 data-q-id → 必须拒绝且不落盘", async () => {
     const tools = makeTools();
     const result = await tools.create_node.execute!({
       node_id: "math-special-exercise",
       node_label: "特殊小数练习",
       parent_id: "math",
-      node_type: "page:exercise",
+      node_type: "page:quiz",
       html: EXERCISE_BAD_BODY,
     });
 
@@ -140,13 +140,13 @@ describe("题页结构契约入口校验", () => {
     assert.equal(await fse.pathExists(nodeJsonPath("math-special-quiz")), false);
   });
 
-  it("update_node 给已存在的 page:exercise 写入零 data-q-id 正文 → 必须拒绝且原文件不变", async () => {
+  it("update_node 给已存在的 page:quiz 写入零 data-q-id 正文 → 必须拒绝且原文件不变", async () => {
     const tools = makeTools();
     const created = await tools.create_node.execute!({
       node_id: "math-keep-exercise",
       node_label: "保持练习",
       parent_id: "math",
-      node_type: "page:exercise",
+      node_type: "page:quiz",
       html: QUIZ_GOOD_BODY,
     });
     assert.equal(created.success, true, "前置：合规题页应建页成功");
@@ -174,7 +174,7 @@ describe("题页结构契约入口校验", () => {
 
     const result = await tools.update_node.execute!({
       node_id: "math-change-type",
-      node_type: "page:exercise",
+      node_type: "page:quiz",
       html: EXERCISE_BAD_BODY,
     });
 
@@ -183,7 +183,7 @@ describe("题页结构契约入口校验", () => {
     assert.equal(node.node_type, "page:intro", "拒绝后体裁不得变更");
   });
 
-  it("page-gen wrapper 建 page:exercise 用零 data-q-id 正文 → 必须拒绝", async () => {
+  it("page-gen wrapper 建 page:quiz 用零 data-q-id 正文 → 必须拒绝", async () => {
     const tools = pageGenSpec.buildTools(pageGenInput("math-pg-exercise"));
     const createNode = tools.create_node as unknown as {
       execute: (args: Record<string, unknown>) => Promise<string>;
@@ -192,7 +192,7 @@ describe("题页结构契约入口校验", () => {
       parent_id: "math",
       node_id: "math-pg-exercise",
       label: "批量练习",
-      node_type: "page:exercise",
+      node_type: "page:quiz",
       html: "<h1>练习</h1><div class=\"q\">题</div>",
     });
 
@@ -314,7 +314,7 @@ describe("题页结构契约入口校验", () => {
       node_id: "math-twice-exercise",
       node_label: "两次练习",
       parent_id: "math",
-      node_type: "page:exercise",
+      node_type: "page:quiz",
       html: EXERCISE_BAD_BODY,
     };
 
@@ -336,7 +336,7 @@ describe("题页结构契约入口校验", () => {
 
     const result = await tools.update_node.execute!({
       node_id: "math-type-only-bad",
-      node_type: "page:exercise",
+      node_type: "page:quiz",
     });
 
     assert.equal(result.success, false, "体裁转 quiz 但盘上正文零题，必须拒绝");
@@ -357,12 +357,12 @@ describe("题页结构契约入口校验", () => {
 
     const result = await tools.update_node.execute!({
       node_id: "math-type-only-good",
-      node_type: "page:exercise",
+      node_type: "page:quiz",
     });
 
     assert.equal(result.success, true, "盘上正文已有题，转体裁应放行");
     const node = await new MapService(TEST_DIR).readNode("user1", "math-type-only-good");
-    assert.equal(node.node_type, "page:exercise");
+    assert.equal(node.node_type, "page:quiz");
   });
 
   it("page-gen edit_html 删光全部 data-q-id → 必须拒绝且盘上正文不变（隔离评审 S2）", async () => {
@@ -377,7 +377,7 @@ describe("题页结构契约入口校验", () => {
       parent_id: "math",
       node_id: "math-pg-edit-guard",
       label: "编辑守卫",
-      node_type: "page:exercise",
+      node_type: "page:quiz",
       html: QUIZ_GOOD_BODY,
     });
     assert.match(r1, /已创建/);
@@ -412,7 +412,7 @@ describe("题页结构契约入口校验", () => {
     assert.match(result, /已创建/, `非题页不得被契约拦截，实际: ${result.slice(0, 200)}`);
     const node = await new MapService(TEST_DIR).readNode("user1", "math-pg-untyped");
     assert.ok(
-      node.node_type !== "page:quiz" && node.node_type !== "page:exercise",
+      node.node_type !== "page:quiz" && node.node_type !== "page:quiz",
       `spec 未声明体裁时 effective 类型非题页，契约不触发（实际: ${node.node_type}）`,
     );
   });

@@ -19,7 +19,7 @@ version: 1
 question="这次出的题要什么难度？（不选就默认四级递进，拆成四页）"，options=["基础：只考基本知识，一步到位，不要陷阱","中等：两步小综合，条件写全","难：多步推理 + 易错题","四级都要：拆成四页，简单→中等→难→综合应用"]。
 已有难度信号（说了简单/中等/难、要考推理、要应用题、给了年级或学段）就直接 start_batch，不要多问一轮。
 拿到答案后**把难度写进 start_batch 的 user_request**（如「…，难度=中等」「…，四级都要」）：planner 靠这句话给每个题页任务填 inputs.constraints.difficulty，不写进去 planner 只能猜，猜出来的就是简单题。
-拆解约定：用户选单档 → 该主题出 1 个题页；用户选「四级都要」或没选 → 每个主题拆 4 个题页，node_id 用 {概念slug}-exercise-basic / {概念slug}-exercise-intermediate / {概念slug}-exercise-advanced / {概念slug}-exercise-challenge，每个都填 constraints.node_type="page:exercise" 与对应的 constraints.difficulty，难度逐页递增。
+拆解约定：用户选单档 → 该主题出 1 个题页；用户选「四级都要」或没选 → 每个主题拆 4 个题页，node_id 用 {概念slug}-exercise-basic / {概念slug}-exercise-intermediate / {概念slug}-exercise-advanced / {概念slug}-exercise-challenge，每个都填 constraints.node_type="page:quiz" 与对应的 constraints.difficulty，难度逐页递增。
 ### acceptance 写法
 每条 acceptanceCriteria 必须具体可验证（如“页面覆盖勾股定理证明”），禁止写“跳转到 X 页”（页面跑在 iframe 沙箱，无跨页接口）。
 ### 协作（start→query→收尾）

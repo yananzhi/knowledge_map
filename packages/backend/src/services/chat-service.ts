@@ -14,6 +14,7 @@ import {
   type ChatImage,
   type ChatImageMediaType,
   type SelectionContext,
+  type CurrentContext,
   type ThinkingEffortLevel,
   ChatSessionSchema,
   ChatSessionIndexSchema,
@@ -25,6 +26,7 @@ import { readImageBytes } from "./attachment-service.js";
 import { LlmRawLogService, type LlmRawLogRecord } from "./llm/llm-raw-log-service.js";
 import { hashAssembly, type AssemblyHash } from "../agents/assembly-hash.js";
 import { formatSelectionContextForModel } from "../agents/selection-context-prompt.js";
+import { formatCurrentContextForModel } from "../agents/current-context-prompt.js";
 
 const ARCHIVE_THRESHOLD = 100;
 const CONTEXT_TRUNCATE_THRESHOLD = 80;
@@ -121,6 +123,7 @@ async function toModelMessage(
     images?: ChatImage[];
     selection_context?: SelectionContext;
     selection_contexts?: SelectionContext[];
+    current_context?: CurrentContext;
   },
   memImages?: Map<string, ChatTurnImage>,
   stripImages?: boolean,
@@ -130,11 +133,14 @@ async function toModelMessage(
     ...(m.selection_context ? [m.selection_context] : []),
     ...(m.selection_contexts ?? []),
   ];
-  const withSelection = (text: string): string => (
-    selectionContexts.length > 0
-      ? `${selectionContexts.map((ctx) => formatSelectionContextForModel(ctx)).join("\n\n")}\n\n${text}`
-      : text
-  );
+  const withSelection = (text: string): string => {
+    const blocks: string[] = [];
+    if (m.current_context) blocks.push(formatCurrentContextForModel(m.current_context));
+    if (selectionContexts.length > 0) {
+      blocks.push(selectionContexts.map((ctx) => formatSelectionContextForModel(ctx)).join("\n\n"));
+    }
+    return blocks.length > 0 ? `${blocks.join("\n\n")}\n\n${text}` : text;
+  };
   if (refs.length === 0) {
     return { role: m.role, content: withSelection(m.content), ts: m.ts };
   }

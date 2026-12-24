@@ -20,7 +20,7 @@ export const QUIZ_TOOL_NAMES = [
  * 推导依据（逐件核过 `readOnly`/`mapDirty`）：
  *  · `evaluate_quiz_answers` —— 判分 + 错题本 + 画像回写（`mapDirty: true`，唯一写工具）；
  *    `extract_quiz_questions` 是 `readOnly: true`，`wrapTool` 先行放行，**不需要**进白名单；
- *  · `create_node` / `update_node` —— 出练习/测验页（page:quiz/page:exercise）建页与重写。
+ *  · `create_node` / `update_node` —— 出练习/测验页（统一 page:quiz）建页与重写。
  *    出练习建页走本 Skill（规范与建页能力同 Skill，见 definition.ts 头注），故必须放行；
  *    改样式改文字类通用编辑走 html-authoring（两 Skill 以"是否测验页"分工）。
  *

@@ -34,8 +34,8 @@ const PROTECTED_FUNCTION_OVERRIDE_PATTERNS: RegExp[] = [...PROTECTED_FUNCTION_NA
   )
 );
 
-/** Quiz/exercise 节点类型，触发守卫 */
-export const QUIZ_NODE_TYPES = ["page:quiz", "page:exercise"] as const;
+/** 题页节点类型，触发守卫（V19 起 page:exercise 已统一并入 page:quiz） */
+export const QUIZ_NODE_TYPES = ["page:quiz"] as const;
 
 /**
  * data-q-id 属性匹配：只认标签内的属性写法（防正文提及文字误报）。
@@ -59,7 +59,7 @@ export interface QuizBodyValidation {
   readonly overridden: string[];
 }
 
-/** 判断节点类型是否为 quiz/exercise（触发守卫） */
+/** 判断节点类型是否为题页（触发守卫） */
 export function isQuizNode(nodeType: string): boolean {
   return (QUIZ_NODE_TYPES as readonly string[]).includes(nodeType);
 }

@@ -787,13 +787,10 @@ describe("ChatPanel", () => {
       const textarea = screen.getByPlaceholderText("请先配置 LLM...");
       await user.type(textarea, "hello");
 
-      // Find the send button (arrow SVG, not the stop button with rect)
-      const buttons = screen.getAllByRole("button");
-      const sendButton = buttons.find(
-        (btn) => btn.querySelector("svg line[x1='22']") && !btn.querySelector("svg rect"),
-      );
+      // Find the send button (arrow icon button, not the stop button)
+      const sendButton = screen.getByTestId("chat-send-btn");
       expect(sendButton).toBeTruthy();
-      expect(sendButton!).not.toBeDisabled();
+      expect(sendButton).not.toBeDisabled();
     });
   });
 

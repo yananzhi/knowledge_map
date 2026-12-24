@@ -157,7 +157,7 @@ describe("page-gen spec (S7c 骨架)", () => {
   });
 
   // ===========================================================================
-  // D1：题页分支（page:exercise / page:quiz）——「批量出题偏简单」的修复处
+  // D1：题页分支（page:quiz / page:quiz）——「批量出题偏简单」的修复处
   //
   // 修复前：page-gen 跑在独立 turn，**看不到** quiz Skill 的题页规范，
   // 用户没提要求时就是随手出几道简单题；这里锁住规范 + 难度档位确实进了 prompt。
@@ -168,7 +168,7 @@ describe("page-gen spec (S7c 骨架)", () => {
   });
 
   it("D1: 题页注入题页规范（data-q-id / data-answer / data-explanation / 提交按钮）", () => {
-    const prompt = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:exercise" })));
+    const prompt = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:quiz" })));
     assert.ok(prompt.includes("本页题页规范"), "题页应注入规范段");
     assert.ok(prompt.includes("data-q-id"), "应含题号标识规范");
     assert.ok(prompt.includes("data-answer"), "应含答案键规范");
@@ -176,7 +176,7 @@ describe("page-gen spec (S7c 骨架)", () => {
     assert.ok(prompt.includes("checkAnswers()"), "应含提交按钮");
   });
 
-  it("D1: page:quiz 同样注入规范（与 page:exercise 同一分支）", () => {
+  it("D1: page:quiz 注入规范（题页唯一类型）", () => {
     const prompt = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:quiz" })));
     assert.ok(prompt.includes("本页题页规范"), "测验页应注入规范段");
   });
@@ -195,33 +195,33 @@ describe("page-gen spec (S7c 骨架)", () => {
       ["challenge", "挑战"],
     ];
     for (const [value, label] of cases) {
-      const prompt = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:exercise", difficulty: value })));
+      const prompt = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:quiz", difficulty: value })));
       assert.ok(prompt.includes(`本页难度档位：${label}`), `difficulty=${value} 应定档到「${label}」`);
       assert.ok(prompt.includes("不要混入其它档"), `difficulty=${value} 应写明不混档`);
     }
   });
 
   it("D1: 档位缺省时禁止回落最简单档（默认偏简单的病根）", () => {
-    const noDifficulty = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:exercise" })));
+    const noDifficulty = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:quiz" })));
     assert.ok(noDifficulty.includes("本页难度档位：未定"), "缺档位应显式标未定");
     assert.match(noDifficulty, /禁止默认按最简单的档出题/, "应禁止默认最简单");
 
     // 解析不出档位（如 planner 填了乱码）也不能悄悄钉 basic
-    const junk = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:exercise", difficulty: "随便" })));
+    const junk = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:quiz", difficulty: "随便" })));
     assert.ok(junk.includes("本页难度档位：未定"), `乱值应回落未定而非 basic，实际:\n${junk.slice(0, 400)}`);
   });
 
   it("D1: 难度档位带推理/易错题/跨领域应用题要求（用户原话诉求）", () => {
-    const advanced = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:exercise", difficulty: "advanced" })));
-    const challenge = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:exercise", difficulty: "challenge" })));
+    const advanced = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:quiz", difficulty: "advanced" })));
+    const challenge = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:quiz", difficulty: "challenge" })));
     assert.match(advanced, /易错题/, "难档应要求易错题");
     assert.match(challenge, /跨领域应用题/, "挑战档应要求跨领域应用题");
     assert.match(challenge, /易错题/, "挑战档应要求易错题");
   });
 
   it("D1: node_type 进 prompt（题页曾因缺省落成 page:intro）", () => {
-    const quiz = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:exercise" })));
-    assert.match(quiz, /页面类型 node_type：page:exercise/, "应显式给出页面类型");
+    const quiz = pageGenSpec.buildUserPrompt(buildInput(quizInput({ node_type: "page:quiz" })));
+    assert.match(quiz, /页面类型 node_type：page:quiz/, "应显式给出页面类型");
     assert.match(quiz, /不要填默认的 page:intro/, "题页应警示不要用默认 intro");
 
     const intro = pageGenSpec.buildUserPrompt(buildInput());

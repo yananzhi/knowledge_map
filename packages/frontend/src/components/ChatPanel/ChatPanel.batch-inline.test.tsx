@@ -26,6 +26,7 @@ import {
   registerActiveNoteChatProvider,
   resetActiveNoteChatProviders,
 } from "../../services/notes/note-chat-context.js";
+import { resetCurrentContextStoreForTests } from "../../services/chat/current-context-store.js";
 
 let capturedCallbacks: StreamCallbacks | null = null;
 let lastSendArgs: unknown[] | null = null;
@@ -130,6 +131,7 @@ function getCallbacks(): StreamCallbacks {
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   localStorage.clear();
+  resetCurrentContextStoreForTests();
   capturedCallbacks = null;
   _clearRemountCache();
   lastSendArgs = null;
@@ -287,8 +289,9 @@ describe("ChatPanel note target", () => {
     await waitFor(() => expect(lastSendArgs).not.toBeNull());
 
     expect(flush).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("note-target-reference")).toHaveTextContent("面积课笔记");
+    expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("面积课笔记");
     const noteTarget = lastSendArgs?.[9] as NoteChatTarget;
+    expect(lastSendArgs?.[12]).toMatchObject({ note: { nodeId: "area-notes", noteUid: "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced" }, page: null, exam: null });
     expect(noteTarget).toMatchObject({
       kind: "existing",
       nodeId: "area-notes",
@@ -301,7 +304,7 @@ describe("ChatPanel note target", () => {
     expect(noteTarget.requestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   });
 
-  it("shows the reference only after the note provider has registered", () => {
+  it("shows the current note row from the opened note tab (even before its provider registers)", () => {
     const scope: NoteScope = { userId: "test-user", mapId: "map-1" };
     renderChatPanel("desktop", {
       activeTab: {
@@ -313,7 +316,7 @@ describe("ChatPanel note target", () => {
         noteUid: "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced",
       },
     });
-    expect(screen.queryByTestId("note-target-reference")).not.toBeInTheDocument();
+    expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("面积课笔记");
 
     act(() => {
       registerActiveNoteChatProvider({
@@ -332,12 +335,13 @@ describe("ChatPanel note target", () => {
       });
     });
 
-    expect(screen.getByTestId("note-target-reference")).toBeInTheDocument();
+    expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("面积课笔记");
   });
 
-  it("lets the user remove the reference for a send and restore it afterwards", async () => {
+  it("clear current note keeps it empty for a send; re-selecting from the menu restores it", async () => {
     const scope: NoteScope = { userId: "test-user", mapId: "map-1" };
     const flush = vi.fn(async () => true);
+    const noteUid = "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced";
     registerActiveNoteChatProvider({
       tabId: "note-tab-1",
       scope,
@@ -345,7 +349,7 @@ describe("ChatPanel note target", () => {
       getTarget: () => ({
         kind: "existing",
         nodeId: "area-notes",
-        noteUid: "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced",
+        noteUid,
         revision: "R1",
         source: "page",
         intent: "append",
@@ -359,21 +363,23 @@ describe("ChatPanel note target", () => {
         type: "note",
         noteScope: scope,
         noteNodeId: "area-notes",
-        noteUid: "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced",
+        noteUid,
       },
     });
 
-    fireEvent.click(screen.getByTestId("note-target-remove"));
-    expect(screen.queryByTestId("note-target-reference")).not.toBeInTheDocument();
-    expect(screen.getByTestId("note-target-restore")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("current-context-clear-note"));
+    expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("空");
+    expect(screen.queryByTestId("note-target-remove")).not.toBeInTheDocument();
 
     await sendMessage("只聊天，不改笔记");
     await waitFor(() => expect(lastSendArgs).not.toBeNull());
     expect(lastSendArgs?.[9]).toBeUndefined();
+    expect(lastSendArgs?.[12]).toMatchObject({ note: null, page: null, exam: null });
     expect(flush).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByTestId("note-target-restore"));
-    expect(screen.getByTestId("note-target-reference")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("current-context-trigger-note"));
+    fireEvent.click(screen.getByTestId(`current-context-option-note-${noteUid}`));
+    expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("面积课笔记");
   });
 
   it("does not render a new-note parent picker in the chat input", async () => {
@@ -405,16 +411,18 @@ describe("ChatPanel note target", () => {
 
     expect(screen.queryByTestId("note-target-new-open")).not.toBeInTheDocument();
     expect(screen.queryByTestId("note-target-parent-picker")).not.toBeInTheDocument();
-    expect(screen.getByTestId("note-target-reference")).toHaveTextContent("面积课笔记");
+    expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("面积课笔记");
   });
 
   it("sends no note target when no note tab is open", async () => {
     renderChatPanel("desktop");
     expect(screen.queryByTestId("note-target-new-open")).not.toBeInTheDocument();
+    expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("空");
 
     await sendMessage("新建一篇笔记");
     await waitFor(() => expect(lastSendArgs).not.toBeNull());
     expect(lastSendArgs?.[9]).toBeUndefined();
+    expect(lastSendArgs?.[12]).toMatchObject({ note: null, page: null, exam: null });
   });
 
   it("keeps the input and does not send when the active note target reports an explicit error", async () => {

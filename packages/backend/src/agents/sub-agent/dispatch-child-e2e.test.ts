@@ -254,7 +254,7 @@ describe("dispatch_child 端到端 (S9c)", () => {
               parent_id: "math",
               node_id: "math-fraction-exercise",
               label: "分数练习",
-              node_type: "page:exercise",
+              node_type: "page:quiz",
               // 注：题页结构契约要求正文含 data-q-id（零题会被拒）；本用例测的是 dispatch 链路，给合规正文。
               html: "<div class='question' data-q-id='Q1'><p>练习题占位</p></div>",
             },

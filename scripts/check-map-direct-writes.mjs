@@ -30,6 +30,7 @@ export const ALLOWED_DIRECT_WRITE_FILES = new Set([
   "services/concurrency/testing/tx-scenario.ts",
   // Startup-only data maintenance / migrations / seeding.
   "services/data-migrators.ts",
+  "services/migration/upgrade-node-type-v19.ts",
   "services/seed-service.ts",
   // Knowledge-map layout/publish/preview/snapshot maintenance.
   "services/knowledge-maps/layout-migration.ts",

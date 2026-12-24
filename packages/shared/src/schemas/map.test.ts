@@ -106,11 +106,13 @@ describe("KnowledgeNodeSchema (node.json)", () => {
     assert.equal(node.node_type, "page:intro");
   });
 
-  it("should parse all page subtypes", () => {
-    for (const subtype of ["page:intro", "page:exercise", "page:review", "page:quiz", "page:reference", "page:other"]) {
+  it("should parse all current page subtypes and reject removed page:exercise", () => {
+    for (const subtype of ["page:intro", "page:review", "page:quiz", "page:reference", "page:other"]) {
       const node = KnowledgeNodeSchema.parse({ id: "test", label: "Test", node_type: subtype });
       assert.equal(node.node_type, subtype);
     }
+    assert.equal(KnowledgeNodeSchema.safeParse({ id: "test", label: "Test", node_type: "page:exercise" }).success, false);
+    assert.equal(resolveNodeSchema(18).safeParse({ id: "test", label: "Test", node_type: "page:exercise" }).success, true);
   });
 
   it("should reject invalid node_type", () => {
@@ -190,12 +192,12 @@ describe("resolveNodeSchema", () => {
 });
 
 describe("Data version constants", () => {
-  it("should export CURRENT_DATA_VERSION as 18", () => {
-    assert.equal(CURRENT_DATA_VERSION, 18);
+  it("should export CURRENT_DATA_VERSION as 19", () => {
+    assert.equal(CURRENT_DATA_VERSION, 19);
   });
 
-  it("should export SUPPORTED_DATA_VERSIONS as [1..18]", () => {
-    assert.deepEqual([...SUPPORTED_DATA_VERSIONS], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+  it("should export SUPPORTED_DATA_VERSIONS as [1..19]", () => {
+    assert.deepEqual([...SUPPORTED_DATA_VERSIONS], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
   });
 
   it("should export LEGACY_NODE_STATUS_MAP with learning→unvisited", () => {
@@ -225,21 +227,23 @@ describe("Data version constants", () => {
 });
 
 describe("NodeTypeSchema", () => {
-  it("should export NODE_TYPE_VALUES with all types including page:wrongbook", () => {
+  it("should export NODE_TYPE_VALUES without removed page:exercise", () => {
     assert.ok(NODE_TYPE_VALUES.includes("knowledge"));
     assert.ok(NODE_TYPE_VALUES.includes("page:intro"));
-    assert.ok(NODE_TYPE_VALUES.includes("page:exercise"));
     assert.ok(NODE_TYPE_VALUES.includes("page:review"));
     assert.ok(NODE_TYPE_VALUES.includes("page:quiz"));
     assert.ok(NODE_TYPE_VALUES.includes("page:wrongbook"));
     assert.ok(NODE_TYPE_VALUES.includes("page:reference"));
     assert.ok(NODE_TYPE_VALUES.includes("page:other"));
     assert.ok(NODE_TYPE_VALUES.includes("page:note"));
-    assert.equal(NODE_TYPE_VALUES.length, 9);
+    assert.equal(NODE_TYPE_VALUES.includes("page:exercise"), false);
+    assert.equal(NODE_TYPE_VALUES.length, 8);
     assert.equal(GENERIC_NODE_TYPE_VALUES.includes("page:note"), false);
     assert.equal(GENERIC_NODE_TYPE_VALUES.includes("page:wrongbook"), true);
+    assert.equal(GENERIC_NODE_TYPE_VALUES.includes("page:exercise"), false);
     assert.equal(USER_CREATABLE_NODE_TYPE_VALUES.includes("page:note"), false);
     assert.equal(USER_CREATABLE_NODE_TYPE_VALUES.includes("page:wrongbook"), false);
+    assert.equal(USER_CREATABLE_NODE_TYPE_VALUES.includes("page:exercise"), false);
   });
 });
 

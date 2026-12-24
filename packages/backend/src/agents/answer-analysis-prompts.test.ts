@@ -128,7 +128,7 @@ describe("题页提示词契约（content-spec / page-gen / review）", () => {
     const userPrompt = buildUserPrompt({
       parentId: "math",
       nodeId: "math-decimal-multiply-exercise-intermediate",
-      constraints: { node_type: "page:exercise", difficulty: "intermediate" },
+      constraints: { node_type: "page:quiz", difficulty: "intermediate" },
     });
     assert.ok(userPrompt.includes("本页题页规范"), "题页应注入规范段");
     assert.ok(userPrompt.includes("data-answer-analysis"), "题页应要求隐藏解析块");

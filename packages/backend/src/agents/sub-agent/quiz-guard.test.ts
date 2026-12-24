@@ -54,9 +54,9 @@ describe("quiz-guard: clearQuizState 受保护", () => {
     assert.ok(overridden.includes("clearQuizState"), "var 赋值形式也应检测到");
   });
 
-  it("isQuizNode 对 page:quiz / page:exercise 生效（守卫触发前提不变）", () => {
+  it("isQuizNode 仅对 page:quiz 生效（page:exercise 已并入 page:quiz）", () => {
     assert.equal(isQuizNode("page:quiz"), true);
-    assert.equal(isQuizNode("page:exercise"), true);
+    assert.equal(isQuizNode("page:exercise"), false);
     assert.equal(isQuizNode("page:intro"), false);
   });
 });

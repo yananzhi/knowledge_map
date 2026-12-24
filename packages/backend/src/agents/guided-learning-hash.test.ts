@@ -92,7 +92,8 @@ import {
 // 交接恢复能力更新 batch Skill manifest，run1 prompt hash 随之变化；旧录制需重验。
 // 2026-11-05：batch Skill 更新混合 DAG/主 Agent 节点操作指导，run1 system prompt hash 有意变化；run2-learning 未变。
 // 2026-11-06：新增内置物理精讲 Skill 及后台交接提示，run1 manifest 有意变化；旧录制需重验。
-const HISTORICAL_RUN1_HASH = "sha256:6bc2fe24147cdf981e16654474616db665cc0c5612ac3a16f07e084d9aab6a00";
+// 2026-12-24 V19：节点类型移除 page:exercise + 提示词/工具 schema（node_type enum）有意变化；旧录制需 refresh/重录。
+const HISTORICAL_RUN1_HASH = "sha256:e87b75d0971fa4865da923d6ca7e8a6375e8c9c3b5641cd08707cad2edc38140";
 
 /**
  * Phase6 生产 run2-learning 基线（base + learning instructions + 学习/bridge 工具集）。
@@ -146,7 +147,8 @@ const HISTORICAL_RUN1_HASH = "sha256:6bc2fe24147cdf981e16654474616db665cc0c5612a
  */
 // 2026-11-06：学习计划建页及冻结工具增加物理精讲纲要参数，工具 schema 有意变化；旧录制需重验。
 // 2026-11-07：确认和预构建工具增加 physics_groups 板块归属，工具 schema 有意变化。
-const HISTORICAL_LEARNING_HASH = "sha256:ad81b9af4ef556e614bc917d168373163a6016ba9c3cfcd260fc6e7f0baf9290";
+// 2026-12-24 V19：BASE 节点类型说明 + 工具 schema（node_type enum 去掉 page:exercise）有意变化，旧录制需 refresh/重录。
+const HISTORICAL_LEARNING_HASH = "sha256:8c0a40cd16910deac76d53655b3ad2f3551b34c7cee325db5caa8300a779c730";
 
 describe("Phase6 Skill 装配 hash 稳定性", () => {
   it("run1 生产装配复现基线 hash", async () => {

@@ -3,7 +3,7 @@ import path from "node:path";
 import {
   CURRENT_DATA_VERSION,
   SUPPORTED_DATA_VERSIONS,
-  KnowledgeNodeSchema,
+  KnowledgeNodeV18Schema,
   MapRootSchema,
   NodeGuidanceSchema,
   MasteryV3Schema,
@@ -14,6 +14,7 @@ import { logWarn, logError } from "./logger.js";
 import { backfillPrimaryHtmlFileTree } from "./map/primary-backfill.js";
 import { upgradeNodeV1toV2 } from "./migration/pure.js";
 import { migrateV17ToV18 } from "./migration/upgrade-map-v18.js";
+import { migrateV18ToV19 } from "./migration/upgrade-node-type-v19.js";
 import { MapIsolatedError, MapRecoveryPendingError } from "./concurrency/errors.js";
 import { isMapIsolated } from "./concurrency/runtime-state.js";
 
@@ -111,8 +112,8 @@ async function migrateSingleNodeJson(nodeJsonPath: string): Promise<void> {
     const migrated = upgradeNodeV1toV2(data);
     // Stamp _version
     migrated._version = CURRENT_DATA_VERSION;
-    // Validate against current schema before writing
-    const parsed = KnowledgeNodeSchema.safeParse(migrated);
+    // Validate against the pre-V19 schema (still allows legacy page:exercise until V18→V19).
+    const parsed = KnowledgeNodeV18Schema.safeParse(migrated);
     if (parsed.success) {
       await fse.writeJson(nodeJsonPath, parsed.data, { spaces: 2 });
     } else {
@@ -428,8 +429,8 @@ async function migrateSingleNodeJsonV7(nodeJsonPath: string, guidanceJsonPath: s
     // Stamp _version = 7
     nodeData._version = 7;
 
-    // Validate against V7 schema before writing
-    const parsed = KnowledgeNodeSchema.safeParse(nodeData);
+    // Validate against V7 schema before writing (V18 snapshot still allows legacy page:exercise).
+    const parsed = KnowledgeNodeV18Schema.safeParse(nodeData);
     if (parsed.success) {
       await fse.writeJson(nodeJsonPath, parsed.data, { spaces: 2 });
       // Only remove guidance.json after a successful merge + write
@@ -1025,7 +1026,7 @@ async function migrateAllNodeJsonToV17(dir: string, userId: string): Promise<voi
           });
         } else {
           const upgradedNode = { ...nodeData, _version: 17 };
-          if (!KnowledgeNodeSchema.safeParse(upgradedNode).success) {
+          if (!KnowledgeNodeV18Schema.safeParse(upgradedNode).success) {
             throw new Error(`data-migrators: node.json failed V17 validation during V16 to V17 at ${nodeJsonPath}`);
           }
           if (!("_version" in nodeData) || typeof nodeData._version !== "number" || nodeData._version < 17) {
@@ -1058,6 +1059,7 @@ const migrators: Record<number, Migrator> = {
   15: migrateV15ToV16,
   16: migrateV16ToV17,
   17: migrateV17ToV18,
+  18: migrateV18ToV19,
 };
 
 // --- Public API ---

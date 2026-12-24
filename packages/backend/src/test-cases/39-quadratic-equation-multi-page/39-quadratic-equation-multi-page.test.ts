@@ -56,7 +56,7 @@ describe("39-quadratic-equation-multi-page (mock)", () => {
       { id: "math-qe-completing-square", label: "配方法", nodeType: "page:intro", htmlFile: "completing-square.html" },
       { id: "math-qe-discriminant", label: "判别式", nodeType: "page:intro", htmlFile: "discriminant.html" },
       { id: "math-qe-vieta", label: "韦达定理", nodeType: "page:intro", htmlFile: "vieta.html" },
-      { id: "math-qe-applications", label: "应用题", nodeType: "page:exercise", htmlFile: "applications.html" },
+      { id: "math-qe-applications", label: "应用题", nodeType: "page:quiz", htmlFile: "applications.html" },
       { id: "math-qe-review", label: "综合复习", nodeType: "page:review", htmlFile: "review.html" },
     ];
 

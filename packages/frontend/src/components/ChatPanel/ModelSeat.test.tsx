@@ -104,17 +104,43 @@ describe("ModelSeat", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("M1: trigger 显示 配置名 · 档位", () => {
+  it("M1: 合并胶囊分模型区/档位区，两区各自带 aria-expanded 箭头状态", () => {
     renderSeat();
-    expect(screen.getByTestId("model-seat-trigger")).toHaveTextContent("ds · high");
+    const modelTrigger = screen.getByTestId("model-seat-trigger");
+    const effortTrigger = screen.getByTestId("model-seat-effort-trigger");
+    expect(modelTrigger).toHaveTextContent("ds");
+    expect(effortTrigger).toHaveTextContent("high");
+    expect(modelTrigger).toHaveAttribute("aria-expanded", "false");
+    expect(effortTrigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(modelTrigger);
+    expect(modelTrigger).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(effortTrigger);
+    expect(modelTrigger).toHaveAttribute("aria-expanded", "false");
+    expect(effortTrigger).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("M1b: 无档位模型只显示配置名", () => {
+  it("M1b: 无档位模型只显示模型区，不显示档位区", () => {
     renderSeat({
       effective: { ...EFF_DS, llm_name: "old", model: "deepseek-chat", thinking_effort: null },
     });
     expect(screen.getByTestId("model-seat-trigger")).toHaveTextContent("old");
-    expect(screen.getByTestId("model-seat-trigger")).not.toHaveTextContent("·");
+    expect(screen.queryByTestId("model-seat-effort-trigger")).not.toBeInTheDocument();
+  });
+
+  it("M1c: 现代目录（带 config_id）在桌面宽度显示模型名 + 配置标签 + 默认状态", () => {
+    const modern = { ...CATALOG[0], config_id: "cfg-1" };
+    renderSeat({
+      catalog: [modern, { ...CATALOG[1], config_id: "cfg-2" }],
+      effective: {
+        llm_name: "ds", config_id: "cfg-1", model: "deepseek-v4.1-flash", protocol: "openai",
+        thinking_effort: "high", vision: true, from_session: true, stale_override: null,
+      },
+    });
+    const trigger = screen.getByTestId("model-seat-trigger");
+    expect(trigger).toHaveTextContent("deepseek-v4.1-flash");
+    expect(trigger).toHaveTextContent("ds");
+    expect(trigger).toHaveTextContent("跟随默认");
+    expect(screen.getByTestId("model-seat-effort-trigger")).toHaveTextContent("high");
   });
 
   it("M2: 菜单含模型区 + 档位区（按 levels 过滤）", () => {
@@ -189,7 +215,8 @@ describe("ModelSeat", () => {
     const onSessionCreated = vi.fn();
     const { onChanged } = renderSeat({ effective: null, sessionId: null, onSessionCreated });
     // 全局 ds（catalog thinking_effort 缺席 → catalog 默认 low）
-    expect(screen.getByTestId("model-seat-trigger")).toHaveTextContent("ds · low");
+    expect(screen.getByTestId("model-seat-trigger")).toHaveTextContent("ds");
+    expect(screen.getByTestId("model-seat-effort-trigger")).toHaveTextContent("low");
     expect((screen.getByTestId("model-seat-trigger") as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByTestId("model-seat-trigger"));
     fireEvent.click(screen.getByTestId("model-seat-model-gpt"));

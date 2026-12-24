@@ -4,7 +4,9 @@ import { MapService } from "../services/map-service.js";
 import { homeMapIdForScope } from "../services/knowledge-maps/paths.js";
 import { ProfileService } from "../services/profile-service.js";
 import type { LearningPlanSummary } from "../services/learning-plan-service.js";
+import type { CurrentUiContext } from "@knowledge-world/shared";
 import { logWarn } from "../services/logger.js";
+import { CURRENT_CONTEXT_USAGE_RULES } from "./current-context-prompt.js";
 
 export interface SelectedNode {
   id: string;
@@ -74,6 +76,8 @@ export interface AgentContext {
   plans_summary: LearningPlanSummary[];
   /** 当前活跃页面（前端 activeTab 单例，瞬时 UI 状态；未指定时为 null） */
   active_page: ActivePage | null;
+  /** 当前界面上下文三槽（新前端 current_context 请求字段；缺省 = 旧客户端，走 active_page 兼容） */
+  current_context?: CurrentUiContext | null;
   /**
    * 当前地图身份。V1（dataDir=`<space>/maps`）从清单解析；V0 单图、
    * 清单缺失/损坏、条目缺失时为 null（fail-open，提示词退化为旧行为）。
@@ -207,7 +211,8 @@ export async function buildAgentContext(
   userId: string,
   dataDir: string,
   selectedNodeId?: string | null,
-  activePage?: ActivePage | null | unknown
+  activePage?: ActivePage | null | unknown,
+  currentContext?: CurrentUiContext | null,
 ): Promise<AgentContext> {
   const mapService = new MapService(dataDir);
 
@@ -234,7 +239,7 @@ export async function buildAgentContext(
   // 7. 当前地图身份（V1 从清单解析；失败 -> null，提示词退化为旧行为）
   const map_info = await readMapInfo(userId, dataDir, mapSummary.subjects.length === 0);
 
-  return { selected_node, recent_actions, map_summary: mapSummary, profile_summary, plans_summary, active_page, map_info };
+  return { selected_node, recent_actions, map_summary: mapSummary, profile_summary, plans_summary, active_page, current_context: currentContext ?? null, map_info };
 }
 
 /**
@@ -430,8 +435,9 @@ export async function refreshAgentContext(
     map_summary: nextMapSummary,
     profile_summary,
     plans_summary,
-    // 活跃页面为请求时刻的瞬时 UI 快照，不随地图脏刷新
+    // 活跃页面与当前界面上下文均为请求时刻的瞬时 UI 快照，不随地图脏刷新
     active_page: context.active_page,
+    current_context: context.current_context ?? null,
     map_info: nextMapInfo,
   };
 }
@@ -548,50 +554,56 @@ export function buildSystemPrompt(
     prompt += `**用户未选中任何节点**\n`;
   }
 
-  // Active page (single active tab snapshot, after selected_node so LLM sees both)
-  if (!context.active_page) {
-    prompt += `**用户当前浏览的页面**：未指定\n`;
-  } else if (context.active_page.tabId === "map" || context.active_page.type === "map") {
-    prompt += `**用户当前浏览的页面**：知识地图\n`;
-  } else {
-    const p = context.active_page;
-    const typeLabel: Record<string, string> = {
-      page: "学习页面",
-      help: "帮助手册",
-      wrongbook: "错题本",
-      preview: "历史预览",
-    };
-    // type 已在 normalizeActivePage 阶段 trim，大小写敏感校验：未知类型回退为通用“页面”
-    const label = typeLabel[p.type ?? ""] ?? "页面";
-    // title already truncated in normalizeActivePage, but defend again
-    const title = p.title && p.title.trim() ? p.title : "未命名页面";
-    let detail = "";
-    if (p.type === "page") {
-      const bits: string[] = [];
-      if (p.nodeId) bits.push(`节点 ${p.nodeId}`);
-      if (p.htmlFile) bits.push(`文件 ${p.htmlFile}`);
-      else if (p.url) {
-        // fallback parse from url if htmlFile missing — tolerate query/hash suffixes
-        const m = p.url.match(/\/api\/pages\/[^/]+\/([^/]+)\/(?:viz\/)?([^/?#]+)(?:[?#].*)?$/);
-        if (m) {
-          if (!p.nodeId) bits.push(`节点 ${m[1]}`);
-          bits.push(`文件 ${m[2]}`);
-        } else {
-          bits.push(p.url);
-        }
-      }
-      if (bits.length) detail = `（${bits.join("，")}）`;
-    } else if (p.type === "wrongbook") {
-      if (p.nodeId) detail = `（节点 ${p.nodeId}）`;
-      else if (p.url) detail = `（${p.url}）`;
-    } else if (p.type === "help" || p.type === "preview") {
-      if (p.url) detail = `（${p.url}）`;
+  // 当前界面上下文（三槽）由每条用户消息前的【当前界面上下文】块提供；存在时不再输出旧的单页
+  // 「用户当前浏览的页面」段，避免两套页面来源冲突；旧客户端/旧测试无 current_context 时保持原行为。
+  if (!context.current_context) {
+    // Active page (single active tab snapshot, after selected_node so LLM sees both)
+    if (!context.active_page) {
+      prompt += `**用户当前浏览的页面**：未指定\n`;
+    } else if (context.active_page.tabId === "map" || context.active_page.type === "map") {
+      prompt += `**用户当前浏览的页面**：知识地图\n`;
     } else {
-      // unknown type: show url if available
-      if (p.url) detail = `（${p.url}）`;
-      else if (p.nodeId) detail = `（节点 ${p.nodeId}）`;
+      const p = context.active_page;
+      const typeLabel: Record<string, string> = {
+        page: "学习页面",
+        help: "帮助手册",
+        wrongbook: "错题本",
+        preview: "历史预览",
+      };
+      // type 已在 normalizeActivePage 阶段 trim，大小写敏感校验：未知类型回退为通用“页面”
+      const label = typeLabel[p.type ?? ""] ?? "页面";
+      // title already truncated in normalizeActivePage, but defend again
+      const title = p.title && p.title.trim() ? p.title : "未命名页面";
+      let detail = "";
+      if (p.type === "page") {
+        const bits: string[] = [];
+        if (p.nodeId) bits.push(`节点 ${p.nodeId}`);
+        if (p.htmlFile) bits.push(`文件 ${p.htmlFile}`);
+        else if (p.url) {
+          // fallback parse from url if htmlFile missing — tolerate query/hash suffixes
+          const m = p.url.match(/\/api\/pages\/[^/]+\/([^/]+)\/(?:viz\/)?([^/?#]+)(?:[?#].*)?$/);
+          if (m) {
+            if (!p.nodeId) bits.push(`节点 ${m[1]}`);
+            bits.push(`文件 ${m[2]}`);
+          } else {
+            bits.push(p.url);
+          }
+        }
+        if (bits.length) detail = `（${bits.join("，")}）`;
+      } else if (p.type === "wrongbook") {
+        if (p.nodeId) detail = `（节点 ${p.nodeId}）`;
+        else if (p.url) detail = `（${p.url}）`;
+      } else if (p.type === "help" || p.type === "preview") {
+        if (p.url) detail = `（${p.url}）`;
+      } else {
+        // unknown type: show url if available
+        if (p.url) detail = `（${p.url}）`;
+        else if (p.nodeId) detail = `（节点 ${p.nodeId}）`;
+      }
+      prompt += `**用户当前浏览的页面**：${label}：${title}${detail}\n`;
     }
-    prompt += `**用户当前浏览的页面**：${label}：${title}${detail}\n`;
+  } else {
+    prompt += `${CURRENT_CONTEXT_USAGE_RULES}\n`;
   }
 
   // Map summary

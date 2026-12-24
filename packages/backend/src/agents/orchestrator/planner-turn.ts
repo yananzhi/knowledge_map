@@ -70,7 +70,7 @@ export function buildPlannerSystemPrompt(
 - parentId：新节点挂载到哪个父节点的 node-id（不能空，空则子 agent 会乱挂位置）。**不要填字符串 "null"/"undefined"/"none"**——这些是伪 null，会挂到不存在的节点。顶层任务用 write_subtask_spec 的顶层 parentId 字段（省略或 null），但 inputs.parentId 必须填实际父节点 node-id（如 science / math / root）。
 - nodeId：新节点 ID，必须匹配 /^[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*$/（kebab-case）。规则：小写字母/数字/连字符；**每个连字符段必须以字母开头**，数字只能跟在字母后（math2、grade4-vocab 合法）。**章节序号不能单独成段**：liq-atm-01-why-pressure / math-2 非法，应写 liq-atm-n01-why-pressure（数字段加 n 前缀）或 liq-atm-why-pressure。格式非法会在写入时被直接拒绝。
 - htmlFilename：HTML 文件名，固定为 "\${nodeId}.html"
-- constraints.node_type：页面类型，讲解页填 "page:intro"、练习页填 "page:exercise"、测验页填 "page:quiz"（V2 实证：不填则子 agent 全按默认 intro 建，题页会错体裁）。介绍页为主时全填 page:intro 即可。
+- constraints.node_type：页面类型，讲解页填 "page:intro"、测验/练习页统一填 "page:quiz"（V2 实证：不填则子 agent 全按默认 intro 建，题页会错体裁）。介绍页为主时全填 page:intro 即可。
 - constraints.difficulty：**题页必填**，四选一 —— "basic"（基础，一步到位）/ "intermediate"（中等，两步小综合）/ "advanced"（难，多步推理+易错题）/ "challenge"（挑战，跨领域应用+易错题）。它决定这一页出多难的题；不填子 agent 只能自己猜，猜出来多半是最简单那档。介绍页不分难度，留空即可。
 缺 parentId、parentId 伪 null、或 nodeId 格式非法，write_subtask_spec 会直接拒绝（工具返回 error，并给出可照抄的合法 ID），你在 Plan 阶段需重写 spec。
 
@@ -78,7 +78,7 @@ export function buildPlannerSystemPrompt(
 用户请求里写了难度（如"难度=中等""要难一点的题"）→ 所有题页都按那一档拆，constraints.difficulty 填对应值。
 用户请求里写了"四级都要"或**完全没提难度**（最常见）→ **每个主题拆 4 个题页**，难度逐页递增，不要合并成一页：
 - node_id：{概念slug}-exercise-basic、{概念slug}-exercise-intermediate、{概念slug}-exercise-advanced、{概念slug}-exercise-challenge（难度逐页升高；数字段首非法，勿用 -2 风格后缀）
-- 四页都填 constraints.node_type="page:exercise"，constraints.difficulty 依次填 "basic" / "intermediate" / "advanced" / "challenge"
+- 四页都填 constraints.node_type="page:quiz"，constraints.difficulty 依次填 "basic" / "intermediate" / "advanced" / "challenge"
 - 四页挂同一个 inputs.parentId，彼此之间不配 dependsOn（可并行）
 **默认就是拆四页**：把一个主题的练习压成一页题，子 agent 没有难度信号就只能出最简单那几道——这是"出的题偏简单"的直接成因。
 

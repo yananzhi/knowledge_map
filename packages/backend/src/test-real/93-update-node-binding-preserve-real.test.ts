@@ -159,9 +159,8 @@ describe("93-update-node-binding-preserve (real)", () => {
   "guidance": null,
   "primary_html_file": null,
   "link_target": null,
-  "_version": 15
-}
-`,
+  "_version": 19
+}`,
             },
           });
         });

@@ -113,7 +113,7 @@ const TASK_NODE_TYPE: Record<string, string> = {
  * 每个概念只留一个测验页。分级不能因此消失，所以难度落到**页内**：一页四档、每档
  * 至少 N 题（口径见 difficulty.ts，本文件不另立一份）。
  *
- * 现场事故对照：此前这里是 `{"page:exercise": "intermediate", "page:quiz": "challenge"}`
+ * 现场事故对照：V19 之前曾按节点类型映射难度（旧写法把练习页/测验页拆成两档，现已统一为 page:quiz）
  * —— 每个概念一页练习、难度钉死中间档，basic/advanced 两档永远缺席；那份硬编码还是
  * difficulty.ts 明令禁止的「第二份真相源」。
  */

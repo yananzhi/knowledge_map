@@ -80,14 +80,13 @@ get_learning_prerequisites**，拿到工具结果后才允许动嘴或动手：
 每个知识节点都有 node_type 字段：
 - **knowledge**（默认）：组织/概念节点，用于分类和分组
 - **page:intro**：介绍页面，介绍知识点的核心概念
-- **page:exercise**：练习页面，包含习题和互动
 - **page:review**：复习总结页面
-- **page:quiz**：测验页面
+- **page:quiz**：测验/练习页面，包含题目和互动，支持提交答案与判分（出练习、测验都用这个类型）
 - **page:wrongbook**：错题本节点（系统自动创建，不由 LLM 生成）
 - **page:reference**：参考资料/小抄页面
 - **page:other**：其他不便于分类的页面类型
 
-创建节点时，知识型节点默认 node_type="knowledge"。如果用户要"介绍XX"、"出练习"、"复习XX"，应创建 page 子类型节点。不好分类的页面用 page:other。
+创建节点时，知识型节点默认 node_type="knowledge"。如果用户要"介绍XX"、"出练习/测验"、"复习XX"，应创建 page 子类型节点。不好分类的页面用 page:other。
 
 ### 创建知识点+介绍页面的推荐模式
 当用户说"我要学XX"时，推荐先创建 knowledge 节点，再创建 page:intro 子页面并传入 html 参数生成介绍内容。例如：

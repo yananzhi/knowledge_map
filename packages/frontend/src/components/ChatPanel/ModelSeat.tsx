@@ -36,9 +36,9 @@ export interface ModelSeatProps {
 }
 
 /**
- * 聊天框模型座位（P0-4）：trigger 显示 `配置名 · 档位`，点开单面板双区
- * （模型区 + 档位区，档位区仅当前模型有 levels 时出现）。
- * 两端共用（ChatPanel 内渲染）；样式与 SettingsPanel 同款 inline 写法。
+ * 聊天框模型座位（P0-4 / UI v2）：一条合并胶囊 + 两个可点区（模型区 / 档位区），
+ * 两区各有下拉箭头；点开单面板双区（模型区 + 档位区，档位区仅当前模型有 levels 时出现）。
+ * 两端共用（ChatPanel 内渲染）。
  */
 export function ModelSeat({
   catalog, activeLlmName, effective, sessionId, streaming, sessionHasImages, onChanged, onSessionCreated, onManage, onPendingChange, openRequest, onUnavailable,
@@ -98,6 +98,8 @@ export function ModelSeat({
   const triggerDisabled = catalog.length === 0;
   // 档位选中态：会话覆盖 > 全局配置自带 > null（默认行）。
   const displayEffort = effective?.thinking_effort ?? currentEntry?.thinking_effort ?? null;
+  const modelName = modern && currentEntry ? currentEntry.model : displayName ?? triggerLabel;
+  const scopeLabel = effective?.selected_model ? t("chat.modelSeat.thisSession") : t("chat.modelSeat.followsDefault");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -172,7 +174,7 @@ export function ModelSeat({
   const rowsDisabled = streaming || pending;
 
   return (
-    <div style={{ marginBottom: 8 }}>
+    <div className="kw-model-seat">
       {showStale && (
         <div
           data-testid="model-seat-stale-banner"
@@ -189,52 +191,75 @@ export function ModelSeat({
           {t("chat.modelSeat.visionStripped")}
         </div>
       )}
-      <div style={{ position: "relative" }} onKeyDown={event => {
+      <div className="kw-model-seat-anchor" onKeyDown={event => {
         if (open && event.key === "Escape") {
           event.preventDefault();
           setOpen(false);
           (mode === "effort" ? effortRef : triggerRef).current?.focus();
         }
       }}>
-        <button
-          type="button"
-          data-testid="model-seat-trigger"
-          ref={triggerRef}
-          aria-expanded={open && mode === "model"}
-          onClick={() => {
-            if (triggerDisabled && onManage) { onManage(); return; }
-            setOpen(previous => !previous || mode !== "model");
-            setMode("model");
-            setError(null);
-          }}
-          disabled={triggerDisabled && !onManage}
-          title={triggerLabel}
-          className="kw-seat-trigger"
-        >
-          <ModelIcon name="chip" />
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {pending ? t("chat.modelSeat.loading") : triggerDisabled && onManage
-              ? t("settings.addLlmConfig") : triggerLabel}
-          </span>
-          <ModelIcon name="chevron" size={13} />
-        </button>
-        {modern && currentEntry && <div className="kw-model-seat-meta">
-          <small>{currentEntry.name} · {effective?.selected_model
-            ? t("chat.modelSeat.thisSession", { defaultValue: "This chat only" })
-            : t("chat.modelSeat.followsDefault", { defaultValue: "Follows default" })}</small>
-          {showEffort && <button type="button" ref={effortRef} aria-expanded={open && mode === "effort"} data-testid="model-seat-effort-trigger" onClick={() => { setOpen(value => !value || mode !== "effort"); setMode("effort"); setError(null); }}>
-            <ModelIcon name="sliders" size={13} />{t("chat.modelSeat.effortSection")} · {effortDisplay}
-          </button>}
-        </div>}
+        <div className="kw-model-bar" data-testid="model-seat-bar" role="group" aria-label={t("chat.modelSeat.barAria", { defaultValue: "模型与档位" })}>
+          <button
+            type="button"
+            data-testid="model-seat-trigger"
+            ref={triggerRef}
+            aria-haspopup="listbox"
+            aria-expanded={open && mode === "model"}
+            aria-controls="kw-model-seat-menu"
+            onClick={() => {
+              if (triggerDisabled && onManage) { onManage(); return; }
+              setOpen(previous => !previous || mode !== "model");
+              setMode("model");
+              setError(null);
+            }}
+            disabled={triggerDisabled && !onManage}
+            title={triggerLabel}
+            className="kw-model-zone"
+          >
+            <ModelIcon name="chip" size={15} />
+            {pending ? (
+              <span className="kw-model-name">{t("chat.modelSeat.loading")}</span>
+            ) : triggerDisabled && onManage ? (
+              <span className="kw-model-name">{t("settings.addLlmConfig")}</span>
+            ) : (
+              <>
+                <span className="kw-model-name">{modelName}</span>
+                {modern && currentEntry && (
+                  <>
+                    <span className="kw-model-config" title={currentEntry.name}>{currentEntry.name}</span>
+                    <span className={`kw-model-scope${effective?.selected_model ? " override" : ""}`}>{scopeLabel}</span>
+                  </>
+                )}
+              </>
+            )}
+            <span className="kw-model-chevron" aria-hidden="true"><ModelIcon name="chevron" size={12} /></span>
+          </button>
+          {showEffort && (
+            <button
+              type="button"
+              ref={effortRef}
+              aria-expanded={open && mode === "effort"}
+              aria-controls="kw-model-seat-menu"
+              data-testid="model-seat-effort-trigger"
+              title={`${t("chat.modelSeat.effortSection")} · ${effortDisplay}`}
+              onClick={() => { setOpen(value => !value || mode !== "effort"); setMode("effort"); setError(null); }}
+              className="kw-effort-zone"
+            >
+              <span className="kw-effort-value">{effortDisplay}</span>
+              <span className="kw-model-chevron" aria-hidden="true"><ModelIcon name="chevron" size={12} /></span>
+            </button>
+          )}
+        </div>
 
         {open && !triggerDisabled && (
           <>
             <div
               data-testid="model-seat-backdrop"
               onClick={() => setOpen(false)}
-              style={{ position: "fixed", inset: 0, zIndex: 40 }}
+              className="kw-model-seat-backdrop"
             />
             <div
+              id="kw-model-seat-menu"
               data-testid="model-seat-menu"
               className="kw-model-seat-menu"
               onKeyDown={event => {
@@ -245,67 +270,66 @@ export function ModelSeat({
                 event.preventDefault();
                 buttons[(index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus();
               }}
-
             >
               {mode === "model" && <>
-              <div className="kw-seat-heading"><ModelIcon name="layers" />
-                {t("chat.modelSeat.modelSection")}
-              </div>
-              {showSearch && (
-                <div className="kw-seat-search"><ModelIcon name="search" size={15} />
-                  <input
-                    data-testid="model-seat-search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={t("chat.modelSeat.searchPlaceholder")}
-                    aria-label={t("chat.modelSeat.searchPlaceholder")}
-                  />
+                <div className="kw-seat-heading"><ModelIcon name="layers" />
+                  {t("chat.modelSeat.modelSection")}
                 </div>
-              )}
-              {filtered.length === 0 && (
-                <div style={{ padding: "8px 12px", fontSize: 13, color: "#999" }}>
-                  {t("chat.modelSeat.emptyModels")}
-                </div>
-              )}
-              {(modern || effective?.from_session || showStale) && (
-                <button
-                  type="button"
-                  data-testid="model-seat-follow-global"
-                  disabled={rowsDisabled}
-                  onClick={() => { void submit({ ...(modern ? { selection: null } : { llm_name: null }), thinking_effort: null }); }}
-                  className="kw-seat-option kw-seat-follow"
-                  aria-pressed={!effective?.selected_model && (!effective?.from_session || modern)}
-                >
-                  <ModelIcon name="globe" /><span>{t("chat.modelSeat.followGlobal", { value: activeEntry ? `${activeEntry.name} · ${activeEntry.model}` : activeLlmName ?? "—" })}</span>
-                </button>
-              )}
-              {filtered.map((e, index) => {
-                const selected = modern ? !!effective?.selected_model && e === currentEntry : e.name === displayName;
-                const groupStart = modern && (index === 0 || filtered[index - 1].config_id !== e.config_id);
-                return <React.Fragment key={e.config_id ? `${e.config_id}:${e.model}` : e.name}>
-                  {groupStart && <div className="kw-model-seat-group"><ModelIcon name="server" size={13} />{e.name}</div>}
+                {showSearch && (
+                  <div className="kw-seat-search"><ModelIcon name="search" size={15} />
+                    <input
+                      data-testid="model-seat-search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={t("chat.modelSeat.searchPlaceholder")}
+                      aria-label={t("chat.modelSeat.searchPlaceholder")}
+                    />
+                  </div>
+                )}
+                {filtered.length === 0 && (
+                  <div style={{ padding: "8px 12px", fontSize: 13, color: "#999" }}>
+                    {t("chat.modelSeat.emptyModels")}
+                  </div>
+                )}
+                {(modern || effective?.from_session || showStale) && (
                   <button
                     type="button"
-                    data-testid={`model-seat-model-${e.config_id ? e.model : e.name}`}
-                    disabled={rowsDisabled || e.available === false}
-                    onClick={() => {
-                      if (selected) { setOpen(false); return; }
-                      void submit({ ...(e.config_id ? { selection: { config_id: e.config_id, model: e.model } } : { llm_name: e.name }), thinking_effort: null });
-                    }}
-                    className="kw-seat-option" aria-pressed={selected}
+                    data-testid="model-seat-follow-global"
+                    disabled={rowsDisabled}
+                    onClick={() => { void submit({ ...(modern ? { selection: null } : { llm_name: null }), thinking_effort: null }); }}
+                    className="kw-seat-option kw-seat-follow"
+                    aria-pressed={!effective?.selected_model && (!effective?.from_session || modern)}
                   >
-                    <ModelIcon name="chip" size={15} />
-                    <span className="kw-seat-option-label">{modern ? e.model : e.name}</span>
-                    {modern ? e.vision === true && <span className="kw-seat-capability" title={t("chat.modelSeat.images")} aria-label={t("chat.modelSeat.images")} role="img"><ModelIcon name="image" size={15} /></span>
-                      : <small>{e.model}</small>}
-                    {selected && <ModelIcon name="check" size={15} />}
+                    <ModelIcon name="globe" /><span>{t("chat.modelSeat.followGlobal", { value: activeEntry ? `${activeEntry.name} · ${activeEntry.model}` : activeLlmName ?? "—" })}</span>
                   </button>
-                </React.Fragment>;
-              })}
-              {onManage && <button type="button" onClick={() => { setOpen(false); onManage(currentEntry?.config_id); }} className="kw-seat-option kw-seat-manage">
-                <ModelIcon name="sliders" />{t("chat.modelSeat.manage", { defaultValue: "Manage models" })}
-              </button>}
-              {streaming && <small className="kw-model-seat-group">{t("chat.modelSeat.errorStreamingLocked")}</small>}
+                )}
+                {filtered.map((e, index) => {
+                  const selected = modern ? !!effective?.selected_model && e === currentEntry : e.name === displayName;
+                  const groupStart = modern && (index === 0 || filtered[index - 1].config_id !== e.config_id);
+                  return <React.Fragment key={e.config_id ? `${e.config_id}:${e.model}` : e.name}>
+                    {groupStart && <div className="kw-model-seat-group"><ModelIcon name="server" size={13} />{e.name}</div>}
+                    <button
+                      type="button"
+                      data-testid={`model-seat-model-${e.config_id ? e.model : e.name}`}
+                      disabled={rowsDisabled || e.available === false}
+                      onClick={() => {
+                        if (selected) { setOpen(false); return; }
+                        void submit({ ...(e.config_id ? { selection: { config_id: e.config_id, model: e.model } } : { llm_name: e.name }), thinking_effort: null });
+                      }}
+                      className="kw-seat-option" aria-pressed={selected}
+                    >
+                      <ModelIcon name="chip" size={15} />
+                      <span className="kw-seat-option-label">{modern ? e.model : e.name}</span>
+                      {modern ? e.vision === true && <span className="kw-seat-capability" title={t("chat.modelSeat.images")} aria-label={t("chat.modelSeat.images")} role="img"><ModelIcon name="image" size={15} /></span>
+                        : <small>{e.model}</small>}
+                      {selected && <ModelIcon name="check" size={15} />}
+                    </button>
+                  </React.Fragment>;
+                })}
+                {onManage && <button type="button" onClick={() => { setOpen(false); onManage(currentEntry?.config_id); }} className="kw-seat-option kw-seat-manage">
+                  <ModelIcon name="sliders" />{t("chat.modelSeat.manage", { defaultValue: "Manage models" })}
+                </button>}
+                {streaming && <small className="kw-model-seat-group">{t("chat.modelSeat.errorStreamingLocked")}</small>}
               </>}
 
               {showEffort && (!modern || mode === "effort") && (
@@ -358,7 +382,7 @@ export function ModelSeat({
         )}
       </div>
       {notice && (
-        <div style={{ fontSize: 12, color: "#4caf50", marginTop: 4 }}>{notice}</div>
+        <div className="kw-model-seat-notice" role="status" style={{ fontSize: 12, color: "#4caf50", marginTop: 4 }}>{notice}</div>
       )}
     </div>
   );

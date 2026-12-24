@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ThinkingEffortLevelSchema } from "./thinking.js";
 import { LlmSelectionSchema } from "./config.js";
 import { SelectionContextSchema } from "./selection-context.js";
+import { CurrentContextSchema } from "./current-context.js";
 
 export const ChatMessageStatus = z.enum(["complete", "streaming", "interrupted", "error"]);
 export type ChatMessageStatus = z.infer<typeof ChatMessageStatus>;
@@ -135,6 +136,9 @@ export const ChatMessageSchema = z.object({
   /** 一条消息可携带多张划选引用卡片（「填入到会话」多次累积后一次发送）。
    *  单卡片仍写入 selection_context 兼容旧数据；多卡片写入本字段。 */
   selection_contexts: z.array(SelectionContextSchema).max(SELECTION_CONTEXTS_MAX).optional(),
+  /** 本轮发送时聊天输入区三槽（当前笔记 / 当前学习页面 / 当前考试）快照。
+   *  optional：老会话/普通消息缺席即无；chat 会话不在版本化数据体系内，无需递增版本。 */
+  current_context: CurrentContextSchema.optional(),
 });
 
 export type ChatMessage = z.infer<typeof ChatMessageSchema>;

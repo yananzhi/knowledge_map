@@ -289,8 +289,40 @@
     }
   },
   {
+    "name": "create_link_node",
+    "description": "创建软链接（前置引用 / 引用卡片 / 指路卡）节点：在父节点下挂一个指向已存在真节点的快捷方式。用户说引用卡片、指路卡、快捷方式、前置引用，或'内容已在别处讲过、这里只做入口不重复讲'时用本工具。link 显示目标的同一页面、进度记到目标头上；link 自身没有独立 HTML 页面，不要为它建页面。删除 link 不影响目标。目标必须是真节点（不能是另一个软链接）。",
+    "inputSchema": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": "string",
+            "description": "挂载的父节点ID（前置引用作为该节点的子节点）。根级用 'root'"
+          },
+          "target_id": {
+            "type": "string",
+            "description": "指向的真节点ID（必须已存在且为真节点，不能是软链接）"
+          },
+          "label": {
+            "type": "string",
+            "description": "软链接别名（默认拷贝目标节点名）。如 前置：密度"
+          },
+          "link_id": {
+            "type": "string",
+            "description": "软链接ID（可选）。缺省服务端派生 {target_id}-link（冲突递增 -n2）。须符合节点ID格式"
+          }
+        },
+        "required": [
+          "parent_id",
+          "target_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
     "name": "create_node",
-    "description": "在知识地图中创建新的知识节点。**带答案题目解析（传入的 html 含带答案题目时必做）**：若页面里有带答案的题目（例题、试一试、小测等），必须写完整解析：选择题按选项原顺序（A、B、C、D）逐项说明每个选项为什么对、为什么错并写出考察知识点，每个选项单独成行（禁止用全角空格把多个选项挤在同一行）；非选择题写出答案、关键步骤/思路、易错点与考察知识点；解析用内联样式或页面已有样式自包含呈现（可用 <details> 折叠，展开后完整），不要只给答案或一句总结。 当用户想学习新知识点、添加新科目、或需要生成练习/教程/测验时使用。若需生成HTML学习页面，同时传入html参数。html 叙述文本须遵守系统提示词语言守则：除英文学习内容/专业术语/数学变量/代码原文外禁用英文单词（如 where→哪里，case→例子），混用会被系统拦截。parent_id 学科归属（跨学科会被系统拒绝）：先判新节点学科再定父节点——用户选中节点且同属一学科可放其下；属不同学科禁止放其下并建议正确位置；归属不明或可跨学科（如概率/环保/光）必须先调 ask_user 让用户点选学科。学科归属：math数学（运算/方程/几何/概率/统计/代数/分数/小数）、chinese语文（字词/阅读/写作/古诗文/语法/拼音/汉字）、english英语（单词/语法/阅读/听力/口语）、science科学（物理/化学/生物/地理/天文）、general通识（生活常识/思维训练/时间管理）、profession专业（编程/设计/职业技能）。若本次传入html生成了学习页面，在最终回复末尾用`[页面标题](工具结果中的link)`给出可点击链接（link照抄工具结果，不要改写URL），每个页面一行。",
+    "description": "在知识地图中创建新的知识节点。**带答案题目解析（传入的 html 含带答案题目时必做）**：若页面里有带答案的题目（例题、试一试、小测等），必须写完整解析：选择题按选项原顺序（A、B、C、D）逐项说明每个选项为什么对、为什么错并写出考察知识点，每个选项单独成行（禁止用全角空格把多个选项挤在同一行）；非选择题写出答案、关键步骤/思路、易错点与考察知识点；解析用内联样式或页面已有样式自包含呈现（可用 <details> 折叠，展开后完整），不要只给答案或一句总结。 当用户想学习新知识点、添加新科目、或需要生成练习/教程/测验时使用。**纯引用场景不要用本工具**：如果只是引用已存在的知识点（指路卡/引用卡/前置引用，内容已在别处讲过、这里不重复讲），不要传 html，用 create_link_node 建软链接。若需生成HTML学习页面，同时传入html参数。html 叙述文本须遵守系统提示词语言守则：除英文学习内容/专业术语/数学变量/代码原文外禁用英文单词（如 where→哪里，case→例子），混用会被系统拦截。parent_id 学科归属（跨学科会被系统拒绝）：先判新节点学科再定父节点——用户选中节点且同属一学科可放其下；属不同学科禁止放其下并建议正确位置；归属不明或可跨学科（如概率/环保/光）必须先调 ask_user 让用户点选学科。学科归属：math数学（运算/方程/几何/概率/统计/代数/分数/小数）、chinese语文（字词/阅读/写作/古诗文/语法/拼音/汉字）、english英语（单词/语法/阅读/听力/口语）、science科学（物理/化学/生物/地理/天文）、general通识（生活常识/思维训练/时间管理）、profession专业（编程/设计/职业技能）。若本次传入html生成了学习页面，在最终回复末尾用`[页面标题](工具结果中的link)`给出可点击链接（link照抄工具结果，不要改写URL），每个页面一行。",
     "inputSchema": {
       "jsonSchema": {
         "type": "object",
@@ -312,14 +344,13 @@
             "enum": [
               "knowledge",
               "page:intro",
-              "page:exercise",
               "page:review",
               "page:quiz",
               "page:wrongbook",
               "page:reference",
               "page:other"
             ],
-            "description": "节点类型：knowledge=组织/概念(默认)，page:intro=介绍页，page:exercise=练习页，page:review=复习页，page:quiz=测验页，page:reference=参考资料页，page:other=其他页面。注意：page:wrongbook由系统自动创建，禁止通过此工具生成"
+            "description": "节点类型：knowledge=组织/概念(默认)，page:intro=介绍页，page:review=复习页，page:quiz=测验/练习页（出题、判分统一用这个类型），page:reference=参考资料页，page:other=其他页面。注意：page:wrongbook由系统自动创建，禁止通过此工具生成"
           },
           "level": {
             "type": "string",
@@ -350,6 +381,13 @@
           "html_filename": {
             "type": "string",
             "description": "HTML文件名（语义化），如 fraction-exercise。不要带 .html 后缀，系统会自动添加。仅当html非空时有效，新建节点可省略（默认 = node_id）"
+          },
+          "prerequisite_names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "前置知识点名（可选，最多10个）。已存在的同名节点会自动以软链接挂为本节点的子节点（前置引用）；不存在的英文名会自动新建普通节点；中文名因无法派生合法ID会被跳过。单层，不递归"
           }
         },
         "required": [
@@ -363,14 +401,24 @@
   },
   {
     "name": "delete_node",
-    "description": "删除知识节点，移入回收站（30天内可恢复）。仅限叶子节点（无子节点），有子节点的删除需通过UI操作。",
+    "description": "删除知识节点（进回收站，30天内可恢复）。删软链接只删自身；删有前置引用的真节点会先返回引用清单，确认连带删除请带 force:true 重试。有子节点的真节点请通过UI批量处理。",
     "inputSchema": {
       "jsonSchema": {
         "type": "object",
         "properties": {
           "node_id": {
             "type": "string",
-            "description": "要删除的节点ID（必须是叶子节点）"
+            "description": "要删除的节点ID（必须是叶子节点）。删软链接只删自身；删有前置引用的真节点会先返回引用清单，确认后带 force 重试才会连带删除（force 可传 true=连带当前全部，或传确认过的 linkId 数组；间隙新增的引用会触发二次确认）"
+          },
+          "force": {
+            "type": [
+              "boolean",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "连带删除确认。true=连带当前全部引用；数组=只连带名单内的引用（必须覆盖当前全部，否则返回差量再确认）"
           }
         },
         "required": [
@@ -648,7 +696,7 @@
           },
           "node_type": {
             "type": "string",
-            "description": "按节点类型筛选，如 knowledge、page:intro、page:exercise。传入 page: 匹配所有页面子类型"
+            "description": "按节点类型筛选，如 knowledge、page:intro、page:quiz。传入 page: 匹配所有页面子类型"
           },
           "limit": {
             "type": "number",
@@ -798,7 +846,6 @@
             "enum": [
               "knowledge",
               "page:intro",
-              "page:exercise",
               "page:review",
               "page:quiz",
               "page:wrongbook",

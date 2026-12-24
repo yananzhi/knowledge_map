@@ -9,7 +9,7 @@ import { findEvent, getFullText } from "../../agents/sse-helpers.js";
 const caseDir = getDirname(import.meta.url);
 
 describe("35-node-type-page (mock)", () => {
-  it("Agent creates page:exercise node under math-fraction", async () => {
+  it("Agent creates page:quiz node under math-fraction", async () => {
     const result = await runCase(caseDir, { forceMode: "mock" });
 
     const events = result.steps[0].sseEvents;
@@ -24,13 +24,13 @@ describe("35-node-type-page (mock)", () => {
     // 2. create_node tool call succeeded
     assertHasToolCall(events, "create_node", "success");
 
-    // 3. Exercise node created with page:exercise type
+    // 3. Exercise node created with page:quiz type
     await assertJsonFileFields(userDir, "nodes/math-fraction-exercise/node.json", {
       id: "math-fraction-exercise",
       label: "分数加减练习",
       parent: "math-fraction",
       status: "unvisited",
-      node_type: "page:exercise",
+      node_type: "page:quiz",
     });
 
     // 4. Exercise HTML file exists

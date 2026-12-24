@@ -114,6 +114,15 @@ export function upgradeNodeV14toV15(raw: Record<string, unknown>): Record<string
   return raw;
 }
 
+/** V18 → V19: 题页统一为 page:quiz，移除 page:exercise。 */
+export function upgradeNodeV18toV19(raw: Record<string, unknown>): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...raw, _version: 19 };
+  if (next.node_type === "page:exercise") {
+    next.node_type = "page:quiz";
+  }
+  return next;
+}
+
 /** node.json pure-function migration registry — keyed by source version */
 const nodeDataMigrators: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {
   1: upgradeNodeV1toV2,
@@ -135,6 +144,8 @@ const nodeDataMigrators: Record<number, (raw: Record<string, unknown>) => Record
   16: raw => ({ ...raw, _version: 17 }),
   // V18 tree repair runs on the map as a whole. A ZIP node retains its V17 fields.
   17: raw => ({ ...raw, _version: 18 }),
+  // V19 merges page:exercise into page:quiz.
+  18: upgradeNodeV18toV19,
 };
 
 /**
@@ -182,6 +193,11 @@ export function upgradeSingleNodeData(raw: Record<string, unknown>): Record<stri
 
   if (typeof result.status === "string" && result.status in LEGACY_NODE_STATUS_MAP) {
     result.status = LEGACY_NODE_STATUS_MAP[result.status as string];
+  }
+
+  // V19: 题页统一为 page:quiz（lazy 安全网：迁移尚未到达时的旧节点也能被当前读侧理解）。
+  if (result.node_type === "page:exercise") {
+    result.node_type = "page:quiz";
   }
 
   // V15：link_target 空串无意义（合法 id 不可能为空串，见 isLinkNode 判负规则），

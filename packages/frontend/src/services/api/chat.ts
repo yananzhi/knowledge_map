@@ -1,4 +1,4 @@
-import type { SessionMeta, ChatSession, ChatGuidanceWord, GuidanceWord, NodeGuidanceGeneratedFor, NoteChatTarget, SelectionContext } from "@knowledge-world/shared";
+import type { SessionMeta, ChatSession, ChatGuidanceWord, GuidanceWord, NodeGuidanceGeneratedFor, NoteChatTarget, SelectionContext, CurrentContext } from "@knowledge-world/shared";
 import type { LlmSelection } from "@knowledge-world/shared";
 import type { Transport, StreamCallbacks } from "../transport.js";
 import { defaultTransport } from "./transport.js";
@@ -216,6 +216,7 @@ export async function apiSendMessage(
   noteTarget?: NoteChatTarget,
   selectionContext?: SelectionContext,
   selectionContexts?: SelectionContext[],
+  currentContext?: CurrentContext,
 ): Promise<void> {
   let activePage: ActivePagePayload | null | undefined;
   let transport: Transport;
@@ -277,6 +278,9 @@ export async function apiSendMessage(
   }
   if (selectionContexts && selectionContexts.length > 0) {
     params.selectionContexts = selectionContexts;
+  }
+  if (currentContext) {
+    params.current_context = currentContext;
   }
   return transport.stream("chat:send", params, callbacks, signal);
 }

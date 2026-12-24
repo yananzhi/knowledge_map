@@ -176,6 +176,8 @@ export function MobileLayout(props: LayoutViewProps) {
             onActiveSessionChange={handleActiveSessionChange}
             selectedNodeId={selectedNodeId}
             activeTab={mobileActivePage ?? activeTab ?? null}
+            tabs={tabs}
+            activeTabId={(mobileActivePage ?? activeTab)?.id ?? "map"}
             onOpenPage={(url, title) => {
               handleMobilePageClick(openPageTab(url, title));
               setMobileView("pages");

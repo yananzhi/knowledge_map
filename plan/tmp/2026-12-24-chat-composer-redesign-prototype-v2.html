@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聊天输入区改版原型 v2 · 模型下拉 + 三项上下文 + 底部状态栏</title>
+<style>
+  :root {
+    --ink: #1d364b;
+    --ink-2: #4c657b;
+    --muted: #7e92a4;
+    --line: #d7e2ea;
+    --line-soft: #eaf0f5;
+    --accent: #3f84c9;
+    --pill-bg: #f4f8fb;
+    --pill-border: #cddce7;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 420px at 12% -10%, #f7fafc 0%, rgba(247, 250, 252, 0) 62%),
+      linear-gradient(180deg, #eef3f7 0%, #e8eef3 100%);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea { font-family: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  .ic { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .ic-sm { width: 14px; height: 14px; }
+  .ic-xs { width: 12px; height: 12px; }
+
+  /* ---------- prototype page chrome ---------- */
+  .page { max-width: 1120px; margin: 0 auto; padding: 26px 24px 44px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
+  .eyebrow { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .11em; color: #5e83a1; text-transform: uppercase; }
+  .page-head h1 { margin: 0; font-size: 24px; line-height: 1.25; letter-spacing: -.02em; color: #183247; }
+  .page-sub { margin: 7px 0 0; font-size: 13px; line-height: 1.6; color: #60788c; }
+  .view-switch { display: inline-flex; padding: 3px; gap: 2px; background: #dfe8ef; border: 1px solid #d3dee7; border-radius: 11px; }
+  .view-switch button {
+    border: 0; background: transparent; color: #557085; font-size: 12px; font-weight: 600;
+    padding: 6px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s;
+  }
+  .view-switch button:hover { color: #284a63; }
+  .view-switch button.active { background: #fff; color: #1f4662; box-shadow: 0 1px 3px rgba(25, 55, 80, .14); }
+  .workbench { display: grid; grid-template-columns: minmax(0, 1fr) 334px; gap: 24px; align-items: start; }
+  .stage {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 22px 16px 15px; border: 1px solid #d8e3ec; border-radius: 22px;
+    background: linear-gradient(180deg, #f8fafc 0%, #edf3f7 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
+  }
+  .frame-wrap { width: 100%; display: flex; justify-content: center; }
+  .stage-hint { margin: 0; font-size: 11.5px; color: #73889a; text-align: center; line-height: 1.5; }
+
+  /* ---------- chat frame ---------- */
+  .chat-frame {
+    --frame-w: 480px;
+    width: min(var(--frame-w), 100%);
+    height: 640px;
+    display: flex; flex-direction: column;
+    background: #fff; border: 1px solid #d4e0e9; border-radius: 18px;
+    box-shadow: 0 26px 60px -24px rgba(22, 52, 78, .32), 0 4px 14px rgba(22, 52, 78, .06);
+    overflow: hidden; position: relative;
+    transition: width .24s ease, height .24s ease, border-radius .24s ease;
+  }
+  .stage.view-narrow .chat-frame { --frame-w: 320px; border-radius: 14px; }
+  .stage.view-mobile .chat-frame { --frame-w: 390px; height: 684px; border-radius: 26px; }
+
+  .chat-head { display: flex; align-items: center; gap: 8px; padding: 11px 13px; border-bottom: 1px solid #edf1f4; flex-shrink: 0; }
+  .head-dot { width: 7px; height: 7px; border-radius: 50%; background: #45a36f; box-shadow: 0 0 0 3px rgba(69, 163, 111, .13); flex-shrink: 0; }
+  .head-title { font-size: 13px; font-weight: 650; color: #28435a; white-space: nowrap; }
+  .head-session { flex: 1; min-width: 0; font-size: 11.5px; color: #92a2af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 7px; border-left: 1px solid #e6edf2; }
+  .head-new { border: 1px solid #dbe4eb; background: #fff; color: #546d82; font-size: 11.5px; font-weight: 550; padding: 4px 8px; border-radius: 7px; white-space: nowrap; flex-shrink: 0; cursor: default; }
+
+  .messages {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 12px 12px 8px;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: 9px;
+    scrollbar-width: thin; scrollbar-color: #cfd9e2 transparent;
+  }
+  .day-sep { display: flex; align-items: center; justify-content: center; margin-bottom: 1px; }
+  .day-sep span { font-size: 10.5px; color: #aab6c0; background: #f5f8fa; border-radius: 999px; padding: 1px 8px; }
+  .msg { display: flex; }
+  .msg.user { justify-content: flex-end; }
+  .bubble { max-width: 86%; border-radius: 8px; padding: 8px 12px; font-size: 14px; line-height: 1.62; color: #27323b; word-break: break-word; }
+  .user-bubble { background: #dcf8c6; border-bottom-right-radius: 3px; }
+  .assistant-bubble { background: #f0f0f1; border-bottom-left-radius: 3px; }
+  .turn-actions { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .summarize-btn { padding: 2px 8px; border: 1px solid #a9c6df; border-radius: 4px; background: #fff; color: #2f5b7f; font-size: 12px; line-height: 1.55; cursor: default; }
+  .turn-status { margin-top: 6px; font-size: 12px; font-weight: 650; color: #b26a00; }
+  .turn-stats { margin-top: 6px; font-size: 11.5px; color: #9aa4ad; }
+  .turn-time { margin-top: 3px; font-size: 11px; color: #a7b0b8; }
+
+  /* ---------- composer ---------- */
+  .composer-shell { flex-shrink: 0; padding: 0 5px 4px; background: #fff; }
+  .composer {
+    position: relative;
+    container-type: inline-size;
+    container-name: composer;
+    border: 1px solid #cddbe6;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 6px 18px rgba(25, 57, 84, .07), 0 1px 0 rgba(255, 255, 255, .9) inset;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .composer:focus-within {
+    border-color: #a5c3da;
+    box-shadow: 0 0 0 3px rgba(74, 144, 217, .10), 0 8px 22px rgba(25, 57, 84, .08);
+  }
+  .pending-strip { display: flex; align-items: center; gap: 8px; padding: 9px 10px 0; }
+  .pending-thumb { width: 34px; height: 34px; border-radius: 7px; border: 1px solid #d5e1ea; background: linear-gradient(135deg, #eef5fa, #dceaf4); color: #4d7898; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .pending-name { font-size: 12px; color: #4f687d; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pending-remove { width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: #7d92a4; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .pending-remove:hover { background: #edf3f7; color: #3e5d76; }
+
+  .composer textarea {
+    display: block; width: 100%; min-height: 54px; max-height: 124px;
+    padding: 12px 12px 4px; border: 0; outline: none; resize: none;
+    background: transparent; color: #213547; font-size: 14px; line-height: 1.55;
+    overflow-y: auto; scrollbar-width: thin;
+  }
+  .composer textarea::placeholder { color: #98a5b0; }
+
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 3px 5px 7px; min-width: 0; }
+  .toolbar-left { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+  .toolbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  .attach-btn {
+    width: 28px; height: 28px; flex-shrink: 0; padding: 0;
+    border: 1px solid #d5e1ea; border-radius: 50%; background: #fbfdfe; color: #48657c;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s, transform .1s;
+  }
+  .attach-btn:hover { background: #edf5fa; border-color: #bfd3e2; color: #2c5878; }
+  .attach-btn:active { transform: scale(.95); }
+  .attach-btn[aria-pressed="true"] { background: #e8f2f8; border-color: #aac8dd; color: #245b82; }
+
+  /* 合并后的模型条：一个容器，两个点击区（模型 / 档位），两端都有下拉箭头 */
+  .model-bar {
+    display: flex; align-items: stretch; min-width: 0; max-width: 100%; height: 32px;
+    border: 1px solid var(--pill-border); border-radius: 10px; background: var(--pill-bg); color: #20435c;
+    overflow: hidden; transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .model-bar:hover { border-color: #b9cfdf; background: #eff5fa; }
+  .model-bar:focus-within { border-color: #9ebfd6; box-shadow: 0 0 0 2.5px rgba(74, 144, 217, .11); }
+  .model-zone {
+    display: flex; align-items: center; gap: 4px; min-width: 0; height: 100%;
+    padding: 0 3px 0 7px; border: 0; background: transparent; color: inherit; cursor: pointer;
+    transition: background .15s;
+  }
+  .model-zone:hover, .model-zone[aria-expanded="true"] { background: #e5f0f7; }
+  .model-zone > .ic:first-child { width: 15px; height: 15px; color: #3f6887; }
+  .model-name { min-width: 0; font-size: 12.5px; font-weight: 650; letter-spacing: -.1px; color: #1c3d57; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .config-badge {
+    display: inline-block; min-width: 0; max-width: 128px; height: 19px; line-height: 17px;
+    padding: 0 4px; border: 1px solid #cfdbe4; border-radius: 5px; background: #fff;
+    color: #5c7488; font-size: 10.5px; font-weight: 550; letter-spacing: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1;
+  }
+  .scope-tag { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 600; color: #6b8295; white-space: nowrap; flex-shrink: 0; }
+  .scope-tag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #4ba476; }
+  .scope-tag.override::before { background: #dd9237; }
+  .model-chevron { color: #6d899e; flex-shrink: 0; margin-left: -1px; transition: color .15s, transform .15s; }
+  .model-zone:hover .model-chevron, .model-zone[aria-expanded="true"] .model-chevron { color: #2f5d7f; }
+  .model-zone[aria-expanded="true"] .model-chevron { transform: rotate(180deg); }
+
+  .effort-zone {
+    display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; height: 100%;
+    padding: 0 6px; border: 0; border-left: 1px solid #d3e0ea; background: transparent;
+    color: #315c7b; cursor: pointer; white-space: nowrap; transition: background .15s;
+  }
+  .effort-zone:hover, .effort-zone[aria-expanded="true"] { background: #e5f0f7; }
+  .effort-zone > .ic { color: #6a879c; transition: color .15s, transform .15s; }
+  .effort-zone[aria-expanded="true"] > .ic { transform: rotate(180deg); color: #2f5d7f; }
+  .effort-value { font-size: 12px; font-weight: 650; color: #21506f; letter-spacing: .05px; }
+
+  .send-btn {
+    width: 30px; height: 30px; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%;
+    background: #4a90d9; color: #fff; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background .15s, color .15s, transform .1s, box-shadow .15s;
+    box-shadow: 0 2px 6px rgba(58, 121, 187, .28);
+  }
+  .send-btn:hover:not(:disabled) { background: #3a80c8; }
+  .send-btn:active:not(:disabled) { transform: scale(.94); }
+  .send-btn:disabled { background: #e7edf2; color: #9dadba; cursor: default; box-shadow: none; }
+
+  /* 三项当前上下文：常驻、可切换、可清空 */
+  .ctx-bar { border-top: 1px solid #edf2f6; background: #f8fafc; border-radius: 0 0 13px 13px; padding: 2px 0; overflow: hidden; }
+  .ctx-row { display: flex; align-items: center; height: 28px; padding-right: 4px; transition: background .12s; }
+  .ctx-row + .ctx-row { border-top: 1px solid #eef3f7; }
+  .ctx-row:hover, .ctx-row.is-open { background: #eff5fa; }
+  .ctx-main {
+    flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 6px;
+    padding: 0 2px 0 10px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer;
+  }
+  .ctx-icon { display: inline-flex; color: #6387a2; flex-shrink: 0; }
+  .ctx-row:hover .ctx-icon, .ctx-row.is-open .ctx-icon { color: #3d6b8d; }
+  .ctx-label { flex: 0 0 84px; font-size: 11.5px; font-weight: 500; color: #72889b; white-space: nowrap; }
+  .ctx-value { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 550; color: #2c4a62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ctx-value.empty { color: #9aa9b7; font-weight: 500; }
+  .ctx-chevron { color: #869bad; flex-shrink: 0; transition: color .12s, transform .12s; }
+  .ctx-row:hover .ctx-chevron, .ctx-row.is-open .ctx-chevron { color: #3d6483; }
+  .ctx-row.is-open .ctx-chevron { transform: rotate(180deg); }
+  .ctx-clear {
+    width: 22px; height: 22px; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%;
+    background: transparent; color: #869aab; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background .15s, color .15s;
+  }
+  .ctx-clear:hover { background: #e3ecf3; color: #3a5c77; }
+
+  /* 最底部状态栏：统计 + 工具卡片 / 提示音（截图里那一行） */
+  .composer-status {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px;
+    padding: 6px 4px 2px; font-size: 11px; line-height: 1.45; color: #8b98a4;
+  }
+  .stat-group { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .stat-group > .ic { width: 13px; height: 13px; color: #98a5b0; stroke-width: 1.65; }
+  .stat-group .dot { color: #b7c1ca; margin: 0 2px; }
+  .status-checks { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; }
+  .status-check { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: #536473; font-size: 11px; font-weight: 500; cursor: pointer; user-select: none; }
+  .status-check input { width: 13px; height: 13px; margin: 0; accent-color: #1677ff; cursor: pointer; }
+
+  /* 手机模式：触控目标放大 */
+  .stage.view-mobile .composer textarea { min-height: 58px; padding-top: 13px; font-size: 15px; }
+  .stage.view-mobile .attach-btn, .stage.view-mobile .send-btn { width: 36px; height: 36px; }
+  .stage.view-mobile .model-bar { height: 36px; border-radius: 11px; }
+  .stage.view-mobile .toolbar { padding: 3px 5px 8px; }
+  .stage.view-mobile .ctx-row { height: 34px; }
+  .stage.view-mobile .ctx-label { flex-basis: 88px; font-size: 12px; }
+  .stage.view-mobile .ctx-value { font-size: 13px; }
+  .stage.view-mobile .ctx-clear { width: 28px; height: 28px; }
+  .stage.view-mobile .composer-status { padding-top: 7px; gap: 4px 10px; }
+
+  /* 窄宽度降级：先收配置标签与「默认」小字，模型名 ⌄ + 档位 ⌄ 始终保留 */
+  @container composer (max-width: 400px) {
+    .config-badge, .scope-tag { display: none; }
+    .model-zone { flex: 1; }
+    .model-name { flex: 0 1 auto; }
+  }
+  @container composer (max-width: 330px) {
+    .model-zone { padding: 0 3px 0 6px; gap: 3px; }
+    .model-name { font-size: 12.5px; }
+    .effort-zone { padding: 0 5px; }
+    .ctx-main { padding-left: 8px; gap: 5px; }
+    .ctx-label { flex-basis: 82px; font-size: 11px; }
+    .ctx-value { font-size: 12px; }
+  }
+
+  /* ---------- popovers ---------- */
+  .menu {
+    position: absolute; z-index: 40; bottom: calc(100% + 8px); left: 6px;
+    width: min(336px, calc(100% - 12px)); max-height: 372px; overflow-y: auto; overscroll-behavior: contain;
+    padding: 6px; border: 1px solid #cfdae3; border-radius: 13px; background: #fff;
+    box-shadow: 0 16px 38px rgba(24, 51, 75, .20), 0 2px 8px rgba(24, 51, 75, .06);
+    color: #203449; animation: menu-in .12s ease-out;
+  }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .menu.effort-menu { left: auto; right: 6px; width: min(226px, calc(100% - 12px)); }
+  .menu.ctx-menu { left: 6px; width: min(338px, calc(100% - 12px)); }
+  .menu-heading { display: flex; align-items: center; gap: 8px; padding: 7px 8px 9px; font-size: 13.5px; font-weight: 650; color: #203449; }
+  .menu-search { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; padding: 0 8px; background: #f5f8fa; border: 1px solid #d6e1e8; border-radius: 7px; color: #7c91a2; }
+  .menu-search input { flex: 1; min-width: 0; width: 100%; padding: 7px 0; border: 0; outline: none; background: transparent; color: #203449; font-size: 12.5px; }
+  .menu-search input::placeholder { color: #9aa8b5; }
+  .menu-search:focus-within { border-color: #9ebfd6; background: #fff; }
+  .menu-group { display: flex; align-items: center; gap: 6px; padding: 9px 8px 3px; font-size: 11.5px; font-weight: 600; color: #61788a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu-option {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 6px 9px;
+    border: 0; border-radius: 7px; background: #fff; color: inherit; font-size: 13px; text-align: left; cursor: pointer;
+    transition: background .12s;
+  }
+  .menu-option:hover:not(:disabled) { background: #f0f5f9; }
+  .menu-option.selected { background: #e7f1f8; color: #1f5678; font-weight: 600; }
+  .menu-option > .ic { color: #58738a; }
+  .menu-option .opt-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .menu-option .opt-cap { display: inline-flex; color: #4f6e86; }
+  .menu-option:not(.selected) .opt-check { visibility: hidden; }
+  .menu-option .opt-check { color: #2c6b91; }
+  .follow-option { font-size: 12.5px; color: #365a75; overflow-wrap: anywhere; line-height: 1.45; }
+  .follow-option:not(.selected) .opt-check { visibility: hidden; }
+  .manage-option { border-top: 1px solid #dce5ea; border-radius: 0; margin-top: 5px; padding-top: 9px; color: #215e83; }
+  .manage-option:hover { background: #f5f9fc; }
+  .menu-empty { padding: 10px 10px 12px; font-size: 12.5px; color: #8d9ca9; }
+  .menu-hint { padding: 0 8px 6px; font-size: 11.5px; line-height: 1.5; color: #8296a8; }
+  .ctx-option .opt-when { flex-shrink: 0; font-size: 10.5px; font-weight: 500; color: #93a3b1; white-space: nowrap; }
+  .ctx-option.selected .opt-when { color: #6e8da4; }
+  .ctx-empty-option { margin-top: 4px; border-top: 1px solid #e8eef3; border-radius: 7px; color: #61778a; font-size: 12.5px; }
+  .ctx-empty-option > .ic { color: #8397a8; }
+
+  .proto-toast {
+    position: absolute; left: 50%; bottom: calc(100% + 10px); z-index: 50;
+    transform: translate(-50%, 5px); max-width: 88%;
+    padding: 6px 12px; border-radius: 999px; background: #203a50; color: #fff;
+    font-size: 12px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    box-shadow: 0 8px 22px rgba(17, 42, 63, .24); opacity: 0; pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .proto-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- notes ---------- */
+  .notes { display: flex; flex-direction: column; gap: 11px; }
+  .notes h2 { margin: 2px 0 2px; font-size: 16px; letter-spacing: -.01em; color: #1c3850; }
+  .note-card { padding: 13px 15px 14px; border: 1px solid #dbe5ed; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px rgba(25, 55, 80, .04); }
+  .note-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .note-card .num { width: 20px; height: 20px; border-radius: 7px; background: #e8f2f9; color: #2a628c; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .note-card h3 { margin: 0; font-size: 13.5px; color: #203c54; letter-spacing: -.005px; }
+  .note-card p { margin: 0; font-size: 12.5px; line-height: 1.72; color: #5b7184; }
+  .note-card p + p { margin-top: 6px; }
+  .note-card strong { color: #34546d; font-weight: 650; }
+  .note-card code { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 11.5px; background: #f0f5f9; border-radius: 4px; padding: 1px 4px; color: #315a79; }
+  .note-card .muted { color: #8798a7; font-size: 11.5px; }
+  .qa-list { margin: 7px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .qa-list li { position: relative; padding-left: 13px; font-size: 12.5px; line-height: 1.6; color: #5b7184; }
+  .qa-list li::before { content: ""; position: absolute; left: 2px; top: .66em; width: 4px; height: 4px; border-radius: 50%; background: #8fb2cb; }
+  .notes-foot { margin: 0 4px; font-size: 11.5px; line-height: 1.6; color: #8194a3; }
+
+  @media (max-width: 940px) {
+    .workbench { grid-template-columns: 1fr; }
+    .notes { max-width: 560px; margin: 0 auto; width: 100%; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 18px 12px 30px; }
+    .stage { padding: 14px 8px 12px; border-radius: 18px; }
+    .page-head h1 { font-size: 21px; }
+    .chat-frame { height: 620px; }
+    .page-head { align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-chip" viewBox="0 0 24 24"><path d="M6 6h12v12H6z M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M15 15l6 6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><path d="M4 4h16v6H4z M4 14h16v6H4z M7 7h.01 M7 17h.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M2 12h20 M12 2c-5 5-5 15 0 20 5-5 5-15 0-20z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h7m4 0h7M10 3v6M3 17h12m3 0h3m-6-3v6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 17l5-5 4 4 3-3 6 6 M15 9h.01"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z M14 3v5h5 M9 12h6 M9 16h4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.6-4.8-2-8-2v13c3.2 0 6 .4 8 2 2-1.6 4.8-2 8-2V4c-3.2 0-6 .4-8 2z M12 6v13"/></symbol>
+  <symbol id="i-exam" viewBox="0 0 24 24"><path d="M8 4H6v17h12V4h-2 M9 3h6v3H9z M9 11l2 2 4-4 M9 17h6"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 17.5a8.5 8.5 0 1 1 15 0 M12 13l4-4.2"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6 M5 11.5v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">UI Prototype · v2</p>
+      <h1>聊天输入区改版原型</h1>
+      <p class="page-sub">模型条加下拉箭头 · 三个当前上下文常驻 · 最底部保留状态栏</p>
+    </div>
+    <div class="view-switch" role="tablist" aria-label="预览宽度">
+      <button type="button" role="tab" data-view="desktop" class="active" aria-selected="true">桌面 480</button>
+      <button type="button" role="tab" data-view="narrow" aria-selected="false">窄栏 320</button>
+      <button type="button" role="tab" data-view="mobile" aria-selected="false">手机 390</button>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <section class="stage view-desktop" id="stage">
+      <div class="frame-wrap">
+        <div class="chat-frame" id="chatFrame">
+          <div class="chat-head">
+            <span class="head-dot" aria-hidden="true"></span>
+            <span class="head-title">AI 学习伙伴</span>
+            <span class="head-session">相对论怎么用函数表示时空</span>
+            <span class="head-new">＋ 新会话</span>
+          </div>
+
+          <div class="messages" id="messages" aria-label="消息列表">
+            <div class="day-sep"><span>今天</span></div>
+            <div class="msg user">
+              <div class="bubble user-bubble">帮我看看相对论这节笔记，改成列表后还剩下什么。</div>
+            </div>
+            <div class="msg assistant">
+              <div class="bubble assistant-bubble">
+                <div>我先读一下笔记内容，看看改成列表后还剩下什么。</div>
+                <div class="turn-actions">
+                  <button type="button" class="summarize-btn">总结至笔记</button>
+                </div>
+                <div class="turn-status">已中断</div>
+                <div class="turn-stats">本轮 22.5K · 命中 94.1%</div>
+                <div class="turn-time">10小时前</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer-shell">
+            <div class="composer" id="composer">
+              <div class="proto-toast" id="toast" role="status" aria-live="polite"></div>
+
+              <div class="pending-strip" id="pendingStrip" hidden>
+                <span class="pending-thumb"><svg class="ic"><use href="#i-image"/></svg></span>
+                <span class="pending-name">笔记截图.png</span>
+                <button type="button" class="pending-remove" id="pendingRemove" aria-label="移除附件">
+                  <svg class="ic ic-sm"><use href="#i-x"/></svg>
+                </button>
+              </div>
+
+              <textarea id="input" rows="1" placeholder="输入消息... (Enter发送, Shift+Enter换行)" aria-label="输入消息"></textarea>
+
+              <div class="toolbar">
+                <div class="toolbar-left">
+                  <button type="button" class="attach-btn" id="attachBtn" title="添加图片" aria-label="添加图片" aria-pressed="false">
+                    <svg class="ic"><use href="#i-plus"/></svg>
+                  </button>
+
+                  <div class="model-bar" id="modelBar" role="group" aria-label="模型与档位">
+                    <button type="button" class="model-zone" id="modelTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelMenu" title="切换模型">
+                      <svg class="ic"><use href="#i-chip"/></svg>
+                      <span class="model-name" id="modelName">deepseek-v4.1-flash</span>
+                      <span class="config-badge" id="configBadge">OpenCode Go deepseek</span>
+                      <span class="scope-tag" id="scopeTag" title="跟随全局默认">默认</span>
+                      <svg class="ic ic-xs model-chevron"><use href="#i-chevron"/></svg>
+                    </button>
+                    <button type="button" class="effort-zone" id="effortTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="effortMenu" title="切换推理档位：xhigh">
+                      <span class="effort-value" id="effortValue">xhigh</span>
+                      <svg class="ic ic-xs"><use href="#i-chevron"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="toolbar-right">
+                  <button type="button" class="send-btn" id="sendBtn" aria-label="发送消息" title="发送消息" disabled>
+                    <svg class="ic"><use href="#i-arrow-up"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 三项当前上下文：可以同时存在；点行切换，× 清空（显示为空） -->
+              <div class="ctx-bar" aria-label="当前上下文">
+                <div class="ctx-row" data-ctx-row="note">
+                  <button type="button" class="ctx-main" data-ctx-type="note" aria-haspopup="listbox" aria-expanded="false" aria-controls="ctxMenu">
+                    <span class="ctx-icon"><svg class="ic ic-sm"><use href="#i-note"/></svg></span>
+                    <span class="ctx-label">当前笔记：</span>
+                    <span class="ctx-value" data-ctx-value="note">相对论怎么用函数表示时空</span>
+                    <svg class="ic ic-xs ctx-chevron"><use href="#i-chevron"/></svg>
+                  </button>
+                  <button type="button" class="ctx-clear" data-ctx-clear="note" aria-label="清空当前笔记" title="清空当前笔记">
+                    <svg class="ic ic-sm"><use href="#i-x"/></svg>
+                  </button>
+                </div>
+                <div class="ctx-row" data-ctx-row="page">
+                  <button type="button" class="ctx-main" data-ctx-type="page" aria-haspopup="listbox" aria-expanded="false" aria-controls="ctxMenu">
+                    <span class="ctx-icon"><svg class="ic ic-sm"><use href="#i-book"/></svg></span>
+                    <span class="ctx-label">当前学习页面：</span>
+                    <span class="ctx-value" data-ctx-value="page">时间膨胀与长度收缩</span>
+                    <svg class="ic ic-xs ctx-chevron"><use href="#i-chevron"/></svg>
+                  </button>
+                  <button type="button" class="ctx-clear" data-ctx-clear="page" aria-label="清空当前学习页面" title="清空当前学习页面">
+                    <svg class="ic ic-sm"><use href="#i-x"/></svg>
+                  </button>
+                </div>
+                <div class="ctx-row" data-ctx-row="exam">
+                  <button type="button" class="ctx-main" data-ctx-type="exam" aria-haspopup="listbox" aria-expanded="false" aria-controls="ctxMenu">
+                    <span class="ctx-icon"><svg class="ic ic-sm"><use href="#i-exam"/></svg></span>
+                    <span class="ctx-label">当前考试：</span>
+                    <span class="ctx-value" data-ctx-value="exam">相对论基础小测</span>
+                    <svg class="ic ic-xs ctx-chevron"><use href="#i-chevron"/></svg>
+                  </button>
+                  <button type="button" class="ctx-clear" data-ctx-clear="exam" aria-label="清空当前考试" title="清空当前考试">
+                    <svg class="ic ic-sm"><use href="#i-x"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 上下文选择菜单 -->
+              <div class="menu ctx-menu" id="ctxMenu" role="listbox" aria-label="选择当前上下文" hidden>
+                <div class="menu-heading">
+                  <svg class="ic"><use id="ctxMenuIcon" href="#i-note"/></svg>
+                  <span id="ctxMenuTitle">当前笔记</span>
+                </div>
+                <div class="menu-hint" id="ctxMenuHint">按最近打开排序 · 点选即切换</div>
+                <div id="ctxOptions"></div>
+              </div>
+
+              <!-- 模型菜单 -->
+              <div class="menu model-menu" id="modelMenu" role="listbox" aria-label="选择模型" hidden>
+                <div class="menu-heading"><svg class="ic"><use href="#i-layers"/></svg>模型</div>
+                <div class="menu-search">
+                  <svg class="ic ic-sm"><use href="#i-search"/></svg>
+                  <input id="modelSearch" type="text" placeholder="搜索模型..." aria-label="搜索模型" autocomplete="off">
+                </div>
+                <button type="button" class="menu-option follow-option selected" id="followGlobalBtn">
+                  <svg class="ic ic-sm"><use href="#i-globe"/></svg>
+                  <span class="opt-label">跟随全局（OpenCode Go deepseek · deepseek-v4.1-flash）</span>
+                  <svg class="ic ic-sm opt-check"><use href="#i-check"/></svg>
+                </button>
+
+                <div class="menu-group-block">
+                  <div class="menu-group"><svg class="ic ic-sm"><use href="#i-server"/></svg>OpenCode Go deepseek</div>
+                  <button type="button" class="menu-option selected" data-model="deepseek-v4.1-flash" data-config="OpenCode Go deepseek" data-default-level="low" data-levels="off,minimal,low,medium,high,xhigh" aria-pressed="true">
+                    <svg class="ic ic-sm"><use href="#i-chip"/></svg>
+                    <span class="opt-label">deepseek-v4.1-flash</span>
+                    <span class="opt-cap" title="支持图片"><svg class="ic ic-sm"><use href="#i-image"/></svg></span>
+                    <svg class="ic ic-sm opt-check"><use href="#i-check"/></svg>
+                  </button>
+                  <button type="button" class="menu-option" data-model="deepseek-v4.1" data-config="OpenCode Go deepseek" data-default-level="low" data-levels="off,low,medium,high" aria-pressed="false">
+                    <svg class="ic ic-sm"><use href="#i-chip"/></svg>
+                    <span class="opt-label">deepseek-v4.1</span>
+                    <span class="opt-cap" title="支持图片"><svg class="ic ic-sm"><use href="#i-image"/></svg></span>
+                    <svg class="ic ic-sm opt-check"><use href="#i-check"/></svg>
+                  </button>
+                </div>
+
+                <div class="menu-group-block">
+                  <div class="menu-group"><svg class="ic ic-sm"><use href="#i-server"/></svg>OpenAI</div>
+                  <button type="button" class="menu-option" data-model="gpt-6-luna" data-config="OpenAI" data-default-level="omit" data-levels="minimal,low,medium,high" aria-pressed="false">
+                    <svg class="ic ic-sm"><use href="#i-chip"/></svg>
+                    <span class="opt-label">gpt-6-luna</span>
+                    <span class="opt-cap" title="支持图片"><svg class="ic ic-sm"><use href="#i-image"/></svg></span>
+                    <svg class="ic ic-sm opt-check"><use href="#i-check"/></svg>
+                  </button>
+                </div>
+
+                <div class="menu-group-block">
+                  <div class="menu-group"><svg class="ic ic-sm"><use href="#i-server"/></svg>Anthropic</div>
+                  <button type="button" class="menu-option" data-model="claude-sonnet-4.6" data-config="Anthropic" data-default-level="low" data-levels="off,low,medium,high" aria-pressed="false">
+                    <svg class="ic ic-sm"><use href="#i-chip"/></svg>
+                    <span class="opt-label">claude-sonnet-4.6</span>
+                    <span class="opt-cap" title="支持图片"><svg class="ic ic-sm"><use href="#i-image"/></svg></span>
+                    <svg class="ic ic-sm opt-check"><use href="#i-check"/></svg>
+                  </button>
+                </div>
+
+                <div class="menu-group-block">
+                  <div class="menu-group"><svg class="ic ic-sm"><use href="#i-server"/></svg>DeepSeek 官方</div>
+                  <button type="button" class="menu-option" data-model="deepseek-reasoner" data-config="DeepSeek 官方" data-default-level="omit" data-levels="" aria-pressed="false">
+                    <svg class="ic ic-sm"><use href="#i-chip"/></svg>
+                    <span class="opt-label">deepseek-reasoner</span>
+                    <svg class="ic ic-sm opt-check"><use href="#i-check"/></svg>
+                  </button>
+                </div>
+
+                <div class="menu-empty" id="modelEmpty" hidden>没有匹配的模型</div>
+                <button type="button" class="menu-option manage-option" id="manageBtn">
+                  <svg class="ic ic-sm"><use href="#i-sliders"/></svg>管理模型
+                </button>
+              </div>
+
+              <!-- 档位菜单 -->
+              <div class="menu effort-menu" id="effortMenu" role="listbox" aria-label="选择档位" hidden>
+                <div class="menu-heading"><svg class="ic"><use href="#i-sliders"/></svg>档位</div>
+                <div class="menu-hint" id="effortHint">当前模型：deepseek-v4.1-flash</div>
+                <div id="effortOptions"></div>
+              </div>
+            </div>
+
+            <!-- 最底部状态栏：与截图一致，常驻显示 -->
+            <div class="composer-status" aria-label="运行状态与显示选项">
+              <span class="stat-group">
+                <svg class="ic"><use href="#i-gauge"/></svg>
+                <span>23轮<span class="dot">·</span>198步<span class="dot">·</span>1.7 tokens/s</span>
+              </span>
+              <span class="stat-group">
+                <svg class="ic"><use href="#i-database"/></svg>
+                <span>共 6.8M<span class="dot">·</span>命中 85.3%</span>
+              </span>
+              <span class="status-checks">
+                <label class="status-check"><input type="checkbox" checked><span>工具卡片</span></label>
+                <label class="status-check"><input type="checkbox" checked><span>提示音</span></label>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="stage-hint">可点击体验：模型 ⌄ / 档位 ⌄ / 三行上下文（点行切换、× 清空）/ 输入发送</p>
+    </section>
+
+    <aside class="notes" aria-label="改版说明">
+      <h2>这版改了什么</h2>
+
+      <div class="note-card">
+        <div class="note-card-head"><span class="num">1</span><h3>模型条两端都有下拉箭头</h3></div>
+        <p>模型区补上了 <strong>⌄</strong>，和档位区一样明确表示「可以点」。仍是一条胶囊：模型名、配置标签、默认 / 仅本会话、档位；点左半切模型，点右半切档位。</p>
+        <p class="muted">宽度 ≤ 400px 时，配置标签和「默认」小字自动收起，保留「模型名 ⌄ ｜ 档位 ⌄」。</p>
+      </div>
+
+      <div class="note-card">
+        <div class="note-card-head"><span class="num">2</span><h3>三个「当前」常驻底部，可同时存在</h3></div>
+        <p><strong>当前笔记 / 当前学习页面 / 当前考试</strong>各占一行，默认取最近一次打开的对应内容。点任意一行可换（列表按最近打开排序），点 × 清空，清空后显示「空」。</p>
+        <p>以后发消息会把这三项一起作为上下文交给 LLM，让它知道当前在看哪篇笔记、哪个学习页面、哪场考试。<span class="muted">（本原型只做选择与清空交互，发送逻辑尚未改。）</span></p>
+      </div>
+
+      <div class="note-card">
+        <div class="note-card-head"><span class="num">3</span><h3>最底部状态栏保留</h3></div>
+        <p>按你给的截图，聊天框最底部常驻这一行：<code>23轮 · 198步 · 1.7 tokens/s</code>、<code>共 6.8M · 命中 85.3%</code>、<code>工具卡片</code>、<code>提示音</code>。不再收进菜单；窄屏自动换行。</p>
+      </div>
+
+      <div class="note-card">
+        <div class="note-card-head"><span class="num">4</span><h3>想听你的意见</h3></div>
+        <ul class="qa-list">
+          <li>三个上下文排成三行顺眼吗？还是更想要更紧凑的胶囊标签？</li>
+          <li>清空后显示「空」可以吗？还是写成「未选择 / ＋ 选择」？</li>
+          <li>状态栏的统计数值目前是静态示意；工具卡片 / 提示音可以点。</li>
+        </ul>
+      </div>
+
+      <p class="notes-foot">这是独立的 HTML 原型，仅用于评审界面与交互；生产代码尚未改动。</p>
+    </aside>
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const DEFAULT_MODEL = {
+    model: 'deepseek-v4.1-flash',
+    config: 'OpenCode Go deepseek',
+    defaultLevel: 'low',
+    levels: ['off', 'minimal', 'low', 'medium', 'high', 'xhigh'],
+  };
+
+  const CONTEXT_DATA = {
+    note: {
+      label: '当前笔记',
+      icon: '#i-note',
+      items: [
+        { id: 'note-relativity', title: '相对论怎么用函数表示时空', when: '刚刚' },
+        { id: 'note-lorentz', title: '相对论笔记 · 洛伦兹变换', when: '10 分钟前' },
+        { id: 'note-calculus', title: '微积分基本定理', when: '昨天' },
+        { id: 'note-english', title: '英语时态总览', when: '3 天前' },
+      ],
+    },
+    page: {
+      label: '当前学习页面',
+      icon: '#i-book',
+      items: [
+        { id: 'page-time-dilation', title: '时间膨胀与长度收缩', when: '刚刚' },
+        { id: 'page-light-speed', title: '相对论基础 · 光速不变', when: '25 分钟前' },
+        { id: 'page-newton', title: '牛顿力学复习', when: '昨天' },
+        { id: 'page-limits', title: '函数与极限', when: '3 天前' },
+      ],
+    },
+    exam: {
+      label: '当前考试',
+      icon: '#i-exam',
+      items: [
+        { id: 'exam-relativity', title: '相对论基础小测', when: '刚刚' },
+        { id: 'exam-mechanics', title: '力学综合测验', when: '2 小时前' },
+        { id: 'exam-calculus', title: '微积分阶段考', when: '昨天' },
+        { id: 'exam-optics', title: '光学单元测试', when: '上周' },
+      ],
+    },
+  };
+  const CONTEXT_TYPES = Object.keys(CONTEXT_DATA);
+
+  const state = {
+    model: DEFAULT_MODEL.model,
+    config: DEFAULT_MODEL.config,
+    defaultLevel: DEFAULT_MODEL.defaultLevel,
+    levels: DEFAULT_MODEL.levels.slice(),
+    scope: 'default',          // default | session
+    selectedEffort: 'xhigh',   // null = 跟随模型默认档（初始沿用截图里的 xhigh）
+    contexts: {
+      note: 'note-relativity',
+      page: 'page-time-dilation',
+      exam: 'exam-relativity',
+    },
+    open: null,                // model | effort | ctx | null
+    ctxType: 'note',
+    ctxTrigger: null,
+    view: 'desktop',
+    toastTimer: null,
+  };
+
+  const el = {
+    stage: $('stage'),
+    composer: $('composer'),
+    messages: $('messages'),
+    input: $('input'),
+    sendBtn: $('sendBtn'),
+    attachBtn: $('attachBtn'),
+    pendingStrip: $('pendingStrip'),
+    pendingRemove: $('pendingRemove'),
+    modelTrigger: $('modelTrigger'),
+    modelName: $('modelName'),
+    configBadge: $('configBadge'),
+    scopeTag: $('scopeTag'),
+    effortTrigger: $('effortTrigger'),
+    effortValue: $('effortValue'),
+    modelMenu: $('modelMenu'),
+    modelSearch: $('modelSearch'),
+    followGlobalBtn: $('followGlobalBtn'),
+    modelEmpty: $('modelEmpty'),
+    manageBtn: $('manageBtn'),
+    effortMenu: $('effortMenu'),
+    effortHint: $('effortHint'),
+    effortOptions: $('effortOptions'),
+    ctxMenu: $('ctxMenu'),
+    ctxMenuTitle: $('ctxMenuTitle'),
+    ctxMenuIcon: $('ctxMenuIcon'),
+    ctxMenuHint: $('ctxMenuHint'),
+    ctxOptions: $('ctxOptions'),
+    toast: $('toast'),
+  };
+
+  const modelButtons = () => Array.from(el.modelMenu.querySelectorAll('.menu-option[data-model]'));
+  const ctxMains = () => Array.from(document.querySelectorAll('.ctx-main'));
+  const ctxItem = (type, id) => CONTEXT_DATA[type].items.find((item) => item.id === id) || null;
+
+  /* ---------- toast ---------- */
+  function showToast(text) {
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    el.toast.textContent = text;
+    el.toast.classList.add('show');
+    state.toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400);
+  }
+
+  /* ---------- model / effort ---------- */
+  function effortDisplayValue() {
+    if (state.levels.length === 0) return '';
+    if (state.selectedEffort) return state.selectedEffort;
+    return state.defaultLevel === 'omit' ? '不传参数' : state.defaultLevel;
+  }
+
+  function scopeLabel() {
+    return state.scope === 'session' ? '仅本会话' : '默认';
+  }
+
+  function renderModelBar() {
+    el.modelName.textContent = state.model;
+    el.modelName.title = state.model;
+    el.configBadge.textContent = state.config;
+    el.configBadge.title = '配置：' + state.config;
+    el.scopeTag.textContent = scopeLabel();
+    el.scopeTag.classList.toggle('override', state.scope === 'session');
+    el.scopeTag.title = state.scope === 'session' ? '仅本会话生效（已覆盖全局默认）' : '跟随全局默认';
+    el.modelTrigger.title = '当前模型：' + state.model + ' · ' + state.config + ' · ' + scopeLabel() + '\n点击切换模型';
+
+    const hasEffort = state.levels.length > 0;
+    el.effortTrigger.hidden = !hasEffort;
+    if (hasEffort) {
+      const value = effortDisplayValue();
+      el.effortValue.textContent = value;
+      el.effortTrigger.title = '切换推理档位：' + value;
+    }
+
+    el.followGlobalBtn.classList.toggle('selected', state.scope === 'default'
+      && state.model === DEFAULT_MODEL.model
+      && state.config === DEFAULT_MODEL.config);
+  }
+
+  function renderModelMenuSelection() {
+    for (const btn of modelButtons()) {
+      const selected = btn.dataset.model === state.model && btn.dataset.config === state.config;
+      btn.classList.toggle('selected', selected);
+      btn.setAttribute('aria-pressed', String(selected));
+    }
+    el.followGlobalBtn.classList.toggle('selected', state.scope === 'default'
+      && state.model === DEFAULT_MODEL.model
+      && state.config === DEFAULT_MODEL.config);
+  }
+
+  function defaultEffortText() {
+    const label = state.defaultLevel === 'omit' ? '不传参数' : state.defaultLevel;
+    return '默认（' + label + '）';
+  }
+
+  function renderEffortMenu() {
+    el.effortHint.textContent = '当前模型：' + state.model;
+    const rows = [];
+    rows.push(
+      '<button type="button" class="menu-option' + (state.selectedEffort === null ? ' selected' : '') + '" data-effort-default="1" role="option" aria-selected="' + (state.selectedEffort === null) + '">' +
+        '<span class="opt-label">' + defaultEffortText() + '</span>' +
+        '<svg class="ic ic-sm opt-check"><use href="#i-check"/></svg>' +
+      '</button>'
+    );
+    for (const level of state.levels) {
+      const selected = state.selectedEffort === level;
+      rows.push(
+        '<button type="button" class="menu-option' + (selected ? ' selected' : '') + '" data-effort="' + level + '" role="option" aria-selected="' + selected + '">' +
+          '<span class="opt-label">' + level + '</span>' +
+          '<svg class="ic ic-sm opt-check"><use href="#i-check"/></svg>' +
+        '</button>'
+      );
+    }
+    el.effortOptions.innerHTML = rows.join('');
+  }
+
+  /* ---------- contexts (note / page / exam) ---------- */
+  function renderContexts() {
+    for (const type of CONTEXT_TYPES) {
+      const data = CONTEXT_DATA[type];
+      const row = document.querySelector('.ctx-row[data-ctx-row="' + type + '"]');
+      const valueEl = row.querySelector('.ctx-value');
+      const clearBtn = row.querySelector('.ctx-clear');
+      const mainBtn = row.querySelector('.ctx-main');
+      const item = ctxItem(type, state.contexts[type]);
+      valueEl.textContent = item ? item.title : '空';
+      valueEl.classList.toggle('empty', !item);
+      row.classList.toggle('is-empty', !item);
+      clearBtn.hidden = !item;
+      mainBtn.title = item
+        ? '点击切换' + data.label + '（当前：' + item.title + '）'
+        : '点击选择' + data.label;
+      mainBtn.setAttribute('aria-label', item
+        ? data.label + '：' + item.title + '，点击切换'
+        : data.label + '：空，点击选择');
+    }
+  }
+
+  function renderCtxMenu() {
+    const type = state.ctxType;
+    const data = CONTEXT_DATA[type];
+    el.ctxMenuTitle.textContent = data.label;
+    el.ctxMenuIcon.setAttribute('href', data.icon);
+    el.ctxMenuHint.textContent = '按最近打开排序 · 点选即切换';
+    el.ctxMenu.setAttribute('aria-label', '选择' + data.label);
+
+    const currentId = state.contexts[type];
+    const rows = data.items.map((item) => {
+      const selected = item.id === currentId;
+      return '<button type="button" class="menu-option ctx-option' + (selected ? ' selected' : '') + '" data-ctx-pick="' + item.id + '" role="option" aria-selected="' + selected + '">' +
+        '<svg class="ic ic-sm"><use href="' + data.icon + '"/></svg>' +
+        '<span class="opt-label">' + item.title + '</span>' +
+        '<span class="opt-when">' + item.when + '</span>' +
+        '<svg class="ic ic-sm opt-check"><use href="#i-check"/></svg>' +
+      '</button>';
+    });
+    const emptySelected = currentId === null;
+    rows.push(
+      '<button type="button" class="menu-option ctx-empty-option' + (emptySelected ? ' selected' : '') + '" data-ctx-pick="" role="option" aria-selected="' + emptySelected + '">' +
+        '<svg class="ic ic-sm"><use href="#i-x"/></svg>' +
+        '<span class="opt-label">不指定（显示为空）</span>' +
+        '<svg class="ic ic-sm opt-check"><use href="#i-check"/></svg>' +
+      '</button>'
+    );
+    el.ctxOptions.innerHTML = rows.join('');
+  }
+
+  function syncMenuAria() {
+    const isModel = state.open === 'model';
+    const isEffort = state.open === 'effort';
+    el.modelTrigger.setAttribute('aria-expanded', String(isModel));
+    el.effortTrigger.setAttribute('aria-expanded', String(isEffort));
+    for (const btn of ctxMains()) {
+      const active = state.open === 'ctx' && btn.dataset.ctxType === state.ctxType;
+      btn.setAttribute('aria-expanded', String(active));
+      const row = btn.closest('.ctx-row');
+      if (row) row.classList.toggle('is-open', active);
+    }
+  }
+
+  /* ---------- menus ---------- */
+  function showMenu(name) {
+    state.open = name;
+    el.modelMenu.hidden = name !== 'model';
+    el.effortMenu.hidden = name !== 'effort';
+    el.ctxMenu.hidden = name !== 'ctx';
+    syncMenuAria();
+
+    if (name === 'model') {
+      el.modelSearch.value = '';
+      filterModels('');
+      renderModelMenuSelection();
+    }
+    if (name === 'effort') renderEffortMenu();
+    if (name === 'ctx') renderCtxMenu();
+  }
+
+  function closeMenus() {
+    if (state.open === null) return;
+    state.open = null;
+    el.modelMenu.hidden = true;
+    el.effortMenu.hidden = true;
+    el.ctxMenu.hidden = true;
+    syncMenuAria();
+  }
+
+  function toggleMenu(name) {
+    if (state.open === name) closeMenus();
+    else showMenu(name);
+  }
+
+  function toggleCtxMenu(type, triggerEl) {
+    if (state.open === 'ctx' && state.ctxType === type) {
+      closeMenus();
+      return;
+    }
+    state.ctxType = type;
+    state.ctxTrigger = triggerEl || null;
+    showMenu('ctx');
+  }
+
+  function filterModels(rawQuery) {
+    const q = rawQuery.trim().toLowerCase();
+    el.followGlobalBtn.hidden = q.length > 0;
+    el.manageBtn.hidden = q.length > 0;
+    let visibleCount = 0;
+    for (const block of el.modelMenu.querySelectorAll('.menu-group-block')) {
+      let blockVisible = 0;
+      for (const btn of block.querySelectorAll('.menu-option[data-model]')) {
+        const hit = !q || btn.dataset.model.toLowerCase().includes(q) || btn.dataset.config.toLowerCase().includes(q);
+        btn.hidden = !hit;
+        if (hit) blockVisible++;
+      }
+      block.hidden = blockVisible === 0;
+      visibleCount += blockVisible;
+    }
+    el.modelEmpty.hidden = visibleCount > 0;
+  }
+
+  /* ---------- actions ---------- */
+  function applyModel(model) {
+    state.model = model.model;
+    state.config = model.config;
+    state.defaultLevel = model.defaultLevel;
+    state.levels = model.levels.slice();
+    state.scope = 'session';
+    state.selectedEffort = null;
+    renderModelBar();
+  }
+
+  function pickModel(btn) {
+    const levels = btn.dataset.levels ? btn.dataset.levels.split(',') : [];
+    applyModel({
+      model: btn.dataset.model,
+      config: btn.dataset.config,
+      defaultLevel: btn.dataset.defaultLevel || 'omit',
+      levels,
+    });
+    closeMenus();
+    if (levels.length > 0) {
+      showToast('已切换到 ' + state.model + '（' + effortDisplayValue() + '），下轮生效');
+    } else {
+      showToast('已切换到 ' + state.model + '，下轮生效');
+    }
+  }
+
+  function pickFollowGlobal() {
+    applyModel({
+      model: DEFAULT_MODEL.model,
+      config: DEFAULT_MODEL.config,
+      defaultLevel: DEFAULT_MODEL.defaultLevel,
+      levels: DEFAULT_MODEL.levels,
+    });
+    state.scope = 'default';
+    state.selectedEffort = 'xhigh';
+    renderModelBar();
+    closeMenus();
+    showToast('已跟随全局：' + state.model + '（' + effortDisplayValue() + '）');
+  }
+
+  function pickEffort(value) {
+    state.selectedEffort = value; // null = 默认
+    const label = value === null ? defaultEffortText() : value;
+    renderModelBar();
+    closeMenus();
+    showToast('已切换档位：' + label + '，下轮生效');
+  }
+
+  function pickContext(id) {
+    const type = state.ctxType;
+    const data = CONTEXT_DATA[type];
+    state.contexts[type] = id || null;
+    renderContexts();
+    closeMenus();
+    const item = ctxItem(type, id);
+    if (item) showToast('已切换' + data.label + '：' + item.title);
+    else showToast('已清空' + data.label + '，显示为空');
+  }
+
+  function clearContext(type) {
+    const data = CONTEXT_DATA[type];
+    if (state.contexts[type] === null) return;
+    state.contexts[type] = null;
+    renderContexts();
+    if (state.open === 'ctx' && state.ctxType === type) closeMenus();
+    showToast('已清空' + data.label + '，显示为空');
+  }
+
+  function autoGrow() {
+    el.input.style.height = 'auto';
+    const next = Math.min(el.input.scrollHeight, 124);
+    el.input.style.height = Math.max(next, state.view === 'mobile' ? 58 : 54) + 'px';
+  }
+
+  function sendMessage() {
+    const text = el.input.value.trim();
+    if (!text) return;
+    const row = document.createElement('div');
+    row.className = 'msg user';
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble user-bubble';
+    bubble.textContent = text;
+    row.appendChild(bubble);
+    el.messages.appendChild(row);
+    el.messages.scrollTop = el.messages.scrollHeight;
+    el.input.value = '';
+    autoGrow();
+    renderSendButton();
+    showToast('原型演示：已追加一条用户消息');
+  }
+
+  function renderSendButton() {
+    el.sendBtn.disabled = el.input.value.trim().length === 0;
+  }
+
+  function setView(view) {
+    state.view = view;
+    el.stage.classList.remove('view-desktop', 'view-narrow', 'view-mobile');
+    el.stage.classList.add('view-' + view);
+    for (const btn of document.querySelectorAll('.view-switch button')) {
+      const active = btn.dataset.view === view;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    }
+    el.input.placeholder = view === 'mobile' ? '输入消息...' : '输入消息... (Enter发送, Shift+Enter换行)';
+    closeMenus();
+    autoGrow();
+  }
+
+  /* ---------- events ---------- */
+  el.modelTrigger.addEventListener('click', () => toggleMenu('model'));
+  el.effortTrigger.addEventListener('click', () => toggleMenu('effort'));
+
+  for (const btn of ctxMains()) {
+    btn.addEventListener('click', () => toggleCtxMenu(btn.dataset.ctxType, btn));
+  }
+  for (const btn of document.querySelectorAll('.ctx-clear')) {
+    btn.addEventListener('click', () => clearContext(btn.dataset.ctxClear));
+  }
+
+  el.modelSearch.addEventListener('input', (e) => filterModels(e.target.value));
+
+  for (const btn of modelButtons()) {
+    btn.addEventListener('click', () => pickModel(btn));
+  }
+  el.followGlobalBtn.addEventListener('click', pickFollowGlobal);
+  el.manageBtn.addEventListener('click', () => {
+    closeMenus();
+    showToast('原型演示：打开「管理模型」');
+  });
+
+  el.effortOptions.addEventListener('click', (e) => {
+    const btn = e.target.closest('button.menu-option');
+    if (!btn) return;
+    if (btn.hasAttribute('data-effort-default')) pickEffort(null);
+    else pickEffort(btn.dataset.effort);
+  });
+
+  el.ctxOptions.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-ctx-pick]');
+    if (!btn) return;
+    pickContext(btn.dataset.ctxPick || null);
+  });
+
+  el.attachBtn.addEventListener('click', () => {
+    const next = el.pendingStrip.hidden;
+    el.pendingStrip.hidden = !next;
+    el.attachBtn.setAttribute('aria-pressed', String(next));
+    if (next) showToast('已添加示例附件（原型演示）');
+    autoGrow();
+  });
+  el.pendingRemove.addEventListener('click', () => {
+    el.pendingStrip.hidden = true;
+    el.attachBtn.setAttribute('aria-pressed', 'false');
+    autoGrow();
+  });
+
+  el.input.addEventListener('input', () => {
+    autoGrow();
+    renderSendButton();
+  });
+  el.input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+    if (e.key === 'Escape') closeMenus();
+  });
+  el.sendBtn.addEventListener('click', sendMessage);
+
+  document.addEventListener('click', (e) => {
+    if (state.open === null) return;
+    const target = e.target;
+    if (target.closest('.menu') || target.closest('#modelTrigger') || target.closest('#effortTrigger') || target.closest('.ctx-main')) return;
+    closeMenus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || state.open === null) return;
+    const previous = state.open;
+    const trigger = previous === 'model' ? el.modelTrigger : previous === 'effort' ? el.effortTrigger : state.ctxTrigger;
+    closeMenus();
+    if (trigger && typeof trigger.focus === 'function') trigger.focus();
+  });
+
+  for (const btn of document.querySelectorAll('.view-switch button')) {
+    btn.addEventListener('click', () => setView(btn.dataset.view));
+  }
+
+  /* ---------- init ---------- */
+  renderModelBar();
+  renderContexts();
+  renderSendButton();
+  autoGrow();
+})();
+</script>
+</body>
+</html>

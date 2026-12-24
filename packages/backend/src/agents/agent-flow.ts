@@ -338,6 +338,8 @@ export interface AgentFlowInput {
   selectedNodeId?: string | null;
   /** 单例活跃页面（前端 activeTab 快照），未指定时为 null */
   activePage?: import("./context.js").ActivePage | null;
+  /** 当前界面上下文三槽（当前笔记 / 当前学习页面 / 当前考试）；缺省 = 旧客户端，走 active_page 兼容 */
+  currentContext?: import("@knowledge-world/shared").CurrentUiContext | null;
   /** 本 turn 新附图片（落盘元信息 + 原始字节；路由层准入后传入）。 */
   imageInputs?: Array<{
     meta: import("@knowledge-world/shared").ChatImage;
@@ -702,6 +704,7 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
         : input.selectionContexts && input.selectionContexts.length > 1
           ? { selection_contexts: input.selectionContexts }
           : {}),
+      ...(input.currentContext ? { current_context: input.currentContext } : {}),
     });
   }
   // Stable assistant-message id for this turn: the streaming snapshot,
@@ -812,8 +815,9 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
     user_message: userMessage,
     selected_node_id: selectedNodeId ?? null,
     active_page: input.activePage ?? null,
+    current_context: input.currentContext ?? null,
   });
-  agentLog(traceId, "request", { user_message: userMessage, selected_node_id: selectedNodeId, active_page: input.activePage ?? null });
+  agentLog(traceId, "request", { user_message: userMessage, selected_node_id: selectedNodeId, active_page: input.activePage ?? null, current_context: input.currentContext ?? null });
 
   // 可视化风格（显式意图优先）：用户消息点名动图/示意图则直达对应档；
   // both/未指定则走 auto，由 LLM 按每章节内容自选，fallback 为全局设置。
@@ -824,7 +828,7 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
   agentLog(traceId, "page_style", { effective: effectivePageStyle, fallback: pageStyleFallback, configured: input.pageGenerationStyle ?? "diagram" });
 
   // Build AgentContext (active_page is ephemeral UI state, not a dirty-map field)
-  let agentContext = await buildAgentContext(userId, dataDir, selectedNodeId, input.activePage ?? null);
+  let agentContext = await buildAgentContext(userId, dataDir, selectedNodeId, input.activePage ?? null, input.currentContext ?? null);
   // S5：systemPrompt 的初始拼装移到 turn Skill 快照就绪之后（下方 merge 块后），
   // 以便把常驻块（skillShared.alwaysSkills）拼进 base；中间代码不读 systemPrompt。
   // C2 turn 级共享：run1 新建（registry + activate 单例 + 激活记录），递归透传；

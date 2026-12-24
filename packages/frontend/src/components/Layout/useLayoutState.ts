@@ -727,7 +727,7 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     };
   }, [handleMouseMove, handleMouseUp]);
 
-  const openPageTab = useCallback((url: string, title?: string, silent = false, linkInfo?: LinkInfo, mapNodeId?: string): string => {
+  const openPageTab = useCallback((url: string, title?: string, silent = false, linkInfo?: LinkInfo, mapNodeId?: string, nodeType?: string): string => {
     // 去重读 tabsRef（不在 updater 里生成 id / 不在 updater 里读状态）：
     // updater 在 React 严格模式下可能被执行两次，id 必须在外面生成才稳定。
     const scope = { userId: USER_ID, mapId, compatMapId };
@@ -735,8 +735,10 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     const existing = tabsRef.current.find(tab => tab.url === pageUrl)
       ?? tabsRef.current.find(tab => tab.url && resolveTabPageUrl(tab.url, scope) === pageUrl);
     if (existing) {
-      if (existing.url !== pageUrl) {
-        setTabs(prev => prev.map(tab => tab.id === existing.id ? { ...tab, url: pageUrl } : tab));
+      if (existing.url !== pageUrl || (nodeType && existing.nodeType !== nodeType)) {
+        setTabs(prev => prev.map(tab => tab.id === existing.id
+          ? { ...tab, url: pageUrl, ...(nodeType ? { nodeType } : {}) }
+          : tab));
       }
       setActiveTabId(existing.id);
       if (!silent) viewSyncPokeRef.current();
@@ -745,7 +747,7 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     const newId = `page-${Date.now()}`;
     setTabs((prev) => {
       if (prev.some((t) => t.url === pageUrl)) return prev; // 并发/批处理下的双保险
-      return [...prev, { id: newId, title: title || t("layout.learningPage"), url: pageUrl, ...(mapNodeId ? { mapNodeId } : {}), ...(linkInfo ? { linkInfo } : {}) }];
+      return [...prev, { id: newId, title: title || t("layout.learningPage"), url: pageUrl, ...(mapNodeId ? { mapNodeId } : {}), ...(nodeType ? { nodeType } : {}), ...(linkInfo ? { linkInfo } : {}) }];
     });
     setActiveTabId(newId);
     if (!silent) viewSyncPokeRef.current();
@@ -994,7 +996,8 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
       return newId;
     }
     if (htmlFile) {
-      return openPageTab(searchHitPageUrl(USER_ID, nodeId, htmlFile), label, silent, linkInfo, nodeId);
+      const resolvedNodeType = nodeType ?? noteNode?.node_type;
+      return openPageTab(searchHitPageUrl(USER_ID, nodeId, htmlFile), label, silent, linkInfo, nodeId, resolvedNodeType);
     }
     return null;
   }, [openPageTab, openNoteTab]);

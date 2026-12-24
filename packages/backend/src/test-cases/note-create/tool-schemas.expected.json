@@ -344,14 +344,13 @@
             "enum": [
               "knowledge",
               "page:intro",
-              "page:exercise",
               "page:review",
               "page:quiz",
               "page:wrongbook",
               "page:reference",
               "page:other"
             ],
-            "description": "节点类型：knowledge=组织/概念(默认)，page:intro=介绍页，page:exercise=练习页，page:review=复习页，page:quiz=测验页，page:reference=参考资料页，page:other=其他页面。注意：page:wrongbook由系统自动创建，禁止通过此工具生成"
+            "description": "节点类型：knowledge=组织/概念(默认)，page:intro=介绍页，page:review=复习页，page:quiz=测验/练习页（出题、判分统一用这个类型），page:reference=参考资料页，page:other=其他页面。注意：page:wrongbook由系统自动创建，禁止通过此工具生成"
           },
           "level": {
             "type": "string",
@@ -421,183 +420,7 @@
         "version": 1,
         "vendor": "zod"
       },
-      "_cached": {
-        "shape": {
-          "parent_id": {
-            "_def": {
-              "innerType": {
-                "_def": {
-                  "checks": [
-                    {
-                      "kind": "trim"
-                    },
-                    {
-                      "kind": "min",
-                      "value": 1
-                    },
-                    {
-                      "kind": "max",
-                      "value": 200
-                    }
-                  ],
-                  "typeName": "ZodString",
-                  "coerce": false
-                },
-                "~standard": {
-                  "version": 1,
-                  "vendor": "zod"
-                }
-              },
-              "typeName": "ZodOptional"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "title": {
-            "_def": {
-              "checks": [
-                {
-                  "kind": "trim"
-                },
-                {
-                  "kind": "min",
-                  "value": 1
-                },
-                {
-                  "kind": "max",
-                  "value": 160
-                }
-              ],
-              "typeName": "ZodString",
-              "coerce": false
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "markdown": {
-            "_def": {
-              "checks": [
-                {
-                  "kind": "min",
-                  "value": 1
-                }
-              ],
-              "typeName": "ZodString",
-              "coerce": false
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "summary": {
-            "_def": {
-              "innerType": {
-                "_def": {
-                  "checks": [
-                    {
-                      "kind": "trim"
-                    },
-                    {
-                      "kind": "min",
-                      "value": 1
-                    },
-                    {
-                      "kind": "max",
-                      "value": 200
-                    }
-                  ],
-                  "typeName": "ZodString",
-                  "coerce": false
-                },
-                "~standard": {
-                  "version": 1,
-                  "vendor": "zod"
-                }
-              },
-              "typeName": "ZodOptional"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "includeChatImages": {
-            "_def": {
-              "innerType": {
-                "_def": {
-                  "typeName": "ZodBoolean",
-                  "coerce": false
-                },
-                "~standard": {
-                  "version": 1,
-                  "vendor": "zod"
-                }
-              },
-              "typeName": "ZodOptional"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "attachments": {
-            "_def": {
-              "innerType": {
-                "_def": {
-                  "type": {
-                    "_def": {
-                      "unknownKeys": "strict",
-                      "catchall": {
-                        "_def": {
-                          "typeName": "ZodNever"
-                        },
-                        "~standard": {
-                          "version": 1,
-                          "vendor": "zod"
-                        }
-                      },
-                      "typeName": "ZodObject"
-                    },
-                    "~standard": {
-                      "version": 1,
-                      "vendor": "zod"
-                    },
-                    "_cached": null
-                  },
-                  "minLength": null,
-                  "maxLength": {
-                    "value": 8
-                  },
-                  "exactLength": null,
-                  "typeName": "ZodArray"
-                },
-                "~standard": {
-                  "version": 1,
-                  "vendor": "zod"
-                }
-              },
-              "typeName": "ZodOptional"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          }
-        },
-        "keys": [
-          "parent_id",
-          "title",
-          "markdown",
-          "summary",
-          "includeChatImages",
-          "attachments"
-        ]
-      }
+      "_cached": null
     }
   },
   {
@@ -897,7 +720,7 @@
           },
           "node_type": {
             "type": "string",
-            "description": "按节点类型筛选，如 knowledge、page:intro、page:exercise。传入 page: 匹配所有页面子类型"
+            "description": "按节点类型筛选，如 knowledge、page:intro、page:quiz。传入 page: 匹配所有页面子类型"
           },
           "limit": {
             "type": "number",
@@ -1047,7 +870,6 @@
             "enum": [
               "knowledge",
               "page:intro",
-              "page:exercise",
               "page:review",
               "page:quiz",
               "page:wrongbook",

@@ -174,7 +174,7 @@ export function collectDescendantExamNodes(
   const collectExams = (nodeId: string) => {
     const node = nodes[nodeId];
     if (!node) return;
-    if (node.node_type === "page:quiz" || node.node_type === "page:exercise") {
+    if (node.node_type === "page:quiz") {
       examNodeIds.push(nodeId);
     }
     for (const childId of node.children) {

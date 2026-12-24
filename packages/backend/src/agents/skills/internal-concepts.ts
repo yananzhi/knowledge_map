@@ -86,7 +86,7 @@ export const INTERNAL_CONCEPTS: ReadonlyArray<InternalConcept> = [
     category: "page",
     term: "node_type 全集",
     definition:
-      "knowledge（知识容器）与 7 种页：page:intro 讲解、page:exercise 练习、page:quiz 测验、page:review 复习、page:reference 资料、page:wrongbook 错题本、page:other 其它。不存在其它体裁，编造体裁名建页会被拒绝。",
+      "knowledge（知识容器）与 6 种页：page:intro 讲解、page:quiz 测验/练习、page:review 复习、page:reference 资料、page:wrongbook 错题本、page:other 其它。不存在其它体裁（page:exercise 已并入 page:quiz），编造体裁名建页会被拒绝。",
   },
   {
     id: "page.02-iframe-actions",

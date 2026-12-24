@@ -43,6 +43,19 @@ import {
 import { sessionHandoffId, resolveInitialSession, clearSessionHint } from "../../services/session-hint.js";
 import { ToolResultCard } from "../ToolResultCard/ToolResultCard.js";
 import { ModelSeat } from "./ModelSeat.js";
+import { ModelIcon } from "../ModelIcon.js";
+import { CurrentContextRows } from "./CurrentContextRows.js";
+import "./ChatComposer.css";
+import {
+  buildCurrentContextPayload,
+  configureCurrentContextStore,
+  getCurrentContextSnapshot,
+  recordOpenedTab,
+  selectCurrentContext,
+  clearCurrentContext,
+  subscribeCurrentContextStore,
+  type ChatContextSnapshot,
+} from "../../services/chat/current-context-store.js";
 import { SessionList } from "../SessionList/SessionList.js";
 import { MessageContent } from "./MessageContent.js";
 import { StatsPills } from "./StatsPills.js";
@@ -50,10 +63,11 @@ import { TurnStatsFooter } from "./TurnStatsFooter.js";
 import { BatchProgressPanel } from "../BatchProgressPanel/BatchProgressPanel.js";
 import { BatchInlineStatus } from "./BatchInlineStatus.js";
 import { friendlyErrorMsg, toLocalMessage, formatPlaceholderTitle, messageBatchIds, parseNoteProposalRef } from "./chat-helpers.js";
-import type { SessionMeta, ChatGuidanceWord, NoteScope, SelectionContext, FALLBACK_GUIDANCE as FALLBACK_GUIDANCE_TYPE } from "@knowledge-world/shared";
+import type { SessionMeta, ChatGuidanceWord, NoteScope, SelectionContext, CurrentContext, FALLBACK_GUIDANCE as FALLBACK_GUIDANCE_TYPE } from "@knowledge-world/shared";
 import { describeSelectionLocation, describeSelectionSource } from "../../services/selection/selection-format.js";
 import { FALLBACK_GUIDANCE } from "@knowledge-world/shared";
 import {
+  getActiveNoteChatProvider,
   resolveActiveNoteChatTarget,
   type NoteChatTargetResolution,
 } from "../../services/notes/note-chat-context.js";
@@ -89,6 +103,10 @@ interface ChatPanelProps {
   selectedNodeId?: string | null;
   /** Single active tab snapshot (from Layout.activeTab). Null means map or no tab. */
   activeTab?: import("../TabBar/TabBar.js").Tab | null;
+  /** All open tabs (Layout) — used to classify active tab into current-note/page/exam slots. */
+  tabs?: import("../TabBar/TabBar.js").Tab[];
+  /** Active tab id (Layout) — with `tabs`, lets the chat panel observe activation changes reliably. */
+  activeTabId?: string;
   onOpenPage?: (url: string, title?: string) => void;
   onOpenNote?: (nodeId: string, label: string, noteUid: string, readOnly: boolean, scope: NoteScope) => void;
   onLocateNode?: (nodeId: string) => void;
@@ -122,6 +140,8 @@ export interface ChatMessage {
   selection_context?: SelectionContext;
   /** 一条消息携带多张划选引用卡片（「填入到会话」累积后发送）。 */
   selection_contexts?: SelectionContext[];
+  /** 本轮聊天输入区三槽（当前笔记 / 当前学习页面 / 当前考试）快照。 */
+  current_context?: CurrentContext;
 }
 
 /** 待发送图片（本地 state，未上传）。 */
@@ -256,7 +276,7 @@ function tabToActivePage(tab?: import("../TabBar/TabBar.js").Tab | null): import
   };
 }
 
-export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel({ onMapUpdate, onStreamingChange, selectedNodeId, activeTab, onOpenPage, onOpenNote, onLocateNode, onOpenSettings, onManageModels, onOpenHelpPage, onActiveSessionChange }, ref) {
+export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel({ onMapUpdate, onStreamingChange, selectedNodeId, activeTab, tabs, activeTabId, onOpenPage, onOpenNote, onLocateNode, onOpenSettings, onManageModels, onOpenHelpPage, onActiveSessionChange }, ref) {
   const { t, i18n } = useTranslation();
   const isMobile = useIsMobile();
   // 会话—地图硬绑定（前端半）：本面板只认本图的会话。
@@ -304,12 +324,33 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     pendingSelectionsRef.current = next;
     setPendingSelections(next);
   }, []);
-  const activeNoteTab = activeTab?.type === "note" ? activeTab : null;
-  const activeNoteChatProvider = useActiveNoteChatProvider(activeNoteTab?.id ?? null);
-  const [suppressedNoteTargetTabId, setSuppressedNoteTargetTabId] = useState<string | null>(null);
-  const noteTargetSuppressed = activeNoteTab !== null
-    && activeNoteChatProvider !== null
-    && suppressedNoteTargetTabId === activeNoteTab.id;
+  // 当前界面上下文三槽（当前笔记 / 当前学习页面 / 当前考试）：按用户+地图持久化；
+  // 清空后保持为空，只有打开/激活同类对象或手动选择才变化。
+  const [chatContext, setChatContext] = useState<ChatContextSnapshot>(() => {
+    configureCurrentContextStore(USER_ID, lsMapId);
+    return getCurrentContextSnapshot();
+  });
+  const chatContextRef = useRef(chatContext);
+  chatContextRef.current = chatContext;
+  useEffect(() => {
+    configureCurrentContextStore(USER_ID, lsMapId);
+    setChatContext(getCurrentContextSnapshot());
+    return subscribeCurrentContextStore(() => setChatContext(getCurrentContextSnapshot()));
+  }, [lsMapId]);
+  const observedTab = useMemo(() => {
+    if (tabs && activeTabId) return tabs.find((tab) => tab.id === activeTabId) ?? activeTab ?? null;
+    return activeTab ?? null;
+  }, [tabs, activeTabId, activeTab]);
+  const lastRecordedTabRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!observedTab) return;
+    const signature = `${observedTab.id}:${observedTab.type ?? ""}`;
+    if (lastRecordedTabRef.current === signature) return;
+    lastRecordedTabRef.current = signature;
+    recordOpenedTab(observedTab);
+  }, [observedTab]);
+  const currentNoteCandidate = chatContext.note;
+  const currentNoteChatProvider = useActiveNoteChatProvider(currentNoteCandidate?.tabId ?? null);
   const noteScope = useMemo<NoteScope>(() => ({ userId: USER_ID, mapId: lsMapId }), [lsMapId]);
   type NoteSummaryMode = "detailed" | "classic" | "memory";
   const [summaryMenuKey, setSummaryMenuKey] = useState<string | null>(null);
@@ -321,10 +362,9 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     index: number,
     mode: NoteSummaryMode,
   ) => {
-    if (!activeNoteTab || !activeNoteChatProvider || !activeSessionId) return;
+    if (!currentNoteCandidate || !currentNoteChatProvider || !activeSessionId) return;
     const messageKey = msg.id ?? String(index);
-    const targetScope = activeNoteTab.noteScope ?? noteScope;
-    if (!activeNoteTab.noteNodeId || !activeNoteTab.noteUid) return;
+    const targetScope = currentNoteCandidate.scope ?? noteScope;
     setSummarizingKey(messageKey);
     setAnswerSummaryApplied((prev) => {
       const next = { ...prev };
@@ -339,12 +379,12 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     try {
       let flushed = false;
       try {
-        flushed = await activeNoteChatProvider.flush();
+        flushed = await currentNoteChatProvider.flush();
       } catch (err) {
         throw new Error(err instanceof Error ? err.message : t("chat.summarizeToNoteSaveRequired"));
       }
       if (!flushed) throw new Error(t("chat.summarizeToNoteSaveRequired"));
-      const liveTarget = activeNoteChatProvider.getTarget();
+      const liveTarget = currentNoteChatProvider.getTarget();
       if (
         !liveTarget
         || liveTarget.kind !== "existing"
@@ -352,6 +392,8 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         || !liveTarget.noteUid
         || !liveTarget.revision
         || liveTarget.readOnly
+        || liveTarget.nodeId !== currentNoteCandidate.nodeId
+        || liveTarget.noteUid !== currentNoteCandidate.noteUid
       ) {
         throw new Error(t("chat.summarizeToNoteUnavailable"));
       }
@@ -383,7 +425,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         },
       });
       setAnswerSummaryApplied((prev) => ({ ...prev, [messageKey]: result.mode }));
-      const refreshed = await activeNoteChatProvider.refreshFromServer?.();
+      const refreshed = await currentNoteChatProvider.refreshFromServer?.();
       if (refreshed === false) {
         setAnswerSummaryErrors((prev) => ({
           ...prev,
@@ -403,7 +445,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
     } finally {
       setSummarizingKey(null);
     }
-  }, [activeNoteTab, activeNoteChatProvider, activeSessionId, noteScope, t]);
+  }, [currentNoteCandidate, currentNoteChatProvider, activeSessionId, noteScope, t]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   /** 把用户选中的文件并入待发送（格式/大小/数量门；非法只提示不阻断合法项）。 */
@@ -1589,16 +1631,30 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       }
     }
 
-    // 当前笔记页作为本轮临时目标，先等人工稿保存，失败则保留输入且不发送。
-    // 旧地图/普通页面没有 provider，仍按原请求发送（新建笔记由 agent 自选父节点）。
-    const noteTargetResult: NoteChatTargetResolution =
-      !activeNoteTab || noteTargetSuppressed
-        ? { status: "none" }
-        : await resolveActiveNoteChatTarget(
-            activeNoteTab.id,
-            undefined,
-            selectionContexts.length > 0 ? selectionContexts : undefined,
-          );
+    // 当前笔记槽位是本轮唯一笔记目标：
+    // · 笔记仍在标签页打开（有 live provider）→ 先 flush 拿最新 revision，失败则保留输入不发送；
+    // · 槽位来自最近列表且无 provider → 不发 noteTarget，由后端按 current_context.note 读最新快照绑定。
+    const noteCandidate = chatContextRef.current.note;
+    let noteTargetResult: NoteChatTargetResolution = { status: "none" };
+    if (noteCandidate?.tabId) {
+      const provider = getActiveNoteChatProvider(noteCandidate.tabId);
+      if (provider) {
+        noteTargetResult = await resolveActiveNoteChatTarget(
+          noteCandidate.tabId,
+          undefined,
+          selectionContexts.length > 0 ? selectionContexts : undefined,
+        );
+        // provider 必须对应当前笔记槽位（防旧 tabId 对应到另一篇笔记）。
+        if (
+          noteTargetResult.status === "ready"
+          && (noteTargetResult.target.kind !== "existing"
+            || noteTargetResult.target.nodeId !== noteCandidate.nodeId
+            || noteTargetResult.target.noteUid !== noteCandidate.noteUid)
+        ) {
+          noteTargetResult = { status: "none" };
+        }
+      }
+    }
     if (noteTargetResult.status === "not-ready") {
       if (selectionContexts.length === 0) {
         setStatus(t("chat.noteTargetNotReady"));
@@ -1611,6 +1667,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       }
     }
     const noteTarget = noteTargetResult.status === "ready" ? noteTargetResult.target : undefined;
+    const currentContextPayload = buildCurrentContextPayload(chatContextRef.current);
 
     setInput("");
     if (pendingSelectionsRef.current.length > 0) updatePendingSelections([]);
@@ -1636,6 +1693,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       content: text,
       ts: new Date().toISOString(),
       ...selectionFields,
+      current_context: currentContextPayload,
       // 乐观回显：服务端 id 回来前用本地 dataUrl 渲染；onDone 后走会话重载对齐真实 id。
       ...(imagesToSend.length > 0
         ? {
@@ -1861,7 +1919,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
           }
           const noteProposal = parseNoteProposalRef(data.result.tool_name, data.result.data);
           if (data.result.tool_name === "edit_note" && data.result.result === "success") {
-            void activeNoteChatProvider?.refreshFromServer?.().catch((error: unknown) => {
+            void currentNoteChatProvider?.refreshFromServer?.().catch((error: unknown) => {
               console.warn("[ChatPanel] failed to refresh note after edit_note:", error instanceof Error ? error.message : String(error));
             });
           }
@@ -1941,6 +1999,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       noteTarget,
       selectionContexts.length === 1 ? selectionContexts[0] : undefined,
       selectionContexts.length > 1 ? selectionContexts : undefined,
+      currentContextPayload,
     );
     abortRef.current = null;
   } catch (err) {
@@ -2449,7 +2508,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                     onOpenPage={onOpenPage}
                     t={t}
                   />
-                  {!isUser && !isStreamingMsg && activeNoteTab && activeNoteChatProvider && (
+                  {!isUser && !isStreamingMsg && currentNoteCandidate && currentNoteChatProvider && (
                     <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
                       <button
                         type="button"
@@ -2575,7 +2634,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
                           <NoteProposalCard
                             proposal={tr.noteProposal}
                             scope={noteScope}
-                            activeNoteProvider={activeNoteChatProvider}
+                            activeNoteProvider={currentNoteChatProvider}
                             onMapUpdate={onMapUpdate}
                             onOpenNote={onOpenNote
                               ? (nodeId, label, noteUid, targetScope) => {
@@ -2651,407 +2710,265 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         </div>
       )}
 
-      {/* Input area */}
-      <div style={{ flexShrink: 0, borderTop: "1px solid #e0e0e0" }}>
-        {/* P0-4 模型座位：输入框上方，两端共用 */}
-        <div style={{ padding: "8px 12px 0" }}>
-          <ModelSeat
-            catalog={modelCatalog}
-            activeLlmName={catalogActiveLlm}
-            effective={effectiveModel}
-            sessionId={activeSessionId}
-            streaming={streaming}
-            sessionHasImages={allMessages.some((m) => (m.images?.length ?? 0) > 0)}
-            onManage={onManageModels}
-            onPendingChange={setModelSwitchPending}
-            openRequest={modelPickerRequest}
-            onUnavailable={refreshConfig}
-            onChanged={(eff) => setEffectiveModel(eff)}
-            onSessionCreated={(sid) => {
-              void refreshSessionList();
-              void loadSession(sid);
-            }}
-          />
-        </div>
-        {activeNoteTab && activeNoteChatProvider && (
-          <div style={{ padding: "8px 12px 0", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-            {noteTargetSuppressed ? (
-              <button
-                type="button"
-                data-testid="note-target-restore"
-                onClick={() => setSuppressedNoteTargetTabId(null)}
-                style={{
-                  border: "1px dashed #b9cadb",
-                  borderRadius: 14,
-                  padding: "4px 10px",
-                  backgroundColor: "#fff",
-                  color: "#4a6b88",
-                  fontSize: 12,
-                  cursor: "pointer",
-                }}
-              >
-                {t("chat.noteTargetRestore")}
-              </button>
-            ) : (
-              <div
-                data-testid="note-target-reference"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  maxWidth: "100%",
-                  border: "1px solid #d8e3ee",
-                  borderRadius: 14,
-                  padding: "4px 8px",
-                  backgroundColor: "#f4f8fc",
-                  color: "#3b5871",
-                  fontSize: 12,
-                }}
-              >
-                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {t("chat.noteTargetCurrent", { title: activeNoteTab.title || t("note.defaultName") })}
-                </span>
-                <button
-                  type="button"
-                  data-testid="note-target-remove"
-                  onClick={() => setSuppressedNoteTargetTabId(activeNoteTab.id)}
-                  aria-label={t("chat.noteTargetRemove")}
-                  title={t("chat.noteTargetRemove")}
-                  style={{
-                    width: 18,
-                    height: 18,
-                    padding: 0,
-                    border: "none",
-                    borderRadius: "50%",
-                    backgroundColor: "transparent",
-                    color: "#6b8195",
-                    fontSize: 13,
-                    lineHeight: 1,
-                    cursor: "pointer",
-                    flexShrink: 0,
-                  }}
-                >
-                  ×
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+      {/* Input area — v2 原型：圆角输入卡片 + 合并模型条 + 三行当前上下文 + 最底部状态栏 */}
+      <div className={`kw-chat-input-area${isMobile ? " is-mobile" : ""}`}>
         {contextWindow && estimatedTokens > contextWindow && (
-          <div role="status" style={{ padding: "4px 12px" }}>
+          <div role="status" className="kw-chat-input-warning" style={{ color: "#8a6d00" }}>
             {t("chat.modelSeat.contextWarning", { defaultValue: "The estimated {{estimated}} tokens exceed this model's {{limit}} token window. You can select a model with a larger window.", estimated: estimatedTokens, limit: contextWindow })}
           </div>
         )}
         {(effectiveModel?.vision ?? currentCatalogModel?.vision) === false && pendingImages.length > 0 && (
-          <div role="status" style={{ padding: "4px 12px" }}>
+          <div role="status" className="kw-chat-input-warning">
             {t("chat.modelSeat.pendingImages", { defaultValue: "This model cannot read the attached images. Choose an image-capable model or remove the images." })}
           </div>
         )}
-        {/* 填入到会话的划选引用卡片（可累积多张，发送后随消息发出） */}
-        {pendingSelections.length > 0 && (
-          <div
-            data-testid="pending-selection-cards"
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 6,
-              padding: "8px 12px 0",
-              maxHeight: 200,
-              overflowY: "auto",
-            }}
-          >
-            {pendingSelections.map((context, index) => (
-              <div
-                key={index}
-                className="selection-context-card"
-                data-testid="pending-selection-card"
-                style={{ position: "relative", marginBottom: 0, paddingRight: 28 }}
-              >
-                <button
-                  type="button"
-                  data-testid={`pending-selection-remove-${index}`}
-                  aria-label={t("selection.removeFilled")}
-                  title={t("selection.removeFilled")}
-                  onClick={() => updatePendingSelections(pendingSelectionsRef.current.filter((_, i) => i !== index))}
-                  style={{
-                    position: "absolute",
-                    top: 4,
-                    right: 4,
-                    width: 18,
-                    height: 18,
-                    padding: 0,
-                    border: "none",
-                    borderRadius: "50%",
-                    background: "transparent",
-                    color: "#6b8195",
-                    fontSize: 14,
-                    lineHeight: 1,
-                    cursor: "pointer",
-                  }}
-                >
-                  ×
-                </button>
-                <div className="selection-context-meta" data-testid="pending-selection-source">
-                  {describeSelectionSource(context.source, t)}
-                  {(() => {
-                    const locationText = describeSelectionLocation(context, t);
-                    return locationText ? <span> · {locationText}</span> : null;
-                  })()}
-                </div>
-                <div className="selection-context-text" data-testid="pending-selection-text">
-                  {context.text}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {/* 待发送图片 rail（2026-09-28 chat images）：缩略图 + 删除，发送后清空 */}
-        {pendingImages.length > 0 && (
-          <div
-            role="group"
-            aria-label={t("chat.pendingAttachments")}
-            style={{
-              display: "flex",
-              gap: 8,
-              padding: "8px 12px 0",
-              flexWrap: "wrap",
-            }}
-          >
-            {pendingImages.map((p) => (
-              <div key={p.localId} style={{ position: "relative", width: 56, height: 56 }}>
-                <img
-                  src={p.dataUrl}
-                  alt={p.name}
-                  style={{ width: 56, height: 56, objectFit: "cover", borderRadius: 6, border: "1px solid #e0e0e0" }}
-                />
-                <button
-                  onClick={() => {
-                    pendingImagesRef.current = pendingImagesRef.current.filter((x) => x.localId !== p.localId);
-                    setPendingImages(pendingImagesRef.current);
-                  }}
-                  aria-label={t("chat.removeImage", { name: p.name })}
-                  style={{
-                    position: "absolute",
-                    top: -6,
-                    right: -6,
-                    width: 18,
-                    height: 18,
-                    borderRadius: "50%",
-                    border: "1px solid #ccc",
-                    background: "#fff",
-                    color: "#666",
-                    fontSize: 11,
-                    lineHeight: 1,
-                    cursor: "pointer",
-                    padding: 0,
-                  }}
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        {/* 文件选择（隐藏 input，+ 按钮触发） */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={IMAGE_ACCEPT}
-          multiple
-          style={{ display: "none" }}
-          aria-hidden="true"
-          tabIndex={-1}
-          onChange={(e) => {
-            if (e.target.files && e.target.files.length > 0) {
-              addPendingFiles(Array.from(e.target.files));
-            }
-            e.target.value = "";
-          }}
-        />
-        <textarea
-          ref={textareaRef}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onPaste={(e) => {
-            const files = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
-            if (files.length > 0) {
-              e.preventDefault();
-              addPendingFiles(files);
-            }
-          }}
-          placeholder={pendingAsk ? t("chat.waitingForAskResponse") : streaming ? t("chat.aiReplying") : !llmConfigured ? t("chat.placeholderConfigureFirst") : isMobile ? t("chat.placeholderMobile") : t("chat.placeholderDesktop")}
-          disabled={streaming || pendingAsk !== null}
-          rows={1}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              handleSend();
-            }
-          }}
-          style={{
-            display: "block",
-            width: "100%",
-            padding: "8px 12px",
-            border: "none",
-            outline: "none",
-            resize: "none",
-            fontSize: 14,
-            lineHeight: 1.5,
-            fontFamily: "inherit",
-            minHeight: 37,
-            maxHeight: 150,
-            overflow: "auto",
-            boxSizing: "border-box",
-          }}
-        />
-
-        {/* Status bar with send button — 右侧终止/发送按钮 + 两个 checkbox 永远保留坑位：
-            左侧只许被裁（overflow:hidden + minWidth:0），不许把右侧顶出视界。
-            窄宽度牺牲优先级：StatsPills 最先被压到 0 → status 省略成省略号 →
-            checkbox（flexShrink:0，≥240px 拖拽范围内不会被裁）。 */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "4px 8px",
-            borderTop: "1px solid #f0f0f0",
-            gap: 8,
-            minWidth: 0,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0, overflow: "hidden" }}>
-            <span style={{ fontSize: 11, color: "#999", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flexShrink: 1, minWidth: 0 }}>{status}</span>
-            {/* M12：双 pill（无数据不渲染；desktop/mobile 共用）。
-                窄宽度优先级：pills 最先被压到 0（flexShrink:2 + minWidth:0 + 裁剪），
-                其次 status 省略，最后才轮到 checkbox——但 checkbox 是 flexShrink:0，
-                所以正常拖拽范围内（≥240px）它们永远可见。
-                外层条件镜像 StatsPills 内部的渲染门控（!view || hitRate===null 不渲染），
-                避免无数据时留一个空 wrapper 白占 gap。 */}
-            {cacheView !== null && cacheView.hitRate !== null && (
-              <div style={{ display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", flexShrink: 2 }}>
-                <StatsPills view={cacheView} t={t} />
-              </div>
-            )}
-            <label
+        <div className="kw-composer">
+          {/* 填入到会话的划选引用卡片（可累积多张，发送后随消息发出） */}
+          {pendingSelections.length > 0 && (
+            <div
+              data-testid="pending-selection-cards"
+              className="kw-pending-zone"
               style={{
                 display: "flex",
-                alignItems: "center",
-                gap: 4,
-                fontSize: 11,
-                color: "#999",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                flexShrink: 0,
+                flexDirection: "column",
+                gap: 6,
+                maxHeight: 200,
+                overflowY: "auto",
               }}
             >
+              {pendingSelections.map((context, index) => (
+                <div
+                  key={index}
+                  className="selection-context-card"
+                  data-testid="pending-selection-card"
+                  style={{ position: "relative", marginBottom: 0, paddingRight: 28 }}
+                >
+                  <button
+                    type="button"
+                    data-testid={`pending-selection-remove-${index}`}
+                    aria-label={t("selection.removeFilled")}
+                    title={t("selection.removeFilled")}
+                    onClick={() => updatePendingSelections(pendingSelectionsRef.current.filter((_, i) => i !== index))}
+                    style={{
+                      position: "absolute",
+                      top: 4,
+                      right: 4,
+                      width: 18,
+                      height: 18,
+                      padding: 0,
+                      border: "none",
+                      borderRadius: "50%",
+                      background: "transparent",
+                      color: "#6b8195",
+                      fontSize: 14,
+                      lineHeight: 1,
+                      cursor: "pointer",
+                    }}
+                  >
+                    ×
+                  </button>
+                  <div className="selection-context-meta" data-testid="pending-selection-source">
+                    {describeSelectionSource(context.source, t)}
+                    {(() => {
+                      const locationText = describeSelectionLocation(context, t);
+                      return locationText ? <span> · {locationText}</span> : null;
+                    })()}
+                  </div>
+                  <div className="selection-context-text" data-testid="pending-selection-text">
+                    {context.text}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {/* 待发送图片 rail（2026-09-28 chat images）：缩略图 + 删除，发送后清空 */}
+          {pendingImages.length > 0 && (
+            <div
+              role="group"
+              aria-label={t("chat.pendingAttachments")}
+              className="kw-pending-zone"
+              style={{
+                display: "flex",
+                gap: 8,
+                flexWrap: "wrap",
+              }}
+            >
+              {pendingImages.map((p) => (
+                <div key={p.localId} style={{ position: "relative", width: 56, height: 56 }}>
+                  <img
+                    src={p.dataUrl}
+                    alt={p.name}
+                    style={{ width: 56, height: 56, objectFit: "cover", borderRadius: 6, border: "1px solid #e0e0e0" }}
+                  />
+                  <button
+                    onClick={() => {
+                      pendingImagesRef.current = pendingImagesRef.current.filter((x) => x.localId !== p.localId);
+                      setPendingImages(pendingImagesRef.current);
+                    }}
+                    aria-label={t("chat.removeImage", { name: p.name })}
+                    style={{
+                      position: "absolute",
+                      top: -6,
+                      right: -6,
+                      width: 18,
+                      height: 18,
+                      borderRadius: "50%",
+                      border: "1px solid #ccc",
+                      background: "#fff",
+                      color: "#666",
+                      fontSize: 11,
+                      lineHeight: 1,
+                      cursor: "pointer",
+                      padding: 0,
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {/* 文件选择（隐藏 input，+ 按钮触发） */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={IMAGE_ACCEPT}
+            multiple
+            style={{ display: "none" }}
+            aria-hidden="true"
+            tabIndex={-1}
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                addPendingFiles(Array.from(e.target.files));
+              }
+              e.target.value = "";
+            }}
+          />
+          <textarea
+            ref={textareaRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onPaste={(e) => {
+              const files = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
+              if (files.length > 0) {
+                e.preventDefault();
+                addPendingFiles(files);
+              }
+            }}
+            placeholder={pendingAsk ? t("chat.waitingForAskResponse") : streaming ? t("chat.aiReplying") : !llmConfigured ? t("chat.placeholderConfigureFirst") : isMobile ? t("chat.placeholderMobile") : t("chat.placeholderDesktop")}
+            disabled={streaming || pendingAsk !== null}
+            rows={1}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+          />
+
+          <div className="kw-toolbar">
+            <div className="kw-toolbar-left">
+              {/* 图片附件入口：+ 按钮放最左（与 OpenCode 底栏一致）；也支持输入框粘贴 */}
+              {!streaming && pendingAsk === null && (
+                <button
+                  type="button"
+                  data-testid="chat-attach-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="kw-attach-btn"
+                  title={t("chat.attachImage")}
+                  aria-label={t("chat.attachImage")}
+                >
+                  <ModelIcon name="plus" size={15} />
+                </button>
+              )}
+              <ModelSeat
+                catalog={modelCatalog}
+                activeLlmName={catalogActiveLlm}
+                effective={effectiveModel}
+                sessionId={activeSessionId}
+                streaming={streaming}
+                sessionHasImages={allMessages.some((m) => (m.images?.length ?? 0) > 0)}
+                onManage={onManageModels}
+                onPendingChange={setModelSwitchPending}
+                openRequest={modelPickerRequest}
+                onUnavailable={refreshConfig}
+                onChanged={(eff) => setEffectiveModel(eff)}
+                onSessionCreated={(sid) => {
+                  void refreshSessionList();
+                  void loadSession(sid);
+                }}
+              />
+            </div>
+            <div className="kw-toolbar-right">
+              {streaming ? (
+                <button
+                  type="button"
+                  data-testid="chat-stop-btn"
+                  onClick={handleStop}
+                  className="kw-send-btn kw-stop-btn"
+                  title={t("chat.stopGeneration")}
+                  aria-label={t("chat.stopGeneration")}
+                >
+                  <svg width={isMobile ? 18 : 14} height={isMobile ? 18 : 14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="6" width="12" height="12" rx="2" />
+                  </svg>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="chat-send-btn"
+                  onClick={handleSend}
+                  disabled={!canSend}
+                  className="kw-send-btn"
+                  title={t("chat.send")}
+                  aria-label={t("chat.send")}
+                >
+                  <svg width={isMobile ? 18 : 16} height={isMobile ? 18 : 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 19V5M5 12l7-7 7 7" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* 三行当前上下文：当前笔记 / 当前学习页面 / 当前考试（可同时存在、可切换、可清空显示为空） */}
+          <CurrentContextRows
+            snapshot={chatContext}
+            onSelect={(type, key) => selectCurrentContext(type, key)}
+            onClear={(type) => clearCurrentContext(type)}
+          />
+        </div>
+
+        {/* 最底部状态栏：统计 + 工具卡片 / 提示音 常驻（不再收进菜单） */}
+        <div className="kw-composer-status" data-testid="chat-status-bar" aria-label={t("chat.composerStatusAria", { defaultValue: "状态与显示选项" })}>
+          {status && (
+            <span className="kw-composer-status-text" role="status">{status}</span>
+          )}
+          {cacheView !== null && cacheView.hitRate !== null && (
+            <div style={{ display: "flex", alignItems: "center", minWidth: 0, maxWidth: "100%" }}>
+              <StatsPills view={cacheView} t={t} />
+            </div>
+          )}
+          <span className="kw-composer-status-checks">
+            <label className="kw-composer-status-check">
               <input
                 type="checkbox"
                 checked={showToolCards}
                 onChange={(e) => setShowToolCards(e.target.checked)}
                 aria-label={t("chat.showToolCards")}
-                style={{ margin: 0 }}
               />
               {t("chat.showToolCards")}
             </label>
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-                fontSize: 11,
-                color: "#999",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                flexShrink: 0,
-              }}
-            >
+            <label className="kw-composer-status-check">
               <input
                 type="checkbox"
                 checked={notifySound}
                 onChange={(e) => setNotifySound(e.target.checked)}
                 aria-label={t("chat.notifySound")}
-                style={{ margin: 0 }}
               />
               {t("chat.notifySound")}
             </label>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-          {/* 图片附件入口（2026-09-28 chat images）：+ 按钮选图；也支持输入框粘贴 */}
-          {!streaming && pendingAsk === null && (
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              style={{
-                width: isMobile ? 44 : 28,
-                height: isMobile ? 44 : 28,
-                padding: 0,
-                border: "1px solid #d9d9d9",
-                borderRadius: 4,
-                backgroundColor: "#fff",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-                fontSize: 18,
-                color: "#666",
-                lineHeight: 1,
-              }}
-              title={t("chat.attachImage")}
-              aria-label={t("chat.attachImage")}
-            >
-              +
-            </button>
-          )}
-          {streaming ? (
-            <button
-              onClick={handleStop}
-              style={{
-                width: isMobile ? 44 : 28,
-                height: isMobile ? 44 : 28,
-                padding: 0,
-                border: "none",
-                borderRadius: 4,
-                backgroundColor: "#d32f2f",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-              title={t("chat.stopGeneration")}
-              aria-label={t("chat.stopGeneration")}
-            >
-              <svg width={isMobile ? 20 : 16} height={isMobile ? 20 : 16} viewBox="0 0 24 24" fill="#fff">
-                <rect x="6" y="6" width="12" height="12" rx="2" />
-              </svg>
-            </button>
-          ) : (
-            <button
-              onClick={handleSend}
-              disabled={!canSend}
-              style={{
-                width: isMobile ? 44 : 28,
-                height: isMobile ? 44 : 28,
-                padding: 0,
-                border: "none",
-                borderRadius: 4,
-                backgroundColor: !canSend ? "#e0e0e0" : "#4a90d9",
-                cursor: !canSend ? "default" : "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-              aria-label={t("chat.send")}
-            >
-              <svg width={isMobile ? 20 : 16} height={isMobile ? 20 : 16} viewBox="0 0 24 24" fill="none" stroke={!canSend ? "#999" : "#fff"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="22" y1="2" x2="11" y2="13" />
-                <polygon points="22 2 15 22 11 13 2 9 22 2" />
-              </svg>
-            </button>
-          )}
-          </div>
+          </span>
         </div>
       </div>
     </div>

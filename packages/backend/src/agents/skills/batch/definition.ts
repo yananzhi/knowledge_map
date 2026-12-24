@@ -40,7 +40,7 @@ export const BATCH_SKILL: SkillDefinition = {
       + "planner 靠这句话给每个题页任务填 inputs.constraints.difficulty，不写进去 planner 只能猜，猜出来的就是简单题。",
     "拆解约定：用户选单档 → 该主题出 1 个题页；用户选「四级都要」或没选 → 每个主题拆 4 个题页，"
       + "node_id 用 {概念slug}-exercise-basic / {概念slug}-exercise-intermediate / {概念slug}-exercise-advanced / {概念slug}-exercise-challenge，"
-      + "每个都填 constraints.node_type=\"page:exercise\" 与对应的 constraints.difficulty，难度逐页递增。",
+      + "每个都填 constraints.node_type=\"page:quiz\" 与对应的 constraints.difficulty，难度逐页递增。",
     "### acceptance 写法",
     "每条 acceptanceCriteria 必须具体可验证（如“页面覆盖勾股定理证明”），禁止写“跳转到 X 页”（页面跑在 iframe 沙箱，无跨页接口）。",
     "### 协作（start→query→收尾）",

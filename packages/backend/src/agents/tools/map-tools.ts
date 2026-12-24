@@ -203,7 +203,7 @@ export function makeMapTools(ctx: ToolContext): Record<string, AgentToolDef> {
             }
           }
 
-          // 题页结构契约（线上练习页事故）：page:quiz/page:exercise 正文必须含 data-q-id，
+          // 题页结构契约（线上练习页事故）：page:quiz（含原练习页）正文必须含 data-q-id，
           // 否则框架收集不到答案、持久化与评估通道静默失效。写盘前拒绝，模型按指引自救。
           if (args.html && isQuizNode(effectiveNodeType)) {
             const validation = validateQuizBodyHtml(args.html);

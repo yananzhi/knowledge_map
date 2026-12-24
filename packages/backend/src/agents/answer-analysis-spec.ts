@@ -3,7 +3,7 @@
  *
  * 只被提示词引用（quiz Skill / page-gen / html-authoring / physics-station /
  * review / quiz-evaluate），不依赖运行时模板或共享 CSS 类：
- *  · 题页（page:quiz / page:exercise）使用隐藏 DOM 解析块，框架提交后自动展示并
+ *  · 题页（page:quiz）使用隐藏 DOM 解析块，框架提交后自动展示并
  *    按 data-answer 归一化选项对错标记；
  *  · 知识页（page:intro 等）只在提示词里要求 LLM 生成自包含的解析内容，不新增/不依赖
  *    共享 CSS 类。
@@ -19,7 +19,7 @@ export const ANSWER_ANALYSIS_REQUIREMENT_LINES: readonly string[] = [
   '5. **答案一致**：解析里的对错判断必须与题目答案严格一致，不能答案写 B 却把 A 标为正确。',
 ];
 
-/** 题页（page:quiz / page:exercise）隐藏解析块结构（供 content-spec 引用）。 */
+/** 题页（page:quiz）隐藏解析块结构（供 content-spec 引用）。 */
 export const QUIZ_ANSWER_ANALYSIS_STRUCTURE_LINES: readonly string[] = [
   '   **完整解析块（隐藏 DOM，新题页必做）**：在每道 `<div class="question">` 内、表单控件之后放一段提交前隐藏的解析块，框架会在点击「提交答案」后自动展示并标注对错：',
   '   ```html',

@@ -1,5 +1,5 @@
 /**
- * content-spec.ts — 题页（page:quiz / page:exercise）内容规范的**唯一真相源**。
+ * content-spec.ts — 题页（page:quiz，测验/练习统一类型）内容规范的**唯一真相源**。
  *
  * 为什么单独成文件（不是留在 definition.ts 里）：长程/批量任务里**真正建题页的是 page-gen 子 agent**，
  * 它跑在独立 LLM turn 里，**看不到 quiz Skill 的 instructions**——规范只写在 Skill 里，
@@ -26,7 +26,7 @@ import {
  * 数组形态是为了能直接 spread 进 `instructions`（后者是 `string[]` 再 `.join("\n")`）。
  */
 export const QUIZ_CONTENT_SPEC_LINES: readonly string[] = [
-  "### 考试/练习页面（page:quiz / page:exercise）内容规范",
+  "### 考试/练习页面（page:quiz）内容规范",
   "当创建考试或练习页面时，必须遵循以下约定，框架才能正确收集和评估答案：",
   "",
   "1. **题号标识**：每道题的容器必须带 `data-q-id` 属性，题号格式为 `Q{n}`（如 Q1, Q2, Q3）：",

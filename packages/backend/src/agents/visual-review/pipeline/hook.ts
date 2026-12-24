@@ -14,7 +14,7 @@
  *    纯文字页恰恰是截图审核的强项（版面/排版可读性）。容器有无只该决定
  *    是否跑"动画专项清单"。
  *
- * 3. **`page:quiz` / `page:exercise` 只报告不自动修**（§17.8.8）。quiz 规范段通篇是
+ * 3. **`page:quiz` 只报告不自动修**（§17.8.8）。quiz 规范段通篇是
  *    `data-q-id`/`data-answer`/`form` 结构要求，**无可视化要求**；让视觉 LLM 去
  *    "修版面"有诱导它重写答题脚本的风险。
  */
@@ -30,8 +30,8 @@ import { toReport, writeVisualReviewReport } from "./store.js";
 /** 节点页面类型（`node.json` 的 `node_type`）。 */
 export type NodePageType = string;
 
-/** quiz 类节点：跑审核但**不自动修**。 */
-export const REPORT_ONLY_NODE_TYPES: readonly string[] = ["page:quiz", "page:exercise"];
+/** 题页节点：跑审核但**不自动修**。 */
+export const REPORT_ONLY_NODE_TYPES: readonly string[] = ["page:quiz"];
 /** 系统托管：直接跳过。 */
 export const SYSTEM_MANAGED_NODE_TYPES: readonly string[] = ["page:wrongbook"];
 

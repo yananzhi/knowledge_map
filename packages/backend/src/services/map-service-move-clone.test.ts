@@ -60,7 +60,7 @@ async function initStandardTree(service: MapService): Promise<void> {
     "utf-8",
   );
 
-  // Add math-algebra-exercise (page:exercise) with HTML
+  // Add math-algebra-exercise (page:quiz) with HTML
   await service.addNode("u1", "math-algebra", {
     id: "math-algebra-exercise",
     label: "代数练习",
@@ -70,7 +70,7 @@ async function initStandardTree(service: MapService): Promise<void> {
     relations: [] as string[],
     level: "general" as const,
     tags: [] as string[],
-    node_type: "page:exercise" as const,
+    node_type: "page:quiz" as const,
     html_files: ["exercise.html"],
   });
   // Write HTML file with cross-node URL referencing a sibling

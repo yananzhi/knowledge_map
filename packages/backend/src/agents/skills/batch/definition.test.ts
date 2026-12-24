@@ -44,7 +44,7 @@ describe("batch Skill 难度确认（D1）", () => {
     for (const suffix of ["-exercise-basic", "-exercise-intermediate", "-exercise-advanced", "-exercise-challenge"]) {
       assert.ok(BATCH_SKILL.instructions.includes(suffix), `应给出四页命名 ${suffix}`);
     }
-    assert.match(BATCH_SKILL.instructions, /constraints\.node_type="page:exercise"/, "四页都应是练习页体裁");
+    assert.match(BATCH_SKILL.instructions, /constraints\.node_type="page:quiz"/, "四页都应是题页体裁（统一 page:quiz）");
     assert.match(BATCH_SKILL.instructions, /难度逐页递增/, "应说明逐页递增");
   });
 

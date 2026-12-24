@@ -1,5 +1,16 @@
 import type { FastifyInstance } from "fastify";
-import { ChatImageUploadSchema, NoteChatTargetSchema, SELECTION_CONTEXTS_MAX, SelectionContextSchema, type NoteChatTarget } from "@knowledge-world/shared";
+import { randomUUID } from "node:crypto";
+import {
+  ChatImageUploadSchema,
+  CurrentContextSchema,
+  NoteChatTargetSchema,
+  SELECTION_CONTEXTS_MAX,
+  SelectionContextSchema,
+  type CurrentContext,
+  type CurrentContextPage,
+  type CurrentUiContext,
+  type NoteChatTarget,
+} from "@knowledge-world/shared";
 import { ChatService } from "../services/chat-service.js";
 import { decodeUploadData, saveImages } from "../services/attachment-service.js";
 import { ConfigService } from "../services/config-service.js";
@@ -31,6 +42,42 @@ import {
   requestReplayLogService,
   scopedOr,
 } from "./request-scope.js";
+
+const LEARNING_PAGE_NODE_TYPES: ReadonlySet<string> = new Set([
+  "page:intro",
+  "page:review",
+  "page:reference",
+  "page:other",
+]);
+
+/**
+ * 归一化当前学习页面 / 当前考试槽位：节点必须存在且类型匹配（以服务端地图数据为准）。
+ * 不匹配/不可用 → null（fail-soft，不因旧 tab 或已删节点阻断整轮消息）。
+ */
+async function normalizeCurrentContextPage(
+  userId: string,
+  mapService: MapService,
+  raw: CurrentContextPage | null,
+  kind: "page" | "exam",
+): Promise<CurrentContextPage | null> {
+  if (!raw) return null;
+  const node = await mapService.readNode(userId, raw.nodeId).catch(() => null);
+  if (!node) return null;
+  const nodeType = node.node_type ?? "";
+  if (kind === "exam") {
+    if (nodeType !== "page:quiz") return null;
+  } else if (!LEARNING_PAGE_NODE_TYPES.has(nodeType)) {
+    return null;
+  }
+  const htmlFile = raw.htmlFile || node.primary_html_file || node.html_files?.[0] || "";
+  if (!htmlFile) return null;
+  return {
+    nodeId: raw.nodeId,
+    htmlFile,
+    title: node.label || raw.title,
+    nodeType,
+  };
+}
 
 interface SessionTurnRunOptions {
   readonly timeoutMs: number;
@@ -95,7 +142,7 @@ export function registerChatSendRoute(
     const configService = scopedConfig?.service ?? ctx.configService;
     const settingsKey = scopedConfig?.dirKey ?? userId;
     const dataDir = mapService.dataDir;
-    const body = req.body as { message: string; selected_node_id?: string | null; session_id?: string; active_page?: unknown; activePage?: unknown; images?: unknown; noteTarget?: unknown; selectionContext?: unknown; selection_context?: unknown; selectionContexts?: unknown };
+    const body = req.body as { message: string; selected_node_id?: string | null; session_id?: string; active_page?: unknown; activePage?: unknown; images?: unknown; noteTarget?: unknown; selectionContext?: unknown; selection_context?: unknown; selectionContexts?: unknown; current_context?: unknown; currentContext?: unknown };
 
     if (!body.message?.trim()) {
       return reply.code(400).send({ error: "message is required" });
@@ -153,6 +200,18 @@ export function registerChatSendRoute(
     }
     const selectionContextList = selectionContexts.length > 0 ? selectionContexts : undefined;
 
+    // 当前界面上下文三槽（可选）：先做形状校验；归属/类型/标题由服务端在下方按请求作用域归一化。
+    const rawCurrentContextInput = body.current_context ?? body.currentContext ?? null;
+    let rawCurrentContext: CurrentContext | undefined;
+    if (rawCurrentContextInput !== null && rawCurrentContextInput !== undefined) {
+      const parsedCurrent = CurrentContextSchema.safeParse(rawCurrentContextInput);
+      if (!parsedCurrent.success) {
+        req.log.warn({ userId, issues: parsedCurrent.error.issues }, "chat: current_context validation failed");
+        return reply.code(400).send({ error: "current_context 格式非法" });
+      }
+      rawCurrentContext = parsedCurrent.data;
+    }
+
     // Ensure an active session exists
     const index = await chatService.readIndex(userId);
     if (!index.active_session_id) {
@@ -173,6 +232,7 @@ export function registerChatSendRoute(
     // agent can propose a new Markdown note under a parent node it chooses itself.
     let noteService: NoteService | undefined;
     let noteWiring: NoteToolWiring | undefined;
+    let boundNoteContext: CurrentUiContext["note"] = null;
     const noteMapScope = mapScopeOf(req);
     if (body.noteTarget !== undefined) {
       if (!noteMapScope) {
@@ -216,6 +276,13 @@ export function registerChatSendRoute(
           }
           const forcedReadOnly = candidate.readOnly || snapshot.linkSourceId !== null || !snapshot.canWrite;
           effectiveTarget = { ...candidate, readOnly: forcedReadOnly };
+          boundNoteContext = {
+            nodeId,
+            noteUid,
+            revision: snapshot.revision,
+            title: snapshot.label || nodeId,
+            ...(forcedReadOnly ? { readOnly: true } : {}),
+          };
         } catch (error) {
           if (error instanceof NoteServiceError) {
             req.log.warn({ userId, nodeId, code: error.code, err: error.message }, "chat: noteTarget could not be bound");
@@ -231,6 +298,62 @@ export function registerChatSendRoute(
         activeSessionId ?? null,
         imageInputs.map((input) => input.meta),
       );
+    } else if (rawCurrentContext?.note && noteMapScope) {
+      // 当前笔记槽位：即使笔记 tab 未激活（最近打开/从列表选），也按 nodeId + noteUid 绑定为本轮笔记目标。
+      // revision 校验沿用现有语义：带 revision 且不一致 → 409；不带 revision（未打开编辑器）→ 以服务端最新快照为准。
+      noteService = noteServiceForRequest(req, noteMapScope.dirKey);
+      const ctxNote = rawCurrentContext.note;
+      let ctxSnapshot: Awaited<ReturnType<NoteService["readNote"]>> | null = null;
+      try {
+        ctxSnapshot = await noteService.readNote(ctxNote.nodeId, ctxNote.noteUid);
+      } catch (error) {
+        req.log.warn(
+          { userId, nodeId: ctxNote.nodeId, noteUid: ctxNote.noteUid, err: error instanceof Error ? error.message : String(error) },
+          "chat: current_context note unavailable; dropping note slot",
+        );
+      }
+      if (ctxSnapshot) {
+        if (ctxNote.revision && ctxSnapshot.revision !== ctxNote.revision) {
+          req.log.warn(
+            { userId, nodeId: ctxNote.nodeId, expectedRevision: ctxNote.revision, currentRevision: ctxSnapshot.revision },
+            "chat: current_context note revision conflict",
+          );
+          return reply.code(409).send({
+            code: "NOTE_CONFLICT",
+            message: "笔记版本已变化，请重新打开笔记后再发送",
+            currentRevision: ctxSnapshot.revision,
+          });
+        }
+        const noteNode = await mapService.readNode(userId, ctxNote.nodeId).catch(() => null);
+        if (!noteNode || noteNode.node_type !== "page:note") {
+          req.log.warn({ userId, nodeId: ctxNote.nodeId }, "chat: current_context note is not a page:note node; dropping note slot");
+        } else {
+          const forcedReadOnly = ctxNote.readOnly === true || ctxSnapshot.linkSourceId !== null || !ctxSnapshot.canWrite;
+          const effectiveTarget: NoteChatTarget = {
+            kind: "existing",
+            nodeId: ctxNote.nodeId,
+            noteUid: ctxNote.noteUid,
+            revision: ctxSnapshot.revision,
+            source: "page",
+            intent: "append",
+            readOnly: forcedReadOnly,
+            requestId: randomUUID(),
+          };
+          boundNoteContext = {
+            nodeId: ctxNote.nodeId,
+            noteUid: ctxNote.noteUid,
+            revision: ctxSnapshot.revision,
+            title: ctxSnapshot.label || noteNode.label || ctxNote.title,
+            ...(forcedReadOnly ? { readOnly: true } : {}),
+          };
+          noteWiring = createNoteToolWiring(
+            noteService,
+            effectiveTarget,
+            activeSessionId ?? null,
+            imageInputs.map((input) => input.meta),
+          );
+        }
+      }
     } else if (noteMapScope) {
       noteService = noteServiceForRequest(req, noteMapScope.dirKey);
       noteWiring = createNoteToolWiring(
@@ -284,6 +407,21 @@ export function registerChatSendRoute(
     const rawActivePage = (body as Record<string, unknown>).active_page ?? (body as Record<string, unknown>).activePage ?? null;
     const activePage = normalizeActivePage(rawActivePage);
 
+    // Normalize current_context (three slots) against the real request scope/map nodes.
+    let currentContext: CurrentUiContext | undefined;
+    if (rawCurrentContext) {
+      const ctxPage = await normalizeCurrentContextPage(userId, mapService, rawCurrentContext.page ?? null, "page");
+      let ctxExam = await normalizeCurrentContextPage(userId, mapService, rawCurrentContext.exam ?? null, "exam");
+      if (!ctxExam && rawCurrentContext.page) {
+        ctxExam = await normalizeCurrentContextPage(userId, mapService, rawCurrentContext.page, "exam");
+      }
+      currentContext = {
+        note: boundNoteContext,
+        page: ctxPage,
+        exam: ctxExam,
+      };
+    }
+
     // Pre-generate userStepId so DebugSteps can reference it
     const userStepId = replayLogService.generateUserStepId();
 
@@ -302,6 +440,7 @@ export function registerChatSendRoute(
       userMessage: body.message,
       selectedNodeId: body.selected_node_id,
       activePage,
+      ...(currentContext ? { currentContext } : {}),
       ...(selectionContextList ? { selectionContexts: selectionContextList } : {}),
       ...(imageInputs.length > 0 ? { imageInputs } : {}),
       ...(noteWiring ? { noteTools: noteWiring } : {}),

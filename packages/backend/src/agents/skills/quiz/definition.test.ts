@@ -18,7 +18,7 @@ import { REVIEW_K1_ANCHORS } from "../review/methodology.js";
 
 /** 搬来的段落标题（B3 只搬 1 段）。 */
 const MIGRATED_HEADINGS = [
-  "### 考试/练习页面（page:quiz / page:exercise）内容规范",
+  "### 考试/练习页面（page:quiz）内容规范",
 ] as const;
 
 /**
@@ -31,9 +31,10 @@ const MIGRATED_HEADINGS = [
  *   · 6207 —— 答案解析单源接入：data-concepts 必填 + 隐藏解析块结构 +
  *            逐个选项说明对错/考察知识点/非选择题思路要求。
  *   · 6292 —— V2：选项解析按原顺序、只写内容与原因（禁止重复写对错前缀）。
+ *   · 6276 —— V19：题页统一为 page:quiz，规范标题移除 / page:exercise。
  * 改动 Skill 内容时同步更新本常量。
  */
-const INSTRUCTIONS_CHARS = 6292;
+const INSTRUCTIONS_CHARS = 6276;
 
 describe("B3 quiz 定义", () => {
   it("manifest 合法：kebab-case 名 / 非空 description / version 1", () => {

@@ -14,7 +14,7 @@ import { NoteStore } from "../../services/notes/note-store.js";
 import { NoteAssets } from "../../services/notes/note-assets.js";
 import { createNoteToolWiring, type NoteToolWiring } from "../../agents/tools/context.js";
 import { NOTE_TOOL_PROMPT_RULES } from "../../agents/tools/note-tools.js";
-import { CURRENT_DATA_VERSION } from "@knowledge-world/shared";
+import { CURRENT_DATA_VERSION, type CurrentContext } from "@knowledge-world/shared";
 import { BASE_SYSTEM_PROMPT, buildSystemPrompt } from "../../agents/context.js";
 import type { AgentContext } from "../../agents/context.js";
 import { createAgentTools } from "../../agents/tools.js";
@@ -91,6 +91,8 @@ export interface CaseDefinition {
   steps: Array<{
     user_message: string;
     selected_node_id?: string | null;
+    /** 本轮聊天输入区三槽快照（测试当前界面上下文注入/工具路由）。 */
+    current_context?: CurrentContext;
     /** V1 空间用例：本 step 跑在哪张图（mapId；"@名称" 按清单显示名解析，供接入类随机 id 用）。声明 v1_space 时必填。 */
     map_id?: string;
   }>;
@@ -461,7 +463,7 @@ async function seedInitialData(
       level: node.level ?? "general",
       grade: node.grade,
       tags: node.tags ?? [],
-      node_type: (node.node_type as "knowledge" | "page:intro" | "page:exercise" | "page:review" | "page:quiz" | "page:reference" | "page:other") ?? "knowledge",
+      node_type: (node.node_type as "knowledge" | "page:intro" | "page:review" | "page:quiz" | "page:reference" | "page:other") ?? "knowledge",
       html_files: hasHtmlContent ? [(node.html_filename ?? node.id) + ".html"] : (node.html_files ?? []),
       guidance: null,
       _version: CURRENT_DATA_VERSION,
@@ -1109,6 +1111,7 @@ export async function* runCaseStreaming(
           userId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir,
           llmConfig: VALID_LLM_CONFIG,
           modelOverride: stepModel.model as any,
@@ -1136,6 +1139,7 @@ export async function* runCaseStreaming(
           recorder: stepModel.recorder,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
         });
         // introModelOverride and quizEvalModelOverride use the same recording model,
         // so internal LLM calls in tools (plan_intro_page, generate_viz,
@@ -1144,6 +1148,7 @@ export async function* runCaseStreaming(
           userId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir,
           llmConfig: llmConfig as any,
           modelOverride: stepModel.recorder.model,
@@ -1167,6 +1172,7 @@ export async function* runCaseStreaming(
           userId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir,
           llmConfig: llmConfig as any,
           introGenerationMode: introMode,
@@ -1538,6 +1544,7 @@ export async function runCase(
           userId: stepUserId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir: stepDataDir,
           llmConfig: VALID_LLM_CONFIG,
           modelOverride: stepModel.model as any,
@@ -1566,12 +1573,14 @@ export async function runCase(
           recorder: stepModel.recorder,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
         });
         // introModelOverride and quizEvalModelOverride use the same recording model
         const generator = executeAgentFlow({
           userId: stepUserId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir: stepDataDir,
           llmConfig: llmConfig as any,
           modelOverride: stepModel.recorder.model,
@@ -1597,6 +1606,7 @@ export async function runCase(
           userId: stepUserId,
           userMessage: step.user_message,
           selectedNodeId: step.selected_node_id ?? null,
+          ...(step.current_context ? { currentContext: { note: step.current_context.note ?? null, page: step.current_context.page ?? null, exam: step.current_context.exam ?? null } } : {}),
           dataDir: stepDataDir,
           llmConfig: llmConfig as any,
           introGenerationMode: introMode,

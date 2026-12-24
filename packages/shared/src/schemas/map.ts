@@ -3,10 +3,10 @@ import { z } from "zod";
 // --- Data version ---
 
 /** Current data version. Stored in map.json _version. */
-export const CURRENT_DATA_VERSION = 18;
+export const CURRENT_DATA_VERSION = 19;
 
 /** All data versions this code can parse. */
-export const SUPPORTED_DATA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] as const;
+export const SUPPORTED_DATA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] as const;
 
 /** Map legacy status values (removed in V2) to their V2 replacements. */
 export const LEGACY_NODE_STATUS_MAP: Record<string, string> = {
@@ -38,11 +38,26 @@ const LegacyNodeTypeSchema = z.enum([
   "page:other",       // other uncategorized page type
 ]);
 
-/** Current node types. Historical version schemas deliberately use LegacyNodeTypeSchema. */
-export const NodeTypeSchema = z.enum([
+/** V18 及以前的节点类型快照（仍含 page:exercise）。V19 起练习页统一并入 page:quiz。
+ *  V17/V18 历史 schema 必须使用这份冻结枚举，不能在删除枚举值时连带让老数据无法解析。 */
+export const NodeTypeV18Schema = z.enum([
   "knowledge",
   "page:intro",
   "page:exercise",
+  "page:review",
+  "page:quiz",
+  "page:wrongbook",
+  "page:reference",
+  "page:other",
+  "page:note",
+]);
+export type NodeTypeV18 = z.infer<typeof NodeTypeV18Schema>;
+
+/** 当前节点类型（V19+）：题页统一为 page:quiz，不再有 page:exercise。
+ *  历史版本 schema（V1–V16）使用 LegacyNodeTypeSchema，V17–V18 使用 NodeTypeV18Schema。 */
+export const NodeTypeSchema = z.enum([
+  "knowledge",
+  "page:intro",
   "page:review",
   "page:quiz",
   "page:wrongbook",
@@ -58,7 +73,6 @@ export type NodeType = z.infer<typeof NodeTypeSchema>;
 export const USER_CREATABLE_NODE_TYPE_VALUES = [
   "knowledge",
   "page:intro",
-  "page:exercise",
   "page:review",
   "page:quiz",
   "page:reference",
@@ -69,7 +83,6 @@ export const USER_CREATABLE_NODE_TYPE_VALUES = [
 export const GENERIC_NODE_TYPE_VALUES = [
   "knowledge",
   "page:intro",
-  "page:exercise",
   "page:review",
   "page:quiz",
   "page:wrongbook",
@@ -241,12 +254,13 @@ export const KnowledgeNodeV16Schema = z.object({
   _version: z.number().default(1),
 });
 
-/** V17 node.json schema — introduces the Markdown note node type and its immutable identity. */
-export const KnowledgeNodeV17Schema = KnowledgeNodeV16Schema.extend({
-  node_type: NodeTypeSchema.default("knowledge"),
-  /** Present only on real page:note nodes; never generated while reading legacy nodes. */
-  note_uid: z.string().uuid().optional(),
-}).superRefine((node, context) => {
+function refineNoteNode(node: {
+  node_type: string;
+  note_uid?: string;
+  link_target: string | null;
+  html_files: string[];
+  primary_html_file: string | null;
+}, context: z.RefinementCtx): void {
   if (node.node_type === "page:note") {
     if (!node.note_uid) {
       context.addIssue({ code: z.ZodIssueCode.custom, path: ["note_uid"], message: "page:note requires a UUID note_uid" });
@@ -263,10 +277,26 @@ export const KnowledgeNodeV17Schema = KnowledgeNodeV16Schema.extend({
   } else if (node.note_uid !== undefined) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["note_uid"], message: "note_uid is only valid on page:note nodes" });
   }
-});
+}
 
-/** V18 changes tree relationships on disk and uses the V17 fields. */
-export const KnowledgeNodeSchema = KnowledgeNodeV17Schema;
+/** V17 node.json schema — introduces the Markdown note node type and its immutable identity.
+ *  冻结使用 NodeTypeV18Schema（含 page:exercise），保证 V17 数据始终可解析。 */
+export const KnowledgeNodeV17Schema = KnowledgeNodeV16Schema.extend({
+  node_type: NodeTypeV18Schema.default("knowledge"),
+  /** Present only on real page:note nodes; never generated while reading legacy nodes. */
+  note_uid: z.string().uuid().optional(),
+}).superRefine(refineNoteNode);
+
+/** V18 node.json snapshot — V18 changes tree relationships on disk and still uses the V17 fields
+ *  (including the legacy page:exercise type). */
+export const KnowledgeNodeV18Schema = KnowledgeNodeV17Schema;
+
+/** V19 node.json snapshot — page:exercise is merged into page:quiz; note fields unchanged. */
+export const KnowledgeNodeSchema = KnowledgeNodeV16Schema.extend({
+  node_type: NodeTypeSchema.default("knowledge"),
+  /** Present only on real page:note nodes; never generated while reading legacy nodes. */
+  note_uid: z.string().uuid().optional(),
+}).superRefine(refineNoteNode);
 
 /** 是否软链接节点（`link_target` 为非空字符串即 link；null/undefined/空串均为真节点）。
  *  空串判负："" 不可能是合法节点 id（见 docs/node-id约束.md），读侧必须按真节点处理，
@@ -286,6 +316,7 @@ export function resolveNodeSchema(version: number): z.ZodType {
   if (version === 15) return KnowledgeNodeV15Schema;
   if (version === 16) return KnowledgeNodeV16Schema;
   if (version === 17) return KnowledgeNodeV17Schema;
+  if (version === 18) return KnowledgeNodeV18Schema;
   return KnowledgeNodeSchema;
 }
 

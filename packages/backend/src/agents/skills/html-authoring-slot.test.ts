@@ -94,10 +94,11 @@ describe("M13 html-authoring 槽位（懒加载 html 链）", () => {
     // （HEAD 实测 3583 + 777 = 4360）。
     // 2026-10-04：该节「图里没有」分支由「禁止顺手编前置」反转为「按自己判断给出前置并推进」
     // ⇒ +132，实测 4492（以实测锁值为准）。
+    // 2026-12-24（V19）：节点类型说明移除 page:exercise、page:quiz 改为测验/练习统一类型 ⇒ +5，实测 4497。
     assert.equal(
       [...BASE_SYSTEM_PROMPT].length,
-      4492,
-      "BASE 文字（T0 实测 6098；D-M13-9(a) +352；T11 −456；B3 考试规范段搬出；2026-10-01 依赖树节 +777；2026-10-04 未收录分支反转 +132 ⇒ 实测 4492）",
+      4497,
+      "BASE 文字（T0 实测 6098；D-M13-9(a) +352；T11 −456；B3 考试规范段搬出；2026-10-01 依赖树节 +777；2026-10-04 未收录分支反转 +132；V19 节点类型说明调整 +5 ⇒ 实测 4497）",
     );
     // 反向断言：本刀不动的段必须一字不少地留着
     const moved = [
@@ -107,7 +108,7 @@ describe("M13 html-authoring 槽位（懒加载 html 链）", () => {
       "### 多页面创建策略",
       "### HTML内容保留规则",
       "### 介绍页面（page:intro）内容要求",
-      "### 考试/练习页面（page:quiz / page:exercise）内容规范",
+      "### 考试/练习页面（page:quiz）内容规范",
     ];
     for (const a of moved) {
       assert.ok(!BASE_SYSTEM_PROMPT.includes(a), `「${a}」应已搬出 BASE（进 Skill instructions 或 runN variants）`);

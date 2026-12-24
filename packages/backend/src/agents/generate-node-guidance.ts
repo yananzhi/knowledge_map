@@ -4,7 +4,7 @@
  *
  * Generates context-aware guidance based on:
  * - Node status (unvisited / need_review / mastered)
- * - Node type (knowledge / page:quiz / page:exercise / page:wrongbook)
+ * - Node type (knowledge / page:quiz / page:wrongbook)
  * - Mastery level, weak concepts, recent scores
  * - Child node status distribution
  *
@@ -85,7 +85,7 @@ const NODE_GUIDANCE_SYSTEM_PROMPT = `你是一个面向小学生的AI学习伙�
    - 好例子：「已经学会了！试试更有挑战的？」「帮弟弟妹妹学这个？」「看看有没有关联的新知识」
    - 坏例子：「请学习进阶内容」（没有动力）
 
-6. **page:quiz / page:exercise**：考试/练习节点引导
+6. **page:quiz**：考试/练习题页节点引导
    - 好例子：「做做这个测验？」「看看上次哪里做错了？」「再试一次？」
 
 7. **page:wrongbook**：错题本引导

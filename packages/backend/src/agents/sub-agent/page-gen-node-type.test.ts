@@ -64,13 +64,13 @@ describe("page-gen 建页 node_type 由 spec 强制（金标）", () => {
   // 契约 1：模型传错 → 必须纠正为 spec 声明的体裁
   // ===========================================================================
 
-  it("模型把 exercise 页传成 page:quiz → 落盘必须是 page:exercise（力学批同款事故）", async () => {
+  it("模型把题页传成 page:intro → 落盘必须是 spec 声明的 page:quiz", async () => {
     await new MapService(TEST_DIR).initUser("u1", [{ id: "math", label: "数学" }]);
     const createNode = createNodeToolOf(buildInput({
       inputs: {
         parentId: "math",
         nodeId: "math-fraction-exercise",
-        constraints: { node_type: "page:exercise", difficulty: "intermediate" },
+        constraints: { node_type: "page:quiz", difficulty: "intermediate" },
       },
     }));
 
@@ -78,13 +78,32 @@ describe("page-gen 建页 node_type 由 spec 强制（金标）", () => {
       parent_id: "math",
       node_id: "math-fraction-exercise",
       label: "分数练习",
-      node_type: "page:quiz", // ← 模型传错
+      node_type: "page:intro", // ← 模型传错
       // 注：题页结构契约要求正文含 data-q-id（零题会被拒）；本用例测的是体裁纠正，给合规正文。
       html: '<div class="question" data-q-id="Q1"><p>题面</p></div>',
     });
 
-    assert.equal(await readNodeType("math-fraction-exercise"), "page:exercise",
+    assert.equal(await readNodeType("math-fraction-exercise"), "page:quiz",
       "目标节点的 node_type 必须取 spec 声明值，不能取模型传值");
+  });
+
+  it("page-gen 拒绝 spec 声明已删除的 page:exercise（合法值只剩 page:quiz 等）", async () => {
+    const createNode = createNodeToolOf(buildInput({
+      inputs: {
+        parentId: "math",
+        nodeId: "math-fraction-legacy",
+        constraints: { node_type: "page:exercise" },
+      },
+    }));
+    const result = await createNode.execute({
+      parent_id: "math",
+      node_id: "math-fraction-legacy",
+      label: "旧练习页",
+      node_type: "page:exercise",
+      html: '<div class="question" data-q-id="Q1"><p>题面</p></div>',
+    });
+    assert.match(result, /非法|error|失败/i);
+    assert.equal(await fse.pathExists(path.join(TEST_DIR, "u1", "nodes", "math-fraction-legacy")), false);
   });
 
   // ===========================================================================
@@ -149,7 +168,7 @@ describe("page-gen 建页 node_type 由 spec 强制（金标）", () => {
       inputs: {
         parentId: "fractions",
         nodeId: "fractions-exercise",
-        constraints: { node_type: "page:exercise" },
+        constraints: { node_type: "page:quiz" },
       },
     }));
 

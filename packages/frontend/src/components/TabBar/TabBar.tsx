@@ -20,6 +20,8 @@ export interface Tab {
   url?: string;
   /** Knowledge-map node backing this page tab, when the tab was opened from a node. */
   mapNodeId?: string;
+  /** Knowledge-map node_type of the backing node (e.g. page:intro / page:quiz); drives current-context slot classification. */
+  nodeType?: string;
   type?: "map" | "page" | "preview" | "wrongbook" | "help" | "dependency-graph" | "note";
   /** Markdown note identity frozen when the tab was opened. */
   noteScope?: NoteScope;

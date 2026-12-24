@@ -98,8 +98,8 @@ const PAGE_GEN_SYSTEM_PROMPT = `你是一个面向小学生的知识页面生成
 - 页面里如含带答案的题目（例题/试一试/小测），必须给出完整解析：选择题逐个选项说明为什么对、为什么错并标明 ✓ 正确 / ✗ 错误，非选择题写出答案、关键步骤/思路和易错点；每题都要写出考察知识点（1-3 个具体概念）
 - 知识页的答案解析必须自包含（内联样式或页面已有元素样式，可用 <details> 折叠，展开后完整），**不依赖**框架新增的共享 CSS 类，也不使用题页专用的隐藏解析块契约
 
-=== 题页（page:quiz / page:exercise）===
-- 本页 node_type 是 page:quiz 或 page:exercise 时，user prompt 会带一段「本页题页规范（硬要求）」——**必须逐条照做**，缺一项框架就收集不到答案、判分直接失效（题号 data-q-id、答案键 data-answer、知识点 data-concepts、隐藏解析块 data-answer-analysis、提交/评估按钮一个都不能少）。
+=== 题页（page:quiz）===
+- 本页 node_type 是 page:quiz（测验/练习页）时，user prompt 会带一段「本页题页规范（硬要求）」——**必须逐条照做**，缺一项框架就收集不到答案、判分直接失效（题号 data-q-id、答案键 data-answer、知识点 data-concepts、隐藏解析块 data-answer-analysis、提交/评估按钮一个都不能少）。
 - 题页内容**不允许简化成"随手出几道简单题"**：题量、题型、难度按规范段落里的「本页难度档位」执行；没有指定档位时按四档阶梯自行定档并在页面标题写明档位。
 - user prompt 给了「本页难度档位」时，本页**只出那一档**的题，不要把简单档或挑战档的题混进来——多页分册靠档位区分难度，混档等于没分级。
 - 题页作答状态自动存 localStorage，**不要自己写保存/恢复代码**；页面底部放清除按钮 onclick="clearQuizState()"。
@@ -143,7 +143,7 @@ const PAGE_GEN_SYSTEM_PROMPT = `你是一个面向小学生的知识页面生成
 - 红线：简单动画（CSS 动画/静态交互）自己 edit_html 做，不要为小事派子任务。`;
 
 // ---------------------------------------------------------------------------
-// 题页（page:quiz / page:exercise）分支：结构规范 + 本档难度
+// 题页（page:quiz）分支：结构规范 + 本档难度
 // ---------------------------------------------------------------------------
 
 /** page-gen 的 constraints（inputs.constraints 是 z.record(z.unknown())，这里收窄用到的那几个键）。 */
@@ -184,8 +184,6 @@ function resolveTargetNodeType(
   return { ok: true, nodeType: declared };
 }
 
-const QUIZ_NODE_TYPES: ReadonlySet<string> = new Set(["page:quiz", "page:exercise"]);
-
 /** 题量口径：与四档阶梯配套，太少撑不起"难度可分辨"，太多单页过长。 */
 const QUIZ_QUESTION_COUNT = "题量：5-8 题，单选/多选/填空/计算问答至少各 1 道（开放题才可全为问答）。";
 
@@ -199,7 +197,7 @@ const QUIZ_QUESTION_COUNT = "题量：5-8 题，单选/多选/填空/计算问�
  */
 function buildQuizPageSection(constraints: PageGenConstraints): string {
   const nodeType = constraints.node_type ?? "";
-  if (!QUIZ_NODE_TYPES.has(nodeType)) return "";
+  if (!isQuizNode(nodeType)) return "";
 
   const declared = constraints.difficulty;
   const level = normalizeDifficultyLevel(declared);
@@ -294,7 +292,7 @@ export const pageGenSpec: SubAgentSpec = {
 
 目标父节点：${parentId}
 目标节点 ID：${nodeId}
-页面类型 node_type：${constraints.node_type ?? "page:intro（调用方未指定）"}${QUIZ_NODE_TYPES.has(constraints.node_type ?? "") ? "（题页：create_node 的 node_type 参数必须原样填这个值，不要填默认的 page:intro）" : ""}
+页面类型 node_type：${constraints.node_type ?? "page:intro（调用方未指定）"}${isQuizNode(constraints.node_type ?? "") ? "（题页：create_node 的 node_type 参数必须原样填这个值，不要填默认的 page:intro）" : ""}
 ${input.acceptanceCriteria && input.acceptanceCriteria.length > 0 ? `验收标准：\n${input.acceptanceCriteria.map(c => `- ${c}`).join("\n")}` : ""}${styleSpecSection}${styleRefSection}${buildQuizPageSection(constraints)}
 
 请按 plan→create→edit→self_check 流程生成页面。`;

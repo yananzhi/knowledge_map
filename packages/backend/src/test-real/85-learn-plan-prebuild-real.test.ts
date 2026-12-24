@@ -9,7 +9,7 @@
  * 实现契约（实现侧必须满足，TDD 先行）：
  *   C1: plan 上记录预构建批次：plan.prebuild = { batch_id, scope: "full" | "first", status }
  *   C2: Batch 任务粒度一页一任务：每个 TaskNode.spec.inputs 含 nodeId + htmlFilename，
- *       页面类型经 constraints.node_type 透传（page:intro / page:quiz / page:exercise）
+ *       页面类型经 constraints.node_type 透传（page:intro / page:quiz；exercise 任务跳过不建页）
  *   C3: 诊断卷（probe quiz）不进 Batch：task.description 不含 摸底/诊断/probe
  *   C4: 完成的任务必回填：plan 内对应条目 node_id == task.inputs.nodeId，且节点有 HTML
  *   C5: 失败任务不阻塞 Batch；Batch 完成后失败清单自动追加一条聊天消息（含失败页名）
@@ -141,10 +141,10 @@ describe("85-learn-plan-prebuild (real, e2e)", () => {
     const batchFlavors = new Set(
       tasks.map((x) => x.spec?.inputs?.constraints?.node_type ?? ""),
     );
-    const flavorOf = (taskType: string): string =>
-      taskType === "quiz" ? "page:quiz" : taskType === "exercise" ? "page:exercise" : "page:intro";
+    const flavorOf = (taskType: string): string => (taskType === "quiz" ? "page:quiz" : "page:intro");
     for (const flavor of planFlavors) {
-      if (!flavor) continue;
+      // exercise/review 任务按 2026-10-05 决策不建页，不应要求 batch 覆盖。
+      if (!flavor || flavor === "exercise" || flavor === "review") continue;
       const expected = flavorOf(flavor);
       const hit =
         batchFlavors.has(expected) ||
