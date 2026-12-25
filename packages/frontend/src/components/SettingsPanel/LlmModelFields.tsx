@@ -1,5 +1,37 @@
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getThinkingLevels, ThinkingEffortLevelSchema, type LlmConnection, type LlmModel } from "@knowledge-world/shared";
+import { formatTokenCount, isTokenCountDraft, parseTokenCount } from "../../utils/token-count.js";
+
+function TokenNumberField({ label, placeholder, value, onChange }: {
+  label: string; placeholder: string; value: number | undefined; onChange: (value: number | undefined) => void;
+}) {
+  const [draft, setDraft] = useState(() => formatTokenCount(value));
+  const lastValue = useRef(value);
+  useEffect(() => {
+    if (value === lastValue.current) return;
+    lastValue.current = value;
+    setDraft(formatTokenCount(value));
+  }, [value]);
+  return <label>{label}
+    <input type="text" spellCheck={false} autoComplete="off" placeholder={placeholder}
+      value={draft}
+      onChange={event => {
+        const text = event.target.value;
+        if (!isTokenCountDraft(text)) return;
+        setDraft(text);
+        const parsed = parseTokenCount(text);
+        if (parsed === null) return;
+        lastValue.current = parsed;
+        onChange(parsed);
+      }}
+      onBlur={() => {
+        const parsed = parseTokenCount(draft);
+        if (parsed === null) setDraft(formatTokenCount(value));
+        else setDraft(formatTokenCount(parsed));
+      }} />
+  </label>;
+}
 
 export function LlmModelFields({ model, protocol, onChange }: {
   model: LlmModel;
@@ -11,9 +43,8 @@ export function LlmModelFields({ model, protocol, onChange }: {
   const levels = protocol === "openai" || protocol === "openai-responses" ? getThinkingLevels(model.model, protocol) : [];
   const effort = model.thinking_effort;
   const numberField = (key: "context_window_tokens" | "max_tokens" | "thinking_budget", text: string) => (
-    <label>{text}
-      <input type="number" min={1} value={model[key] ?? ""} onChange={event => onChange({ ...model, [key]: event.target.value === "" ? undefined : Number(event.target.value) })} />
-    </label>
+    <TokenNumberField label={text} placeholder={label("tokenPlaceholder", "e.g. 128K / 1M")}
+      value={model[key]} onChange={value => onChange({ ...model, [key]: value })} />
   );
   return <>
     {numberField("context_window_tokens", label("context", "Context window (tokens)"))}
@@ -47,6 +78,11 @@ export function LlmModelFields({ model, protocol, onChange }: {
         <option value="true">{label("supportsImages", "Supports images")}</option>
         <option value="false">{label("noImages", "Text only")}</option>
       </select>
+    </label>
+    <label>{label("proxy", "Proxy URL")}
+      <input type="text" spellCheck={false} autoComplete="off" placeholder="http://127.0.0.1:7890"
+        value={model.proxy_url ?? ""}
+        onChange={event => onChange({ ...model, proxy_url: event.target.value || undefined })} />
     </label>
   </>;
 }

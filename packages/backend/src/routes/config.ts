@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ConfigService, LlmSettingsError } from "../services/config-service.js";
 import { createModel } from "../services/llm/llm.js";
 import { DEFAULT_MAX_OUTPUT_TOKENS } from "../services/chat-service.js";
-import { UserConfigSchema, LLMConfigSchema, ContentGenConfigSchema, CURRENT_CONFIG_VERSION, LLM_CONFIG_FILE_FORMAT_VERSION } from "@knowledge-world/shared";
+import { UserConfigSchema, LLMConfigSchema, ContentGenConfigSchema, CURRENT_CONFIG_VERSION, LLM_CONFIG_FILE_FORMAT_VERSION, LLM_CONNECTION_FILE_FORMAT_VERSION } from "@knowledge-world/shared";
 import { connectionModel, getThinkingCapability } from "@knowledge-world/shared";
 import type { UserConfig } from "@knowledge-world/shared";
 import { config } from "../config.js";
@@ -12,6 +12,7 @@ import { maskApiKey } from "../agents/path-guard.js";
 import { redactApiKey } from "../services/logger.js";
 import { reSeedForLanguage, resolveSeedDir } from "../services/seed-service.js";
 import { listAvailableModels } from "../services/llm/list-models.js";
+import { lookupModelMetadata } from "../services/model-metadata.js";
 import { getSelectableConnectionModel } from "../services/session-llm-resolver.js";
 import {
   requestDataRoot,
@@ -244,7 +245,7 @@ export async function configRoutes(app: FastifyInstance): Promise<void> {
     const { llms } = await service.readConnections(dirKey);
     if (!Object.hasOwn(llms, req.params.id)) return reply.code(404).send({ error: "LLM configuration not found" });
     const { api_key: _key, ...connection } = llms[req.params.id];
-    return { _format: "kw-llm-config", _version: 2, name: connection.name, config: connection };
+    return { _format: "kw-llm-config", _version: LLM_CONNECTION_FILE_FORMAT_VERSION, name: connection.name, config: connection };
   });
 
   app.put(connectionsUrl + "/active", async (req, reply) => {
@@ -505,6 +506,26 @@ export async function configRoutes(app: FastifyInstance): Promise<void> {
       const errorMsg = err instanceof Error ? err.message : String(err);
       req.log.error({ userId, protocol: listConfig.protocol, errMsg: errorMsg }, "config: POST /api/config/list-models/:userId failed");
       return { ok: false, error: errorMsg };
+    }
+  });
+
+  // Best-effort model metadata lookup by model ID (models.dev catalog).
+  // 匹配不到/网络失败一律返回 {}，不向客户端报错。
+  app.post("/api/config/model-metadata/:userId", async (req, reply) => {
+    const { userId } = req.params as { userId: string };
+    const parsed = z.object({
+      model: z.string().trim().min(1),
+      provider: z.string().optional(),
+      base_url: z.string().optional(),
+      protocol: z.string().optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) return reply.send({});
+    try {
+      const metadata = await lookupModelMetadata(parsed.data);
+      return metadata ?? {};
+    } catch (err) {
+      req.log.warn({ userId, model: parsed.data.model, err }, "config: POST /api/config/model-metadata/:userId failed");
+      return {};
     }
   });
 

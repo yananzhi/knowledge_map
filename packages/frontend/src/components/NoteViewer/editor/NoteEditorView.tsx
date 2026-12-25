@@ -277,7 +277,6 @@ export function NoteEditorView({
           <button type="button" aria-pressed={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
             {t("noteEditor.find")}
           </button>
-          <OutlineTool editor={editor} />
           <SourceTool adapter={adapter} />
           <button type="button" data-testid="note-editor-help-button"
             aria-label={t("noteEditor.helpButton")} title={t("noteEditor.helpButton")}
@@ -289,6 +288,8 @@ export function NoteEditorView({
           editor.focus();
         }} />}
       </div>}
+      <div className="note-editor-workspace">
+      {adapter && <OutlineTool editor={editor} />}
       <div className="note-editor-content" data-testid="note-editor">
         {adapter && !readOnly && <TableTools editor={editor} />}
         <MathReadOnly.Provider value={readOnly || !!loadError}>
@@ -307,6 +308,7 @@ export function NoteEditorView({
           />
         </BlockNoteViewRaw>
         </MathReadOnly.Provider>
+      </div>
       </div>
       {helpOpen ? (
         <div

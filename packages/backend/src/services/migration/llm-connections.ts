@@ -13,11 +13,38 @@ export function legacyConnectionId(name: string): string {
 }
 
 export function legacyConnection(name: string, config: LLMConfig): LlmConnection {
-  const { model, max_tokens, thinking_mode, thinking_budget, thinking_effort, vision, ...connection } = config;
+  const { model, max_tokens, thinking_mode, thinking_budget, thinking_effort, vision, proxy_url, ...connection } = config;
   return {
     ...connection, name, default_model: model,
-    models: [{ model, max_tokens, thinking_mode, thinking_budget, thinking_effort, vision }],
+    models: [{
+      model, max_tokens, thinking_mode, thinking_budget, thinking_effort, vision,
+      ...(proxy_url !== undefined ? { proxy_url } : {}),
+    }],
   };
+}
+
+/** V16/V17 连接级 proxy_url → 迁移到每个模型（已有模型级 proxy_url 的保留）。 */
+function migrateConnectionProxyToModels(raw: Record<string, unknown>): Record<string, unknown> {
+  const llms = raw.llms;
+  if (!llms || typeof llms !== "object" || Array.isArray(llms)) return raw;
+  const nextLlms: Record<string, unknown> = {};
+  for (const [id, rawConnection] of Object.entries(llms as Record<string, unknown>)) {
+    if (!rawConnection || typeof rawConnection !== "object" || Array.isArray(rawConnection)) {
+      nextLlms[id] = rawConnection;
+      continue;
+    }
+    const { proxy_url: connectionProxy, ...connection } = rawConnection as Record<string, unknown>;
+    if (typeof connectionProxy === "string" && connectionProxy.trim() && Array.isArray(connection.models)) {
+      connection.models = connection.models.map(rawModel => {
+        if (!rawModel || typeof rawModel !== "object" || Array.isArray(rawModel)) return rawModel;
+        const model = rawModel as Record<string, unknown>;
+        if (model.proxy_url !== undefined) return model;
+        return { ...model, proxy_url: connectionProxy };
+      });
+    }
+    nextLlms[id] = connection;
+  }
+  return { ...raw, llms: nextLlms };
 }
 
 /** Runtime shape for valid older settings, including values that V16 can no longer write. */
@@ -51,8 +78,13 @@ export function isLegacyConnectionSettings(raw: Record<string, unknown>): boolea
 
 export function upgradeConnectionConfig(raw: Record<string, unknown>): UserConnectionConfig {
   if (raw._version === CURRENT_CONFIG_VERSION) return UserConnectionConfigSchema.parse(raw);
+  if (raw._version === 16) {
+    const migrated = migrateConnectionProxyToModels(raw);
+    return UserConnectionConfigSchema.parse({ ...migrated, _version: CURRENT_CONFIG_VERSION });
+  }
   if (raw._version === MISSTAMPED_SEED_SETTINGS_VERSION) {
-    const corrected = UserConnectionConfigSchema.safeParse({ ...raw, _version: CURRENT_CONFIG_VERSION });
+    const migrated = migrateConnectionProxyToModels(raw);
+    const corrected = UserConnectionConfigSchema.safeParse({ ...migrated, _version: CURRENT_CONFIG_VERSION });
     if (corrected.success) return corrected.data;
   }
   if (!isLegacyConnectionSettings(raw)) throw new Error("Unsupported settings version");

@@ -18,14 +18,78 @@
   min-width: 2.75rem;
 }
 
+.note-editor-workspace {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  flex: 1 0 auto;
+}
+
+.note-outline-panel {
+  box-sizing: border-box;
+  position: sticky;
+  top: 3.25rem;
+  align-self: flex-start;
+  flex: 0 0 15rem;
+  width: 15rem;
+  max-height: calc(100dvh - 3.5rem);
+  overflow: auto;
+  padding: 0.75rem;
+  border-right: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.note-outline-panel-collapsed {
+  flex-basis: 2.75rem;
+  width: 2.75rem;
+  padding: 0.5rem;
+}
+
+.note-outline-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2rem;
+  border: 0;
+  border-radius: 6px;
+  color: #334155;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+  font: 600 0.875rem system-ui, "Segoe UI", sans-serif;
+}
+
+.note-outline-toggle:hover { background: #e2e8f0; }
+.note-outline-toggle span:first-child { font-size: 1.25rem; line-height: 1; }
+.note-outline-panel .note-outline { margin-top: 0.5rem; }
+.note-outline-panel .note-outline button {
+  border: 0;
+  border-radius: 4px;
+  padding-block: 0.35rem;
+  color: #475569;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+  font: 0.8125rem/1.4 system-ui, "Segoe UI", sans-serif;
+}
+.note-outline-panel .note-outline button:hover { color: #1d4ed8; background: #dbeafe; }
+
 .note-editor-content {
   width: 100%;
   box-sizing: border-box;
   padding-inline: 12px;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
   max-width: 52rem;
   margin: 0 auto;
   padding-block: 1rem;
+}
+
+@media (max-width: 767px) {
+  .note-outline-panel { flex-basis: 10rem; width: 10rem; padding: 0.5rem; }
+  .note-outline-panel-collapsed { flex-basis: 2.5rem; width: 2.5rem; }
+  .note-editor-content { padding-inline: 8px; }
 }
 
 .note-tools button:focus-visible,

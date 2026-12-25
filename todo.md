@@ -4,6 +4,25 @@
 
 ---
 
+## 左侧抽屉宽度支持拖拽调整（所有左侧面板，2026-12-18，暂不实现）
+
+**需求**：设置页以及所有左侧抽屉面板的宽度当前固定，无法拖拽调整；要求支持拖动右边缘改变宽度（左右大小可拉）。
+
+**范围**：不是只改设置页，而是所有左侧面板：设置（SettingsPanel）、历史（HistoryPanel）、个人（ProfilePanel）、学习计划（LearningPlanPanel）、Skills（SkillsPanel）。
+
+**现状**：
+- `SettingsPanel.tsx` 的抽屉内联样式写死 `width: 380`（`position: fixed; left: 48`）。
+- `DesktopLayout.tsx` 的 `dockedLeftWidth` 写死：pinned 时设置/历史/个人/Skills 占位 380，学习计划 400；占位宽度决定中间内容区被推开的距离。
+- 聊天面板拖拽已有实现可参考：`useLayoutState.ts` 的 `handleMouseDown/Move/Up` 与 `DesktopLayout.tsx` 的分隔拖拽条。
+
+**待办**：
+- [ ] 所有左侧面板右边缘加拖拽手柄（桌面端；移动端保持全宽不参与）。
+- [ ] 拖拽时抽屉宽度与 pinned 占位宽度同步变化；unpinned 浮层模式只改抽屉自身宽度。
+- [ ] 统一/合理的最小最大宽度限制，并持久化各面板宽度。
+- [ ] 确认各面板内容在宽度变化时布局自适应（尤其 LLM 配置卡片）。
+
+---
+
 ## 既有测试失败（非本次改动引入，2026-06-30 mock 全量测试发现）
 
 以下 2 个用例在 `cd packages/backend && npm test` 中失败，经核查均为**既有问题**，与 asar 打包迁移 / autoUpdater 修复无关（`git diff --stat` 对应文件为空）。暂不修复，留待后续处理。

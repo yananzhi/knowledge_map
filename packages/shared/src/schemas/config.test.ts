@@ -1,6 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { LLMConfigSchema, LLMConfigFileSchema, LLM_CONFIG_FILE_FORMAT_VERSION, UserConfigSchema, ContentGenConfigSchema } from "./config.js";
+import {
+  LLMConfigSchema, LLMConfigFileSchema, LLM_CONFIG_FILE_FORMAT_VERSION, UserConfigSchema, ContentGenConfigSchema,
+  LlmConnectionSchema, LlmConnectionFileSchema, LLM_CONNECTION_FILE_FORMAT_VERSION, upgradeLlmConnectionFile, connectionModel,
+} from "./config.js";
 
 describe("LLMConfigSchema", () => {
   it("should parse with defaults", () => {
@@ -280,6 +283,70 @@ describe("UserConfigSchema", () => {
         privacyPolicyAccepted: "yes",
       })
     );
+  });
+});
+
+describe("LlmConnectionSchema 模型级 proxy_url", () => {
+  const baseConnection = {
+    name: "Gateway",
+    protocol: "openai" as const,
+    provider: "custom",
+    base_url: "https://gateway.example/v1",
+    default_model: "model-a",
+    models: [
+      { model: "model-a", proxy_url: "http://127.0.0.1:7890" },
+      { model: "model-b" },
+    ],
+  };
+
+  it("proxy_url 存在模型上，连接级 proxy_url 不再落库", () => {
+    const parsed = LlmConnectionSchema.parse({ ...baseConnection, proxy_url: "http://legacy-proxy:7890" });
+    assert.equal(parsed.models[0].proxy_url, "http://127.0.0.1:7890");
+    assert.equal(parsed.models[1].proxy_url, undefined);
+    assert.equal("proxy_url" in parsed, false);
+  });
+
+  it("connectionModel 按所选模型返回各自的代理（留空 = 直连）", () => {
+    const parsed = LlmConnectionSchema.parse(baseConnection);
+    assert.equal(connectionModel(parsed, "model-a")?.proxy_url, "http://127.0.0.1:7890");
+    assert.equal(connectionModel(parsed, "model-b")?.proxy_url, undefined);
+  });
+});
+
+describe("LlmConnectionFileSchema", () => {
+  const v2File = {
+    _format: "kw-llm-config" as const,
+    _version: 2,
+    name: "Gateway",
+    config: {
+      name: "Gateway",
+      protocol: "openai" as const,
+      provider: "custom",
+      base_url: "https://gateway.example/v1",
+      default_model: "model-a",
+      proxy_url: "http://127.0.0.1:7890",
+      models: [
+        { model: "model-a" },
+        { model: "model-b", proxy_url: "http://127.0.0.1:8888" },
+      ],
+    },
+  };
+
+  it("v2 导出文件迁移为 v3：连接级代理下发到模型，已有模型级代理保留", () => {
+    assert.equal(LLM_CONNECTION_FILE_FORMAT_VERSION, 3);
+    const upgraded = upgradeLlmConnectionFile(v2File);
+    const parsed = LlmConnectionFileSchema.parse(upgraded);
+    assert.equal(parsed._version, 3);
+    assert.equal(parsed.config.models[0].proxy_url, "http://127.0.0.1:7890");
+    assert.equal(parsed.config.models[1].proxy_url, "http://127.0.0.1:8888");
+    assert.equal("proxy_url" in parsed.config, false);
+  });
+
+  it("当前 v3 文件直接解析，模型级代理保留", () => {
+    const v3 = upgradeLlmConnectionFile(v2File);
+    const parsed = LlmConnectionFileSchema.parse(v3);
+    assert.equal(parsed._version, 3);
+    assert.equal(parsed.config.models[0].proxy_url, "http://127.0.0.1:7890");
   });
 });
 

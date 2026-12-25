@@ -16,7 +16,7 @@ const gateway = {
   api_key: "test-credential",
   default_model: "small",
   models: [
-    { model: "small", max_tokens: 1024, vision: false },
+    { model: "small", max_tokens: 1024, vision: false, proxy_url: "http://127.0.0.1:7890" },
     { model: "large", max_tokens: 2048, context_window_tokens: 32768, vision: true },
   ],
 };
@@ -43,7 +43,7 @@ test("upgrades V15 configuration without changing its default model or saved cre
   assert.equal(value.llms[value.active_llm].name, "Old gateway");
   assert.equal(value.llms[value.active_llm].models[0].max_tokens, 1024);
   assert.equal((await config.getEffectiveLLMConfig("local")).api_key, gateway.api_key);
-  assert.equal(JSON.parse(await readFile(file, "utf8"))._version, 16);
+  assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
 }));
 
 test("copies credentials and all model params once under concurrent writes", () => fixture(async (config) => {
@@ -95,7 +95,7 @@ test("initial legacy settings written with the map version can be edited", () =>
 test("unknown future settings versions are rejected without rewriting the file", () => fixture(async (config, dir) => {
   await config.addConnection("local", gateway);
   const file = join(dir, "local", "config.json");
-  const future = JSON.stringify({ ...await config.readConnections("local"), _version: 18 });
+  const future = JSON.stringify({ ...await config.readConnections("local"), _version: 19 });
   await writeFile(file, future);
 
   await assert.rejects(config.readConnections("local"), /Unsupported settings version/);
@@ -120,8 +120,62 @@ test("session selection uses row parameters and falls back when that row is remo
   assert.equal(selected.config.max_tokens, 2048);
   assert.equal(selected.config.context_window_tokens, 32768);
   assert.equal(selected.config.vision, true);
+  assert.equal(selected.config.proxy_url, undefined, "large 模型留空代理 = 直连");
   await config.updateConnection("local", id, { ...gateway, name: "Renamed", models: [gateway.models[0]] });
   const fallback = await read();
   assert.equal(fallback.config.model, "small");
+  assert.equal(fallback.config.proxy_url, "http://127.0.0.1:7890", "回退到 small 时用该模型自己的代理");
   assert.ok(fallback.staleOverride);
+}));
+
+for (const version of [16, 17]) {
+  test(`V${version} 连接级 proxy_url 迁移到各模型（已有模型级代理保留）`, () => fixture(async (config, dir) => {
+    const userDir = join(dir, "local");
+    const file = join(userDir, "config.json");
+    await mkdir(userDir);
+    await writeFile(file, JSON.stringify({
+      _version: version,
+      active_llm: "conn-1",
+      llms: {
+        "conn-1": {
+          name: "Gateway",
+          protocol: "openai",
+          provider: "custom",
+          base_url: "https://gateway.example/v1",
+          api_key: "saved-key",
+          proxy_url: "http://127.0.0.1:7890",
+          default_model: "model-a",
+          models: [{ model: "model-a" }, { model: "model-b", proxy_url: "http://127.0.0.1:8888" }],
+        },
+      },
+    }));
+    const state = await config.readConnections("local");
+    const connection = state.llms["conn-1"];
+    assert.equal(connection.models[0].proxy_url, "http://127.0.0.1:7890");
+    assert.equal(connection.models[1].proxy_url, "http://127.0.0.1:8888");
+    assert.equal("proxy_url" in connection, false);
+    assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
+  }));
+}
+
+test("V15 legacy proxy_url 迁移到该配置唯一模型的模型级代理", () => fixture(async (config, dir) => {
+  const userDir = join(dir, "local");
+  const file = join(userDir, "config.json");
+  await mkdir(userDir);
+  await writeFile(file, JSON.stringify({
+    _version: 15,
+    active_llm: "Legacy",
+    llms: {
+      Legacy: {
+        protocol: "openai", provider: "custom", base_url: "https://legacy.example/v1",
+        model: "legacy-model", api_key: "saved-key", proxy_url: "http://127.0.0.1:7890",
+      },
+    },
+  }));
+  const state = await config.readConnections("local");
+  const migrated = Object.values(state.llms)[0];
+  assert.equal(migrated.models[0].model, "legacy-model");
+  assert.equal(migrated.models[0].proxy_url, "http://127.0.0.1:7890");
+  assert.equal("proxy_url" in migrated, false);
+  assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
 }));

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import Fastify from "fastify";
+import { CURRENT_CONFIG_VERSION } from "@knowledge-world/shared";
 import { registerChatSessionRoutes } from "../routes/chat-session-routes.js";
 import { ChatService } from "./chat-service.js";
 import { ConfigService } from "./config-service.js";
@@ -65,7 +66,7 @@ test("V1 map migration keeps its single configuration readable through the V16 c
     assert.equal(settings.active_llm, legacyConnectionId("default"));
     assert.equal(settings.llms[legacyConnectionId("default")].models[0].model, legacyLlm.model);
     assert.equal(settings.llms[legacyConnectionId("default")].api_key, legacyLlm.api_key);
-    assert.equal(JSON.parse(await readFile(file, "utf8"))._version, 16);
+    assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
   }));
 
 test("an upgrade validation failure retains the V15 file and keeps its usable model available", () =>
@@ -87,7 +88,7 @@ test("older Google values outside the adapter limit do not prevent V16 migration
     });
     const migrated = await config.readConnections(user);
     assert.equal(migrated.llms[legacyConnectionId("Original")].models[0].max_tokens, undefined);
-    assert.equal(JSON.parse(await readFile(file, "utf8"))._version, 16);
+    assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
   }));
 
 test("legacy selections survive rename but do not attach to a new config with the same name", () =>

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小书童桌宠 · Bookboy Pet（可嵌入网页）</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<style>
+  /* ============ 演示页外壳样式（不属于桌宠嵌入区，嵌入时不要复制这一段）============ */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background:
+      radial-gradient(1100px 520px at 18% -8%, #bfe8dd 0%, transparent 55%),
+      radial-gradient(900px 500px at 92% 108%, #ffe3c2 0%, transparent 55%),
+      linear-gradient(160deg, #eef7f2 0%, #fdf6ec 55%, #f3ecff 100%);
+    color: #2e2a26;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .demo-stage {
+    width: min(880px, 94vw); margin: 4vh auto 0; text-align: center;
+  }
+  .demo-title {
+    font-family: "KaiTi", "STKaiti", "PingFang SC", serif;
+    font-size: clamp(28px, 5vw, 44px); letter-spacing: .12em; margin: 0;
+  }
+  .demo-sub { color: #6d675f; margin: 10px 0 0; font-size: 15px; }
+  .demo-pet-area {
+    position: relative; margin: 26px auto 0; padding: 110px 20px 46px;
+    background: rgba(255,255,255,.55);
+    border: 3px dashed rgba(62,169,158,.45); border-radius: 28px;
+    display: flex; justify-content: center; align-items: flex-end;
+  }
+  /* 桌面线 */
+  .demo-pet-area::after {
+    content: ""; position: absolute; left: 6%; right: 6%; bottom: 34px; height: 4px;
+    border-radius: 4px; background: repeating-linear-gradient(90deg, rgba(120,90,55,.35) 0 14px, transparent 14px 26px);
+  }
+  /* 演示时把小书童放大一点看（仅演示页生效，不进入嵌入代码） */
+  .demo-pet-area .kb-pet { width: min(318px, 68vw); }
+  .demo-hints { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 22px 0 0; padding: 0; list-style: none; }
+  .demo-hints li {
+    background: #fff; border: 2px solid #2e2a26; border-radius: 999px;
+    padding: 7px 16px; font-size: 14px; font-weight: 600;
+    box-shadow: 3px 3px 0 #2e2a26;
+  }
+  .demo-note {
+    width: min(880px, 94vw); margin: 26px auto 40px; background: #fffdf7;
+    border: 2px solid #2e2a26; border-radius: 16px; padding: 16px 20px;
+    box-shadow: 5px 5px 0 #2e2a26; font-size: 14px; line-height: 1.8; text-align: left;
+  }
+  .demo-note code { background: #f3ead8; padding: 1px 7px; border-radius: 6px; font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+
+<div class="demo-stage">
+  <h1 class="demo-title">小 书 童</h1>
+  <p class="demo-sub">卡通小书童桌宠 · 纯 SVG 内联绘制 · 可嵌入任意网页</p>
+
+  <div class="demo-pet-area">
+
+    <!-- ================================================================
+         BOOKBOY PET · BEGIN EMBED
+         嵌入方法：复制下面这整段（从 BOOKBOY PET 标记到 END 标记，
+         包含 <style>、桌宠 HTML 和 <script>）粘贴到目标网页即可。
+         无任何外部资源引用；所有类名/ id 均以 kb- 前缀作用域化，
+         不会污染宿主页面样式。桌宠默认尺寸约 230px 宽，
+         如需改大小，修改 .kb-pet 的 width 即可（SVG 会等比缩放）。
+    ================================================================= -->
+
+    <style>
+      /* ---------- 小书童桌宠（Bookboy Pet）嵌入样式 ---------- */
+      .kb-pet {
+        --kb-ink: #2e2a26;
+        position: relative;
+        width: min(232px, 62vw);
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        color: var(--kb-ink);
+        user-select: none; -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: none;
+        cursor: grab;
+        outline: none;
+      }
+      .kb-pet.kb-dragging { cursor: grabbing; }
+      .kb-pet .kb-drag { position: relative; will-change: transform; }
+      .kb-pet .kb-jump { transform-origin: 50% 96%; will-change: transform; }
+      .kb-pet .kb-svgwrap { outline: none; border-radius: 24px; }
+      .kb-pet .kb-svgwrap:focus-visible { box-shadow: 0 0 0 4px rgba(62,169,158,.55); }
+      .kb-pet svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+      /* 描边总样式 */
+      .kb-pet svg .kb-ol { stroke: var(--kb-ink); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+      .kb-pet svg .kb-ol-thin { stroke: var(--kb-ink); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+      .kb-pet svg .kb-line { fill: none; stroke: var(--kb-ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+      /* 呼吸待机 */
+      .kb-pet .kb-breathe { transform-origin: 50% 94%; animation: kbBreathe 3.2s ease-in-out infinite; }
+      @keyframes kbBreathe {
+        0%, 100% { transform: scale(1, 1) translateY(0); }
+        50% { transform: scale(1.012, 1.022) translateY(-2px); }
+      }
+
+      /* 头部待机轻摆（与 JS 的跟随变换分层嵌套，避免互相覆盖） */
+      .kb-pet .kb-head-idle { transform-box: fill-box; transform-origin: 50% 88%; animation: kbHeadSway 4.5s ease-in-out infinite; }
+      @keyframes kbHeadSway {
+        0%, 100% { transform: rotate(-1.4deg); }
+        50% { transform: rotate(1.6deg); }
+      }
+      .kb-pet .kb-head-follow { transform-box: fill-box; transform-origin: 50% 88%; will-change: transform; }
+
+      /* 眨眼（每只眼睛独立缩放） */
+      .kb-pet .kb-eye { transform-box: fill-box; transform-origin: 50% 55%; animation: kbBlink 4.2s infinite; }
+      @keyframes kbBlink {
+        0%, 91%, 100% { transform: scaleY(1); }
+        94% { transform: scaleY(.08); }
+        97% { transform: scaleY(1); }
+      }
+
+      /* 开心表情：眉毛上扬 / 嘴巴切换（由 .kb-happy 类驱动） */
+      .kb-pet .kb-brow { transition: transform .18s ease; }
+      .kb-pet.kb-happy .kb-brow { transform: translateY(-5px); }
+      .kb-pet .kb-mouth-open { opacity: 0; transition: opacity .15s ease; }
+      .kb-pet .kb-mouth-idle { transition: opacity .15s ease; }
+      .kb-pet.kb-happy .kb-mouth-open { opacity: 1; }
+      .kb-pet.kb-happy .kb-mouth-idle { opacity: 0; }
+
+      /* 右手小挥动：悬停时 / 开心时 */
+      .kb-pet .kb-arm-r { transform-box: fill-box; transform-origin: 12% 88%; animation: kbArmSway 3.2s ease-in-out infinite; }
+      @keyframes kbArmSway {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(-4deg); }
+      }
+      .kb-pet.kb-happy .kb-arm-r, .kb-pet .kb-svgwrap:hover .kb-arm-r { animation: kbWave .55s ease-in-out infinite; }
+      @keyframes kbWave {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(-13deg); }
+      }
+
+      /* 流苏 / 发带 / 书本 的小摆动 */
+      .kb-pet .kb-tassel { transform-box: fill-box; transform-origin: 50% 4%; animation: kbSway 2.6s ease-in-out infinite; }
+      .kb-pet .kb-ribbon-tail { transform-box: fill-box; transform-origin: 30% 6%; animation: kbSway 2.2s ease-in-out infinite reverse; }
+      .kb-pet .kb-book { transform-box: fill-box; transform-origin: 70% 90%; animation: kbBookBob 3.2s ease-in-out infinite; }
+      @keyframes kbSway {
+        0%, 100% { transform: rotate(-6deg); }
+        50% { transform: rotate(7deg); }
+      }
+      @keyframes kbBookBob {
+        0%, 100% { transform: rotate(0deg) translateY(0); }
+        50% { transform: rotate(-2.2deg) translateY(-2px); }
+      }
+
+      /* 点击跳一跳：挤压-拉伸-落地 */
+      .kb-pet.kb-jumping .kb-jump { animation: kbJump .68s cubic-bezier(.34,.56,.64,1) 1; }
+      @keyframes kbJump {
+        0% { transform: translateY(0) scale(1, 1); }
+        18% { transform: translateY(5px) scale(1.09, .87); }
+        46% { transform: translateY(-66px) scale(.94, 1.09); }
+        68% { transform: translateY(-14px) scale(1.02, .97); }
+        84% { transform: translateY(0) scale(1.1, .85); }
+        100% { transform: translateY(0) scale(1, 1); }
+      }
+      /* 双击转圈 */
+      .kb-pet.kb-spinning .kb-spin { animation: kbSpin .62s ease-in-out 1; }
+      .kb-pet .kb-spin { transform-origin: 50% 60%; }
+      @keyframes kbSpin {
+        0% { transform: rotateY(0deg); }
+        100% { transform: rotateY(360deg); }
+      }
+
+      /* 地面投影（跳跃时缩小变淡） */
+      .kb-pet .kb-shadow {
+        position: absolute; left: 50%; bottom: 1.5%;
+        width: 56%; height: 18px; border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(38,44,54,.38) 0%, rgba(38,44,54,0) 68%);
+        transform: translateX(-50%) scale(1, 1);
+        pointer-events: none;
+      }
+      .kb-pet.kb-jumping .kb-shadow { animation: kbShadow .68s ease-out 1; }
+      @keyframes kbShadow {
+        0%, 18% { transform: translateX(-50%) scale(1.06, 1); opacity: 1; }
+        46% { transform: translateX(-50%) scale(.55, .8); opacity: .45; }
+        84% { transform: translateX(-50%) scale(1.12, 1); opacity: 1; }
+        100% { transform: translateX(-50%) scale(1, 1); opacity: 1; }
+      }
+
+      /* 说话气泡 */
+      .kb-pet .kb-bubble {
+        position: absolute; top: -4%; right: -16%; z-index: 5;
+        max-width: 168px; padding: 9px 14px;
+        background: #fff; border: 3px solid var(--kb-ink); border-radius: 18px;
+        font-size: 15px; font-weight: 700; line-height: 1.45; white-space: nowrap;
+        box-shadow: 4px 4px 0 rgba(46,42,38,.9);
+        opacity: 0; transform: scale(.7) translateY(8px);
+        transform-origin: 18% 100%;
+        transition: opacity .18s ease, transform .22s cubic-bezier(.34,1.56,.64,1);
+        pointer-events: none;
+      }
+      .kb-pet .kb-bubble::after {
+        content: ""; position: absolute; left: 22px; bottom: -9px;
+        width: 16px; height: 16px; background: #fff;
+        border-right: 3px solid var(--kb-ink); border-bottom: 3px solid var(--kb-ink);
+        transform: rotate(45deg); border-bottom-right-radius: 4px;
+      }
+      .kb-pet .kb-bubble.kb-show { opacity: 1; transform: scale(1) translateY(0); }
+
+      /* 跳跃粒子（JS 生成） */
+      .kb-pet .kb-particles { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+      .kb-pet .kb-particle {
+        position: absolute; bottom: 16%; font-size: 20px; line-height: 1;
+        animation: kbParticle .85s ease-out forwards;
+      }
+      @keyframes kbParticle {
+        0% { transform: translate(0, 0) scale(.5) rotate(0deg); opacity: 0; }
+        15% { opacity: 1; }
+        100% { transform: translate(var(--kb-dx, 0px), -96px) scale(1.15) rotate(var(--kb-rot, 24deg)); opacity: 0; }
+      }
+
+      /* 尊重减弱动效偏好 */
+      @media (prefers-reduced-motion: reduce) {
+        .kb-pet .kb-breathe, .kb-pet .kb-head-idle, .kb-pet .kb-eye,
+        .kb-pet .kb-arm-r, .kb-pet .kb-tassel, .kb-pet .kb-ribbon-tail,
+        .kb-pet .kb-book, .kb-pet.kb-jumping .kb-jump,
+        .kb-pet.kb-jumping .kb-shadow, .kb-pet.kb-spinning .kb-spin {
+          animation: none !important;
+        }
+      }
+    </style>
+
+    <div class="kb-pet" id="kbBookboyPet">
+      <div class="kb-bubble" id="kbBubble" aria-hidden="true">你好，我是小书童！</div>
+      <div class="kb-drag" id="kbDrag">
+        <div class="kb-jump">
+          <div class="kb-spin">
+            <div class="kb-breathe">
+              <div class="kb-svgwrap" id="kbSvgwrap" role="button" tabindex="0"
+                   aria-label="小书童桌宠：点击跳一跳，双击转个圈，也可以拖动我"
+                   title="点一点跳一跳 · 双击转圈 · 可以拖动">
+              <svg viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg" role="img"
+                   aria-label="卡通小书童：头顶发髻，穿青绿色长衫，抱着一本红书">
+                <defs>
+                  <clipPath id="kbEyeLClip"><ellipse cx="144" cy="168" rx="19" ry="23"/></clipPath>
+                  <clipPath id="kbEyeRClip"><ellipse cx="216" cy="168" rx="19" ry="23"/></clipPath>
+                </defs>
+
+                <!-- 背后斜挎的卷轴筒 -->
+                <g transform="rotate(-17 94 205)">
+                  <rect class="kb-ol" x="82" y="158" width="24" height="96" rx="11" fill="#f4e4bd"/>
+                  <rect x="82" y="172" width="24" height="11" fill="#d94f3d"/>
+                  <rect x="82" y="226" width="24" height="11" fill="#d94f3d"/>
+                  <line x1="82" y1="183" x2="106" y2="183" stroke="#2e2a26" stroke-width="3"/>
+                  <line x1="82" y1="226" x2="106" y2="226" stroke="#2e2a26" stroke-width="3"/>
+                </g>
+
+                <!-- 后脑头发（衬在脸两侧） -->
+                <path class="kb-ol" d="M101 152 C90 76 128 40 180 40 C232 40 270 76 259 152 C264 192 252 218 238 226 L122 226 C108 218 96 192 101 152 Z" fill="#33261e"/>
+
+                <!-- 右臂：抬起挥手（画在身体之前，肩部被衣身压住） -->
+                <g class="kb-arm-r">
+                  <path class="kb-ol" d="M224 238 C248 224 268 206 278 186 L252 170 C238 190 222 204 210 214 C214 226 218 233 224 238 Z" fill="#2f968b"/>
+                  <path class="kb-ol-thin" d="M252 170 L278 186 L270 200 L244 184 Z" fill="#fff6e5"/>
+                  <path class="kb-ol-thin" d="M261 170 C258 157 265 148 271 152 C271 141 282 139 284 150 C290 143 299 150 296 161 C302 166 300 178 292 181 C293 188 287 192 280 190 L272 190 C264 190 259 182 261 170 Z" fill="#ffd9b8"/>
+                </g>
+
+                <!-- 腿与鞋（画在袍摆之前） -->
+                <path class="kb-ol" d="M148 330 L150 358 L172 358 L174 330 Z" fill="#4a6396"/>
+                <path class="kb-ol" d="M188 330 L190 358 L212 358 L214 330 Z" fill="#4a6396"/>
+                <path class="kb-ol" d="M136 362 C150 353 172 354 180 363 C184 369 181 376 170 377 L138 377 C128 376 128 367 136 362 Z" fill="#33302b"/>
+                <path class="kb-ol" d="M182 363 C194 354 216 353 224 362 C232 367 232 376 222 377 L190 377 C179 376 176 369 182 363 Z" fill="#33302b"/>
+                <path d="M141 364 C152 359 168 359 176 364" fill="none" stroke="#fff6e5" stroke-width="3.5" stroke-linecap="round"/>
+
+                <!-- 身体：青绿色长衫 -->
+                <path class="kb-ol" d="M136 218 C118 230 112 268 116 334 C150 344 210 344 244 334 C248 268 242 230 224 218 C202 206 158 206 136 218 Z" fill="#3aa99e"/>
+                <!-- 长衫交领内衫 -->
+                <path d="M158 210 L181 248 L204 214 L204 232 L181 266 L158 230 Z" fill="#fff6e5" stroke="#2e2a26" stroke-width="3.5" stroke-linejoin="round"/>
+                <path d="M181 248 L214 282" fill="none" stroke="#257a70" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="191" cy="262" r="4.5" fill="#e8a33d" stroke="#2e2a26" stroke-width="2.5"/>
+                <circle cx="201" cy="275" r="4.5" fill="#e8a33d" stroke="#2e2a26" stroke-width="2.5"/>
+                <!-- 袍摆下沿花边 -->
+                <path d="M120 322 C155 332 205 332 240 322" fill="none" stroke="#fff6e5" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/>
+                <!-- 腰带 -->
+                <path class="kb-ol" d="M117 284 L243 284 L244 305 L116 305 Z" fill="#e8a33d"/>
+                <path d="M117 289 L243 289" stroke="#c77f22" stroke-width="3"/>
+                <!-- 腰带蝴蝶结 -->
+                <ellipse class="kb-ol-thin" cx="169" cy="295" rx="13" ry="9" fill="#f2b84e" transform="rotate(-18 169 295)"/>
+                <ellipse class="kb-ol-thin" cx="192" cy="295" rx="13" ry="9" fill="#f2b84e" transform="rotate(18 192 295)"/>
+                <circle class="kb-ol-thin" cx="180" cy="295" r="7" fill="#d94f3d"/>
+                <!-- 流苏 -->
+                <g class="kb-tassel">
+                  <line x1="180" y1="302" x2="180" y2="316" stroke="#2e2a26" stroke-width="3.5" stroke-linecap="round"/>
+                  <circle cx="180" cy="320" r="5" fill="#d94f3d" stroke="#2e2a26" stroke-width="2.5"/>
+                  <path d="M173 326 L176 338 M180 327 L180 340 M187 326 L184 338" stroke="#d94f3d" stroke-width="3.5" stroke-linecap="round"/>
+                </g>
+
+                <!-- 左袖：宽袖垂下托书（画在书之前） -->
+                <path class="kb-ol" d="M142 226 C114 238 94 260 82 288 L114 304 C128 280 144 262 158 250 C154 240 148 231 142 226 Z" fill="#2f968b"/>
+                <path class="kb-ol-thin" d="M82 288 L114 304 L122 292 L92 276 Z" fill="#fff6e5"/>
+
+                <!-- ===== 头部（JS 跟随层 > 待机摆动层）===== -->
+                <g class="kb-head-follow" id="kbHeadFollow">
+                  <g class="kb-head-idle">
+                    <!-- 耳朵 -->
+                    <ellipse class="kb-ol" cx="104" cy="156" rx="13" ry="17" fill="#ffd9b8"/>
+                    <ellipse class="kb-ol" cx="256" cy="156" rx="13" ry="17" fill="#ffd9b8"/>
+                    <path d="M100 150 C104 154 104 160 101 164" fill="none" stroke="#d99a68" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M260 150 C256 154 256 160 259 164" fill="none" stroke="#d99a68" stroke-width="3" stroke-linecap="round"/>
+
+                    <!-- 脸 -->
+                    <ellipse class="kb-ol" cx="180" cy="150" rx="77" ry="72" fill="#ffdfc2"/>
+
+                    <!-- 腮红与小雀斑 -->
+                    <ellipse cx="124" cy="190" rx="15" ry="8.5" fill="#ff9d9d" opacity=".65"/>
+                    <ellipse cx="236" cy="190" rx="15" ry="8.5" fill="#ff9d9d" opacity=".65"/>
+                    <circle cx="116" cy="182" r="2.2" fill="#d99a68"/>
+                    <circle cx="126" cy="185" r="2.2" fill="#d99a68"/>
+                    <circle cx="244" cy="182" r="2.2" fill="#d99a68"/>
+                    <circle cx="234" cy="185" r="2.2" fill="#d99a68"/>
+
+                    <!-- 两侧鬓发 -->
+                    <path class="kb-ol" d="M109 116 C97 148 99 186 112 212 C121 196 121 162 118 138 C116 126 112 118 109 116 Z" fill="#33261e"/>
+                    <path class="kb-ol" d="M251 116 C263 146 262 182 250 206 C241 192 240 163 242 140 C244 128 248 119 251 116 Z" fill="#33261e"/>
+
+                    <!-- 刘海 -->
+                    <path class="kb-ol" d="M103 142 C100 78 134 54 180 54 C226 54 260 80 257 142 C244 116 228 112 214 128 C205 106 186 102 172 124 C160 104 140 106 130 128 C118 112 108 122 103 142 Z" fill="#33261e"/>
+                    <path d="M122 96 C140 74 170 66 196 70" fill="none" stroke="#5a4636" stroke-width="4" stroke-linecap="round"/>
+
+                    <!-- 发髻与发带 -->
+                    <g class="kb-ribbon-tail">
+                      <path class="kb-ol-thin" d="M242 58 C260 72 266 94 259 118 C250 102 243 84 238 68 Z" fill="#5b8dd9"/>
+                      <path class="kb-ol-thin" d="M234 64 C244 82 246 100 240 118 C234 100 231 82 230 70 Z" fill="#4a73b8"/>
+                    </g>
+                    <circle class="kb-ol" cx="234" cy="52" r="25" fill="#33261e"/>
+                    <path d="M218 46 C226 36 242 34 252 44" fill="none" stroke="#5a4636" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="210" y1="40" x2="258" y2="58" stroke="#e8a33d" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="208" cy="39" r="6" fill="#f2c14e" stroke="#2e2a26" stroke-width="3"/>
+                    <ellipse class="kb-ol-thin" cx="220" cy="34" rx="12" ry="8" fill="#5b8dd9" transform="rotate(-24 220 34)"/>
+                    <ellipse class="kb-ol-thin" cx="248" cy="36" rx="12" ry="8" fill="#5b8dd9" transform="rotate(24 248 36)"/>
+                    <circle class="kb-ol-thin" cx="234" cy="37" r="6.5" fill="#f2c14e"/>
+
+                    <!-- 玉石小发饰 -->
+                    <g transform="translate(126 92)">
+                      <circle r="10" fill="#7fc8a9" stroke="#2e2a26" stroke-width="3"/>
+                      <circle r="5.5" fill="#a8dcc0" stroke="#2e2a26" stroke-width="2.5"/>
+                      <circle cx="-2" cy="-2" r="1.8" fill="#ffffff"/>
+                    </g>
+
+                    <!-- 眉毛 -->
+                    <path class="kb-brow kb-line" d="M124 142 C136 134 156 134 166 141"/>
+                    <path class="kb-brow kb-line" d="M194 141 C204 134 224 134 236 142"/>
+
+                    <!-- 左眼 -->
+                    <g class="kb-eye">
+                      <ellipse class="kb-ol-thin" cx="144" cy="168" rx="19" ry="23" fill="#ffffff"/>
+                      <g clip-path="url(#kbEyeLClip)">
+                        <g class="kb-pupil">
+                          <ellipse cx="144" cy="170" rx="12.5" ry="17.5" fill="#5a3a26"/>
+                          <ellipse cx="144" cy="172" rx="6.5" ry="10.5" fill="#241509"/>
+                          <circle cx="139" cy="163" r="4.2" fill="#ffffff"/>
+                          <circle cx="148.5" cy="176" r="2" fill="#ffffff" opacity=".9"/>
+                        </g>
+                      </g>
+                      <path d="M125 160 C130 146 158 146 163 160" fill="none" stroke="#2e2a26" stroke-width="6" stroke-linecap="round"/>
+                      <path d="M126 159 L118 153" stroke="#2e2a26" stroke-width="4.5" stroke-linecap="round"/>
+                    </g>
+                    <!-- 右眼 -->
+                    <g class="kb-eye">
+                      <ellipse class="kb-ol-thin" cx="216" cy="168" rx="19" ry="23" fill="#ffffff"/>
+                      <g clip-path="url(#kbEyeRClip)">
+                        <g class="kb-pupil">
+                          <ellipse cx="216" cy="170" rx="12.5" ry="17.5" fill="#5a3a26"/>
+                          <ellipse cx="216" cy="172" rx="6.5" ry="10.5" fill="#241509"/>
+                          <circle cx="211" cy="163" r="4.2" fill="#ffffff"/>
+                          <circle cx="220.5" cy="176" r="2" fill="#ffffff" opacity=".9"/>
+                        </g>
+                      </g>
+                      <path d="M197 160 C202 146 230 146 235 160" fill="none" stroke="#2e2a26" stroke-width="6" stroke-linecap="round"/>
+                      <path d="M234 159 L242 153" stroke="#2e2a26" stroke-width="4.5" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- 鼻子 -->
+                    <path d="M179 180 C182 184 182 187 178 189" fill="none" stroke="#d99a68" stroke-width="3.5" stroke-linecap="round"/>
+
+                    <!-- 嘴巴：平时微笑 -->
+                    <path class="kb-mouth-idle kb-line" d="M168 197 C175 205 185 205 193 197"/>
+                    <!-- 嘴巴：开心大笑 -->
+                    <g class="kb-mouth-open">
+                      <path d="M164 194 C170 210 190 210 197 194 C188 200 173 200 164 194 Z" fill="#8a3b2e" stroke="#2e2a26" stroke-width="3.5" stroke-linejoin="round"/>
+                      <ellipse cx="180" cy="203" rx="7" ry="3.6" fill="#ff8fa3"/>
+                    </g>
+                  </g>
+                </g>
+
+                <!-- 红本书：抱在怀前 -->
+                <g class="kb-book">
+                  <g transform="rotate(-8 112 300)">
+                    <rect class="kb-ol-thin" x="70" y="238" width="96" height="118" rx="10" fill="#fff6e5"/>
+                    <rect class="kb-ol" x="60" y="244" width="96" height="118" rx="10" fill="#d94f3d"/>
+                    <path d="M60 254 C60 248 65 244 71 244 L78 244 L78 362 L71 362 C65 362 60 358 60 352 Z" fill="#b93a2c"/>
+                    <rect x="86" y="258" width="58" height="90" rx="6" fill="none" stroke="#f2c14e" stroke-width="3"/>
+                    <text x="116" y="312" text-anchor="middle" font-size="42" font-weight="700" fill="#ffe9a8"
+                          font-family="'KaiTi','STKaiti','PingFang SC',serif">书</text>
+                    <line x1="98" y1="322" x2="134" y2="322" stroke="#f2c14e" stroke-width="2.5"/>
+                    <circle cx="104" cy="332" r="2.4" fill="#f2c14e"/>
+                    <circle cx="116" cy="332" r="2.4" fill="#f2c14e"/>
+                    <circle cx="128" cy="332" r="2.4" fill="#f2c14e"/>
+                  </g>
+                  <!-- 压在书角的小手 -->
+                  <ellipse class="kb-ol-thin" cx="154" cy="330" rx="16" ry="12" fill="#ffd9b8" transform="rotate(-22 154 330)"/>
+                  <path d="M146 324 C151 329 151 335 147 339" fill="none" stroke="#d99a68" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M156 322 C161 327 161 334 157 338" fill="none" stroke="#d99a68" stroke-width="3" stroke-linecap="round"/>
+                </g>
+              </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="kb-shadow"></div>
+      <div class="kb-particles" id="kbParticles"></div>
+    </div>
+
+    <script>
+      (function () {
+        var root = document.getElementById("kbBookboyPet");
+        if (!root) return;
+        var wrap = root.querySelector(".kb-svgwrap");
+        var bubble = root.querySelector(".kb-bubble");
+        var dragLayer = root.querySelector(".kb-drag");
+        var head = root.querySelector(".kb-head-follow");
+        var pupils = root.querySelectorAll(".kb-pupil");
+        var particles = root.querySelector("#kbParticles");
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        var phrases = [
+          "去读书啦！",
+          "我来啦！",
+          "今天也要加油哦！",
+          "嘿嘿，被你点到了！",
+          "陪我一起读书吧～",
+          "跳一跳，清醒一下！",
+          "书里有宝藏哦！"
+        ];
+        var lastPhrase = -1;
+        var bubbleTimer = null;
+
+        function showBubble(text) {
+          bubble.textContent = text;
+          bubble.classList.add("kb-show");
+          clearTimeout(bubbleTimer);
+          bubbleTimer = setTimeout(function () { bubble.classList.remove("kb-show"); }, 1600);
+        }
+
+        function pickPhrase() {
+          var i;
+          do { i = Math.floor(Math.random() * phrases.length); } while (i === lastPhrase);
+          lastPhrase = i;
+          return phrases[i];
+        }
+
+        function spawnParticles() {
+          if (reduceMotion) return;
+          var glyphs = ["♥", "★", "✦", "♪"];
+          var colors = ["#e85d75", "#e8a33d", "#3aa99e", "#7a6fd0"];
+          for (var i = 0; i < 10; i++) {
+            var s = document.createElement("span");
+            s.className = "kb-particle";
+            s.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+            s.style.color = colors[Math.floor(Math.random() * colors.length)];
+            s.style.left = "calc(50% + " + (Math.random() * 110 - 55) + "px)";
+            s.style.setProperty("--kb-dx", (Math.random() * 90 - 45) + "px");
+            s.style.setProperty("--kb-rot", (Math.random() * 90 - 45) + "deg");
+            s.style.fontSize = (15 + Math.random() * 13) + "px";
+            particles.appendChild(s);
+            (function (el) {
+              setTimeout(function () { el.remove(); }, 900);
+            })(s);
+          }
+        }
+
+        function jump() {
+          root.classList.remove("kb-jumping", "kb-happy");
+          void root.offsetWidth; /* 重启动画 */
+          root.classList.add("kb-jumping", "kb-happy");
+          showBubble(pickPhrase());
+          spawnParticles();
+          setTimeout(function () { root.classList.remove("kb-happy"); }, 720);
+          setTimeout(function () { root.classList.remove("kb-jumping"); }, 720);
+        }
+
+        function spin() {
+          root.classList.remove("kb-spinning");
+          void root.offsetWidth;
+          root.classList.add("kb-spinning");
+          showBubble("转圈圈啦！");
+          setTimeout(function () { root.classList.remove("kb-spinning"); }, 680);
+        }
+
+        /* ---- 眼睛跟随鼠标（触屏/无鼠标时走待机环视） ---- */
+        var lastMoveAt = 0;
+        var idleTarget = { x: 0, y: 0 };
+
+        function applyLook(nx, ny) {
+          var px = nx * 6.5, py = ny * 4.5;
+          for (var i = 0; i < pupils.length; i++) {
+            pupils[i].setAttribute("transform", "translate(" + px + " " + py + ")");
+          }
+          head.style.transform =
+            "translate(" + (nx * 4) + "px," + (ny * 2.5) + "px) rotate(" + (nx * 3.5) + "deg)";
+        }
+
+        window.addEventListener("pointermove", function (e) {
+          lastMoveAt = Date.now();
+          var r = root.getBoundingClientRect();
+          var cx = r.left + r.width / 2, cy = r.top + r.height * 0.42;
+          var dx = e.clientX - cx, dy = e.clientY - cy;
+          var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          var k = Math.min(1, dist / 320); /* 越远越明显，近了柔和 */
+          applyLook((dx / dist) * k, (dy / dist) * k * 0.8);
+        }, { passive: true });
+
+        /* 鼠标不动时：偶尔环视 */
+        setInterval(function () {
+          if (Date.now() - lastMoveAt < 3500) return;
+          idleTarget.x = Math.random() * 1.6 - 0.8;
+          idleTarget.y = Math.random() * 0.8 - 0.3;
+          applyLook(idleTarget.x, idleTarget.y);
+        }, 2100);
+
+        /* ---- 点击跳一跳 / 双击转圈 / 拖动 ---- */
+        var downX = 0, downY = 0, dragX = 0, dragY = 0, baseDragX = 0, baseDragY = 0, moved = false, dragging = false;
+
+        wrap.addEventListener("pointerdown", function (e) {
+          dragging = true; moved = false;
+          downX = e.clientX;
+          downY = e.clientY;
+          baseDragX = dragX;
+          baseDragY = dragY;
+          try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* 旧浏览器兜底 */ }
+          root.classList.add("kb-dragging");
+          e.preventDefault();
+        });
+
+        wrap.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          var dx = e.clientX - downX, dy = e.clientY - downY;
+          if (!moved && Math.sqrt(dx * dx + dy * dy) > 7) moved = true;
+          if (moved) {
+            dragX = baseDragX + dx;
+            dragY = baseDragY + dy;
+            dragLayer.style.transform = "translate(" + dragX + "px," + dragY + "px)";
+          }
+        });
+
+        wrap.addEventListener("pointerup", function (e) {
+          if (!dragging) return;
+          dragging = false;
+          root.classList.remove("kb-dragging");
+          if (!moved) {
+            jump();
+          }
+          /* 拖动后停留在新位置（桌宠行为）；双击可复位见下 */
+        });
+
+        wrap.addEventListener("dblclick", function () {
+          dragX = 0; dragY = 0;
+          dragLayer.style.transition = "transform .35s ease";
+          dragLayer.style.transform = "";
+          setTimeout(function () { dragLayer.style.transition = ""; }, 380);
+          spin();
+        });
+
+        wrap.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jump(); }
+        });
+
+        /* 初次见面 */
+        setTimeout(function () { showBubble("你好，我是小书童！"); }, 650);
+      })();
+    </script>
+    <!-- ================= BOOKBOY PET · END EMBED ================= -->
+
+  </div>
+
+  <ul class="demo-hints">
+    <li>👀 眼睛跟着鼠标走</li>
+    <li>👆 点一点 · 跳一跳</li>
+    <li>🌀 双击转圈圈</li>
+    <li>✋ 可以拖着我走</li>
+    <li>⌨️ Tab 聚焦后按空格也能跳</li>
+  </ul>
+</div>
+
+<div class="demo-note">
+  <strong>如何嵌入到其他网页？</strong><br>
+  打开本文件源码，复制
+  <code>&lt;!-- BOOKBOY PET · BEGIN EMBED --&gt;</code> 与
+  <code>&lt;!-- BOOKBOY PET · END EMBED --&gt;</code>
+  之间的整段代码（含 <code>&lt;style&gt;</code>、桌宠 HTML 与 <code>&lt;script&gt;</code>），
+  粘贴到目标页面的任意位置即可。全部使用内联 SVG 绘制，无图片、无字体、无第三方库依赖，
+  不联网也能显示；所有样式类名均带 <code>kb-</code> 前缀，不会与宿主页面冲突。
+  想改大小，修改嵌入代码里 <code>.kb-pet</code> 的 <code>width</code> 即可，人物会等比缩放。
+</div>
+
+</body>
+</html>
