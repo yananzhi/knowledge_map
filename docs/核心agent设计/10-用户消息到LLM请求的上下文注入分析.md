@@ -13,6 +13,8 @@
 > - 1.3 多步间 System Prompt 刷新：MAP_DIRTY_TOOLS 已改为从工具元数据动态派生，文档中指出的 merge_nodes/add_intermediate_node 缺失不一致已修复
 > - 2.1 会话历史新增滑动窗口截断(CONTEXT_TRUNCATE_THRESHOLD=80)，超过时保留最近60条并插入截断提示，文档未提及
 
+> - 2026-12-25 补充：会话历史进入 LLM 前会先应用 `session.compaction` 检查点（手动 `/compact`）。有有效检查点时发送“早期摘要 + 未覆盖的近期原文”，并跳过 80/60 滑动截断；无检查点时仍按原滑动截断。自动压缩尚未实现。详见 [会话上下文压缩-Compact使用说明.md](会话上下文压缩-Compact使用说明.md) 与 `packages/backend/src/services/chat-service.ts`。
+
 本文档追踪用户输入消息从 HTTP 请求到达 LLM API 调用的完整路径，列出所有注入的 system prompt、上下文信息、工具定义，以及各自的条件和时机。
 
 ## 全局流程概览
@@ -255,6 +257,8 @@ Vercel AI SDK 的 `streamText()` 接收：
 2. 若 `active_llm` 指向一个已配置的命名 LLM，使用该配置（缺失字段用环境变量默认值填充）
 3. 否则使用服务端环境变量默认值（`protocol`、`provider`、`model`、`apiKey`、`baseUrl`）
 4. Zod 校验 + API key 非空检查
+
+**2026-12-25 现状（连接式配置）**：`config.json` 版本为独立的 `CURRENT_CONFIG_VERSION = 18`；`llms` 的 value 是 `LlmConnectionSchema`（`models[]` 可含多个模型），`active_llm` 存连接 ID。当前解析顺序为：会话级覆盖（`session.llm_selection` / 旧 `llm_name`、可独立的 `thinking_effort`）→ 全局 `active_llm` 连接的 `default_model`（`resolveSessionEffectiveLlm`，`packages/backend/src/services/session-llm-resolver.ts`）。未配置可用 API key 时直接报 `LLM API key not configured`，不再回退到服务端环境变量默认值。`max_tokens` 配置在模型级，缺省时使用 `DEFAULT_MAX_OUTPUT_TOKENS`（当前 100000）。
 
 ### 4.2 maxOutputTokens
 

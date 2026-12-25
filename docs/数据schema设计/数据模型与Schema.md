@@ -16,6 +16,12 @@
 >
 > **已过时设计点**：CURRENT_DATA_VERSION=2→4；NodeStatus 4值→3值；MasterySchema 缺 V3 扩展(quiz_count/concepts)；NodeTypeSchema 缺 page:wrongbook；LLMConfig 缺 max_tokens；UserConfig 缺 content_gen/_version；SessionMeta 缺 title_source；MapRoot 缺 _version/_migration_failed
 
+> **2026-12-25 复核（数据/Agent 文档同步）**：
+> - 当前 `CURRENT_DATA_VERSION = 19`。V19 移除 `page:exercise`，练习页并入 `page:quiz`（`packages/backend/src/services/migration/upgrade-node-type-v19.ts`）；V17 新增 `page:note` / `note_uid`。
+> - `config.json` 已改为连接式结构，版本为独立的 `CURRENT_CONFIG_VERSION = 18`（`packages/shared/src/schemas/config.ts:5`）：`llms` 的 value 是 `LlmConnectionSchema`（含 `models[]`，每个模型可配 `context_window_tokens` / `max_tokens` / `thinking_*` / `vision` / `proxy_url`）。旧单 LLM 形态仍可兼容读取。
+> - 模型元数据可按 models.dev 目录尽力填充（`packages/backend/src/services/model-metadata.ts`）；设置页 token 数量输入支持 `128K` / `1.5M` 简写（`packages/frontend/src/utils/token-count.ts`）。二者都是设置辅助，不是上下文预算统计。
+> - 本页 §3.1、§5.1、§8 与附录保留早期 V1–V3 设计快照；当前字段以 `packages/shared/src/schemas/` 为准，V19 具体变更见 [数据格式 兼容升级方案.md](数据格式 兼容升级方案.md)。
+
 本文档定义用户数据目录结构、各数据文件的精确 Schema（Zod 定义）、命名规范、三层日志设计、受保护路径，以及 V1→V2→V3 的演进记录。
 
 ---
@@ -150,6 +156,8 @@ nodes/
 
 > 以下 Zod Schema 与代码 `packages/shared/src/schemas/` 保持同步。
 
+> 版本提示：下方代码片段与枚举是早期快照（缺 `page:wrongbook`、`page:note` 等）；当前定义见 `packages/shared/src/schemas/map.ts:30-70`，`page:exercise` 只保留在 V18 及以前的冻结枚举（`NodeTypeV18Schema`）中。
+
 ### 3.1 node.json — 结构化元数据
 
 变更频率低，节点创建后基本不变。
@@ -209,6 +217,8 @@ const KnowledgeNodeSchema = z.object({
 | `page:quiz` | 测验页面 | 正式测验、考试模拟 |
 | `page:reference` | 参考资料 | 公式表、小抄、速查手册 |
 | `page:other` | 其他页面 | 不便于归类的内容 |
+
+**V19 变更**：上表 `page:exercise` 行自 V19 起作废（并入 `page:quiz`）；`page:note` 自 V17 起加入。当前有效值见 `NodeTypeSchema`。
 
 **设计决策**：用 `page:intro` 冒号分隔而非嵌套对象——Zod 扁平简单、LLM schema 直接、`startsWith("page:")` 判断方便、`split(":")` 提取子类型。
 
@@ -437,6 +447,13 @@ const UserConfigSchema = z.object({
 
 **多 LLM 格式**：`llms` 是具名配置的 record，`active_llm` 指定当前激活的配置名。向后兼容旧单 LLM 格式 `{ llm: LLMConfig }`，服务层自动迁移。
 
+**2026-12-25 现状（连接式配置，`CURRENT_CONFIG_VERSION = 18`）**：
+- `_version` 为 `CURRENT_CONFIG_VERSION`，不跟随 `CURRENT_DATA_VERSION`。
+- `llms` 是 `Record<connectionId, LlmConnection>`；连接含 `name`、`protocol`（`openai` / `openai-responses` / `anthropic` / `google`）、`provider`、`base_url`、`api_key?`、`openai_store?`、`default_model`、`models: LlmModel[]`。模型级字段含 `context_window_tokens?`、`max_tokens?`、`thinking_mode?`、`thinking_budget?`、`thinking_effort?`、`vision?`、`proxy_url?`。
+- `active_llm` 存连接 ID；会话可用 `llm_selection` 覆盖选中的连接与模型。旧 `llms: Record<name, LLMConfig>` 由 `ConfigService` 兼容迁移为连接。
+- 连接导出文件 `.kw-llm.json` 当前 `_version = LLM_CONNECTION_FILE_FORMAT_VERSION = 3`（v2 旧连接级 `proxy_url` 由 `upgradeLlmConnectionFile` 升级导入）；旧单 LLM 导出文件 `LLMConfigFileSchema` 仍保留 `_version = 1`。
+- 模型元数据（`context_window_tokens` / `max_tokens` / `vision`）由设置页调用 `POST /api/config/model-metadata/:userId` 从 models.dev 目录尽力匹配，仅填充空字段；token 数量输入支持 `128K` / `1.5M` 简写。
+
 **安全标注**：
 - 含敏感数据：`api_key` 是用户 LLM API 密钥
 - 工具禁止读取：Agent 工具不可通过任何途径读取此文件
@@ -544,6 +561,8 @@ const ActionRecordSchema = z.object({
 | `mastery.json` | `_version` | 2 |
 | `config.json` | `_version` | 2 |
 | `chat-sessions/_index.json` | `_version` | 1 |
+
+> 2026-12-25 现状：`map.json` / `node.json` 为 19；`config.json` 为独立的 18；`mastery.json` 的 `_version` 随数据版本写入；`chat-sessions/_index.json` 默认 2。
 
 `actions.jsonl`、`traces/*.jsonl` 仍不加版本号（追加写入）。
 
