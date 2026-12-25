@@ -6,6 +6,7 @@ import path from "node:path";
 import { ChatService } from "./chat-service.js";
 import { createMockModel, type MockLLMResponse } from "../agents/mock-llm.js";
 import { createCompactionCheckpoint, prepareCompaction, projectCompactedHistory } from "./chat-compaction.js";
+import type { ChatSession } from "@knowledge-world/shared";
 
 const TEST_DIR = path.join(process.cwd(), "data-test-chat-service");
 
@@ -126,6 +127,70 @@ describe("ChatService", () => {
       assert.ok(after);
       assert.equal(after.compaction?.summary, "摘要：编辑后的第二版");
       assert.equal(projectCompactedHistory(after.messages, after.compaction).checkpointUsed, true);
+    });
+
+    it("lazy backfill cannot overwrite a concurrently appended message", async () => {
+      const userId = "user1";
+      const sessionId = "s_legacy";
+      const sessionFile = path.join(TEST_DIR, userId, "chat-sessions", `${sessionId}.json`);
+      await fse.ensureDir(path.dirname(sessionFile));
+      await fse.writeJson(sessionFile, {
+        id: sessionId,
+        created_at: "2026-01-01T00:00:00.000Z",
+        messages: [{ role: "user", content: "legacy", ts: "2026-01-01T00:00:00.000Z" }],
+      });
+
+      type InternalWrite = {
+        writeSessionFileAtomic: (uid: string, session: ChatSession, archived?: boolean) => Promise<void>;
+      };
+      const internal = service as unknown as InternalWrite;
+      const original = internal.writeSessionFileAtomic.bind(service);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      let markPaused!: () => void;
+      const paused = new Promise<void>((resolve) => { markPaused = resolve; });
+      let calls = 0;
+      internal.writeSessionFileAtomic = async (uid, session, archived = false) => {
+        calls += 1;
+        if (calls === 1) {
+          markPaused();
+          await gate;
+        }
+        await original(uid, session, archived);
+      };
+
+      const reader = service.readSession(userId, sessionId);
+      await paused;
+      const appender = service.appendOrUpdateMessage(userId, sessionId, {
+        role: "user",
+        content: "after backfill",
+        ts: "2026-02-01T00:00:00.000Z",
+      });
+
+      // Before the fix the append completes while the first backfill is paused (the
+      // backfill holds no session lock); after the fix the append waits for the lock.
+      // Give the pre-fix append a chance to land, then release the stale backfill write.
+      const deadline = Date.now() + 500;
+      while (Date.now() < deadline) {
+        try {
+          const onDisk = await fse.readJson(sessionFile) as { messages?: Array<{ content?: string }> };
+          if (onDisk.messages?.some((message) => message.content === "after backfill")) {
+            break;
+          }
+        } catch {
+          // The append's atomic write may be in flight; retry until the deadline.
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      release();
+      await Promise.all([reader, appender]);
+
+      const finalSession = await service.readSession(userId, sessionId);
+      assert.ok(finalSession);
+      assert.ok(
+        finalSession.messages.some((message) => message.content === "after backfill"),
+        "a concurrently appended message must survive the lazy backfill",
+      );
     });
 
     it("createSession creates session file and updates index", async () => {
