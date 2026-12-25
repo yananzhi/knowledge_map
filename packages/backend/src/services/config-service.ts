@@ -143,6 +143,7 @@ export class ConfigService {
     await this.mutate(userId, state => {
       state.language = config.language;
       state.privacyPolicyAccepted = config.privacyPolicyAccepted;
+      if (config.auto_compaction_enabled !== undefined) state.auto_compaction_enabled = config.auto_compaction_enabled;
       if (config.content_gen !== undefined) state.content_gen = config.content_gen;
       if (config.llms && Object.keys(state.llms).length === 0) {
         const seed = upgradeConnectionConfig({ ...config, _version: 15 });
@@ -155,6 +156,10 @@ export class ConfigService {
 
   async updateLanguage(userId: string, language: UserConfig["language"]): Promise<void> {
     await this.mutate(userId, state => { state.language = language; });
+  }
+
+  async updateAutoCompactionEnabled(userId: string, enabled: boolean): Promise<void> {
+    await this.mutate(userId, state => { state.auto_compaction_enabled = enabled; });
   }
 
   async getEffectiveLLMConfig(userId: string): Promise<LLMConfig> {

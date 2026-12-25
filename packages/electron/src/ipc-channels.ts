@@ -15,6 +15,7 @@ export const IpcChannels = {
   CONFIG_READ: "config:read",
   CONFIG_READ_RAW: "config:readRaw",
   CONFIG_WRITE: "config:write",
+  CONFIG_UPDATE_AUTO_COMPACTION: "config:updateAutoCompaction",
   CONFIG_ADD_LLM: "config:addLLM",
   CONFIG_UPDATE_LLM: "config:updateLLM",
   CONFIG_DELETE_LLM: "config:deleteLLM",

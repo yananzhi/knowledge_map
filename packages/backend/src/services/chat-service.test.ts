@@ -6,8 +6,27 @@ import path from "node:path";
 import { ChatService } from "./chat-service.js";
 import { createMockModel, type MockLLMResponse } from "../agents/mock-llm.js";
 import { createCompactionCheckpoint, prepareCompaction, projectCompactedHistory } from "./chat-compaction.js";
+import { sessionTurnRegistry } from "./concurrency/session-turn-registry.js";
+import type { LLMConfig, LanguageModelV3 } from "./llm/llm.js";
 
 const TEST_DIR = path.join(process.cwd(), "data-test-chat-service");
+
+async function streamAutomatic(service: ChatService, sessionId: string, model: LanguageModelV3, config: LLMConfig, enabled: boolean) {
+  const lease = sessionTurnRegistry.tryClaim("user1", sessionId);
+  assert.ok(lease);
+  const current = await service.appendMessage("user1", sessionId, { role: "user", content: "continue", ts: new Date().toISOString() });
+  const protectedMessageId = current?.messages.at(-1)?.id;
+  assert.ok(protectedMessageId);
+  try {
+    return await service.chatStream(
+      "user1", "continue", config, "system", undefined, model,
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, sessionId,
+      { enabled, lease, protectedMessageId },
+    );
+  } finally {
+    lease.release();
+  }
+}
 
 describe("ChatService", () => {
   let service: ChatService;
@@ -22,11 +41,99 @@ describe("ChatService", () => {
   });
 
   describe("multi-session", () => {
+    it("automatically compacts an old text-only prefix before a pressured request when enabled", async () => {
+      const session = await service.createSession("user1");
+      for (let index = 0; index < 5; index++) {
+        await service.appendMessage("user1", session.id, {
+          role: "user", content: `early-${index} ${"history ".repeat(1_500)}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        });
+        await service.appendMessage("user1", session.id, {
+          role: "assistant", content: `answer-${index} ${"details ".repeat(1_500)}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        });
+      }
+      const model = createMockModel({ multiRound: [
+        { text: "Saved goal, constraints, and unfinished work." },
+        { text: "continued" },
+      ] });
+      const { result, messages } = await streamAutomatic(service, session.id, model, {
+          protocol: "openai", provider: "mock", model: "mock-model", api_key: "test-key", base_url: "http://localhost",
+          context_window_tokens: 150_000, max_tokens: 2_048,
+        }, true);
+      assert.equal(await result.text, "continued");
+      assert.match(String(messages[0]?.content), /Saved goal, constraints/);
+      assert.ok(!messages.some((message) => String(message.content).includes("early-0")));
+      const saved = await service.readSession("user1", session.id);
+      assert.ok(saved?.compaction);
+    });
+
+    it("does not automatically compact when disabled", async () => {
+      const session = await service.createSession("user1");
+      for (let index = 0; index < 5; index++) {
+        await service.appendMessage("user1", session.id, {
+          role: "user", content: `early-${index} ${"history ".repeat(1_500)}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        });
+        await service.appendMessage("user1", session.id, {
+          role: "assistant", content: `answer-${index} ${"details ".repeat(1_500)}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        });
+      }
+      const model = createMockModel({ text: "continued" });
+      const { result, messages } = await streamAutomatic(service, session.id, model, {
+          protocol: "openai", provider: "mock", model: "mock-model", api_key: "test-key", base_url: "http://localhost",
+          context_window_tokens: 32_000, max_tokens: 2_048,
+        }, false);
+      assert.equal(await result.text, "continued");
+      assert.ok(messages.some((message) => String(message.content).includes("early-0")));
+      assert.equal((await service.readSession("user1", session.id))?.compaction, undefined);
+    });
+
+    it("skips automatic compaction when the context window is unknown or history contains images", async () => {
+      const session = await service.createSession("user1");
+      for (let index = 0; index < 5; index++) {
+        await service.appendMessage("user1", session.id, {
+          role: "user", content: `early-${index} ${"history ".repeat(1_500)}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+          ...(index === 0 ? { images: [{ id: "att_missing", mediaType: "image/png" as const, bytes: 1 }] } : {}),
+        });
+        await service.appendMessage("user1", session.id, {
+          role: "assistant", content: `answer-${index} ${"details ".repeat(1_500)}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        });
+      }
+      const model = createMockModel({ text: "continued" });
+      const { result } = await streamAutomatic(service, session.id, model, {
+          protocol: "openai", provider: "mock", model: "mock-model", api_key: "test-key", base_url: "http://localhost",
+          max_tokens: 2_048,
+        }, true);
+      assert.equal(await result.text, "continued");
+      assert.equal((await service.readSession("user1", session.id))?.compaction, undefined);
+    });
+
+    it("continues with the original history when automatic summary generation fails", async () => {
+      const session = await service.createSession("user1");
+      for (let index = 0; index < 5; index++) {
+        await service.appendMessage("user1", session.id, {
+          role: "user", content: `early-${index} ${"history ".repeat(1_500)}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        });
+        await service.appendMessage("user1", session.id, {
+          role: "assistant", content: `answer-${index} ${"details ".repeat(1_500)}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        });
+      }
+      const model = createMockModel({ multiRound: [
+        { error: { type: "provider_error", message: "summary unavailable" } },
+        { text: "continued" },
+      ] });
+      const { result, messages } = await streamAutomatic(service, session.id, model, {
+          protocol: "openai", provider: "mock", model: "mock-model", api_key: "test-key", base_url: "http://localhost",
+          context_window_tokens: 150_000, max_tokens: 2_048,
+        }, true);
+      assert.equal(await result.text, "continued");
+      assert.ok(messages.some((message) => String(message.content).includes("early-0")));
+      assert.equal((await service.readSession("user1", session.id))?.compaction, undefined);
+    });
+
     it("stores a compaction checkpoint without changing chat messages and invalidates it after covered edits", async () => {
       const session = await service.createSession("user1");
       const messages = Array.from({ length: 5 }, (_, index) => [
-        { role: "user" as const, content: `request ${index}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString() },
-        { role: "assistant" as const, content: `response ${index}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString() },
+        { role: "user" as const, content: `request ${index}: keep the learning goal, stable node identifiers and pending steps.`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString() },
+        { role: "assistant" as const, content: `response ${index}: we will preserve the agreed constraints for the next step.`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString() },
       ]).flat();
       for (const message of messages) await service.appendMessage("user1", session.id, message);
 
@@ -60,7 +167,7 @@ describe("ChatService", () => {
         { mediaType: "image/png", data: new Uint8Array(png), name: "retained.png" },
       ]);
       const session = await service.createSession("user1");
-      for (let index = 0; index < 2; index++) {
+      for (let index = 0; index < 4; index++) {
         await service.appendMessage("user1", session.id, {
           role: "user", content: `old request ${index}: please preserve the established learning constraints and unfinished work.`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
         });

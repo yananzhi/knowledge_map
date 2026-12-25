@@ -1,4 +1,6 @@
 import { ChatService, DEFAULT_MAX_OUTPUT_TOKENS } from "../services/chat-service.js";
+import { ChatContextBudgetError } from "../services/chat-auto-compaction.js";
+import type { SessionTurnLease } from "../services/concurrency/session-turn-registry.js";
 import { ConfigService } from "../services/config-service.js";
 import { resolveSessionEffectiveLlm, llmRouteKey, toMinimalAuxLlmConfig } from "../services/session-llm-resolver.js";
 import { SkillsService } from "../services/skills-service.js";
@@ -328,6 +330,8 @@ export function toPersistedToolResult(callId: string, r: ToolCallEndResult): Cha
 }
 
 export interface AgentFlowInput {
+  /** The normal chat route's already-acquired session turn. Continuations never initiate compaction. */
+  sessionTurnLease?: SessionTurnLease;
   /** 后台交接 turn 专用：回执必须由调用方验证并绑定当前任务尝试。 */
   handoffOperationId?: string;
   handoffAcknowledge?: (report: string, evidence: readonly HandoffToolEvidence[]) => Promise<boolean>;
@@ -690,8 +694,10 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
   // meaning a reconnection during streaming would show an empty chat.
   // B3b：runN（skillBatchActive 已置）跳过用户消息持久化——run1 已存，runN 经 session 历史读到 run1，
   // 即 P0 历史携带。重复 append 会让同一 turn 出现两条 user 消息。
+  const currentUserMessageId = isRun1 ? generateMessageId() : undefined;
   if (effectiveSessionId && isRun1) {
     await chatService.appendMessage(userId, effectiveSessionId, {
+      id: currentUserMessageId,
       role: "user",
       content: userMessage,
       ts: new Date().toISOString(),
@@ -761,6 +767,7 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
       sessionId: effectiveSessionId,
     })
   ).config;
+  const autoCompactionEnabled = (await configService.readConnections(sharedScope.dirKey)).auto_compaction_enabled;
   const globalLlmConfig = await configService.getEffectiveLLMConfig(sharedScope.dirKey);
   const auxLlmConfig = toMinimalAuxLlmConfig(globalLlmConfig);
 
@@ -1507,6 +1514,13 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
       // 2026-09-28 chat images：本 turn 新附图片（缺席即纯文本）。
       input.imageInputs,
       effectiveSessionId,
+      isRun1 && currentUserMessageId && input.sessionTurnLease && !input.handoffOperationId
+        ? {
+          enabled: autoCompactionEnabled === true,
+          protectedMessageId: currentUserMessageId,
+          lease: input.sessionTurnLease,
+          onEvent: (event) => tlog({ trace_id: traceId, ...event }),
+        } : undefined,
     ));
 
     const updatedNodes: string[] = [];
@@ -2325,7 +2339,9 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
       agentLog(traceId, "stream_failed", { error: sErrMsg, fullContent_length: fullContent.length });
 
       // If streamText with tools throws (e.g. provider error), retry as plain text
-      if (Object.keys(guardedTools).length > 0) {
+      if (Object.keys(guardedTools).length > 0 && !input.abortSignal?.aborted
+        && !(streamErr instanceof ChatContextBudgetError)
+        && !(streamErr instanceof Error && streamErr.name === "AbortError")) {
         agentLog(traceId, "retry_without_tools", { message: "Retrying streamText without tools" });
         try {
           const retryStartTime = Date.now();
@@ -2336,9 +2352,12 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
             undefined, undefined, undefined,
             input.abortSignal,
             input.timeoutSeconds ? input.timeoutSeconds * 1000 : undefined,
-            undefined,
+            currentUserMessageId ? [currentUserMessageId] : undefined,
             input.imageInputs,
             effectiveSessionId,
+            currentUserMessageId && input.sessionTurnLease
+              ? { enabled: false, protectedMessageId: currentUserMessageId, lease: input.sessionTurnLease }
+              : undefined,
           );
           for await (const chunk of retryResult.result.textStream) {
             fullContent += chunk;

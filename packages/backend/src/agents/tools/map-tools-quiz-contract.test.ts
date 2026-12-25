@@ -6,18 +6,25 @@
  * 契约：node_type 为 page:quiz/page:quiz 且传入 html 时，
  * 正文必须含 ≥1 个 data-q-id 元素，且 body 不得覆盖框架核心函数。
  */
-import { describe, it, before, after, beforeEach, afterEach } from "node:test";
+import { describe, it, before, after, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import fse from "fs-extra";
 import path from "node:path";
 import { createAgentTools } from "../tools.js";
 import { MapService } from "../../services/map-service.js";
+import { ProfileService } from "../../services/profile-service.js";
 import { removeDirWithRetry } from "../../_test-utils.js";
 import { pageGenSpec } from "../sub-agent/page-gen-spec.js";
 import type { SubAgentRunInput } from "../sub-agent/types.js";
 import { createMockModel } from "../mock-llm.js";
 
 const TEST_DIR = path.join(process.cwd(), `data-test-quiz-contract-${process.pid}`);
+const pendingReconciles = new Set<ReturnType<ProfileService["reconcileProfile"]>>();
+const reconcileProfile = ProfileService.prototype.reconcileProfile;
+
+async function drainProfileReconciles(): Promise<void> {
+  while (pendingReconciles.size > 0) await Promise.all([...pendingReconciles]);
+}
 
 // 线上事故复现体（与 quiz-guard.test.ts 同构，保持同步）
 const EXERCISE_BAD_BODY = `<h1>特殊小数与分数互化·练习</h1>
@@ -94,8 +101,23 @@ function pageGenInput(nodeId: string): SubAgentRunInput {
 const previousConcurrencyMode = process.env.KW_CONCURRENCY_MODE;
 before(() => {
   process.env.KW_CONCURRENCY_MODE = "compat";
+  // Tools intentionally return before profile reconciliation finishes. Track
+  // the real work so fixture deletion cannot remove an active journal payload.
+  mock.method(ProfileService.prototype, "reconcileProfile", function (
+    this: ProfileService,
+    ...args: Parameters<ProfileService["reconcileProfile"]>
+  ) {
+    const pending = reconcileProfile.apply(this, args);
+    pendingReconciles.add(pending);
+    void pending.then(
+      () => pendingReconciles.delete(pending),
+      () => pendingReconciles.delete(pending),
+    );
+    return pending;
+  });
 });
 after(() => {
+  mock.restoreAll();
   if (previousConcurrencyMode === undefined) delete process.env.KW_CONCURRENCY_MODE;
   else process.env.KW_CONCURRENCY_MODE = previousConcurrencyMode;
 });
@@ -107,6 +129,7 @@ describe("题页结构契约入口校验", () => {
   });
 
   afterEach(async () => {
+    await drainProfileReconciles();
     await removeDirWithRetry(TEST_DIR);
   });
 

@@ -989,6 +989,7 @@ describe("IPC channel name consistency", () => {
       "chat:guidance",
       "config:read",
       "config:write",
+      "config:updateAutoCompaction",
       "config:addLLM",
       "config:updateLLM",
       "config:deleteLLM",

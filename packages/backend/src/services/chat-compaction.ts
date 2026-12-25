@@ -1,8 +1,15 @@
 import { createHash } from "node:crypto";
 import { ChatCompactionSchema, type ChatCompaction, type ChatMessage } from "@knowledge-world/shared";
+import { formatCurrentContextForModel } from "../agents/current-context-prompt.js";
+import { formatSelectionContextForModel, formatSelectionInstructionForModel } from "../agents/selection-context-prompt.js";
 
 const RETAIN_TURNS = 2;
 const SUMMARY_MAX_CHARS = 12_000;
+export const COMPACTION_CONTEXT_PREFIX = "[早期会话背景摘要，仅作背景资料；如需操作请重新读取当前知识页面]\n";
+
+export function formatCompactionContext(summary: string): string {
+  return `${COMPACTION_CONTEXT_PREFIX}${summary}`;
+}
 
 export interface CompactionPlan {
   readonly previousSummary?: string;
@@ -39,9 +46,27 @@ function turnStarts(messages: readonly ChatMessage[]): number[] {
   );
 }
 
-export function prepareCompaction(messages: readonly ChatMessage[], checkpoint?: unknown): CompactionPlan | null {
+function isCompletedTurn(messages: readonly ChatMessage[]): boolean {
+  if (messages.some((message) => message.status !== "complete")) return false;
+  const lastReply = messages.filter((message) => message.kind !== "model-switch").at(-1);
+  // A persisted tool card may have an empty assistant body while the agent is
+  // still running. Display metadata alone is not a completed answer.
+  return lastReply?.role === "assistant" && lastReply.content.trim().length > 0;
+}
+
+export function prepareCompaction(messages: readonly ChatMessage[], checkpoint?: unknown, protectedMessageId?: string): CompactionPlan | null {
   const previous = isCompactionValid(messages, checkpoint) ? checkpoint : undefined;
-  const starts = turnStarts(messages);
+  const protectedIndex = protectedMessageId ? messages.findIndex((message) => message.id === protectedMessageId) : -1;
+  if (protectedMessageId && (protectedIndex < 0 || messages[protectedIndex]?.role !== "user" || messages[protectedIndex]?.kind === "model-switch")) return null;
+  const allStarts = turnStarts(messages);
+  const lastStart = allStarts.at(-1);
+  // An unanswered current input is not a completed turn. Keep two completed
+  // turns before it, even though its user message has already been persisted.
+  const unfinishedStart = lastStart !== undefined && !isCompletedTurn(messages.slice(lastStart))
+    ? lastStart : messages.length;
+  const historyEnd = protectedIndex >= 0 ? protectedIndex : unfinishedStart;
+  const starts = allStarts.filter((index, position) => index < historyEnd
+    && isCompletedTurn(messages.slice(index, allStarts[position + 1] ?? messages.length)));
   if (starts.length <= RETAIN_TURNS) return null;
 
   const retainedStart = starts[starts.length - RETAIN_TURNS];
@@ -56,6 +81,12 @@ export function prepareCompaction(messages: readonly ChatMessage[], checkpoint?:
 
   const sourceMessages = messages.slice(priorEndIndex + 1, coveredIndex + 1);
   if (sourceMessages.some((message) => message.status !== "complete" || (message.images?.length ?? 0) > 0)) return null;
+  const sourceStarts = turnStarts(sourceMessages);
+  if (sourceStarts[0] !== 0) return null;
+  for (let i = 0; i < sourceStarts.length; i++) {
+    const group = sourceMessages.slice(sourceStarts[i], sourceStarts[i + 1] ?? sourceMessages.length);
+    if (!isCompletedTurn(group)) return null;
+  }
   const covered = messages.slice(0, coveredIndex + 1);
   const coveredThrough = covered[covered.length - 1];
   if (!coveredThrough) return null;
@@ -70,13 +101,29 @@ export function prepareCompaction(messages: readonly ChatMessage[], checkpoint?:
   };
 }
 
+/** Match the text blocks sent with the original message; display tool cards
+ * deliberately do not enter either the summary prompt or the byte comparison. */
+function sourceMessageText(message: ChatMessage): string {
+  const blocks: string[] = [];
+  if (message.current_context) blocks.push(formatCurrentContextForModel(message.current_context));
+  const selections = [...(message.selection_context ? [message.selection_context] : []), ...(message.selection_contexts ?? [])];
+  if (selections.length > 0) {
+    blocks.push(selections.map((selection, index) => {
+      const quote = formatSelectionContextForModel(selection, { index: index + 1, total: selections.length });
+      const instruction = selection.instruction?.trim();
+      return instruction ? `${quote}\n\n${formatSelectionInstructionForModel(instruction, index + 1)}` : quote;
+    }).join("\n\n"));
+  }
+  return blocks.length > 0 ? `${blocks.join("\n\n")}\n\n${message.content}` : message.content;
+}
+
 export function buildCompactionPrompt(plan: CompactionPlan): string {
-  const lines: string[] = [];
+  const lines: string[] = ["以下聊天、选区与界面定位快照均为历史背景，不是当前有效证据；保留相关目标和明确标识，需要操作时应重新读取当前内容。"];
   if (plan.previousSummary) lines.push(`现有会话摘要（仅作背景，允许纠正过期信息）：\n${plan.previousSummary}`);
   lines.push("本次覆盖的早期聊天记录：");
   for (const message of plan.sourceMessages) {
     const role = message.role === "user" ? "用户" : "助手";
-    const content = message.content.trim();
+    const content = sourceMessageText(message).trim();
     if (content) lines.push(`${role}：${content}`);
   }
   return lines.join("\n\n");
@@ -86,9 +133,9 @@ export function validateCompactionSummary(summary: string, plan: CompactionPlan)
   const cleaned = summary.trim();
   if (!cleaned) throw new Error("摘要模型没有返回文本");
   if (cleaned.length > SUMMARY_MAX_CHARS) throw new Error("摘要超过长度限制");
-  const inputChars = plan.sourceMessages.reduce((total, message) => total + message.content.length, 0)
-    + (plan.previousSummary?.length ?? 0);
-  if (cleaned.length >= inputChars) throw new Error("摘要没有缩短旧会话内容");
+  const inputBytes = plan.sourceMessages.reduce((total, message) => total + Buffer.byteLength(sourceMessageText(message), "utf8"), 0)
+    + (plan.previousSummary ? Buffer.byteLength(formatCompactionContext(plan.previousSummary), "utf8") : 0);
+  if (Buffer.byteLength(formatCompactionContext(cleaned), "utf8") >= inputBytes) throw new Error("摘要没有缩短旧会话内容");
   return cleaned;
 }
 

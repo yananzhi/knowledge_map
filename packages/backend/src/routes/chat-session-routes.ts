@@ -17,11 +17,10 @@ import {
 } from "@knowledge-world/shared";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { generateText } from "ai";
-import { createModel } from "../services/llm/llm.js";
 import { sessionTurnRegistry } from "../services/concurrency/session-turn-registry.js";
 import { resolveSessionEffectiveLlm } from "../services/session-llm-resolver.js";
-import { prepareCompaction, buildCompactionPrompt, createCompactionCheckpoint } from "../services/chat-compaction.js";
+import { prepareCompaction, createCompactionCheckpoint } from "../services/chat-compaction.js";
+import { generateCompactionSummary } from "../services/chat-compaction-summary.js";
 import { appendTraceLog } from "../agents/trace.js";
 import {
   mapScopeOf,
@@ -32,7 +31,6 @@ import {
   requestViewStateService,
   requestMapService,
   requestDataDir,
-  requestSharedSettingsTarget,
   scopedOr,
 } from "./request-scope.js";
 
@@ -127,7 +125,6 @@ export function registerChatSessionRoutes(
     req.raw.on("aborted", onAbort);
     req.raw.on("close", onRequestClose);
     reply.raw.on("close", onClose);
-    const timeout = setTimeout(() => controller.abort(new Error("compact-timeout")), 120_000);
     const startedAt = Date.now();
     let resultCode = "error";
     let coveredThrough: string | null = null;
@@ -140,7 +137,6 @@ export function registerChatSessionRoutes(
       if (!plan) return reply.code(409).send({ error: "no-compaction-range" });
       coveredThrough = plan.coveredThroughMessageId;
 
-      const target = requestSharedSettingsTarget(req);
       const scopedConfig = mapScopeOf(req) ? requestConfigService(req) : null;
       const configService = scopedConfig?.service ?? ctx.configService;
       const effective = await resolveSessionEffectiveLlm(configService, chatService, {
@@ -150,28 +146,16 @@ export function registerChatSessionRoutes(
       });
       if (!effective.config.api_key) return reply.code(400).send({ error: "llm-not-configured" });
 
-      const summaryResult = await generateText({
-        model: createModel({
-          ...effective.config,
-          thinking_mode: "disabled",
-          thinking_effort: "off",
-          max_tokens: 2_048,
-        }),
-        system: "你为知识地图 Agent 压缩旧会话。把接手所需的目标、用户要求、决定、已完成/未完成工作、后续步骤和能从原文确认的节点 ID 写成紧凑摘要。优先保留高价值事实，摘要尽量不超过被覆盖原文长度的四分之一。区分已完成与计划；不要编造信息，不要把旧工具结果、行号或选区当成当前有效证据。只输出摘要正文。",
-        prompt: buildCompactionPrompt(plan),
-        maxOutputTokens: 2_048,
-        abortSignal: controller.signal,
-      });
-      summaryInputTokens = summaryResult.usage.inputTokens;
-      summaryOutputTokens = summaryResult.usage.outputTokens;
-      if (summaryResult.finishReason === "length") throw new Error("compact-summary-truncated");
+      const summaryResult = await generateCompactionSummary(effective.config, plan, { signal: controller.signal });
+      summaryInputTokens = summaryResult.inputTokens;
+      summaryOutputTokens = summaryResult.outputTokens;
       const checkpoint = createCompactionCheckpoint(plan, summaryResult.text, effective.config.model);
       if (controller.signal.aborted) return reply.code(499).send({ error: "compact-cancelled" });
 
       const mapService = requestMapService(req);
       const published = await mapService.withWriteLock(userId, async () => {
         if (controller.signal.aborted) return false;
-        return chatService.storeCompactionCheckpoint(userId, sessionId, checkpoint, session.compaction);
+        return chatService.storeCompactionCheckpoint(userId, sessionId, checkpoint, session.compaction, controller.signal);
       }, `compact:${sessionId}`);
       if (!published) return reply.code(409).send({ error: "session-changed" });
       resultCode = "success";
@@ -185,7 +169,6 @@ export function registerChatSessionRoutes(
       req.log.warn({ userId, sessionId, compactId, error: message }, "chat: compact failed");
       return reply.code(502).send({ error: "compact-failed" });
     } finally {
-      clearTimeout(timeout);
       req.raw.off("aborted", onAbort);
       req.raw.off("close", onRequestClose);
       reply.raw.off("close", onClose);

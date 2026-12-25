@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import {
   apiGetConfig,
   apiUpdateConfig,
+  apiUpdateAutoCompaction,
   apiReseed,
   apiAddLLMConfig,
   apiUpdateLLMConfig,
@@ -81,6 +82,10 @@ export function SettingsPanel({ open, onClose, onConfigChanged, onPrivacyPolicyC
   /** 视觉审核用哪个 LLM（`llms` 的配置名）。空 = 自动挑一个声明支持图片的。 */
   const [visualReviewLlm, setVisualReviewLlm] = useState<string>("");
   const [language, setLanguage] = useState<SupportedLanguage>(i18n.language as SupportedLanguage ?? "zh-CN");
+  const [autoCompactionEnabled, setAutoCompactionEnabled] = useState(false);
+  const [autoCompactionSaving, setAutoCompactionSaving] = useState(false);
+  const [autoCompactionSaveError, setAutoCompactionSaveError] = useState(false);
+  const autoCompactionSavePending = useRef(false);
 
   /**
    * 声明了「支持图片输入」的配置名（S5.4 的模型选择器候选）。
@@ -230,6 +235,7 @@ export function SettingsPanel({ open, onClose, onConfigChanged, onPrivacyPolicyC
       setReviewMode(config.content_gen?.review_animation_mode ?? "auto");
       setPageGenStyle(config.content_gen?.page_generation_style ?? "diagram");
       setSelfCheckMode(config.content_gen?.self_check_mode ?? "auto");
+      setAutoCompactionEnabled(config.auto_compaction_enabled ?? false);
       // 回显（本版本无 UI，但必须原样带回，否则被 PUT 全量替换重置为默认）
       setVisualReviewMode(config.content_gen?.visual_review_mode ?? "auto");
       if (config._version >= 16) {
@@ -670,6 +676,24 @@ export function SettingsPanel({ open, onClose, onConfigChanged, onPrivacyPolicyC
     }
   };
 
+  const handleAutoCompactionChange = async (enabled: boolean) => {
+    if (autoCompactionSavePending.current) return;
+    autoCompactionSavePending.current = true;
+    setAutoCompactionSaving(true);
+    setAutoCompactionSaveError(false);
+    const previous = autoCompactionEnabled;
+    setAutoCompactionEnabled(enabled);
+    try {
+      await apiUpdateAutoCompaction(getUserId(), enabled);
+    } catch {
+      setAutoCompactionEnabled(previous);
+      setAutoCompactionSaveError(true);
+    } finally {
+      autoCompactionSavePending.current = false;
+      setAutoCompactionSaving(false);
+    }
+  };
+
   const handleTest = async () => {
     setTesting(true);
     setTestResult(null);
@@ -954,6 +978,31 @@ export function SettingsPanel({ open, onClose, onConfigChanged, onPrivacyPolicyC
                   </button>
                 ))}
               </div>
+
+              <label style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 24, cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  data-testid="auto-compaction-toggle"
+                  checked={autoCompactionEnabled}
+                  disabled={autoCompactionSaving}
+                  aria-busy={autoCompactionSaving}
+                  onChange={(event) => void handleAutoCompactionChange(event.target.checked)}
+                  aria-label={t("settings.autoCompaction.label", { defaultValue: "Automatically compact long chat sessions" })}
+                />
+                <span>
+                  <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "#333" }}>
+                    {t("settings.autoCompaction.label", { defaultValue: "Automatically compact long chat sessions" })}
+                  </span>
+                  <span style={{ display: "block", fontSize: 12, color: "#888", marginTop: 4 }}>
+                    {t("settings.autoCompaction.hint", { defaultValue: "Uses an extra model request before a new turn when older text history is large. Image history is skipped." })}
+                  </span>
+                  {autoCompactionSaveError && (
+                    <span role="alert" style={{ display: "block", fontSize: 12, color: "#c62828", marginTop: 4 }}>
+                      {t("settings.autoCompaction.saveFailed", { defaultValue: "Could not save automatic compaction setting" })}
+                    </span>
+                  )}
+                </span>
+              </label>
 
               <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: "#333" }}>{t("settings.llmConfig")}</div>
 

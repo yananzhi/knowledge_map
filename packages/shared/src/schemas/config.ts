@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ThinkingEffortLevelSchema, isThinkingLevelAllowed } from "./thinking.js";
 
 /** Current config.json schema version. Independent from map/node data version. */
-export const CURRENT_CONFIG_VERSION = 18;
+export const CURRENT_CONFIG_VERSION = 19;
 
 export const LLMConfigSchema = z.object({
   protocol: z.enum(["openai", "openai-responses", "anthropic", "google"]).default("openai"),
@@ -220,6 +220,8 @@ export const UserConfigSchema = z.object({
   content_gen: ContentGenConfigSchema.optional(),
   /** Whether the user has accepted the privacy policy. Used for onboarding flow. */
   privacyPolicyAccepted: z.boolean().default(false),
+  /** Automatically compact older text-only chat history before a new model request. */
+  auto_compaction_enabled: z.boolean().default(false),
   /** UI language: zh-CN (Simplified Chinese), zh-TW (Traditional Chinese), en-US (English). */
   language: z.enum(["zh-CN", "zh-TW", "en-US"]).default("zh-CN"),
 });

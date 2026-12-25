@@ -94,7 +94,7 @@ interface SessionTurnRunOptions {
 async function runSessionTurn<T>(
   userId: string,
   sessionId: string | null,
-  fn: () => Promise<T>,
+  fn: (lease: import("../services/concurrency/session-turn-registry.js").SessionTurnLease) => Promise<T>,
   opts: SessionTurnRunOptions,
 ): Promise<T> {
   if (!sessionId) {
@@ -110,7 +110,7 @@ async function runSessionTurn<T>(
       : {}),
   });
   try {
-    return await fn();
+    return await fn(lease);
   } finally {
     lease.release();
   }
@@ -573,7 +573,7 @@ export function registerChatSendRoute(
       await runSessionTurn(
         userId,
         activeSessionId ?? null,
-        async () => {
+        async (sessionTurnLease) => {
           lockAcquired = true;
           // Turn started executing — status polling (GET /turn) flips queued→running.
           turnEntry.markRunning();
@@ -589,7 +589,7 @@ export function registerChatSendRoute(
             preCommitHash = preCommit?.fullHash ?? null;
             phaseMs.preCommit = Date.now() - preCommitStart;
 
-            for await (const event of executeAgentFlow(agentInput)) {
+            for await (const event of executeAgentFlow({ ...agentInput, sessionTurnLease })) {
               reply.raw.write(`data: ${JSON.stringify(event)}\n\n`);
 
               // Collect metadata for replay log

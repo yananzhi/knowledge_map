@@ -344,7 +344,14 @@ export function assertApiKeyByteSafe(apiKey: string): void {
   }
 }
 
-export function createModel(llmConfig: LLMConfig, override?: LanguageModelV3): LanguageModelV3 {
+export interface CreateModelOptions {
+  /** Explicit transport retry budget for bounded auxiliary calls. Zero disables retries. */
+  readonly retryMaxAttempts?: number;
+  /** Use protocol-compatible low thinking settings for a bounded auxiliary call. */
+  readonly auxiliaryLowThinking?: boolean;
+}
+
+export function createModel(llmConfig: LLMConfig, override?: LanguageModelV3, options: CreateModelOptions = {}): LanguageModelV3 {
   if (override) return override;
   // api_key 最终会被 AI SDK 拼进 Authorization/x-api-key 请求头；含中文等字符时
   // 与 list-models 同理炸出 undici ByteString 原错。这里提前 fail-fast，给可操作错误。
@@ -370,6 +377,8 @@ export function createModel(llmConfig: LLMConfig, override?: LanguageModelV3): L
       thinkingMode: llmConfig.thinking_mode ?? "auto",
       thinkingBudget: llmConfig.thinking_budget,
       proxyUrl: llmConfig.proxy_url,
+      retryMaxAttempts: options.retryMaxAttempts,
+      auxiliaryLowThinking: options.auxiliaryLowThinking,
     });
   }
 
@@ -405,7 +414,7 @@ export function createModel(llmConfig: LLMConfig, override?: LanguageModelV3): L
       fetch: createConcurrencyLimitedFetch(
         createRetryingFetch(createLoggingFetch(baseFetch), {
           provider: llmConfig.provider,
-          maxAttempts: guardConfig.agentFlow.llmRetryMaxAttempts,
+          maxAttempts: options.retryMaxAttempts ?? guardConfig.agentFlow.llmRetryMaxAttempts,
           backoffMs: guardConfig.agentFlow.llmRetryBackoffMs,
           backoffMaxMs: guardConfig.agentFlow.llmRetryBackoffMaxMs,
         }),
@@ -452,7 +461,7 @@ export function createModel(llmConfig: LLMConfig, override?: LanguageModelV3): L
     fetch: createConcurrencyLimitedFetch(
       createRetryingFetch(createLoggingFetch(openaiBaseFetch), {
         provider: llmConfig.provider,
-        maxAttempts: guardConfig.agentFlow.llmRetryMaxAttempts,
+        maxAttempts: options.retryMaxAttempts ?? guardConfig.agentFlow.llmRetryMaxAttempts,
         backoffMs: guardConfig.agentFlow.llmRetryBackoffMs,
         backoffMaxMs: guardConfig.agentFlow.llmRetryBackoffMaxMs,
       }),

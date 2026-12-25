@@ -7,18 +7,26 @@
  *  3. 等待标志要选**依赖配置**的；三态按钮在配置加载前就已渲染（默认 auto），
  *     拿它当等待标志会跑在 setLlms 之前
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import React from "react";
 import { SettingsPanel } from "./SettingsPanel.js";
+import i18n from "../../i18n/index.js";
 
 let nextConfig: Record<string, unknown> = {};
 let captured: Array<{ userId: string; contentGen: Record<string, unknown> }> = [];
+let capturedAutoCompactionUpdates: Array<{ userId: string; enabled: boolean }> = [];
+let autoCompactionSave: () => Promise<void> = () => Promise.resolve();
+let mobile = false;
 
 vi.mock("../../services/api/index.js", () => ({
   apiGetConfig: vi.fn(() => Promise.resolve(nextConfig)),
   apiUpdateConfig: vi.fn(() => Promise.resolve({ success: true })),
+  apiUpdateAutoCompaction: vi.fn((userId: string, enabled: boolean) => {
+    capturedAutoCompactionUpdates.push({ userId, enabled });
+    return autoCompactionSave();
+  }),
   apiReseed: vi.fn(() => Promise.resolve({ reseeded: false })),
   apiAddLLMConfig: vi.fn(() => Promise.resolve({ success: true })),
   apiUpdateLLMConfig: vi.fn(() => Promise.resolve({ success: true })),
@@ -39,7 +47,13 @@ vi.mock("../../services/api/index.js", () => ({
 // `useIsMobile()` 在没有 DeviceContext provider 时会抛 ⇒ 面板整个渲染不出来，
 // 表现为"等不到任何 testid"而不是报错。
 vi.mock("../../contexts/DeploymentModeContext.js", () => ({ useDeploymentMode: () => "server" }));
-vi.mock("../../contexts/DeviceContext.js", () => ({ useIsMobile: () => false }));
+vi.mock("../../contexts/DeviceContext.js", () => ({ useIsMobile: () => mobile }));
+
+afterEach(() => {
+  mobile = false;
+  autoCompactionSave = () => Promise.resolve();
+  window.history.replaceState({}, "", "/");
+});
 
 function llmsWith(visionTrue: string[], others: Record<string, boolean | undefined> = {}) {
   const out: Record<string, unknown> = {};
@@ -66,6 +80,7 @@ function cfg(contentGen: Record<string, unknown> = {}, llms: Record<string, unkn
 async function renderWith(config: Record<string, unknown>) {
   nextConfig = config;
   captured = [];
+  capturedAutoCompactionUpdates = [];
   render(React.createElement(SettingsPanel, { open: true, onClose: () => {} }));
   // 等**提示文案**：它的内容由 reviewMode 决定 ⇒ 它出现即说明配置已加载。
   // ⚠️ 不能等选择器——视觉审核关闭 / 动画关闭时选择器**按设计就不渲染**。
@@ -74,6 +89,42 @@ async function renderWith(config: Record<string, unknown>) {
 }
 
 describe("S5.4 视觉审核三态开关", () => {
+  it("自动压缩开关默认关闭并持久化用户选择", async () => {
+    await renderWith(cfg());
+    const toggle = screen.getByTestId("auto-compaction-toggle") as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    fireEvent.click(toggle);
+    await waitFor(() => expect(capturedAutoCompactionUpdates).toEqual([{ userId: "default", enabled: true }]));
+  });
+
+  it.each([false, true])("自动压缩使用当前用户并在保存期间禁用开关（mobile=%s）", async isMobile => {
+    mobile = isMobile;
+    window.history.replaceState({}, "", "/?user=alice");
+    let finish: (() => void) | undefined;
+    autoCompactionSave = () => new Promise<void>(resolve => { finish = resolve; });
+    await renderWith({ ...cfg(), auto_compaction_enabled: true });
+    const toggle = screen.getByTestId("auto-compaction-toggle");
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(capturedAutoCompactionUpdates).toEqual([{ userId: "alice", enabled: false }]));
+    expect(toggle).toBeDisabled();
+    fireEvent.click(toggle);
+    expect(capturedAutoCompactionUpdates).toHaveLength(1);
+    finish?.();
+    await waitFor(() => expect(toggle).toBeEnabled());
+    expect(toggle).not.toBeChecked();
+  });
+
+  it("保存失败回退自动压缩开关并显示错误", async () => {
+    autoCompactionSave = () => Promise.reject(new Error("offline"));
+    await renderWith(cfg());
+    const toggle = screen.getByTestId("auto-compaction-toggle");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle).not.toBeChecked());
+    expect(toggle).toBeEnabled();
+    expect(screen.getByRole("alert")).toHaveTextContent(i18n.t("settings.autoCompaction.saveFailed"));
+  });
+
   it("三个档位按钮都在", async () => {
     await renderWith(cfg());
     for (const m of ["off", "auto", "always"]) expect(screen.getByTestId(`visual-review-mode-${m}`)).toBeInTheDocument();

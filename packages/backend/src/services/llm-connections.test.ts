@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { CURRENT_CONFIG_VERSION } from "@knowledge-world/shared";
+import { CURRENT_CONFIG_VERSION, UserConfigSchema } from "@knowledge-world/shared";
 import { ConfigService } from "./config-service.js";
 import { ChatService } from "./chat-service.js";
 import { resolveSessionEffectiveLlm } from "./session-llm-resolver.js";
@@ -44,6 +44,26 @@ test("upgrades V15 configuration without changing its default model or saved cre
   assert.equal(value.llms[value.active_llm].models[0].max_tokens, 1024);
   assert.equal((await config.getEffectiveLLMConfig("local")).api_key, gateway.api_key);
   assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
+}));
+
+test("V18 settings upgrade with automatic compaction disabled and preserve the setting on update", () => fixture(async (config, dir) => {
+  const current = await config.addConnection("local", gateway);
+  const file = join(dir, "local", "config.json");
+  await config.updateLanguage("local", "zh-TW");
+  const { auto_compaction_enabled: _disabled, ...v18 } = await config.readConnections("local");
+  await writeFile(file, JSON.stringify({ ...v18, _version: 18 }));
+  const upgraded = await config.readConnections("local");
+  assert.equal(upgraded.auto_compaction_enabled, false);
+  assert.equal(upgraded.active_llm, current);
+  assert.deepEqual(upgraded, { ...v18, _version: CURRENT_CONFIG_VERSION, auto_compaction_enabled: false });
+  await config.updateAutoCompactionEnabled("local", true);
+  assert.equal((await config.readConnections("local")).auto_compaction_enabled, true);
+  assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
+}));
+
+test("writeConfig persists an explicit automatic compaction preference", () => fixture(async config => {
+  await config.writeConfig("local", UserConfigSchema.parse({ auto_compaction_enabled: true, language: "en-US" }));
+  assert.equal((await config.readConnections("local")).auto_compaction_enabled, true);
 }));
 
 test("copies credentials and all model params once under concurrent writes", () => fixture(async (config) => {
@@ -95,7 +115,7 @@ test("initial legacy settings written with the map version can be edited", () =>
 test("unknown future settings versions are rejected without rewriting the file", () => fixture(async (config, dir) => {
   await config.addConnection("local", gateway);
   const file = join(dir, "local", "config.json");
-  const future = JSON.stringify({ ...await config.readConnections("local"), _version: 19 });
+  const future = JSON.stringify({ ...await config.readConnections("local"), _version: 20 });
   await writeFile(file, future);
 
   await assert.rejects(config.readConnections("local"), /Unsupported settings version/);

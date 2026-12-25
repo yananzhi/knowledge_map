@@ -29,8 +29,10 @@ import { LlmRawLogService, type LlmRawLogRecord } from "./llm/llm-raw-log-servic
 import { hashAssembly, type AssemblyHash } from "../agents/assembly-hash.js";
 import { formatSelectionContextForModel, formatSelectionInstructionForModel } from "../agents/selection-context-prompt.js";
 import { formatCurrentContextForModel } from "../agents/current-context-prompt.js";
-import { isCompactionValid, projectCompactedHistory } from "./chat-compaction.js";
-import { assessChatContextBudget } from "./chat-context-budget.js";
+import { formatCompactionContext, isCompactionValid, projectCompactedHistory } from "./chat-compaction.js";
+import { assessChatContextBudget, estimateToolSchemas } from "./chat-context-budget.js";
+import { runAutomaticCompaction, type AutoCompactionTurn } from "./chat-auto-compaction.js";
+import { withGitWorkspaceGate } from "./concurrency/git-workspace-gate.js";
 
 const ARCHIVE_THRESHOLD = 100;
 const CONTEXT_TRUNCATE_THRESHOLD = 80;
@@ -78,6 +80,17 @@ export function bumpChatRevision(userId: string): number {
 /** Clear all chat revisions (test isolation). */
 export function resetChatRevisions(): void {
   chatRevisions.clear();
+}
+
+/** Checkpoints are optional acceleration data; corrupt metadata must not hide a session. */
+function parseSessionForRead(raw: unknown): ChatSession {
+  if (raw !== null && typeof raw === "object" && "compaction" in raw
+    && !ChatCompactionSchema.optional().safeParse(raw.compaction).success) {
+    const session = ChatSessionSchema.parse({ ...raw, compaction: undefined });
+    logWarn("chat-service: ignoring corrupt compaction checkpoint", { sessionId: session.id });
+    return session;
+  }
+  return ChatSessionSchema.parse(raw);
 }
 
 /** Message accepted by append APIs — id/status/tool_results are optional at the
@@ -274,6 +287,7 @@ export class ChatService {
   private async runSessionTransaction<T>(
     label: string,
     prepare: (builder: TxBuilder) => Promise<T> | T,
+    signal?: AbortSignal,
   ): Promise<T> {
     const result = await runFileTransaction({
       dataDir: this.dataDir,
@@ -281,6 +295,7 @@ export class ChatService {
       bumpRevision: false,
       label,
       hooks: this.transactionHooks,
+      signal,
       prepare,
     });
     return result.value;
@@ -364,12 +379,12 @@ export class ChatService {
     try {
       const raw = await fse.readJson(this.sessionPath(userId, sessionId));
       needsBackfill = hasLegacyMessages(raw);
-      session = ChatSessionSchema.parse(raw);
+      session = parseSessionForRead(raw);
     } catch {
       try {
         const raw = await fse.readJson(this.sessionPath(userId, sessionId, true));
         needsBackfill = hasLegacyMessages(raw);
-        session = ChatSessionSchema.parse(raw);
+        session = parseSessionForRead(raw);
         archived = true;
       } catch {
         return null;
@@ -428,37 +443,41 @@ export class ChatService {
     sessionId: string,
     checkpointInput: ChatCompaction,
     expectedPrevious: unknown,
+    signal?: AbortSignal,
   ): Promise<boolean> {
     const checkpoint = ChatCompactionSchema.parse(checkpointInput);
-    return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
-      return this.withIndexLock(userId, async () => {
-        const current = await this.readSession(userId, sessionId);
-        if (!current) return false;
-        if (JSON.stringify(current.compaction ?? null) !== JSON.stringify(expectedPrevious ?? null)) return false;
-        if (expectedPrevious && !isCompactionValid(current.messages, expectedPrevious)) return false;
-        if (!isCompactionValid(current.messages, checkpoint)) return false;
-        const coveredIndex = current.messages.findIndex((message) => message.id === checkpoint.covered_through_message_id);
-        const sourceEndIndex = current.messages.findIndex((message) => message.id === checkpoint.source_message_ids.at(-1));
-        if (coveredIndex < 0 || sourceEndIndex < 0 || sourceEndIndex > coveredIndex) return false;
-        const sourceStartIndex = current.messages.findIndex((message) => message.id === checkpoint.source_message_ids[0]);
-        if (sourceStartIndex < 0 || sourceStartIndex > sourceEndIndex) return false;
-        if (JSON.stringify(current.messages.slice(sourceStartIndex, sourceEndIndex + 1).map((message) => message.id))
-          !== JSON.stringify(checkpoint.source_message_ids)) return false;
+    signal?.throwIfAborted();
+    const publish = () => this.runSessionTransaction("chat-service:store-compaction", async (builder) => {
+      signal?.throwIfAborted();
+      const current = await this.readSession(userId, sessionId);
+      if (!current) return false;
+      if (JSON.stringify(current.compaction ?? null) !== JSON.stringify(expectedPrevious ?? null)) return false;
+      if (!isCompactionValid(current.messages, checkpoint)) return false;
+      const coveredIndex = current.messages.findIndex((message) => message.id === checkpoint.covered_through_message_id);
+      const sourceEndIndex = current.messages.findIndex((message) => message.id === checkpoint.source_message_ids.at(-1));
+      if (coveredIndex < 0 || sourceEndIndex < 0 || sourceEndIndex > coveredIndex) return false;
+      const sourceStartIndex = current.messages.findIndex((message) => message.id === checkpoint.source_message_ids[0]);
+      if (sourceStartIndex < 0 || sourceStartIndex > sourceEndIndex) return false;
+      if (JSON.stringify(current.messages.slice(sourceStartIndex, sourceEndIndex + 1).map((message) => message.id))
+        !== JSON.stringify(checkpoint.source_message_ids)) return false;
 
-        current.compaction = checkpoint;
-        await this.runSessionTransaction("chat-service:store-compaction", async (builder) => {
-          const index = await this.readIndex(userId);
-          const meta = index.sessions.find((entry) => entry.id === sessionId);
-          const archived = meta?.archived ?? false;
-          await builder.write(
-            this.sessionPath(userId, sessionId, archived),
-            JSON.stringify(ChatSessionSchema.parse(current), null, 2),
-          );
-        });
-        bumpChatRevision(userId);
-        return true;
-      });
-    });
+      current.compaction = checkpoint;
+      const index = await this.readIndex(userId);
+      const meta = index.sessions.find((entry) => entry.id === sessionId);
+      const archived = meta?.archived ?? false;
+      await builder.write(
+        this.sessionPath(userId, sessionId, archived),
+        JSON.stringify(ChatSessionSchema.parse(current), null, 2),
+      );
+      return true;
+    }, signal);
+    const published = await withGitWorkspaceGate(this.userDir(userId), () =>
+      withSessionMutationLock(this.sessionMutationKey(userId, sessionId), () =>
+        this.withIndexLock(userId, publish),
+      ), { signal },
+    );
+    if (published) bumpChatRevision(userId);
+    return published;
   }
 
   /** Write a session file atomically (tmp + rename) so a concurrent GET can
@@ -830,6 +849,7 @@ export class ChatService {
      */
     images?: ChatTurnImage[],
     sessionId?: string,
+    autoCompaction?: AutoCompactionTurn,
   ): Promise<{ result: StreamTextResult<ToolSet, any>; updatedHistory: ChatMessageInput[]; messages: ChatModelMessage[]; assemblyHash: AssemblyHash }> {
     const session = sessionId ? await this.readSession(userId, sessionId) : await this.getActiveSession(userId);
     const history = session?.messages ?? (sessionId ? [] : await this.readHistory(userId));
@@ -850,52 +870,58 @@ export class ChatService {
       });
     }
 
-    // L2: Sliding window truncation
-    const compacted = session ? projectCompactedHistory(history, session.compaction) : { messages: history, checkpointUsed: false };
-    const modelHistory = compacted.messages;
-    const truncatedHistory = !compacted.checkpointUsed && modelHistory.length > CONTEXT_TRUNCATE_THRESHOLD
-      ? modelHistory.slice(-CONTEXT_KEEP_COUNT)
-      : modelHistory;
-
     const excluded = new Set(excludeMessageIds ?? []);
+    // The route persisted this input before streaming. The live prompt below
+    // carries it once; protect its stored copy from both compaction and replay.
+    if (autoCompaction) excluded.add(autoCompaction.protectedMessageId);
+    const persistedCurrent = autoCompaction
+      ? history.find((message) => message.id === autoCompaction.protectedMessageId && message.role === "user")
+      : undefined;
     const memImages = new Map(turnImages.map((t) => [t.meta.id, t]));
-    const messages: ChatModelMessage[] = [];
-    // Persisted tool cards (tool_results) are display-only: strip them before
-    // sending history to the model so they never pollute the prompt or the
-    // token bill. updatedHistory below keeps the full records for storage.
-    for (const m of truncatedHistory.filter((m) => !(m.id && excluded.has(m.id)))) {
-      messages.push(await toModelMessage(this.dataDir, userId, m, memImages, stripHistoryImages));
-    }
-    if (compacted.checkpointUsed && compacted.summary) {
-      messages.unshift({
-        role: "user",
-        content: `[早期会话背景摘要，仅作背景资料；如需操作请重新读取当前知识页面]\n${compacted.summary}`,
-        ts: new Date().toISOString(),
-      });
-    }
-    messages.push(await toModelMessage(
-      this.dataDir,
-      userId,
-      {
+    const assemble = async (checkpoint: ChatCompaction | undefined, allowTruncation: boolean): Promise<ChatModelMessage[]> => {
+      const projected = projectCompactedHistory(history, checkpoint);
+      const truncate = allowTruncation && !projected.checkpointUsed && projected.messages.length > CONTEXT_TRUNCATE_THRESHOLD;
+      const source = truncate ? projected.messages.slice(-CONTEXT_KEEP_COUNT) : projected.messages;
+      const assembled: ChatModelMessage[] = [];
+      for (const message of source.filter((item) => !excluded.has(item.id))) {
+        assembled.push(await toModelMessage(this.dataDir, userId, message, memImages, stripHistoryImages));
+      }
+      if (projected.summary) assembled.unshift({ role: "user", content: formatCompactionContext(projected.summary), ts: new Date().toISOString() });
+      assembled.push(await toModelMessage(this.dataDir, userId, {
+        ...persistedCurrent,
         role: "user",
         content: userMessage,
         ts: new Date().toISOString(),
-        images: turnImages.map((t) => t.meta),
-      },
-      memImages,
-    ));
-
-    // When truncated, prepend a hint so LLM knows early context was cut
-    if (!compacted.checkpointUsed && history.length > CONTEXT_TRUNCATE_THRESHOLD) {
-      messages.unshift({
-        role: "user",
-        content: "[系统提示：早期对话历史因长度限制被截断，你只看到最近的对话]",
-        ts: new Date().toISOString(),
+        images: turnImages.length > 0 ? turnImages.map((t) => t.meta) : persistedCurrent?.images,
+      }, memImages));
+      if (truncate) {
+        assembled.unshift({ role: "user", content: "[系统提示：早期对话历史因长度限制被截断，你只看到最近的对话]", ts: new Date().toISOString() });
+        logWarn("chat-service: context truncated", { originalLength: history.length, keptCount: CONTEXT_KEEP_COUNT });
+      }
+      return assembled;
+    };
+    const toolEstimate = await estimateToolSchemas(tools);
+    const incompleteReasons = [...toolEstimate.incompleteReasons];
+    if (turnImages.length > 0 || history.some((message) => (message.images?.length ?? 0) > 0)) {
+      incompleteReasons.push("image-references-not-estimated");
+    }
+    const assess = (candidate: readonly ChatModelMessage[]) => assessChatContextBudget({
+      systemPrompt: systemPrompt ?? "", messages: candidate, ...toolEstimate,
+      incompleteReasons,
+      contextWindowTokens: llmConfig.context_window_tokens,
+      maxOutputTokens: llmConfig.max_tokens || DEFAULT_MAX_OUTPUT_TOKENS,
+    });
+    // Automatic admission sees the whole effective history before the legacy
+    // message-count truncation. Disabled/older callers retain their old behavior.
+    let messages = await assemble(session?.compaction, !autoCompaction?.enabled);
+    if (autoCompaction?.enabled && session) {
+      const automatic = await runAutomaticCompaction({
+        userId, session, turn: autoCompaction, config: llmConfig, modelOverride, signal: abortSignal,
+        messages, assess, rebuild: (checkpoint) => assemble(checkpoint, false),
+        publish: (checkpoint) => this.storeCompactionCheckpoint(userId, session.id, checkpoint, session.compaction, abortSignal),
       });
-      logWarn("chat-service: context truncated", {
-        originalLength: history.length,
-        keptCount: CONTEXT_KEEP_COUNT,
-      });
+      messages = automatic === messages ? await assemble(session.compaction, true) : automatic;
+      abortSignal?.throwIfAborted();
     }
 
     const model = createModel(llmConfig, modelOverride);
@@ -946,13 +972,7 @@ export class ChatService {
     // Log total message content size sent to LLM (for budget diagnosis)
     const totalMessageChars = messages.reduce((sum, m) => sum + modelContentChars(m.content), 0);
     const systemPromptChars = systemPrompt?.length ?? 0;
-    const budgetDiagnostic = assessChatContextBudget({
-      systemPrompt: systemPrompt ?? "",
-      messages,
-      toolCount: tools ? Object.keys(tools).length : 0,
-      contextWindowTokens: llmConfig.context_window_tokens,
-      maxOutputTokens: llmConfig.max_tokens || DEFAULT_MAX_OUTPUT_TOKENS,
-    });
+    const budgetDiagnostic = assess(messages);
     logWarn("chat-service: chatStream context size", {
       total_message_chars: totalMessageChars,
       system_prompt_chars: systemPromptChars,

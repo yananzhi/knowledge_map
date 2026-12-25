@@ -23,6 +23,19 @@ export async function apiUpdateConfig(
   });
 }
 
+export async function apiUpdateAutoCompaction(
+  userId: string,
+  enabled: boolean,
+  transport: Transport = defaultTransport(),
+): Promise<void> {
+  await transport.request("config:updateAutoCompaction", {
+    _url: `/api/config/${userId}/auto-compaction`,
+    _method: "PATCH",
+    userId,
+    enabled,
+  });
+}
+
 /** Re-seed the user's example data for a new language (only if map unedited). */
 export async function apiReseed(
   userId: string,

@@ -78,6 +78,7 @@ export function isLegacyConnectionSettings(raw: Record<string, unknown>): boolea
 
 export function upgradeConnectionConfig(raw: Record<string, unknown>): UserConnectionConfig {
   if (raw._version === CURRENT_CONFIG_VERSION) return UserConnectionConfigSchema.parse(raw);
+  if (raw._version === 18) return UserConnectionConfigSchema.parse({ ...raw, _version: CURRENT_CONFIG_VERSION });
   if (raw._version === 16) {
     const migrated = migrateConnectionProxyToModels(raw);
     return UserConnectionConfigSchema.parse({ ...migrated, _version: CURRENT_CONFIG_VERSION });

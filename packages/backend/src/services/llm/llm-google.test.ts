@@ -72,7 +72,7 @@ const cfg = (call: ClientCall): Record<string, unknown> =>
   call.config === undefined ? {} : (call.config as Record<string, unknown>);
 
 const genConfig = (call: ClientCall): Record<string, unknown> =>
-  (cfg(call) as { generationConfig?: Record<string, unknown> }).generationConfig ?? {};
+  cfg(call);
 
 // --- Tests ---
 

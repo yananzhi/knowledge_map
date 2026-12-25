@@ -67,6 +67,8 @@ export interface GoogleLanguageModelOptions {
   thinkingMode?: "auto" | "enabled" | "disabled";
   thinkingBudget?: number;
   proxyUrl?: string;
+  retryMaxAttempts?: number;
+  auxiliaryLowThinking?: boolean;
 }
 
 /** 重建后的 Gemini contents 条目。 */
@@ -303,9 +305,22 @@ function buildRequest(
   }
   const thinkingConfig = resolveThinkingConfig(this.opts, options.providerOptions);
   if (thinkingConfig) generationConfig.thinkingConfig = thinkingConfig;
+  if (this.opts.auxiliaryLowThinking) {
+    // Gemini 3 uses level controls; 2.5 Pro cannot disable thinking. Unknown
+    // models keep SDK defaults rather than receiving an unsupported budget.
+    const model = this.modelId.toLowerCase();
+    generationConfig.thinkingConfig = /^gemini-3[.-]/.test(model)
+      ? { includeThoughts: false, thinkingLevel: "LOW" }
+      : /^gemini-2\.5-pro(?:$|-)/.test(model)
+        ? { includeThoughts: false, thinkingBudget: 128 }
+        : /^gemini-2\.5-flash(?:$|-)/.test(model)
+          ? { includeThoughts: false, thinkingBudget: 0 }
+          : { includeThoughts: false };
+  }
 
-  const config: Record<string, unknown> = {};
-  if (Object.keys(generationConfig).length > 0) config.generationConfig = generationConfig;
+  // @google/genai accepts flattened GenerateContentConfig and serializes it
+  // into the wire generationConfig itself.
+  const config: Record<string, unknown> = { ...generationConfig };
   if (systemInstruction) config.systemInstruction = systemInstruction;
   if (options.tools !== undefined && options.tools.length > 0) {
     const declarations = options.tools
@@ -491,8 +506,9 @@ function createGoogleClient(opts: GoogleLanguageModelOptions): GoogleGenaiClient
     proxyUrl: opts.proxyUrl,
     endpointHost: opts.baseUrl ? new URL(opts.baseUrl).host : undefined,
   });
-  const httpOptions: { baseUrl?: string } = {};
+  const httpOptions: { baseUrl?: string; retryOptions?: { attempts: number } } = {};
   if (opts.baseUrl) httpOptions.baseUrl = opts.baseUrl;
+  if (opts.retryMaxAttempts !== undefined) httpOptions.retryOptions = { attempts: Math.max(1, opts.retryMaxAttempts) };
   return new GoogleGenAI({ apiKey: opts.apiKey, httpOptions }) as unknown as GoogleGenaiClientLike;
 }
 

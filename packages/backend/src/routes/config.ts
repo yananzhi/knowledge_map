@@ -77,7 +77,7 @@ function maskConfigResponse(raw: Record<string, unknown>): Record<string, unknow
 }
 
 /** 轻量目录组装（纯函数，可单测；api_key 永不进入返回）。 */
-export function buildLlmCatalogResponse(userConfig: UserConfig): {
+export function buildLlmCatalogResponse(userConfig: Pick<UserConfig, "llms" | "active_llm">): {
   models: Array<{
     name: string;
     provider: string;
@@ -131,7 +131,7 @@ export async function configRoutes(app: FastifyInstance): Promise<void> {
     const models = Object.entries(llms).flatMap(([id, connection]) => connection.models.flatMap(row => {
       const model = connectionModel(connection, row.model);
       if (!model) return [];
-      const entry = buildLlmCatalogResponse({ _version: CURRENT_CONFIG_VERSION, language: "zh-CN", privacyPolicyAccepted: false, llms: { [connection.name]: model } }).models[0];
+      const entry = buildLlmCatalogResponse({ llms: { [connection.name]: model } }).models[0];
       return [{ ...entry, config_id: id, is_active: id === active_llm && row.model === connection.default_model, is_default: row.model === connection.default_model,
         context_window_tokens: row.context_window_tokens ?? null, max_tokens: row.max_tokens ?? null, available: !!getSelectableConnectionModel(connection, row.model) }];
     }));
@@ -184,6 +184,16 @@ export async function configRoutes(app: FastifyInstance): Promise<void> {
 
     const { service: configService, dirKey } = await sharedConfig(req);
     await configService.updateLanguage(dirKey, parsed.data.language);
+    return { ok: true };
+  });
+
+  app.patch("/api/config/:userId/auto-compaction", async (req, reply) => {
+    const parsed = z.object({ enabled: z.boolean() }).safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid automatic compaction setting", details: parsed.error.issues });
+    }
+    const { service, dirKey } = await sharedConfig(req);
+    await service.updateAutoCompactionEnabled(dirKey, parsed.data.enabled);
     return { ok: true };
   });
 
