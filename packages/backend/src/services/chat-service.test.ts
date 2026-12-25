@@ -90,6 +90,44 @@ describe("ChatService", () => {
       await result.text;
     });
 
+    it("replaces a stale compaction checkpoint after a covered message is edited", async () => {
+      const session = await service.createSession("user1");
+      const messages = Array.from({ length: 5 }, (_, index) => [
+        { role: "user" as const, content: `request ${index}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString() },
+        { role: "assistant" as const, content: `response ${index}`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString() },
+      ]).flat();
+      for (const message of messages) await service.appendMessage("user1", session.id, message);
+
+      const before = await service.readSession("user1", session.id);
+      assert.ok(before);
+      const firstPlan = prepareCompaction(before.messages);
+      assert.ok(firstPlan);
+      const firstCheckpoint = createCompactionCheckpoint(firstPlan, "摘要：第一版", "mock-model");
+      assert.equal(await service.storeCompactionCheckpoint("user1", session.id, firstCheckpoint, undefined), true);
+
+      // Editing a covered message invalidates the stored checkpoint. The model
+      // falls back to raw history, and a later /compact must be able to replace it.
+      const covered = before.messages[0];
+      assert.ok(covered);
+      await service.appendOrUpdateMessage("user1", session.id, { ...covered, content: "corrected early request" });
+      const edited = await service.readSession("user1", session.id);
+      assert.ok(edited);
+      assert.equal(projectCompactedHistory(edited.messages, edited.compaction).checkpointUsed, false);
+
+      const freshPlan = prepareCompaction(edited.messages, edited.compaction);
+      assert.ok(freshPlan, "a fresh plan must ignore the stale checkpoint");
+      const replacement = createCompactionCheckpoint(freshPlan, "摘要：编辑后的第二版", "mock-model");
+      assert.equal(
+        await service.storeCompactionCheckpoint("user1", session.id, replacement, edited.compaction),
+        true,
+        "the stale checkpoint must be replaceable by a fresh valid plan",
+      );
+      const after = await service.readSession("user1", session.id);
+      assert.ok(after);
+      assert.equal(after.compaction?.summary, "摘要：编辑后的第二版");
+      assert.equal(projectCompactedHistory(after.messages, after.compaction).checkpointUsed, true);
+    });
+
     it("createSession creates session file and updates index", async () => {
       const session = await service.createSession("user1", { nodeId: "math", title: "数学学习" });
 

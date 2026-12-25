@@ -434,7 +434,10 @@ export class ChatService {
         const current = await this.readSession(userId, sessionId);
         if (!current) return false;
         if (JSON.stringify(current.compaction ?? null) !== JSON.stringify(expectedPrevious ?? null)) return false;
-        if (expectedPrevious && !isCompactionValid(current.messages, expectedPrevious)) return false;
+        // A stale previous checkpoint (its covered messages were edited) is not a
+        // concurrent change: the caller saw it, re-planned from full history and is
+        // replacing it. Concurrency is guarded by the checkpoint equality check above
+        // and by validating the new checkpoint's full covered-prefix fingerprint below.
         if (!isCompactionValid(current.messages, checkpoint)) return false;
         const coveredIndex = current.messages.findIndex((message) => message.id === checkpoint.covered_through_message_id);
         const sourceEndIndex = current.messages.findIndex((message) => message.id === checkpoint.source_message_ids.at(-1));
