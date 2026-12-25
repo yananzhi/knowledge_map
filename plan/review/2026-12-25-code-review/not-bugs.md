@@ -1,0 +1,36 @@
+# Not-Bugs（已证伪记录）
+
+按编号分节。每条记录：怀疑什么、如何验证、为何证明不是问题、代码证据。
+
+## N-001 `compact` 路由中的 `requestSharedSettingsTarget(req)` 未被使用
+
+- 怀疑：`packages/backend/src/routes/chat-session-routes.ts:143` 取了 `const target = requestSharedSettingsTarget(req);` 但随后用 `scopedConfig?.dirKey ?? userId` 作为 `configUserId`，是否在“共享设置”场景解析错用户配置？
+- 验证：对照同一提交前的既有路由 `packages/backend/src/routes/chat-send-routes.ts:141-143`：聊天发送路由也使用 `scopedConfig = mapScopeOf(req) ? requestConfigService(req) : null; configService = scopedConfig?.service ?? ctx.configService; settingsKey = scopedConfig?.dirKey ?? userId;`，然后 `resolveSessionEffectiveLlm(configService, chatService, { configUserId: settingsKey, chatUserId: userId, sessionId })`。compact 路由的取法与 chat-send 完全一致。`requestConfigService(req)` 内部已经通过 `requestSharedSettingsTarget(req)` 解析（`request-scope.ts:70-79`），因此 `target` 只是冗余局部变量。
+- 结论：行为与主聊天路径一致，不存在配置解析错误；仅有一个未使用变量（不阻断编译）。**not-bug（代码异味）**。
+
+## N-002 配置 V16/V17 的连接级 `proxy_url` 迁移是否会丢模型代理
+
+- 怀疑：`5dee9a03` 将 `CURRENT_CONFIG_VERSION` 从 16 提到 18 并删除连接级 `LlmConnectionSchema.proxy_url`；旧配置（V16 连接形态、V17 seed 错盖版本号、V15 及更早的 legacy 单 LLM 形态）迁移后代理配置是否丢失？
+- 验证：
+  - 读 `packages/backend/src/services/migration/llm-connections.ts`：`migrateConnectionProxyToModels` 对每个连接把非空连接级 `proxy_url` 复制到其所有**没有模型级 `proxy_url`** 的模型，并移除连接级字段；`upgradeConnectionConfig` 对 `_version === 16` 直接走该迁移，对 `_version === 17` 先 `safeParse` 连接形态，失败再回退 legacy 单 LLM 转换；legacy 转换（`legacyConnection`）会把单 LLM 的 `proxy_url` 放进唯一模型。`isLegacyConnectionSettings` 覆盖 `_version < 18` 的整数版本。
+  - 既有测试：`packages/backend/src/services/llm-connections.test.ts` 的 `V${version} 连接级 proxy_url 迁移到各模型（已有模型级代理保留）`（遍历 V16/V17）、`V15 legacy proxy_url 迁移到该配置唯一模型的模型级代理`；`packages/shared/src/schemas/config.test.ts:289-349` 覆盖模型级 proxy 合并与导出文件 v2→v3（`upgradeLlmConnectionFile`），断言连接级字段不再落库、已有模型级值保留。
+- 结论：迁移在代码与测试上都覆盖了怀疑场景（V16/V17/V15、已有模型级代理优先），未发现丢失路径。**not-bug**。
+- 备注：复用既有测试，未新写测试。C-001 门禁的完整 pre-commit 日志（`data/logs/review/2026-12-25-precommit-compact-fix.log`）中 `backend:precommit` 的 `V16 连接级 proxy_url 迁移到各模型`（ok 51）、`V17 连接级 proxy_url 迁移到各模型`（ok 52）、`V15 legacy proxy_url 迁移到该配置唯一模型的模型级代理`（ok 53）均通过；该套件整体失败仅来自 C-006/C-007。
+
+## N-003 手动 `/compact` 与正在运行/排队的会话请求并发
+
+- 怀疑：compact 与 chat 发送可能并发写 session，导致摘要覆盖正在生成的轮次。
+- 验证：`chat-session-routes.ts:115` 用 `sessionTurnRegistry.tryClaim(userId, sessionId)` 抢占并持有到 `finally`；`chat-send-routes.ts:103` 用同一个 `sessionTurnRegistry.acquire(...)` 获取整轮租约；路由测试 `packages/backend/src/routes/chat-session-routes.test.ts` 的 `returns a conflict while another session turn owns the lease` 断言持租约时 compact 返回 409 `session-busy`。发布检查点在 `mapService.withWriteLock` 内并再次校验 `current.compaction === expectedPrevious` 与新检查点前缀指纹。
+- 结论：并发入口已被同一租约串行化；**not-bug**。（C-001 是“顺序操作被旧检查点卡死”，与此无关。）
+
+## N-004 检查点字段会被会话其它写入路径丢弃？
+
+- 怀疑：新增 `ChatSessionSchema.compaction` 可选字段，现有 `appendMessage`/标题/模型切换等读改写路径是否重建对象导致字段丢失，进而… 实际上若丢失只影响摘要复用，不影响数据完整性。
+- 验证：读 `packages/backend/src/services/chat-service.ts`：会话写入路径（如 `createSession`、`storeCompactionCheckpoint`、`appendMessage`、`setSessionModel`、标题更新等）均以 `readSession`（返回 `ChatSessionSchema.parse` 后含 `compaction`）→ 修改 → `ChatSessionSchema.parse` 写回；`storeCompactionCheckpoint` 的测试 `stores a compaction checkpoint without changing chat messages...` 与 `replaces a stale compaction checkpoint...` 证明字段落盘并在重新读取后仍在；`packages/backend/src/test-real/session-compact-p0-real.test.ts` 断言新实例读取后 `compaction` 仍存在。
+- 结论：未发现丢失路径。**not-bug**（现有测试覆盖，C-001 回归测试补充了“替换旧检查点”）。
+
+## N-005 `c0c886c2` 工具栏/状态栏被选区卡片挤出可视区
+
+- 怀疑：`57497e2e` 引入可编辑的卡片要求后，待发送卡片高度增加，是否仍会把工具栏/状态栏挤出？该提交在 `ChatPanel.tsx` 给卡片区加 `flexShrink: 1; minHeight: 0` 并补了 e2e/组件测试。
+- 验证：读 diff（仅 CSS 属性与注释）与 `ChatPanel.selection-context.test.tsx` 新增用例；`61dadfcf` 之后输入区改为按右侧列高 3/5 封顶、内部滚动。CSS flex 修复方向正确，未发现逻辑回归。
+- 结论：**not-bug**（修复本身成立）。
