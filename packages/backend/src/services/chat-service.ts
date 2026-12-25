@@ -30,6 +30,7 @@ import { hashAssembly, type AssemblyHash } from "../agents/assembly-hash.js";
 import { formatSelectionContextForModel, formatSelectionInstructionForModel } from "../agents/selection-context-prompt.js";
 import { formatCurrentContextForModel } from "../agents/current-context-prompt.js";
 import { isCompactionValid, projectCompactedHistory } from "./chat-compaction.js";
+import { assessChatContextBudget } from "./chat-context-budget.js";
 
 const ARCHIVE_THRESHOLD = 100;
 const CONTEXT_TRUNCATE_THRESHOLD = 80;
@@ -945,6 +946,13 @@ export class ChatService {
     // Log total message content size sent to LLM (for budget diagnosis)
     const totalMessageChars = messages.reduce((sum, m) => sum + modelContentChars(m.content), 0);
     const systemPromptChars = systemPrompt?.length ?? 0;
+    const budgetDiagnostic = assessChatContextBudget({
+      systemPrompt: systemPrompt ?? "",
+      messages,
+      toolCount: tools ? Object.keys(tools).length : 0,
+      contextWindowTokens: llmConfig.context_window_tokens,
+      maxOutputTokens: llmConfig.max_tokens || DEFAULT_MAX_OUTPUT_TOKENS,
+    });
     logWarn("chat-service: chatStream context size", {
       total_message_chars: totalMessageChars,
       system_prompt_chars: systemPromptChars,
@@ -952,6 +960,7 @@ export class ChatService {
       estimated_input_tokens: Math.round((totalMessageChars + systemPromptChars) / 3.5),
       max_output_tokens: llmConfig.max_tokens || DEFAULT_MAX_OUTPUT_TOKENS,
       messages_count: messages.length,
+      budget_diagnostic: budgetDiagnostic,
     });
 
     // M1 assembly snapshot: pure in-memory hash of the exact bytes about to be

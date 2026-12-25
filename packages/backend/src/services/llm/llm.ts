@@ -229,6 +229,8 @@ export interface LLMConfig {
   api_key: string;
   base_url: string;
   max_tokens?: number;
+  /** Configured model context window; absent means budget diagnostics cannot classify pressure. */
+  context_window_tokens?: number;
   thinking_mode?: "auto" | "enabled" | "disabled";
   thinking_budget?: number;
   /** 思考强度档位（openai 系；缺席= catalog 默认；语义见 shared thinking.ts）。 */
