@@ -808,4 +808,91 @@ describe("67-wrongbook-aggregation (unit)", () => {
     assert.notEqual(newEntry!.entry_id, "wq-1",
       `new entry_id should not reuse wq-1, got ${newEntry!.entry_id}`);
   });
+
+  it("cumulative graduation: a cleared entry stays cleared after a new wrong answer", async () => {
+    // Product decision 2026-12-25: graduation uses cumulative correct_count;
+    // a new wrong answer does not reset progress, so a cleared entry stays cleared.
+    const wrongbookId = await mapService.createWrongbookNode(userId, "math");
+    await mapService.writeQuizEvaluation(userId, "math-fraction-quiz", {
+      _version: 1,
+      parent_node_id: "math-fraction",
+      html_file: "math-fraction-quiz.html",
+      evaluation: {
+        score: 0,
+        correct_ratio: "0/1",
+        summary: "又错了",
+        question_results: [{
+          question_ref: "Q1",
+          user_answer: "2/5",
+          is_correct: false,
+          correct_answer: "5/6",
+          analysis: "错",
+          concepts: ["通分"],
+          partial_score: 0,
+          correct_count: 3,
+          wrong_count: 3,
+        }],
+        weak_points: [],
+        strong_points: [],
+      },
+      submitted_answers: { Q1: "2/5" },
+      taken_at: now,
+      attempt_count: 4,
+    });
+    await mapService.writeWrongbook(userId, wrongbookId, {
+      _version: 1,
+      parent_node_id: "math",
+      entries: [{
+        entry_id: "wq-1",
+        concept_category: "分数",
+        concept: "通分",
+        wrong_records: [{
+          exam_node_id: "math-fraction-quiz",
+          question_ref: "Q1",
+          user_answer: "2/5",
+          correct_answer: "5/6",
+          analysis: "错",
+          wrong_at: now,
+          question_text: "",
+          options: [],
+        }],
+        wrong_count: 3,
+        first_wrong_at: now,
+        last_wrong_at: now,
+        last_reviewed_at: null,
+        status: "cleared",
+        source_exam_nodes: ["math-fraction-quiz"],
+      }],
+    });
+
+    const evalData: QuizEvaluationData = {
+      score: 0,
+      correct_ratio: "0/1",
+      summary: "新错题",
+      question_results: [{
+        question_ref: "Q1",
+        user_answer: "2/5",
+        is_correct: false,
+        correct_answer: "5/6",
+        analysis: "错",
+        concepts: ["通分"],
+        partial_score: 0,
+        correct_count: 3,
+        wrong_count: 3,
+      }],
+      weak_points: [],
+      strong_points: [],
+    };
+
+    const updatedNodes = await aggregateWrongbook(
+      userId, "math-fraction-quiz", "math-fraction", evalData, "分数", now, mapService,
+    );
+    const wrongbook = await mapService.readWrongbook(userId, updatedNodes[0]!);
+    assert.ok(wrongbook);
+    const entry = wrongbook.entries.find((item) => item.concept === "通分");
+    assert.ok(entry);
+    assert.equal(entry.status, "cleared", "cumulative graduation must not re-open on a new wrong answer");
+    assert.equal(entry.wrong_count, 4);
+    assert.equal(entry.wrong_records.length, 2);
+  });
 });
