@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import fse from "fs-extra";
 import path from "node:path";
 import { createAgentTools } from "../tools.js";
+import { waitForPendingProfileReconciles } from "./utils.js";
 import { MapService } from "../../services/map-service.js";
 import { removeDirWithRetry } from "../../_test-utils.js";
 import { pageGenSpec } from "../sub-agent/page-gen-spec.js";
@@ -107,6 +108,9 @@ describe("题页结构契约入口校验", () => {
   });
 
   afterEach(async () => {
+    // 等后台 profile reconcile 结束再删目录：否则 reconcile 会在目录被删后
+    // readFullMap 自动初始化地图，与下一用例的 beforeEach 清理竞态（MAP_ISOLATED）。
+    await waitForPendingProfileReconciles();
     await removeDirWithRetry(TEST_DIR);
   });
 
