@@ -8,6 +8,7 @@ import { createMockModel, type MockLLMResponse } from "../agents/mock-llm.js";
 import { createCompactionCheckpoint, prepareCompaction, projectCompactedHistory } from "./chat-compaction.js";
 import { sessionTurnRegistry } from "./concurrency/session-turn-registry.js";
 import type { LLMConfig, LanguageModelV3 } from "./llm/llm.js";
+import type { ChatSession } from "@knowledge-world/shared";
 
 const TEST_DIR = path.join(process.cwd(), "data-test-chat-service");
 
@@ -195,6 +196,108 @@ describe("ChatService", () => {
         && message.content.some((part) => part.type === "image"));
       assert.ok(retainedImage, "the retained historical image must remain in model context");
       await result.text;
+    });
+
+    it("replaces a stale compaction checkpoint after a covered message is edited", async () => {
+      const session = await service.createSession("user1");
+      const messages = Array.from({ length: 5 }, (_, index) => [
+        { role: "user" as const, content: `request ${index}: keep the learning goal, stable node identifiers and pending steps.`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString() },
+        { role: "assistant" as const, content: `response ${index}: we will preserve the agreed constraints for the next step.`, ts: new Date(Date.UTC(2026, 0, index + 1)).toISOString() },
+      ]).flat();
+      for (const message of messages) await service.appendMessage("user1", session.id, message);
+
+      const before = await service.readSession("user1", session.id);
+      assert.ok(before);
+      const firstPlan = prepareCompaction(before.messages);
+      assert.ok(firstPlan);
+      const firstCheckpoint = createCompactionCheckpoint(firstPlan, "摘要：第一版", "mock-model");
+      assert.equal(await service.storeCompactionCheckpoint("user1", session.id, firstCheckpoint, undefined), true);
+
+      // Editing a covered message invalidates the stored checkpoint. The model
+      // falls back to raw history, and a later /compact must be able to replace it.
+      const covered = before.messages[0];
+      assert.ok(covered);
+      await service.appendOrUpdateMessage("user1", session.id, { ...covered, content: "corrected early request" });
+      const edited = await service.readSession("user1", session.id);
+      assert.ok(edited);
+      assert.equal(projectCompactedHistory(edited.messages, edited.compaction).checkpointUsed, false);
+
+      const freshPlan = prepareCompaction(edited.messages, edited.compaction);
+      assert.ok(freshPlan, "a fresh plan must ignore the stale checkpoint");
+      const replacement = createCompactionCheckpoint(freshPlan, "摘要：编辑后的第二版", "mock-model");
+      assert.equal(
+        await service.storeCompactionCheckpoint("user1", session.id, replacement, edited.compaction),
+        true,
+        "the stale checkpoint must be replaceable by a fresh valid plan",
+      );
+      const after = await service.readSession("user1", session.id);
+      assert.ok(after);
+      assert.equal(after.compaction?.summary, "摘要：编辑后的第二版");
+      assert.equal(projectCompactedHistory(after.messages, after.compaction).checkpointUsed, true);
+    });
+
+    it("lazy backfill cannot overwrite a concurrently appended message", async () => {
+      const userId = "user1";
+      const sessionId = "s_legacy";
+      const sessionFile = path.join(TEST_DIR, userId, "chat-sessions", `${sessionId}.json`);
+      await fse.ensureDir(path.dirname(sessionFile));
+      await fse.writeJson(sessionFile, {
+        id: sessionId,
+        created_at: "2026-01-01T00:00:00.000Z",
+        messages: [{ role: "user", content: "legacy", ts: "2026-01-01T00:00:00.000Z" }],
+      });
+
+      type InternalWrite = {
+        writeSessionFileAtomic: (uid: string, session: ChatSession, archived?: boolean) => Promise<void>;
+      };
+      const internal = service as unknown as InternalWrite;
+      const original = internal.writeSessionFileAtomic.bind(service);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      let markPaused!: () => void;
+      const paused = new Promise<void>((resolve) => { markPaused = resolve; });
+      let calls = 0;
+      internal.writeSessionFileAtomic = async (uid, session, archived = false) => {
+        calls += 1;
+        if (calls === 1) {
+          markPaused();
+          await gate;
+        }
+        await original(uid, session, archived);
+      };
+
+      const reader = service.readSession(userId, sessionId);
+      await paused;
+      const appender = service.appendOrUpdateMessage(userId, sessionId, {
+        role: "user",
+        content: "after backfill",
+        ts: "2026-02-01T00:00:00.000Z",
+      });
+
+      // Before the fix the append completes while the first backfill is paused (the
+      // backfill holds no session lock); after the fix the append waits for the lock.
+      // Give the pre-fix append a chance to land, then release the stale backfill write.
+      const deadline = Date.now() + 500;
+      while (Date.now() < deadline) {
+        try {
+          const onDisk = await fse.readJson(sessionFile) as { messages?: Array<{ content?: string }> };
+          if (onDisk.messages?.some((message) => message.content === "after backfill")) {
+            break;
+          }
+        } catch {
+          // The append's atomic write may be in flight; retry until the deadline.
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      release();
+      await Promise.all([reader, appender]);
+
+      const finalSession = await service.readSession(userId, sessionId);
+      assert.ok(finalSession);
+      assert.ok(
+        finalSession.messages.some((message) => message.content === "after backfill"),
+        "a concurrently appended message must survive the lazy backfill",
+      );
     });
 
     it("createSession creates session file and updates index", async () => {

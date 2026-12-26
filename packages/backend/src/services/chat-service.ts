@@ -372,7 +372,16 @@ export class ChatService {
     });
   }
 
-  async readSession(userId: string, sessionId: string): Promise<ChatSession | null> {
+  /** Parse a session file and report whether it needs a lazy backfill write. */
+  private async loadSession(
+    userId: string,
+    sessionId: string,
+  ): Promise<{
+    readonly session: ChatSession;
+    readonly archived: boolean;
+    readonly needsBackfill: boolean;
+    readonly needsMapBackfill: boolean;
+  } | null> {
     let session: ChatSession | null = null;
     let archived = false;
     let needsBackfill = false;
@@ -409,32 +418,53 @@ export class ChatService {
       }
     }
 
+    return { session, archived, needsBackfill, needsMapBackfill };
+  }
+
+  async readSession(userId: string, sessionId: string): Promise<ChatSession | null> {
+    const loaded = await this.loadSession(userId, sessionId);
+    if (!loaded) return null;
+    if (!loaded.needsBackfill && !loaded.needsMapBackfill) return loaded.session;
+
     // Lazy backfill: legacy session files may have messages without id/status
-    // (pre-V10 format). ChatSessionSchema.parse fills defaults at read time;
-    // if the raw file was missing the fields, persist the parsed result once
-    // so later reads are stable and other pages see identical data.
-    // map_id 回填搭同一趟原子写（各记各的 log，写一次即稳定）。
-    if (needsBackfill || needsMapBackfill) {
-      try {
-        await this.writeSessionFileAtomic(userId, session, archived);
-        bumpChatRevision(userId);
-        if (needsBackfill) {
-          logWarn("chat-service: backfilled legacy messages with id/status", {
-            userId, sessionId: session.id, messageCount: session.messages.length,
+    // (pre-V10 format) or be missing map_id. Persist the parsed result once so
+    // later reads are stable. The re-read and write happen under the session
+    // mutation lock so a concurrent append/title/compaction write is never
+    // overwritten by this stale pre-backfill snapshot.
+    return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
+      const current = await this.loadSession(userId, sessionId);
+      if (!current) return null;
+      if (current.needsBackfill || current.needsMapBackfill) {
+        try {
+          await this.writeSessionFileAtomic(userId, current.session, current.archived);
+          bumpChatRevision(userId);
+          if (current.needsBackfill) {
+            logWarn("chat-service: backfilled legacy messages with id/status", {
+              userId, sessionId: current.session.id, messageCount: current.session.messages.length,
+            });
+          }
+          if (current.needsMapBackfill) {
+            logWarn("chat-service: backfilled missing session map_id", {
+              userId, sessionId: current.session.id, map_id: current.session.map_id,
+            });
+          }
+        } catch (err) {
+          logWarn("chat-service: session backfill write failed (read continues)", {
+            userId, sessionId: current.session.id, err: err instanceof Error ? err.message : String(err),
           });
         }
-        if (needsMapBackfill) {
-          logWarn("chat-service: backfilled missing session map_id", {
-            userId, sessionId: session.id, map_id: session.map_id,
-          });
-        }
-      } catch (err) {
-        logWarn("chat-service: session backfill write failed (read continues)", {
-          userId, sessionId: session.id, err: err instanceof Error ? err.message : String(err),
-        });
       }
-    }
-    return session;
+      return current.session;
+    });
+  }
+
+  /**
+   * Read without the lazy-backfill write. Callers that already hold the session
+   * mutation lock persist the parsed/backfilled fields in their own write.
+   */
+  private async loadSessionForMutation(userId: string, sessionId: string): Promise<ChatSession | null> {
+    const loaded = await this.loadSession(userId, sessionId);
+    return loaded?.session ?? null;
   }
 
   /** Atomically publish a checkpoint without replacing messages appended while its summary was generated. */
@@ -449,9 +479,13 @@ export class ChatService {
     signal?.throwIfAborted();
     const publish = () => this.runSessionTransaction("chat-service:store-compaction", async (builder) => {
       signal?.throwIfAborted();
-      const current = await this.readSession(userId, sessionId);
+      const current = await this.loadSessionForMutation(userId, sessionId);
       if (!current) return false;
       if (JSON.stringify(current.compaction ?? null) !== JSON.stringify(expectedPrevious ?? null)) return false;
+      // A stale previous checkpoint (its covered messages were edited) is not a
+      // concurrent change: the caller saw it, re-planned from full history and is
+      // replacing it. Concurrency is guarded by the checkpoint equality check above
+      // and by validating the new checkpoint's full covered-prefix fingerprint below.
       if (!isCompactionValid(current.messages, checkpoint)) return false;
       const coveredIndex = current.messages.findIndex((message) => message.id === checkpoint.covered_through_message_id);
       const sourceEndIndex = current.messages.findIndex((message) => message.id === checkpoint.source_message_ids.at(-1));
@@ -510,7 +544,7 @@ export class ChatService {
    *  re-fetch (multi-page consistency). */
   async appendOrUpdateMessage(userId: string, sessionId: string, message: ChatMessageInput): Promise<ChatSession | null> {
     return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
-      const session = await this.readSession(userId, sessionId);
+      const session = await this.loadSessionForMutation(userId, sessionId);
       if (!session) return null;
 
       const parsed = ChatMessageSchema.parse(message);
@@ -689,7 +723,7 @@ export class ChatService {
     meta.title_source = source;
 
     // Also update the session file
-    const session = await this.readSession(userId, sessionId);
+    const session = await this.loadSessionForMutation(userId, sessionId);
     if (session) {
       const msgCountBeforeTitleUpdate = session.messages.length;
       session.title = title;
@@ -741,7 +775,7 @@ export class ChatService {
     request: SessionModelPatch | ((session: ChatSession) => SessionModelPatch),
   ): Promise<ChatSession | null> {
     return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
-      const session = await this.readSession(userId, sessionId);
+      const session = await this.loadSessionForMutation(userId, sessionId);
       if (!session) return null;
       return this.withIndexLock(userId, async () => {
         const index = await this.readIndex(userId);
@@ -787,7 +821,7 @@ export class ChatService {
    */
   async updateLastLlmRoute(userId: string, sessionId: string, routeKey: string): Promise<boolean> {
     return withSessionMutationLock(this.sessionMutationKey(userId, sessionId), async () => {
-      const session = await this.readSession(userId, sessionId);
+      const session = await this.loadSessionForMutation(userId, sessionId);
       if (!session) return false;
       if (session.last_llm_route === routeKey) return true;
       session.last_llm_route = routeKey;

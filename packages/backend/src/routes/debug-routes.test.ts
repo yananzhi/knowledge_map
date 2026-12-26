@@ -13,6 +13,7 @@ import type { TaskBatch } from "@knowledge-world/shared";
 import { CURRENT_DATA_VERSION } from "@knowledge-world/shared";
 import { CURRENT_FORMAT_VERSION } from "../services/share-migrators.js";
 import { debugRoutes } from "./debug-routes.js";
+import { BROWSER_HINTS } from "../agents/visual-review/browser-availability.js";
 import { removeDirWithRetry } from "../_test-utils.js";
 import { registerMapScopeHook, rewriteExplicitMapRequest } from "./request-scope.js";
 import {
@@ -190,7 +191,7 @@ describe("Debug Routes — process", () => {
         // 两层失败之一：必须给出合法 reason
         assert.equal(typeof browser.reason, "string");
         assert.ok(
-          ["playwright-missing", "browser-launch-failed"].includes(browser.reason as string),
+          Object.hasOwn(BROWSER_HINTS, browser.reason as string),
           `reason 必须是联合成员，实际 ${String(browser.reason)}`,
         );
       }

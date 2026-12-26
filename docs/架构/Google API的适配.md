@@ -6,6 +6,13 @@
 > 状态:调研完成 + standalone PoC 验证通过(2026-08-20,真实 key + 本地 HTTP 代理 127.0.0.1:18889),
 > 进入实施方案 A 阶段。
 
+> **2026-12-25 现状补充**：本文是 2026-08 的 Google 接入调研/设计稿。当前实现与文中差异如下：
+> - `LlmConnectionSchema.protocol` 已支持 `openai` / `openai-responses` / `anthropic` / `google` 四个值。
+> - `config.json` 已改为连接式（`CURRENT_CONFIG_VERSION = 18`）：`llms` 的 value 是 `LlmConnectionSchema`，模型列表为 `models: LlmModel[]`，并有 `openai_store`、`vision`、模型级 `proxy_url`、`context_window_tokens` 等字段。
+> - `.kw-llm.json` 连接导出当前 `_version = LLM_CONNECTION_FILE_FORMAT_VERSION = 3`（v2 连接级 proxy 由 `upgradeLlmConnectionFile` 升级导入）；旧单 LLM 导出 `LLMConfigFileSchema` 仍为 `_version = 1`。
+> - `max_tokens` 上限已从 131072 放宽为安全整数上限；新增 models.dev 模型元数据尽力匹配（`packages/backend/src/services/model-metadata.ts`）。
+> - 本文其余行号与实施步骤为历史设计快照，引用时以当前代码为准。
+
 ## 0. 基本概念定义(先把这些对应清楚)
 
 ### 0.1 最小单位:一次 LLM 交互

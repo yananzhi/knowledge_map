@@ -69,7 +69,7 @@ const PROTECTED_FUNCTIONS = [
 1. 编辑成功后，提取新 body 内容
 2. 检查 `<script>` 块中是否有 `function checkAnswers` 或 `window.checkAnswers =` 等模式
 3. 如果检测到覆盖，**拒绝修改**并返回错误提示
-4. 只针对 `page:quiz` / `page:exercise` 节点生效
+4. 只针对 `page:quiz` 节点生效（V19 起 `page:exercise` 已并入 `page:quiz`；`isQuizNode` 仅识别 `page:quiz`）
 
 **优点**：硬约束，LLM 无法绕过
 **缺点**：正则匹配可能误判；如果未来确实需要修改这些函数，需要加白名单

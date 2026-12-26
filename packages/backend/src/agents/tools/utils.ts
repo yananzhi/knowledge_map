@@ -155,17 +155,37 @@ export async function reconcileProfileAwait(
  * fire-and-forget 触发：节点结构变更（#4 create/update/move/delete）低优先级，
  * 不阻塞工具返回延迟。reconcile 内部已 catch，此处只兜未处理 rejection。
  */
+const pendingProfileReconciles = new Set<Promise<void>>();
+
 export function reconcileProfileFireAndForget(
   profileService: ProfileService | undefined,
   userId: string,
   context: string,
 ): void {
   if (!profileService) return;
-  void profileService.reconcileProfile(userId).catch((err: unknown) => {
-    logWarn("tools: profile reconcile failed (fire-and-forget)", {
-      context,
-      userId,
-      err: err instanceof Error ? err.message : String(err),
-    });
+  let task: Promise<void>;
+  task = profileService.reconcileProfile(userId).then(
+    () => undefined,
+    (err: unknown) => {
+      logWarn("tools: profile reconcile failed (fire-and-forget)", {
+        context,
+        userId,
+        err: err instanceof Error ? err.message : String(err),
+      });
+    },
+  ).finally(() => {
+    pendingProfileReconciles.delete(task);
   });
+  pendingProfileReconciles.add(task);
+}
+
+/**
+ * 等待所有已触发的 fire-and-forget profile reconcile 结束。
+ * 测试 teardown 在删除数据目录前调用，避免后台 reconcile 在目录删除后仍
+ * 调用 readFullMap 自动初始化地图，与新测试的初始化/清理产生竞态。
+ */
+export async function waitForPendingProfileReconciles(): Promise<void> {
+  while (pendingProfileReconciles.size > 0) {
+    await Promise.allSettled([...pendingProfileReconciles]);
+  }
 }

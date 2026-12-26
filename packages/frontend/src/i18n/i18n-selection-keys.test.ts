@@ -18,6 +18,7 @@ const KEYS = [
   "removeFilled",
   "cardRequirement",
   "cardRequirementPlaceholder",
+  "cardLimitReached",
   "managePrompts",
   "inputPlaceholder",
   "defaultPrompt",

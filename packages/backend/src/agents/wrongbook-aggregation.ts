@@ -101,8 +101,8 @@ export async function aggregateWrongbook(
           if (!existingEntry.source_exam_nodes.includes(examNodeId)) {
             existingEntry.source_exam_nodes.push(examNodeId);
           }
-          // Re-check graduation since a new wrong answer resets progress
-          existingEntry.status = "active";
+          // 当前产品口径（2026-12-25 拍板）：毕业按历史累计答对次数判定，新错题
+          // 不清零历史 correct_count；已 cleared 的条目由下方毕业判定直接跳过。
         } else {
           // P3-14: generate entry_id using max existing + 1 to avoid duplicates
           // even when entries have been cleared/removed

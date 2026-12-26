@@ -66,7 +66,7 @@ import { BatchInlineStatus } from "./BatchInlineStatus.js";
 import { friendlyErrorMsg, toLocalMessage, formatPlaceholderTitle, messageBatchIds, parseNoteProposalRef } from "./chat-helpers.js";
 import type { SessionMeta, ChatGuidanceWord, NoteScope, SelectionContext, CurrentContext, FALLBACK_GUIDANCE as FALLBACK_GUIDANCE_TYPE } from "@knowledge-world/shared";
 import { describeSelectionLocation, describeSelectionSource } from "../../services/selection/selection-format.js";
-import { FALLBACK_GUIDANCE, SELECTION_INSTRUCTION_MAX_CHARS } from "@knowledge-world/shared";
+import { FALLBACK_GUIDANCE, SELECTION_CONTEXTS_MAX, SELECTION_INSTRUCTION_MAX_CHARS } from "@knowledge-world/shared";
 import {
   getActiveNoteChatProvider,
   resolveActiveNoteChatTarget,
@@ -848,6 +848,13 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       void handleSendWithMessage(text, selectionContext);
     },
     addSelectionToInput: (prompt: string, selectionContext: SelectionContext) => {
+      if (pendingSelectionsRef.current.length >= SELECTION_CONTEXTS_MAX) {
+        setStatus(t("selection.cardLimitReached", {
+          max: SELECTION_CONTEXTS_MAX,
+          defaultValue: `单条消息最多引用 ${SELECTION_CONTEXTS_MAX} 张卡片，请先发送或移除部分卡片`,
+        }));
+        return;
+      }
       const trimmed = prompt.trim();
       const nextContext = trimmed
         ? withSelectionInstruction(selectionContext, trimmed)
@@ -1628,6 +1635,15 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       ...pendingSelectionsRef.current,
       ...passedContexts,
     ].map(normalizeSelectionContext);
+    // 后端硬限制单条消息最多 SELECTION_CONTEXTS_MAX 张卡片；超限时前端先拦截并提示，
+    // 避免用户积累后再发送才收到 400，且保留卡片让用户自行删减。
+    if (selectionContexts.length > SELECTION_CONTEXTS_MAX) {
+      setStatus(t("selection.cardLimitReached", {
+        max: SELECTION_CONTEXTS_MAX,
+        defaultValue: `单条消息最多引用 ${SELECTION_CONTEXTS_MAX} 张卡片，请先发送或移除部分卡片`,
+      }));
+      return;
+    }
     if (!text && selectionContexts.length > 0) {
       text = t("selection.defaultPrompt");
     }

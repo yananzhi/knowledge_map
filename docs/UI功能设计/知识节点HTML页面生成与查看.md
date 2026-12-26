@@ -3,6 +3,8 @@
 > **文档状态：✅ 已实现**（2026-06 重写，对齐当前代码架构）
 > 原始文档基于 `generate_page` 单一工具设计，已过时。当前架构采用 "Page=Node" 扁平模型 + 多工具协作。
 > 本文档重写以反映真实代码。
+>
+> **V19 状态更新（2026-12-25 核对，数据版本 V19 / 2026-12-24）**：`page:exercise` 已从当前 `NodeTypeSchema` 删除，练习页与测验页统一为 `page:quiz`；V18→V19 migrator 会把旧 `node.json`（含归档目录）中的 `page:exercise` 改写为 `page:quiz`。当前节点类型还包含用户笔记 `page:note`。下文已同步当前枚举、类型表与示例，V19 之前的历史设计语境仍保留在文档中。
 
 ## Context
 
@@ -17,7 +19,7 @@
 
 ```
 KnowledgeNode
-├── node_type: "knowledge" | "page:intro" | "page:exercise" | ...
+├── node_type: "knowledge" | "page:intro" | "page:quiz" | "page:note" | ...
 ├── html_files: ["fraction.html"]   ← HTML 文件名列表（存在 nodes/{nodeId}/ 目录下）
 └── ...（其他字段：id, label, parent, children, status, level 等）
 ```
@@ -29,28 +31,31 @@ KnowledgeNode
 **文件**: [map.ts](../../packages/shared/src/schemas/map.ts)
 
 ```typescript
+// V19 当前枚举（packages/shared/src/schemas/map.ts）
 export const NodeTypeSchema = z.enum([
   "knowledge",        // 组织/概念节点（文件夹、主题）
   "page:intro",       // 知识介绍页
-  "page:exercise",    // 练习页
   "page:review",      // 复习/总结页
-  "page:quiz",        // 测验页
+  "page:quiz",        // 测验/练习页（V19 起合并原 page:exercise）
   "page:wrongbook",   // 错题本节点（系统自动创建，不允许 LLM 创建）
   "page:reference",   // 参考/速查页
   "page:other",       // 其他未分类页面
+  "page:note",        // 用户笔记（由笔记 API 创建，不走通用页面生成）
 ]);
 ```
+
+**V19 历史说明**：V18 及以前练习页使用 `page:exercise`；V19 将其删除并统一为 `page:quiz`。旧数据由 V18→V19 迁移器自动改写，旧版本 schema 快照（`NodeTypeV18Schema` 等）继续保留以解析历史数据，见 [map.ts](../../packages/shared/src/schemas/map.ts) 与 [upgrade-node-type-v19.ts](../../packages/backend/src/services/migration/upgrade-node-type-v19.ts)。节点 ID 不随类型迁移改写（例如历史 ID 仍可含 `exercise` 字样）。
 
 | 类型 | 用途 | 示例 |
 |------|------|------|
 | `knowledge` | 组织/概念节点 | "数学"、"分数" |
 | `page:intro` | 知识介绍页 | "分数知识介绍" |
-| `page:exercise` | 练习页 | "分数加减练习" |
 | `page:review` | 复习/总结页 | "分数章节总结" |
-| `page:quiz` | 测验页 | "分数单元测试" |
+| `page:quiz` | 测验/练习页（V19 起原 `page:exercise` 并入） | "分数单元测试"、"分数加减练习" |
 | `page:wrongbook` | 错题本 | "分数错题集"（系统管理） |
 | `page:reference` | 参考/速查页 | "分数公式速查" |
 | `page:other` | 其他 | 自定义内容 |
+| `page:note` | 用户笔记 | "分数复习笔记" |
 
 **与旧文档的差异**：旧文档设计 `PageRef` 嵌入式数据结构 + `type` 枚举（`intro/exam/demo/game/solution`），已被 `NodeTypeSchema` 的 `page:xxx` 命名体系替代。
 
@@ -294,8 +299,13 @@ export interface Tab {
   id: string;
   title: string;
   url?: string;
-  type?: "map" | "page" | "preview" | "wrongbook";
+  type?: "map" | "page" | "preview" | "wrongbook" | "help" | "dependency-graph" | "note";
   nodeId?: string;            // 错题本标签页用
+  nodeType?: string;          // 页面节点类型，驱动聊天「当前上下文」槽位分类
+  noteNodeId?: string;        // 笔记标签页用
+  noteUid?: string;           // 笔记标签页用
+  noteScope?: { userId: string; mapId: string | null };
+  noteReadOnly?: boolean;
   previewCommitHash?: string; // 历史版本预览用
   needsRefresh?: boolean;     // 服务器内容已更新，需刷新提示
 }
@@ -353,7 +363,7 @@ window.addEventListener("message", (event) => {
 
 ### 6.4 Layout：标签页状态协调
 
-**文件**: [Layout.tsx](../../packages/frontend/src/components/Layout/Layout.tsx)
+**文件**: [Layout.tsx](../../packages/frontend/src/components/Layout/Layout.tsx) 只做设备调度；状态与回调在 [useLayoutState.ts](../../packages/frontend/src/components/Layout/useLayoutState.ts)，桌面/移动视图分别在 [DesktopLayout.tsx](../../packages/frontend/src/components/Layout/DesktopLayout.tsx) / [MobileLayout.tsx](../../packages/frontend/src/components/Layout/MobileLayout.tsx)
 
 - `tabs` 和 `activeTabId` 使用 `usePersistedState` 持久化
 - `openPageTab(url, title, type)` 函数：URL 去重，已打开则切到已有标签页
@@ -401,11 +411,13 @@ SSE → 前端:
 用户: "出一份分数加减法练习"
   ↓
 LLM 调用:
-  create_node(node_id="math-fraction-exercise", node_type="page:exercise",
+  create_node(node_id="math-fraction-exercise", node_type="page:quiz",
               html="<h1>分数加减练习</h1>...<div data-q-id='q1'>...</div>...")
   ↓
 后端返回 link → 前端同上打开标签页
 ```
+
+> V19 前该示例的 `node_type` 为 `page:exercise`；V19 起练习页统一用 `page:quiz`。存量节点由迁移器改写类型，节点 ID 可保持不变。
 
 ### 流程 3：更新已有页面
 
@@ -442,14 +454,14 @@ LLM 调用:
 | 组件 | `packages/frontend/src/components/KnowledgeMap/KnowledgeMap.tsx` | `has_html` 图标 + `onNodePageOpen` |
 | 组件 | `packages/frontend/src/components/ChatPanel/ChatPanel.tsx` | `onToolCallEnd` 映射 `link` + `onOpenPage` prop |
 | 组件 | `packages/frontend/src/components/ToolResultCard/ToolResultCard.tsx` | `onLinkClick` prop |
-| 协调 | `packages/frontend/src/components/Layout/Layout.tsx` | 标签页状态管理 + 回调接线 + `usePersistedState` |
+| 协调 | `packages/frontend/src/components/Layout/useLayoutState.ts`；`Layout.tsx` 仅按设备调度 | 标签页状态管理 + 回调接线 + `usePersistedState` |
 
 ## 9. 与旧文档的架构差异总结
 
 | 维度 | 旧文档设计 | 当前实现 |
 |------|-----------|---------|
 | 页面模型 | `PageRef` 嵌入式结构（`pages: PageRef[]`） | "Page=Node" 扁平模型（`html_files: string[]`） |
-| 页面类型 | `intro/exam/demo/game/solution` | `page:intro/page:exercise/page:review/page:quiz/page:reference/page:other/page:wrongbook` |
+| 页面类型 | `intro/exam/demo/game/solution` | `page:intro/page:quiz/page:review/page:reference/page:other/page:wrongbook/page:note`（V19 起练习页统一为 `page:quiz`） |
 | 生成工具 | `generate_page(content=...)` 单一工具 | `plan_intro_page` + `create_node(html=...)` + `edit_html` 多工具协作 |
 | 自动创建节点 | `generate_page` 内部自动创建 | `create_node` 本身就是创建，无"自动创建"逻辑 |
 | HOST_ORIGIN | `{HOST_ORIGIN}` 后端环境变量替换 | `window.location.origin`（无需配置） |

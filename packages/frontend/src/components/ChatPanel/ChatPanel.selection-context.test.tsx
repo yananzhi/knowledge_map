@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, act, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import React from "react";
-import type { SelectionContext } from "@knowledge-world/shared";
+import { SELECTION_CONTEXTS_MAX, type SelectionContext } from "@knowledge-world/shared";
 import { DeviceContext, type DeviceType } from "../../contexts/DeviceContext.js";
 import { ChatPanel, type ChatPanelHandle, _clearRemountCache } from "./ChatPanel.js";
 import type { StreamCallbacks } from "../../services/transport.js";
@@ -238,6 +238,38 @@ describe("ChatPanel sendMessageWithSelection", () => {
     const args = mocks.apiSendMessage.mock.calls[0]!;
     expect(args[10]).toEqual({ ...secondContext, instruction: "第二张的要求" });
     expect(args[11]).toBeUndefined();
+  });
+
+  it("caps pending quote cards at SELECTION_CONTEXTS_MAX and refuses combined sends above the cap", async () => {
+    const ref = React.createRef<ChatPanelHandle>();
+    renderChatPanel(ref);
+    await waitForLoaded();
+
+    await act(async () => {
+      for (let i = 0; i < SELECTION_CONTEXTS_MAX + 1; i++) {
+        ref.current!.addSelectionToInput(`要求 ${i}`, { ...selectionContext, text: `片段 ${i}` });
+      }
+    });
+    expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(SELECTION_CONTEXTS_MAX);
+    expect(screen.getByText(new RegExp(`最多引用 ${SELECTION_CONTEXTS_MAX} 张卡片`))).toBeInTheDocument();
+
+    // 20 pending + 1 from 「发送到会话」 would exceed the server-side cap (400). Refuse client-side instead.
+    await act(async () => {
+      ref.current!.sendMessageWithSelection("再加一张", { ...selectionContext, text: "第 21 张" });
+    });
+    expect(mocks.apiSendMessage).not.toHaveBeenCalled();
+    expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(SELECTION_CONTEXTS_MAX);
+
+    // Removing one card makes 19 pending + 1 passed = exactly the cap; sending succeeds with 20 cards.
+    fireEvent.click(screen.getByTestId("pending-selection-remove-0"));
+    expect(screen.getAllByTestId("pending-selection-card")).toHaveLength(SELECTION_CONTEXTS_MAX - 1);
+    await act(async () => {
+      ref.current!.sendMessageWithSelection("再加一张", { ...selectionContext, text: "第 21 张" });
+    });
+    await waitFor(() => expect(mocks.apiSendMessage).toHaveBeenCalledTimes(1));
+    const args = mocks.apiSendMessage.mock.calls[0]!;
+    expect(args[10]).toBeUndefined();
+    expect(args[11]).toHaveLength(SELECTION_CONTEXTS_MAX);
   });
 
   it("edits a pending card's requirement and trims it on send; clearing it omits the field", async () => {
