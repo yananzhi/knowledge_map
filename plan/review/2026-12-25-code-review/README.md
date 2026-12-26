@@ -46,13 +46,13 @@
 | 18 | 81103b04 | 12-21 | feat(visual-review): 接入审核后自动修复并复验（方案一） | 10 / +542 -54 | Agent 流程 | triaged |
 | 19 | 80a77191 | 12-21 | feat(notes): 笔记标签页支持在浏览器中打开只读独立页 | 18 / +1262 -12 | 前端/鉴权 | triaged |
 | 20 | 5566c9bd | 12-21 | docs: 并发设计审计 §12(F1-F42/D1-D12) 与六项拍板定案 | 1 / +682 | docs-only | excluded (docs-only) |
-| 21 | 1e147b71 | 12-22 | feat(concurrency): implement stage 0-4 concurrency coordinator and acceptance | 142 / +19373 -1754 | 并发/迁移（高） | triaged（核心链路抽查：session-turn-registry 细读 + 文件清单；未写用例） |
+| 21 | 1e147b71 | 12-22 | feat(concurrency): implement stage 0-4 concurrency coordinator and acceptance | 142 / +19373 -1754 | 并发/迁移（高） | deep-reviewed（部分：journal / lock-manager / process-ownership / recovery / chat-service 锁改造 + session-turn-registry；发现并修复 C-009；map-service 仅读入口） |
 | 22 | f15b9349 | 12-22 | fix(frontend): keep running LLM turn when entering map edit mode | 11 / +243 -330 | 前端状态 | pending |
 | 23 | fb8ef1c3 | 12-22 | fix(map): select page nodes in edit mode and verify node-type matrix | 5 / +380 -4 | 地图/节点 | pending |
-| 24 | 1863b7cb | 12-22 | fix(migration): upgrade legacy maps before concurrency validation | 20 / +613 -86 | 迁移（高） | deep-reviewed（部分：legacy-tree-v18 / upgrade-map-v18 / disk-normalizer / startup / data-migrators；未发现可证实 bug） |
+| 24 | 1863b7cb | 12-22 | fix(migration): upgrade legacy maps before concurrency validation | 20 / +613 -86 | 迁移（高） | deep-reviewed（legacy-tree-v18 / upgrade-map-v18 / disk-normalizer / startup / data-migrators / insulation retire；C-010 结论 not-bug） |
 | 25 | 40571ecd | 12-22 | fix(frontend): open and refresh page tabs in their map | 9 / +245 -48 | 前端状态/地图 | pending |
 | 26 | b7f7dc08 | 12-23 | test: cap smoke under 60s, pre-commit under 5min, add full test suite | 19 / +8359 -501 | 测试基建 | triaged |
-| 27 | aaa8616c | 12-23 | fix: isolate per-map persisted UI state and unblock migration/E2E regressions | 8 / +179 -51 | 持久化/迁移（高） | pending |
+| 27 | aaa8616c | 12-23 | fix: isolate per-map persisted UI state and unblock migration/E2E regressions | 8 / +179 -51 | 持久化/迁移（高） | deep-reviewed（部分：usePersistedState key 切换与 disk-normalizer 跳过语义不变重写；未发现 bug，E2E 未细读） |
 | 28 | 91286064 | 12-23 | perf(test): force-exit backend runner and drop duplicate/dead tests | 8 / +84 -362 | 测试基建 | triaged |
 | 29 | 52c58b12 | 12-23 | test(e2e): use local mock LLM by default and gate real-LLM specs | 14 / +596 -46 | 测试基建 | triaged |
 | 30 | 252aa8f5 | 12-23 | feat(selection): 划选填入会话多卡片、笔记独立页可编辑、修复失焦选区发送 | 32 / +1067 -487 | 聊天/笔记 | pending |
@@ -71,20 +71,17 @@
 
 > `deep-reviewed（部分）` = 已读该提交的核心第一方代码与新增测试，但尚未覆盖全部边缘调用方；后续轮次继续。
 > 另：lead 转交的 C-002（前端引用卡片无上限）已确认并修复，本地提交 `b07a6491`；来源跨 `SELECTION_CONTEXTS_MAX` schema 与 `ChatPanel.addSelectionToInput`（`83ffed12` 的 current-context 提交及后续 selection 提交），不在单一提交行内。
-> 另：C-006/C-007 为 pre-commit 既有阻塞（初始导入即存在），已修复；见 candidates。C-008 为错题本毕业后再次答错的语义冲突，已用探索性测试证实“当前=累计口径”，需产品决策；非 41 提交引入。
+> 另：C-006/C-007 为 pre-commit 既有阻塞（初始导入即存在），已修复；见 candidates。C-008 已由产品拍板“保持累计口径”，第 3 轮按方案 A 清理代码并加回归测试（`fce2f738`）；非 41 提交引入。C-009（chat 懒回填竞态）已修复（`8d457127`）；C-010 结论为预期校验失败（not-bug）。
 
 ## 当前 cursor 与下一步
 
-- cursor（第 2 轮结束）：`1e147b71` 仅 triaged（读文件清单/测试清单 + `session-turn-registry.ts` 全文与并发/chat 接线，未深挖 map-service/journal/lock-manager/recovery 全部）；`1863b7cb` 已深读核心迁移链路（legacy-tree-v18、upgrade-map-v18、disk-normalizer V17 分支、startup `setStartupCompatibility`/`completeConcurrencyStartup`、data-migrators 回退判断、legacy-upgrade.test），未发现可证实 bug，未写新测试。下一轮建议继续 `1863b7cb` 的 `retireLegacyNormalizationIsolation`/多父+重复边/陈旧 parent 边界，再进入 `1e147b71` 的 journal/lock-manager/process-ownership/recovery 与 map-service 并发改造；随后 `2099c315`、`d423ef29`、`aaa8616c`、`8865c77e`。
+- cursor（第 3 轮结束）：`1863b7cb` 已完成核心 + 边界复查（C-010 结论 not-bug；`retireLegacyNormalizationIsolation` 由既有 legacy-upgrade 测试覆盖）；`1e147b71` 已深读 `journal.ts` / `lock-manager.ts` / `process-ownership.ts` / `recovery.ts` / `session-turn-registry.ts` 与 `chat-service.ts` 锁/事务改造，发现并修复 C-009；`map-service.ts` 只读了 `withWriteLock/withWriteLockTimed/withRevisionedWrite/withStableRead/getLockHolder` 等入口与部分调用方，**尚未**逐条覆盖所有写方法/调用方。
 - 下一步建议（按风险/新提交优先）：
-  1. `1e147b71`（并发协调 stage 0-4，142 文件）与 `1863b7cb`（迁移先于并发校验）；
-  2. `2099c315`（答案逐项解析 V3）、`d423ef29`（笔记 direct tool edits）；
+  1. `1e147b71` 剩余：`map-service.ts` 的写方法/事务调用方、`journal-model.ts` 的 `applyJournalStep` 指纹语义、`map/domains.ts`、`map/observation-tokens.ts`、`git-pending-snapshots.ts`；
+  2. `2099c315`（答案逐项解析 V3）、`d423ef29`（笔记 direct tool edits / summarize）；
   3. `83ffed12` 的 V19 迁移与 current_context 剩余分支；
-  4. `aaa8616c`（按地图隔离持久化 UI 状态）；
-  5. `8865c77e`（笔记哈希自动同步与冲突对比）；
-  6. C-008（错题本毕业后再次答错仍立即重新 cleared）——需产品拍板“累计 vs 再错回薄弱”，再决定是否改 `quiz-evaluate` 计数语义/文档口径（详见 candidates）；
-  7. 继续 `1863b7cb` 边界用例（重复边、陈旧 parent、正常化隔离标记退役）与 `1e147b71` 的 journal/lock-manager/recovery/process-ownership；
-  8. 可考虑为 C-006 暴露的兼容模式行为（后台 reconcile 在 map 缺失时自动重建默认地图）补设计确认/回归测试。
+  4. `aaa8616c`（按地图隔离持久化 UI 状态）、`8865c77e`（笔记哈希自动同步与冲突对比）；以及 `9c5968a5` / `252aa8f5` / `d423ef29` 等 selection/notes 提交；
+  5. 维持开放：C-003（Compact 后 L2 截断关闭）、C-004（摘要 maxOutputTokens 2048）、C-006 残留观察；C-011 两处死分支可按需顺手清理（纯代码异味）。
 
 ## 门禁与环境
 
@@ -98,13 +95,22 @@
   - **完整 pre-commit：PASS 293.7s**（`2026-12-25-r2-precommit.log`；shared/backend:precommit/frontend:precommit/electron/audit/scripts 全 PASS）。
   - **完整 smoke：PASS 37.0s**（`2026-12-25-r2-smoke.log`）。
   - C-008：探索性测试证明当前行为为“新错题后立即重新 cleared（累计口径）”，1/1 pass（`2026-12-25-r2-wrongbook-regraduation.log`）；测试已按规则从仓库移除，结论/代码见 candidates。未改产品代码。
+
+- **第 3 轮**（先同步：协调者已收口文档 `67ff9ec4`/`b0e9a201`、Review 记录 `0b7aa1b8`，工作树起点干净）：
+  - C-009（`8d457127`）：`ChatService.readSession` 懒回填写盘与并发 mutation 串行化（锁内重读+写回；5 个已持锁 mutation 改走 `loadSessionForMutation`）。红：`2026-12-25-r3-c009-red.log`（49 pass / 1 fail，新增悬停注入测试）；绿：`2026-12-25-r3-c009-green.log`（50/50）。回归测试：`chat-service.test.ts` 的 `lazy backfill cannot overwrite a concurrently appended message`。
+  - C-008（`fce2f738`）：产品拍板保持累计口径；清理 `wrongbook-aggregation.ts` 无效 reset 注释/赋值，新增 `67-wrongbook-aggregation.test.ts` 回归 `cumulative graduation: a cleared entry stays cleared after a new wrong answer`（12/12 pass，`2026-12-25-r3-wrongbook-cumulative.log`）。
+  - C-010：临时测试证明重复边/多父+陈旧 parent 会被 `planDiskNormalization` 阻断（`2026-12-25-r3-c010-explore.log`）；按迁移契约“校验失败保留旧版兼容”判定为 not-bug，测试移除、不改代码。
+  - backend build exit 0（`2026-12-25-r3-backend-build.log`）。
+  - **完整 pre-commit：PASS 278.7s**（`2026-12-25-r3-precommit.log`）。
+  - **完整 smoke：PASS 41.8s**（`2026-12-25-r3-smoke.log`）。
+  - 说明：pre-commit/smoke 在 C-009 与 C-008 改动同时处于工作区时运行；之后按一修复一提交拆成 `8d457127` 与 `fce2f738`，提交未改变代码状态。
+  - 备注：`chat-service.test.ts` 与 `67-wrongbook-aggregation.test.ts` 在 `scripts/full.manifest.json` 中（full-only），pre-commit 不会执行；两条新回归已由定向 node --test 实跑通过，`full` 会执行。若要让其进 pre-commit 需调整清单（本轮未改）。
 - 本轮两个修复提交都在本地 `doc` 分支，未 push、未 rebase；`plan/review/**` 与 `data/logs/review/**` 未提交（留给协调者收口）。
 
 ## 文档交接（给协调者 / 文档代理；本 Agent 不修改 docs）
 
-- C-001（手动 `/compact` 在旧检查点失效后无法重新压缩）修复后，用户可见行为：被编辑/删除覆盖历史后再次 `/compact` 现在可以成功生成新检查点并替换旧检查点；`docs/核心agent设计/会话上下文压缩-Compact使用说明.md` 的“当前边界/一致性”可按需补充一句。
-- C-002 已修复（前端限制引用卡片 ≤20 并给出提示）：需更新 `docs/核心交互设计/划选引用与聊天输入区交互设计.md` 的“上限”与未解决项、`docs/分析/2026-12-25-设计文档同步报告-界面与内容.md` 第 83 行（“建议后续在 UI 侧限制或提示”），以及用户手册中关于“填入到会话”的说明（如提及数量上限）。
-- C-008 文档口径（待产品定案后统一）：`docs/UI功能设计/考试功能设计.md:144,162` 写“连续答对 ≥3 次”，`docs/内容设计/考试数据格式详细设计.md:635,1639` 写“累计做对 ≥3 次（跨考试累计）”，`docs/用户手册/07-测验与错题本.md:127-129` 同时写“毕业后再错会回到薄弱”和“累计相加达 3 次毕业”。代码实际为累计口径；若产品选“累计”，需删除手册中“再错回薄弱”的表述并把“连续”统一为“累计”；若选“再错回薄弱”，需先定义连续计数/重置规则并评估 `quiz-evaluate` 计数语义与数据迁移（见 candidates C-008）。
+- 已由协调者收口：C-001 / C-002 的文档交接已完成（设计文档 `67ff9ec4`、用户手册 `b0e9a201`、Review 记录 `0b7aa1b8`）；对应交接项从本清单移除。
+- C-008（已决策：保持累计口径）：协调者已更新设计文档 `67ff9ec4` 与用户手册 `b0e9a201`；本轮代码清理 `fce2f738` 仅删除无效 reset 注释/赋值并加回归测试，无用户可见行为变化。无需进一步文档改动；若未来产品改回“再错回薄弱”，需重新同步文档并评估计数语义/迁移。
 - C-006 残留观察：compat 模式下 fire-and-forget profile reconcile 的 `readFullMap` 在 map.json 缺失时会自动初始化默认地图；若产品要消除生产中的理论窗口（删除地图时 reconcile 在飞），仅允许 domain 模式抛错/跳过即可，文档无需变更（除非拍板要改行为）。
 - 新增用户可见文案键 `selection.cardLimitReached`（zh-CN/zh-TW/en-US）：中文为“单条消息最多引用 {{max}} 张卡片，请先发送或移除部分卡片”。
 - 本轮未改动任何对外协议/数据版本；`ChatCompaction` 字段与路由语义保持不变。

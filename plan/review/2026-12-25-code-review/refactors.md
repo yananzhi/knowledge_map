@@ -70,3 +70,34 @@
 
 - 探索性测试（临时文件 `wrongbook-aggregation.explore.test.ts`，运行后删除）：预置 `status="cleared"`、`correct_count=3` 的“通分”条目，再聚合一次错误答案 → `wrong_count` 从 3 变 4，`status` 仍为 `cleared`（`data/logs/review/2026-12-25-r2-wrongbook-regraduation.log`，1/1 pass）。
 - 结论：当前实现为累计口径；与 `wrongbook-aggregation.ts:104-105` 的“new wrong answer resets progress”注释/赋值以及用户手册“再错回薄弱”矛盾。涉及产品语义，按 lead 指示不猜测修复，方案与文档口径记录在 candidates C-008。
+
+## 第 3 轮（2026-12-25，start tree clean after coordinator commits）
+
+**无独立重构。** 本轮完成两项已确认问题的 TDD 修复（C-009、C-008 清理）并复查 `1863b7cb` / `1e147b71` 核心。C-011 两处死分支为纯代码异味，按“不硬做重构”未改。
+
+### 修复 C-009（local commit `8d457127`）
+
+- 问题：`ChatService.readSession` 的懒回填（legacy message id/status、map_id）在无锁状态下写盘；可控注入测试证明并发 `appendOrUpdateMessage` 追加的消息会被旧快照覆盖丢失。
+- 改动：`chat-service.ts` 抽出 `loadSession`（只读解析 + flags）；公开 `readSession` 需回填时在 `withSessionMutationLock` 内重读并写回；5 个已持锁 mutation（storeCompactionCheckpoint / appendOrUpdateMessage / updateSessionTitle / setSessionModel / updateLastLlmRoute）改用 `loadSessionForMutation`，由各自事务持久化，避免重入锁。
+- 红：`data/logs/review/2026-12-25-r3-c009-red.log`（chat-service.test.ts 50 tests：49 pass / 1 fail，断言 `a concurrently appended message must survive the lazy backfill`）。
+- 绿：`data/logs/review/2026-12-25-r3-c009-green.log`（50/50）。
+
+### C-008 收尾（local commit `fce2f738`；产品已拍板累计口径）
+
+- 改动：`packages/backend/src/agents/wrongbook-aggregation.ts` 删除无效的 `existingEntry.status = "active"` 及 “resets progress” 注释，改为累计口径说明；`packages/backend/src/test-cases/67-wrongbook-aggregation/67-wrongbook-aggregation.test.ts` 新增 `cumulative graduation: a cleared entry stays cleared after a new wrong answer`。
+- 定向测试：`67-wrongbook-aggregation.test.ts` 12/12 pass（`data/logs/review/2026-12-25-r3-wrongbook-cumulative.log`）。
+- 行为：正常流程不变（已 cleared 条目在新错题后仍 cleared）；仅移除无效重算触发与误导注释。
+
+### C-010 结论（not-bug，无代码改动）
+
+- 临时测试（已移除）用 `planDiskNormalization(..., {upgradeFromV17:true})` 证明：重复边 `left.children=["x","x"]` → blocked `DUPLICATE_EDGE`；多父+陈旧 parent（left/right 含 x，x.parent="ghost"）→ blocked `MULTI_PARENT`。证据：`data/logs/review/2026-12-25-r3-c010-explore.log`。
+- 结论：符合“校验通过后提交版本；迁移失败保留旧版本并以兼容模式启动”的设计，不丢数据；单父陈旧 parent 同样被 `PARENT_MISMATCH` 阻断。若非产品要求自动修复旧数据，不算 bug。
+
+### 第 3 轮门禁
+
+- backend build exit 0 → `data/logs/review/2026-12-25-r3-backend-build.log`
+- 完整 pre-commit **PASS（278.7s）** → `data/logs/review/2026-12-25-r3-precommit.log`（shared/backend:precommit/frontend:precommit/electron/audit/scripts 全 PASS）
+- 完整 smoke **PASS（41.8s）** → `data/logs/review/2026-12-25-r3-smoke.log`（shared/backend:manifest/frontend:manifest/electron/audit/scripts 全 PASS）
+- 两条门禁在 C-009 与 C-008 改动同时在树内时运行；之后拆成 `8d457127` / `fce2f738` 两个提交，代码状态未再变化。
+- 本轮无重构，故不存在“重构后门禁”单独项；两项修复均通过完整 smoke + pre-commit。
+- 备注：`scripts/full.manifest.json` 把 `src/services/chat-service.test.ts` 与 `src/test-cases/67-wrongbook-aggregation/67-wrongbook-aggregation.test.ts` 归为 full-only，因此完整 `pre-commit`（mock − full-only）不会执行这两个文件；本轮新增的两条回归用例已用定向 `node --import tsx --test` 实跑并通过（`2026-12-25-r3-c009-green.log`、`2026-12-25-r3-wrongbook-cumulative.log`），并会在 `full` 套件中执行。若协调者希望它们进入 pre-commit，需要调整 `full.manifest.json`（本轮未改测试清单）。

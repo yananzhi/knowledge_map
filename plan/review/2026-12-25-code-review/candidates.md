@@ -76,7 +76,7 @@
 - 修复：`packages/backend/src/routes/debug-routes.test.ts` 改为引用 `BROWSER_HINTS`（`browser-availability.ts` 中按 `BrowserUnavailableReason` 完整的 `Record`），用 `Object.hasOwn(BROWSER_HINTS, reason)` 断言，避免今后联合扩员再漂移；未放宽断言（`probing` 态仍禁止带 `reason`）。修复后单测/门禁结果见 `README.md` 第 2 轮门禁。
 - 状态：**fixed**（纯测试修复，pre-existing 问题，不属于 41 个提交的 diff）。
 
-## C-008 错题毕业后再次答错不会回到薄弱：代码注释/用户手册与累计口径矛盾（需产品决策）
+## C-008 错题毕业后再次答错不会回到薄弱：代码注释/用户手册与累计口径矛盾（已决策：保持累计；fixed `fce2f738`）
 
 - 发现来源：lead 转交的文档同步发现；非 41 个提交引入（`git blame` 显示 `wrongbook-aggregation.ts` 的 reset 行与 `determineGraduation` 均来自初始导入 `966150f5`；`83ffed12` 仅改了 `page:exercise → page:quiz` 两行）。
 - 代码事实：
@@ -101,22 +101,41 @@
   - **方案 A（沿用累计口径，最小改动）**：保持 `determineGraduation` 与 `correct_count` 累计不变；删除 `existingEntry.status = "active"` 及其误导注释（行为零变化）；更新用户手册 07:127/129 为“毕业后再次答错仍保持已掌握（累计答对 ≥3 次后不会再自动回到薄弱）”，并把 `考试功能设计.md` 的“连续”统一成“累计/跨考试累计”。
   - **方案 B（实现“再错回薄弱/连续答对”）**：需要产品定义“连续”的计数重置规则（按概念而非按题？同概念多题如何合并？）并改 `quiz-evaluate` 的 `correct_count` 语义或新增连续计数（涉及 `quiz-evaluation.json` 数据与迁移/兼容），再让 `determineGraduation` 消费；同步三处文档。改动面与数据格式影响明显更大。
   - 建议：若产品真实意图是“毕业后保持已掌握”，选 A 即可（唯一代码改动是删除一行无效赋值+注释，并改文档）；若产品意图是“错题本必须再错即回薄弱”，需先拍板 B 的数据模型（是否重置 `correct_count`、跨考试/多题概念如何累计）再动代码。Reviewer 不建议在未拍板前修改 `quiz-evaluate` 的累计计数。
-- 状态：**open（需产品决策；探索性测试证据已留存，测试代码未入库）**。
+- 协调者同步（第 3 轮开始）：设计文档 `67ff9ec4` 与用户手册 `b0e9a201` 已按“当前代码=累计口径”更新（考试功能设计改为“累计答对 ≥3 次（当前口径；答错不清零历史 correct_count）”；用户手册 07:128 改为“当前版本中，答错不会清零已经累计的答对次数”；`wrongbook-aggregation.ts` 未动）。Review 记录本身已由 `0b7aa1b8` 收口。
+- 产品拍板（第 3 轮）：**保持累计口径，不做“再错回薄弱”**。按方案 A 收尾：
+  - 清理 `packages/backend/src/agents/wrongbook-aggregation.ts`：删除无效的 `existingEntry.status = "active"` 与误导性的“resets progress”注释，改为说明累计口径（新错题不清零历史 `correct_count`，已 cleared 条目由毕业判定跳过）。
+  - 新增回归测试 `packages/backend/src/test-cases/67-wrongbook-aggregation/67-wrongbook-aggregation.test.ts` → `cumulative graduation: a cleared entry stays cleared after a new wrong answer`（预置 cleared 条目 + correct_count=3，再聚合一次错题：`wrong_count` 3→4、`wrong_records` 2、`status` 仍 `cleared`）。既有测试未覆盖该路径，故新增。
+  - 边界说明：若 cleared 条目的累计 correct_count < 3（只能来自手工编辑/评估被删等异常数据），旧实现会在新错题时经 `status=active` + 重算降回 active；清理后 cleared 条目由毕业判定跳过、保持 cleared。正常流程（cleared 只由累计 ≥3 产生）行为不变，这是累计口径下的一致行为。
+  - 本地提交 `fce2f738`；完整 smoke/pre-commit 日志见 refactors.md 第 3 轮（smoke PASS 41.8s、pre-commit PASS 278.7s）。
+- 状态：**fixed（产品决定累计口径；协作文档 `67ff9ec4`/`b0e9a201` 已更新；代码清理提交 `fce2f738`）**。
 
-## C-009 `ChatService.readSession` 懒回填写盘不持会话锁，可能覆盖并发写入（unconfirmed / 既有）
+## C-009 `ChatService.readSession` 懒回填写盘不持会话锁，可能覆盖并发写入（fixed，`8d457127`）
 
 - 来源：第 2 轮复查 `1e147b71` 时在 `packages/backend/src/services/chat-service.ts` 发现；`1e147b71` 把会话写入收口到 `sessionMutationLock` + journal（appendMessage/updateSessionTitle/setSessionModel/deleteSession/archiveSession/storeCompactionCheckpoint），但 `readSession` 的懒回填路径（当前 `chat-service.ts:401-403`）仍是：先读文件 → 在内存补 `id/status` 或 `map_id` → `writeSessionFileAtomic` 直接覆盖，未持 `sessionMutationLock`。
 - 怀疑：读侧回填与并发 mutation 交错时（读后、回填写前，另一个 append/compact/title 写入完成），回填会用旧快照覆盖新消息/新检查点/新标题。回填只会发生在老文件缺 `id/status` 或 `map_id` 时（一次性），窗口较窄。
-- 取证难点：需要精确的“读后写前”交错；纯并发跑不稳定。可考虑给 `writeSessionFileAtomic` 加测试注入点（或包装 fs）来构造。未写测试、未修。
-- 修复方向（若证实）：回填也进入同一 `sessionMutationLock` 并在锁内重读/重判（或改为不写盘的纯读补全，下次 mutation 再持久化），避免 read 入口重入锁。
-- 状态：**unconfirmed（既有结构，非 1e147b71 新引入）**。
+- 取证（第 3 轮，可控注入）：临时在测试中替换 `ChatService` 实例的私有 `writeSessionFileAtomic` 为可暂停版本（只暂停第一次 backfill 写），暂停期间调用 `appendOrUpdateMessage` 追加新消息，再放行旧 backfill 写。
+  - 红：`data/logs/review/2026-12-25-r3-c009-red.log`（`chat-service.test.ts` 50 tests：49 pass / 1 fail；失败断言 `a concurrently appended message must survive the lazy backfill`，新消息被旧快照覆盖丢失）。
+  - 绿：`data/logs/review/2026-12-25-r3-c009-green.log`（50/50 pass）。
+- 修复（提交 `8d457127`）：`chat-service.ts` 抽出只读解析的 `loadSession`（含 flags）；公开 `readSession` 需要回填时在 `withSessionMutationLock` 内重新读取并写回；已持会话锁的 5 个 mutation（storeCompactionCheckpoint / appendOrUpdateMessage / updateSessionTitle / setSessionModel / updateLastLlmRoute）改用 `loadSessionForMutation`，由各自写事务持久化解析/回填后的字段，避免重入锁死锁。回归测试：`chat-service.test.ts` 的 `lazy backfill cannot overwrite a concurrently appended message`。
+- 说明：这是既有结构问题（非 1e147b71 新引入），本轮按 TDD 修复；完整门禁见 refactors.md 第 3 轮。
+- 状态：**fixed**。
 
-## C-010 V17→V18 旧树迁移对“重复边 / 陈旧 parent 的多父节点”会阻断升级（unconfirmed / 边界待产品确认）
+## C-010 V17→V18 旧树迁移对“重复边 / 陈旧 parent 的多父节点”会阻断升级（结论：not-bug / 预期校验失败）
 
 - 来源：`1863b7cb` 新增 `packages/backend/src/services/migration/legacy-tree-v18.ts` 的 `upgradeLegacyTree`，以及 `disk-normalizer.ts` 的 V17 分支。
 - 代码事实：
   - `upgradeLegacyTree` 只有在 `parents.size > 1 && parents.size === placements.length` 时才为多父节点创建软链接；若同一父节点重复列出同一子节点（`placements.length > parents.size`）会 `continue`，后续 `planDiskNormalization` 报 `DUPLICATE_EDGE`/`MULTI_PARENT` → blocked → `migrateV17ToV18` 抛错 → 保留旧版本/兼容模式。
   - 若多父节点自带的 `parent` 字段指向一个不在实际父集合里的值（陈旧 parent），`primary = declared`，`parents.has(primary)` 为 false → `continue`，同样会 blocked（而单父场景的 PARENT_MISMATCH 也是阻断）。
 - 影响：不会丢数据（迁移失败保留旧版本、兼容模式可读），但这类旧地图会一直无法升级到 V18/domain 模式，需要人工修数据或后续补充自动修复。现有 `legacy-upgrade.test.ts` 覆盖了正常多父、双父+声明一致、孤儿/环/坏 id 阻断，但未覆盖“重复边”和“多父+陈旧 parent”。
-- 判断：是否应自动修复（去重/按读序选主父）取决于产品/迁移契约；当前设计文档写明“迁移失败时保留旧版本并以兼容模式启动”，故暂时按预期行为登记，不擅自改。建议下一轮用测试固定这两种边界并请负责人拍板是否自动修复。
-- 状态：**unconfirmed（边界未明确；非本轮已证实 bug）**。
+- 第 3 轮确定性复现（临时测试，已删除）：`planDiskNormalization(root, mapDir, { upgradeFromV17: true })`
+  - 重复边（`left.children = ["x","x"]`）→ `status: "blocked"`，issues `[DUPLICATE_EDGE x]`；
+  - 多父+陈旧 `parent`（left/right 都含 x，x.parent="ghost"）→ `status: "blocked"`，issues `[MULTI_PARENT x]`；
+  - 证据日志：`data/logs/review/2026-12-25-r3-c010-explore.log`（2/2 pass，打印两种 blocked 输出）。
+- 结论：**不是 bug，是有意的校验失败**。设计约定“校验通过后提交版本；迁移失败时保留旧版本并以兼容模式启动”，且单父节点的陈旧 parent 也会以 `PARENT_MISMATCH` 阻断（同一策略）；这两种输入属于不一致的旧数据，不丢数据、可兼容读取，只是不会自动升级到 V18/domain。若产品希望旧地图尽量自动修复（去重/按读序选主父），需要单独拍板并扩展迁移契约；本轮不擅自改。`retireLegacyNormalizationIsolation` 的旧 normalizer 隔离退役已由 `legacy-upgrade.test.ts`（`upgrades V17 before serving the old map...`）覆盖，未发现缺陷。
+- 状态：**not-bug（预期校验失败；可选产品演进而非缺陷）**。
+
+## C-011 并发核心代码异味：`appliedSteps` 两分支相同 / `outcome` 三元两分支相同（观察，未修）
+
+- 来源：第 3 轮深读 `1e147b71` 的 `packages/backend/src/services/concurrency/journal.ts:482-486`（`if (result === "applied") appliedSteps += 1; else appliedSteps += 1;`）与 `lock-manager.ts:232-234`（`outcome = err instanceof DeadContextError ? "error" : "error"`）。
+- 判断：纯冗余/死分支，无行为差异；按“纯风格改动不做”本轮不修，登记供后续顺手清理。`journal.ts`/`lock-manager.ts`/`process-ownership.ts`/`recovery.ts` 的核心路径本轮未发现可证实 bug。
+- 状态：**not-bug（代码异味观察）**。

@@ -34,3 +34,17 @@
 - 怀疑：`57497e2e` 引入可编辑的卡片要求后，待发送卡片高度增加，是否仍会把工具栏/状态栏挤出？该提交在 `ChatPanel.tsx` 给卡片区加 `flexShrink: 1; minHeight: 0` 并补了 e2e/组件测试。
 - 验证：读 diff（仅 CSS 属性与注释）与 `ChatPanel.selection-context.test.tsx` 新增用例；`61dadfcf` 之后输入区改为按右侧列高 3/5 封顶、内部滚动。CSS flex 修复方向正确，未发现逻辑回归。
 - 结论：**not-bug**（修复本身成立）。
+
+## N-006 V17→V18 迁移对“重复边 / 多父+陈旧 parent”阻断升级（C-010）
+
+- 怀疑：`1863b7cb` 的 `upgradeLegacyTree` 是否漏掉两种旧树边界，导致本可修复的地图无法升级。
+- 验证（临时测试，运行后已移除；证据日志 `data/logs/review/2026-12-25-r3-c010-explore.log`）：
+  - 重复边：`left.children=["x","x"]` → `planDiskNormalization(..., {upgradeFromV17:true}).status === "blocked"`，issue `DUPLICATE_EDGE x`；
+  - 多父 + 陈旧 parent：left/right 都含 x 且 `x.parent="ghost"` → blocked，issue `MULTI_PARENT x`。
+- 为何不是问题：V18 迁移契约明确“校验通过后提交版本；迁移失败时保留旧版本并以兼容模式启动”（`docs/数据schema设计/数据格式 兼容升级方案.md`），不会丢数据；且单父节点的陈旧 parent 同样以 `PARENT_MISMATCH` 阻断（同一校验策略，`disk-normalizer.ts`）。`upgradeLegacyTree` 对合法多父（声明 parent 在真实父集合内）与无声明 parent 的多父均会生成软链接，`legacy-upgrade.test.ts` 已覆盖并通过（包含共享节点 `shared-2` 与 `multi-node` 的两父场景）。是否要自动修复不一致旧数据属于产品/迁移契约演进，不是本轮可证实的 bug。
+- 结论：**not-bug（预期校验失败；可兼容读取、不丢数据）**。
+
+## N-007 并发核心（journal / lock-manager / process-ownership / recovery）未发现可证实缺陷
+
+- 第 3 轮深读 `1e147b71` 核心实现：`journal.ts` 的 prepare/staging/DECIDED/apply/retry/DONE/清理与 abort 窗口，`lock-manager.ts` 的全局键序、共享/排他、FIFO、超时与 abort、重入上下文，`process-ownership.ts` 的 mkdir+owner.json+死进程回收，`recovery.ts` 的前滚/回滚/隔离/清理。未发现可稳定复现的缺陷；仅登记两处死分支代码异味（C-011，未改）。`chat-service.ts` 的锁/事务改造相关缺陷已作为 C-009 单独证实并修复（提交 `8d457127`）。
+- 备注：`map-service.ts` 的 3000+ 行并发改造本轮只读了 `withWriteLock/withWriteLockTimed/withRevisionedWrite/withStableRead/getLockHolder` 与相关入口，未逐条覆盖所有写方法与调用方；`journal.ts` 之外的事务调用方亦未全量核对。留作下一轮 cursor。
