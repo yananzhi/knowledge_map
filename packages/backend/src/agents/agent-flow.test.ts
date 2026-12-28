@@ -5,7 +5,7 @@ import path from "node:path";
 import { TestContext, createTestDir, cleanupTestDir } from "./test-context.js";
 import { assertEventSequence, getFullText, findEvent, filterEvents, getToolCallResults, collectSSEEvents } from "./sse-helpers.js";
 import { createMockModel } from "./mock-llm.js";
-import { executeAgentFlow, type AgentFlowInput } from "./agent-flow.js";
+import { executeAgentFlow, type AgentFlowInput, type SSEEvent } from "./agent-flow.js";
 import { FALLBACK_GUIDANCE } from "@knowledge-world/shared";
 
 // Legacy mock flow assertions target compat tool/observation semantics
@@ -1157,8 +1157,17 @@ describe("Agent Flow Integration: Step Timing", () => {
 describe("Agent Flow Integration: Session Title Generation", () => {
   let ctx: TestContext;
   let testDir: string;
+  let titleCompletions: Map<string, string>;
 
-  beforeEach(async () => {
+  beforeEach(async (test) => {
+    titleCompletions = new Map();
+    const writeLog = console.log;
+    test.mock.method(console, "log", (message: unknown, ...args: unknown[]) => {
+      writeLog(message, ...args);
+      if (typeof message !== "string" || !/"event":"session_title_(generated|empty|failed)"/.test(message)) return;
+      const traceId = /"trace_id":"([^"]+)"/.exec(message)?.[1];
+      if (traceId) titleCompletions.set(traceId, message);
+    });
     testDir = createTestDir();
     ctx = new TestContext(testDir);
     await ctx.initUser("user1", [
@@ -1170,16 +1179,36 @@ describe("Agent Flow Integration: Session Title Generation", () => {
     await cleanupTestDir(testDir);
   });
 
-  it("untitled session gets a title after first assistant message", async () => {
-    await ctx.runAgentFlow("user1", "帮我学习分数", {
+  async function waitForTitleGeneration(events: readonly SSEEvent[]): Promise<void> {
+    const traceId = events.find((event) => event.type === "done")?.trace_id;
+    assert.ok(typeof traceId === "string", "Completed turn should have a trace id");
+    const deadline = Date.now() + 5_000;
+    // The completion log follows the committed session/index transaction and raw-log rename.
+    // Seeing a title in the session file alone can happen before the index write finishes.
+    while (!titleCompletions.has(traceId) && Date.now() < deadline) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 20));
+    }
+    const completion = titleCompletions.get(traceId);
+    assert.ok(completion, `Title generation did not finish for ${traceId}`);
+    assert.ok(completion.includes('"event":"session_title_generated"'), completion);
+  }
+
+  it("untitled session gets a title after first assistant message even when generation is delayed", async () => {
+    let isTitleCall = false;
+    const events = await ctx.runAgentFlow("user1", "帮我学习分数", {
       text: "好的，让我们开始学习分数！",
       // After the main chat, the title generation call needs a separate response.
       // subsequentResponse is returned for all LLM calls beyond the defined rounds.
       subsequentResponse: { text: "分数学习" },
+      onCallOptions: (options) => {
+        isTitleCall = JSON.stringify(options.prompt).includes("只输出标题本身");
+      },
+      onBeforeStream: async () => {
+        if (isTitleCall) await new Promise<void>((resolve) => setTimeout(resolve, 250));
+      },
     });
 
-    // Title generation is async (fire-and-forget), so we need a small delay
-    await new Promise((r) => setTimeout(r, 100));
+    await waitForTitleGeneration(events);
 
     const index = await ctx.chatService.readIndex("user1");
     const activeSessionId = index.active_session_id;
@@ -1192,11 +1221,11 @@ describe("Agent Flow Integration: Session Title Generation", () => {
 
   it("session with existing title is NOT overwritten on subsequent messages", async () => {
     // First message: creates session and generates title
-    await ctx.runAgentFlow("user1", "帮我学习分数", {
+    const events = await ctx.runAgentFlow("user1", "帮我学习分数", {
       text: "好的，让我们开始学习分数！",
       subsequentResponse: { text: "分数学习" },
     });
-    await new Promise((r) => setTimeout(r, 100));
+    await waitForTitleGeneration(events);
 
     const index = await ctx.chatService.readIndex("user1");
     const sid = index.active_session_id!;
@@ -1209,8 +1238,6 @@ describe("Agent Flow Integration: Session Title Generation", () => {
       text: "小数也很重要！",
       subsequentResponse: { text: "小数学习" },
     });
-    await new Promise((r) => setTimeout(r, 100));
-
     const sessionAfter = await ctx.chatService.readSession("user1", sid);
     assert.equal(sessionAfter!.title, originalTitle, "Title should NOT change on subsequent messages");
   });
@@ -1236,11 +1263,11 @@ describe("Agent Flow Integration: Session Title Generation", () => {
     assert.equal(loaded!.title, undefined, "Should have no title initially");
 
     // Now send a message through agent flow
-    await ctx.runAgentFlow("user1", "继续学习", {
+    const events = await ctx.runAgentFlow("user1", "继续学习", {
       text: "好的继续！",
       subsequentResponse: { text: "数学综合讨论" },
     });
-    await new Promise((r) => setTimeout(r, 100));
+    await waitForTitleGeneration(events);
 
     // The session should now have a title — this is the key regression assertion
     const after = await ctx.chatService.readSession("user1", session.id);

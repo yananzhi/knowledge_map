@@ -16,6 +16,7 @@ async function planTrashVersionStamps(dataRoot: string, dir: string): Promise<No
     } else if (entry.isFile() && entry.name === "node.json") {
       const raw: unknown = await fse.readJson(child);
       if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+        if ("_version" in raw && typeof raw._version === "number" && raw._version >= 18) continue;
         repairs.push({
           file: toDataRelative(dataRoot, child),
           content: JSON.stringify({ ...raw, _version: 18 }, null, 2),

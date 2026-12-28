@@ -141,8 +141,12 @@ describe("review R8 [状态转移] 写入顺序与幂等", () => {
     mathNode._version = CURRENT_DATA_VERSION;
     mathNode.link_target = null;
     await fse.writeJson(mathPath, mathNode, { spaces: 2 });
+    const archivedPath = path.join(userDir, "nodes", "_trash", "archived-math", "node.json");
+    await fse.outputJson(archivedPath, { ...mathNode, id: "archived-math" }, { spaces: 2 });
     const beforeBytes = await fse.readFile(mathPath, "utf8");
     const beforeMtime = (await fse.stat(mathPath)).mtimeMs;
+    const archivedBytes = await fse.readFile(archivedPath, "utf8");
+    const archivedMtime = (await fse.stat(archivedPath)).mtimeMs;
     await sleep(60);
 
     const result = await runUpgrade("r8heal");
@@ -152,6 +156,8 @@ describe("review R8 [状态转移] 写入顺序与幂等", () => {
     assert.equal(mapData._version, CURRENT_DATA_VERSION);
     assert.equal(await fse.readFile(mathPath, "utf8"), beforeBytes);
     assert.equal((await fse.stat(mathPath)).mtimeMs, beforeMtime);
+    assert.equal(await fse.readFile(archivedPath, "utf8"), archivedBytes);
+    assert.equal((await fse.stat(archivedPath)).mtimeMs, archivedMtime);
   });
 
   it("REG: map 已到当前版本时短路，旧节点仍可由读侧兼容", async () => {

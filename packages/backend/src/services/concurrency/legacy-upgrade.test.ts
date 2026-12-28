@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import fse from "fs-extra";
+import { CURRENT_DATA_VERSION } from "@knowledge-world/shared";
 import { createApp } from "../../app.js";
 import { config } from "../../config.js";
 import { removeDirWithRetry } from "../../_test-utils.js";
@@ -95,7 +96,7 @@ describe("versioned migration before concurrency startup", () => {
         _version: number;
         nodes: Record<string, { parent?: string; children: string[]; link_target?: string; mastery?: string }>;
       }>();
-      assert.equal(map._version, 18);
+      assert.equal(map._version, CURRENT_DATA_VERSION);
       assert.equal(getConcurrencyMode(), "domain");
       assert.equal(getMapIsolation(mapA.dir), null);
       assert.equal(map.nodes["shared-2"]?.parent, "right");
@@ -127,7 +128,7 @@ describe("versioned migration before concurrency startup", () => {
     resetAllMapRuntimeStatesForTests();
     await startConcurrencyRuntime(root);
     const restarted = await runStartupMaintenance(root);
-    assert.equal(restarted.mapUpgrades.find(entry => entry.mapId === mapA.id)?.fromVersion, 18);
+    assert.equal(restarted.mapUpgrades.find(entry => entry.mapId === mapA.id)?.fromVersion, CURRENT_DATA_VERSION);
     assert.deepEqual(await fse.readFile(path.join(mapA.dir, "map.json")), beforeRestart);
   });
 

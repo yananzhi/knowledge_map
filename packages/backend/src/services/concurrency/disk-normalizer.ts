@@ -417,7 +417,7 @@ export async function planDiskNormalization(
       clone.children = children;
     }
     if (options.upgradeFromV17) {
-      clone._version = 18;
+      if (typeof clone._version !== "number" || clone._version < 18) clone._version = 18;
       if (!KnowledgeNodeSchema.safeParse(upgradeSingleNodeData(clone)).success) {
         issues.push({ code: "V18_NODE_SCHEMA", nodeId: id, message: "node.json failed V18 validation" });
         return blocked();
@@ -425,7 +425,7 @@ export async function planDiskNormalization(
     }
     const nodeDir = path.join(nodesDir, id);
     // V18 升级会遍历全部节点，但只应重写「确实有变化」的文件：
-    // 旧版已盖 CURRENT(18) 或重复迁移时保持原字节/mtime，避免无意义的写盘抖动。
+    // 节点已迁移到 V18 或更高版本时保留版本，避免降级后再升级造成重复写盘。
     const changedSemantically = JSON.stringify(clone) !== JSON.stringify(node.raw);
     if (!addedNodes.has(id) && !changedSemantically) {
       continue;

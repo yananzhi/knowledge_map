@@ -354,7 +354,7 @@ describe("PageViewer: rendering mode by deployment", () => {
 
 describe("api: transport-only constraint", () => {
   it("api/ files should not import or reference window.electronAPI directly", async () => {
-    // Read every source file under services/api/ and verify none references
+    // Read production source files under services/api/ and verify none references
     // window.electronAPI directly. This is a code-level constraint: the api
     // layer must only use the Transport interface, never the Electron global.
     // (api.ts was split into the api/ directory in the 2026-07-17 refactor.)
@@ -366,7 +366,7 @@ describe("api: transport-only constraint", () => {
     );
     const files = fs
       .readdirSync(apiDir)
-      .filter((f) => f.endsWith(".ts"))
+      .filter((f) => f.endsWith(".ts") && !/\.(test|spec)\.ts$/.test(f))
       .map((f) => path.join(apiDir, f));
 
     expect(files.length).toBeGreaterThan(0);
@@ -375,15 +375,15 @@ describe("api: transport-only constraint", () => {
       const source = fs.readFileSync(file, "utf-8");
 
       // api layer files should NOT contain "window.electronAPI" or "electronAPI"
-      expect(source).not.toContain("window.electronAPI");
-      expect(source).not.toContain("electronAPI");
+      expect(source, file).not.toContain("window.electronAPI");
+      expect(source, file).not.toContain("electronAPI");
 
       // api layer files should NOT contain "ipcRenderer" directly
-      expect(source).not.toContain("ipcRenderer");
+      expect(source, file).not.toContain("ipcRenderer");
 
       // api layer files should NOT use raw fetch directly — all HTTP must go
       // through the Transport parameter (HttpTransport is configured by callers).
-      expect(source).not.toMatch(/\bfetch\s*\(/);
+      expect(source, file).not.toMatch(/\bfetch\s*\(/);
     }
   });
 });
