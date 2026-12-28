@@ -14,6 +14,7 @@
  *  · always 块仅 single-file + always 时注入。
  */
 import type { SkillRunEnv, SkillSystemVariant } from "../types.js";
+import { requiresVizIntent } from "../../viz-intent-policy.js";
 import {
   INTRO_ITEMS_ANIMATION,
   INTRO_ITEMS_DIAGRAM,
@@ -151,7 +152,7 @@ export const VIZ_STYLE_AUTO_NOTE = `### 可视化风格（本轮：按内容自�
 - 难以判断时偏向{{PAGE_GEN_FALLBACK}}；不要默认全做动图（动图生成慢）。`;
 
 /**
- * S6.2：视觉自检的**条件段**（与 `always-review` 互斥，措辞从属化）。
+ * Visual declarations and explicit review are independent requirements.
  *
  * ## 这里是意图声明要求的**唯一出处**
  * 它曾经无条件写在 `INTRO_ITEMS_*` 与 `VIZ_STYLE_*_NOTE` 里 —— 那样
@@ -167,7 +168,7 @@ export const VIZ_STYLE_AUTO_NOTE = `### 可视化风格（本轮：按内容自�
  * ⚠️ 声明必须在 `HTML_AUTHORING_RUNN_VARIANTS` **之前**（后者在模块求值期就引用它，
  * 放到后面会 TDZ 崩）。
  */
-export const VISUAL_SELF_CHECK_NOTE = `### 附加：生成后会自动做一次视觉检查
+export const VISUAL_SELF_CHECK_NOTE = `### 附加：可视化意图声明
 本页生成完成后，系统会自动截图并让视觉模型核对画面是否真的做到了你声明的意图。
 因此每个可视化容器（\`animation-container\`）都必须标注：
 - \`data-viz-intent="…"\` —— **一句话**说清这个可视化要让学生看懂什么。
@@ -220,17 +221,9 @@ export const HTML_AUTHORING_RUNN_VARIANTS: readonly SkillSystemVariant[] = [
   {
     // S6.2：视觉自检的条件段。
     //
-    // 三条约束（§18.8 + §17.8.4）：
-    //  1. **走变体，不改 Skill instructions** —— 后者有 4080 字符硬锁
-    //  2. **与 `always-review` 互斥** —— K1 anchor 反重叠锁禁止两段争同一主语
-    //  3. **措辞从属化** —— 写成从句，不另起一段
+    // Explicit review must not suppress the declarations required by validation.
     id: "visual-self-check",
-    when: (env) =>
-      env.visualReviewMode !== undefined &&
-      env.visualReviewMode !== "off" &&
-      // 与 always-review 互斥（同一 turn 不同时出现；P2 起 always-review 不再限 single-file，
-      // 互斥跟着走：任何 always 档本段都让位）
-      env.reviewAnimationMode !== "always",
+    when: (env) => requiresVizIntent(env.visualReviewMode),
     text: VISUAL_SELF_CHECK_NOTE,
   },
 ];

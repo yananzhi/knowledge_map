@@ -12,6 +12,14 @@
 import type { ToolCallResult, ChatGuidanceWord } from "@knowledge-world/shared";
 import type { BatchProgressEvent } from "../components/ChatPanel/batch-progress-types.js";
 
+export interface ValidationWarning {
+  node_id?: string;
+  filename?: string;
+  source?: "html" | "visual";
+  status?: "passed" | "fixed" | "remaining" | "skipped";
+  errors: string[];
+}
+
 // ---------------------------------------------------------------------------
 // Stream callbacks — shared between HTTP SSE parsing and IPC event dispatch
 // ---------------------------------------------------------------------------
@@ -29,7 +37,7 @@ export interface StreamCallbacks {
    *  后端在 HTML 结构校验或截图视觉审核产出可报告的结论时发出
    *  （视觉审核 degraded/skipped 也会走这里，因为报告文本非空）。
    *  没有这个分发，用户在 UI 上完全看不到审核结论（真机事故复现）。 */
-  onValidationWarning?: (data: { node_id?: string; errors: string[] }) => void;
+  onValidationWarning?: (data: ValidationWarning) => void;
   onChatGuidance?: (words: ChatGuidanceWord[]) => void;
   /** Fired when the server queues this chat request behind another operation
    *  holding the per-user write lock (scheme B). Lets the UI show "排队中…". */
@@ -146,6 +154,9 @@ export function dispatchSSEEvent(event: SSEEventData, callbacks: StreamCallbacks
       callbacks.onValidationWarning?.({
         node_id: event.node_id as string | undefined,
         errors: Array.isArray(event.errors) ? (event.errors as string[]) : [],
+        ...(typeof event.filename === "string" ? { filename: event.filename } : {}),
+        ...(event.source === "html" || event.source === "visual" ? { source: event.source } : {}),
+        ...(["passed", "fixed", "remaining", "skipped"].includes(String(event.status)) ? { status: event.status as ValidationWarning["status"] } : {}),
       });
       break;
     case "chat_guidance":

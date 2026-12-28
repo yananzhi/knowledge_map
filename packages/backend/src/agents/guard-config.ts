@@ -39,7 +39,7 @@ const DEFAULTS = {
   },
   timeouts: {
     guidance_timeout_ms: 60_000,
-    validation_timeout_ms: 3_000,
+    validation_timeout_ms: 30_000,
     relevance_check_max_output_tokens: 500,
   },
 };

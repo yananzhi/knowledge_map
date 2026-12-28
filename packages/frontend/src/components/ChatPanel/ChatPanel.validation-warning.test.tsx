@@ -59,11 +59,11 @@ vi.mock("../ToolResultCard/ToolResultCard.js", () => ({
   ToolResultCard: () => React.createElement("div", { "data-testid": "tool-result-card" }),
 }));
 
-function renderChatPanel() {
+function renderChatPanel(device: DeviceType = "desktop") {
   return render(
     React.createElement(
       DeviceContext.Provider,
-      { value: "desktop" as DeviceType },
+      { value: device },
       React.createElement(ChatPanel, {}),
     ),
   );
@@ -91,6 +91,32 @@ describe("ChatPanel validation warning banner", () => {
     capturedCallbacks = null;
     localStorage.clear();
     vi.clearAllMocks();
+  });
+
+  it("同节点重复报告替换，HTML 成功清除旧错误", async () => {
+    renderChatPanel();
+    await waitForLoad();
+    await sendMessage("修改页面");
+    capturedCallbacks!.onValidationWarning!({ node_id: "n1", errors: ["旧错误"] });
+    capturedCallbacks!.onValidationWarning!({ node_id: "n1", errors: ["新错误"] });
+    await waitFor(() => expect(screen.queryByText(/旧错误/)).toBeNull());
+    expect(screen.getByText(/新错误/)).toBeInTheDocument();
+    capturedCallbacks!.onValidationWarning!({ node_id: "n1", errors: [] });
+    await waitFor(() => expect(screen.queryByTestId("validation-warning-banner")).toBeNull());
+  });
+
+  it.each(["desktop", "mobile"] as const)("%s：HTML 通过不清除其他来源/文件的问题", async device => {
+    renderChatPanel(device);
+    await waitForLoad();
+    await sendMessage("修改页面");
+    const emit = capturedCallbacks!.onValidationWarning!;
+    emit({ node_id: "n1", filename: "a.html", source: "html", errors: ["HTML旧错误"] });
+    emit({ node_id: "n1", filename: "a.html", source: "visual", errors: ["视觉仍有问题"] });
+    emit({ node_id: "n1", filename: "b.html", source: "html", errors: ["另一文件仍有问题"] });
+    emit({ node_id: "n1", filename: "a.html", source: "html", status: "fixed", errors: [] });
+    await waitFor(() => expect(screen.queryByText(/HTML旧错误/)).toBeNull());
+    expect(screen.getByText(/视觉仍有问题/)).toBeInTheDocument();
+    expect(screen.getByText(/另一文件仍有问题/)).toBeInTheDocument();
   });
 
   it("V1: 无事件 ⇒ 横幅不出现（不打扰正常对话）", async () => {

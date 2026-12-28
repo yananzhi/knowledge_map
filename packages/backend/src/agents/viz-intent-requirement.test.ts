@@ -9,7 +9,7 @@
  * 现在要求**只在**条件变体 `VISUAL_SELF_CHECK_NOTE` 里，所以断言反过来：
  *  · 变体里**有**完整要求
  *  · 那三处常量里**没有**（这才叫无痕）
- *  · `when` 在 off / 缺席时**不触发**
+ *  · off 不触发，缺省与校验一致按 auto
  *
  * 本文件只钉文本与求值，不涉及 LLM。
  */
@@ -38,7 +38,7 @@ const FORMER_HOMES: ReadonlyArray<[string, string]> = [
 describe("S6.2 意图声明要求只在条件变体里", () => {
   it("变体存在且是**条件段**", () => {
     assert.ok(SELF !== undefined, "应有 visual-self-check 变体");
-    assert.equal(SELF.when({}), false, "env 空 ⇒ 不该出现");
+    assert.equal(SELF.when({}), true, "env 空时与校验缺省 auto 一致");
   });
 
   it("变体里有完整要求（属性名 + 两种 kind + 可核对）", () => {
@@ -49,8 +49,8 @@ describe("S6.2 意图声明要求只在条件变体里", () => {
     assert.match(VISUAL_SELF_CHECK_NOTE, /可核对/);
   });
 
-  it("【核心·S5 通过标准】visualReviewMode 缺席 / off ⇒ 变体不出现", () => {
-    assert.equal(SELF.when({ visualReviewMode: undefined }), false);
+  it("缺省与校验一致按 auto，off 不要求声明", () => {
+    assert.equal(SELF.when({ visualReviewMode: undefined }), true);
     assert.equal(SELF.when({ visualReviewMode: "off" }), false);
   });
 
@@ -59,15 +59,14 @@ describe("S6.2 意图声明要求只在条件变体里", () => {
     assert.equal(SELF.when({ visualReviewMode: "always" }), true);
   });
 
-  it("【K1 反重叠】与 always-review 互斥", () => {
+  it("always-review 与意图声明同时生效", () => {
     const both = {
       visualReviewMode: "always" as const,
       reviewAnimationMode: "always" as const,
       introGenerationMode: "single-file" as const,
     };
-    assert.equal(SELF.when(both), false, "always-review 已占位 ⇒ 本段让位");
-    // P2：always-review 不再限 single-file ⇒ simple+always 同样让位；auto 才出现。
-    assert.equal(SELF.when({ ...both, introGenerationMode: "simple" }), false);
+    assert.equal(SELF.when(both), true);
+    assert.equal(SELF.when({ ...both, introGenerationMode: "simple" }), true);
     assert.equal(SELF.when({ ...both, reviewAnimationMode: "auto" }), true);
   });
 

@@ -37,6 +37,9 @@ export interface EditHtmlToolOpts {
   readonly observation?: SubAgentHtmlObservation;
   /** Node id used in the observation key. */
   readonly observationNodeId?: string;
+  /** Structural repairs must preserve the original head and document wrapper. */
+  readonly preserveDocument?: boolean;
+  readonly abortSignal?: AbortSignal;
 }
 
 export function buildEditHtmlTool(opts: EditHtmlToolOpts) {
@@ -45,6 +48,7 @@ export function buildEditHtmlTool(opts: EditHtmlToolOpts) {
     description: "精确替换 HTML 中的代码片段。old_string 必须精确匹配文件中的内容。",
     inputSchema: zodSchema(editHtmlToolSchema),
     execute: async (args: z.infer<typeof editHtmlToolSchema>) => {
+      opts.abortSignal?.throwIfAborted();
       // 1. 读当前 HTML
       const currentHtml = await fse.readFile(opts.htmlPath, "utf-8");
       if (opts.observation) {
@@ -104,9 +108,13 @@ export function buildEditHtmlTool(opts: EditHtmlToolOpts) {
       const title = titleMatch?.[1] ?? opts.nodeId;
 
       // 6. 重新包裹完整 HTML
-      const newFullHtml = buildHtmlDocument(title, editResult.result, opts.nodeId, opts.htmlFile);
+      const bodyStart = bodyMatch ? (bodyMatch.index ?? 0) + bodyMatch[0].indexOf(">") + 1 : 0;
+      const newFullHtml = opts.preserveDocument && bodyMatch
+        ? currentHtml.slice(0, bodyStart) + editResult.result + currentHtml.slice(bodyStart + existingBody.length)
+        : buildHtmlDocument(title, editResult.result, opts.nodeId, opts.htmlFile);
 
       // 7. 写盘
+      opts.abortSignal?.throwIfAborted();
       await mapService.addHtmlFile(opts.userId, opts.nodeId, htmlFileSafe(opts), newFullHtml);
       if (opts.observation) {
         await opts.observation.recordFile(

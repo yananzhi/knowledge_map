@@ -1,6 +1,6 @@
 import fse from "fs-extra";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { logWarn } from "../services/logger.js";
 import { guardConfig } from "./guard-config.js";
 import {
@@ -9,6 +9,8 @@ import {
   runtimeErrorText,
 } from "../services/playwright-runtime.js";
 import type { BrowserUnavailableReason } from "./visual-review/browser-availability.js";
+import type { Browser } from "playwright";
+import { loadValidationPage } from "./validation-page-load.js";
 
 // ESM-safe __dirname (same pattern as other files in this project)
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -85,6 +87,8 @@ const VALIDATION_TIMEOUT_MS = guardConfig.timeouts.validationTimeoutMs;
  */
 export interface ValidateOptions {
   readonly requireVizIntent?: boolean;
+  readonly timeoutMs?: number;
+  readonly signal?: AbortSignal;
 }
 
 export async function validateHtmlWithPlaywright(
@@ -92,6 +96,8 @@ export async function validateHtmlWithPlaywright(
   opts: ValidateOptions = {},
 ): Promise<ValidationResult> {
   const requireVizIntent = opts.requireVizIntent === true;
+  const timeoutMs = opts.timeoutMs ?? VALIDATION_TIMEOUT_MS;
+  opts.signal?.throwIfAborted();
   const consoleErrors: string[] = [];
   const jsErrors: string[] = [];
   const cssWarnings: string[] = [];
@@ -127,10 +133,17 @@ export async function validateHtmlWithPlaywright(
     );
   }
 
-  let browser;
+  let browser: Browser | undefined;
+  let loading = true;
+  const cancel = (): void => {
+    void browser?.close().catch((err: Error) => logWarn("validate-html: cancel close failed", { err: err.message }));
+  };
+  opts.signal?.addEventListener("abort", cancel, { once: true });
   try {
     browser = await chromium.launch({ headless: true });
+    opts.signal?.throwIfAborted();
     const context = await browser.newContext();
+    context.setDefaultTimeout(timeoutMs);
     const page = await context.newPage();
 
     page.on("pageerror", (err) => {
@@ -144,9 +157,15 @@ export async function validateHtmlWithPlaywright(
     });
 
     const absolutePath = path.resolve(htmlFilePath);
-    const fileUrl = `file://${absolutePath}`;
+    const fileUrl = pathToFileURL(absolutePath).href;
 
-    await page.goto(fileUrl, { timeout: VALIDATION_TIMEOUT_MS, waitUntil: "load" });
+    const failedResources = await loadValidationPage(page, fileUrl, timeoutMs, () => {
+      jsErrors.length = 0;
+      consoleErrors.length = 0;
+    });
+    loading = false;
+    opts.signal?.throwIfAborted();
+    if (failedResources.length > 0) domErrors.push(`Page resources failed to load: ${failedResources.join(", ")}`);
 
     // 1. Check each .animation-container has non-zero size and non-empty children
     const containerChecks = await page.evaluate((requireIntent: boolean) => {
@@ -231,6 +250,7 @@ export async function validateHtmlWithPlaywright(
     await page.close();
     await context.close();
   } catch (err) {
+    opts.signal?.throwIfAborted();
     if (isBrowserLaunchError(err)) {
       const detail = err instanceof Error ? err.message : String(err);
       logWarn("validate-html: chromium launch failed, validation skipped", { detail });
@@ -239,12 +259,13 @@ export async function validateHtmlWithPlaywright(
         "Chromium 已找到但无法启动（可能被杀软隔离或文件损坏）。修复：检查杀软，或重新运行 npm run setup:browser。",
       );
     }
-    if (err instanceof Error && err.message.includes("Timeout")) {
-      domErrors.push(`Page load timed out after ${VALIDATION_TIMEOUT_MS}ms`);
+    if (loading && err instanceof Error && err.name === "TimeoutError") {
+      domErrors.push(`Page load timed out after ${timeoutMs}ms`);
     } else {
       jsErrors.push(`Validation error: ${err instanceof Error ? err.message : String(err)}`);
     }
   } finally {
+    opts.signal?.removeEventListener("abort", cancel);
     if (browser) {
       await browser.close();
     }

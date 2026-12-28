@@ -112,7 +112,7 @@ max_node_count  =  500
       assert.equal(config.context.truncateThreshold, 80);
       assert.equal(config.context.keepCount, 60);
       assert.equal(config.timeouts.guidanceTimeoutMs, 60_000);
-      assert.equal(config.timeouts.validationTimeoutMs, 3_000);
+      assert.equal(config.timeouts.validationTimeoutMs, 30_000);
       assert.equal(config.timeouts.relevanceCheckMaxOutputTokens, 500);
     });
 

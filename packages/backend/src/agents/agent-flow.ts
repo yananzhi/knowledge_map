@@ -21,7 +21,8 @@ import { guardConfig } from "../agents/guard-config.js";
 import { logError, logInfo, logWarn } from "../services/logger.js";
 import { sharedSettingsScopeFor } from "../services/knowledge-maps/paths.js";
 import { LlmRawLogService } from "../services/llm/llm-raw-log-service.js";
-import { validateHtmlWithPlaywright } from "../agents/validate-html.js";
+import { createHtmlValidationSession, type HtmlValidationSession } from "./html-validation-session.js";
+import { createModel } from "../services/llm/llm.js";
 import { generateChatGuidance } from "../agents/generate-chat-guidance.js";
 import { buildPageLinkAppendix } from "../agents/page-link-appendix.js";
 import { extractCacheUsage } from "../agents/usage-cache.js";
@@ -409,6 +410,8 @@ export interface AgentFlowInput {
    * 未知名 truthy 一律 run1，b3b S1/S3 语义不变）。
    */
   skillBatchActive?: string;
+  /** Internal: cache final HTML versions only for this turn's delegated runs. */
+  htmlValidationSession?: HtmlValidationSession;
   /**
    * C2 内部：截至本 run 已载入的 Skill 序列（递归委托时设置，外部勿传）。
    * 缺省按 skillBatchActive 单点回落（兼容直接构造 run2 形状的旧测试）。
@@ -609,6 +612,7 @@ const missingUserSkillRootWarnFilters = new Map<string, (message: string) => boo
 
 export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<SSEEvent> {
   const { userId, userMessage, selectedNodeId, dataDir, modelOverride, sessionId } = input;
+  const htmlValidation = input.htmlValidationSession ?? createHtmlValidationSession();
   const chatService = new ChatService(dataDir);
   // 技能 / 依赖树 / LLM 配置属于数据空间共享设置（V1 = <space>/settings）。
   const sharedScope = sharedSettingsScopeFor(dataDir, userId);
@@ -2031,77 +2035,39 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
 
       agentLog(traceId, "updated_nodes", { nodes: updatedNodes });
 
-      // Post-agent-loop HTML validation (single-file mode only)
-      if (input.introGenerationMode === "single-file" && updatedNodes.length > 0) {
-        const userDir = path.join(dataDir, userId);
-        const nodesDir = path.join(userDir, "nodes");
-        const emittedValidationSkips = new Set<string>();
-        for (const nodeId of updatedNodes) {
-          const nodeDir = path.join(nodesDir, nodeId);
-          const htmlFiles = await fse.readdir(nodeDir).catch(() => [] as string[]);
-          const mainHtml = htmlFiles.find(f => f.endsWith(".html") && !f.startsWith("viz"));
-          if (!mainHtml) continue;
-
-          const htmlPath = path.join(nodeDir, mainHtml);
+      // Inspect the final file once, repair machine errors, then verify with Chromium.
+      // The same turn cache also checks whether visual review changed that file later.
+      const htmlReports = new Map<string, SSEEvent>();
+      async function validateUpdatedHtml(): Promise<void> {
+        if (input.introGenerationMode !== "single-file") return;
+        for (const nodeId of new Set(updatedNodes)) {
+          input.abortSignal?.throwIfAborted();
           try {
-            // S6.3：按 visual_review_mode 条件化 —— off 档不要求 data-viz-intent
-            // （提示词在 off 档也不要求它；无条件要求会误伤关掉功能的用户）
-            const validation = await validateHtmlWithPlaywright(htmlPath, {
-              requireVizIntent: (input.visualReviewMode ?? "auto") !== "off",
+            const report = await htmlValidation.inspect({
+              userId, dataDir, nodeId, visualMode: input.visualReviewMode,
+              model: input.reviewModelOverride ?? modelOverride ?? createModel(toBackendLLMConfig(llmConfig)),
+              maxOutputTokens: Number(llmConfig.max_tokens ?? DEFAULT_MAX_OUTPUT_TOKENS),
+              signal: input.abortSignal,
+              onTool: (name) => agentLog(traceId, "html_validation_repair_tool", { node_id: nodeId, tool: name }),
             });
-            if (validation.skipped) {
-              // 基础设施不可用，不是页面问题：只提示一次，绝不注入“请修复”。
-              agentLog(traceId, "html_validation_skipped", {
-                node_id: nodeId,
-                reason: validation.skipReason,
-                detail: validation.skipHint,
-              });
-              if (!emittedValidationSkips.has(validation.skipReason)) {
-                emittedValidationSkips.add(validation.skipReason);
-                yield {
-                  type: "html_validation_warning",
-                  node_id: nodeId,
-                  errors: [`页面检查未执行：${validation.skipHint}页面本身不受影响。`],
-                } as SSEEvent;
-              }
-              continue;
-            }
-            if (!validation.passed) {
-              const errors = [
-                ...validation.jsErrors.map(e => `JS错误: ${e}`),
-                ...validation.cssWarnings.map(e => `CSS警告: ${e}`),
-                ...validation.domErrors.map(e => `DOM错误: ${e}`),
-              ];
-              yield {
-                type: "html_validation_warning",
-                node_id: nodeId,
-                errors,
-              } as SSEEvent;
-
-              const label = agentContext.selected_node?.id === nodeId
-                ? agentContext.selected_node.label : nodeId;
-              systemPrompt += `\n\n## 上一轮 HTML 验证警告\n节点 "${label}" 存在以下问题：\n${errors.map(e => `- ${e}`).join("\n")}\n请在回复中优先修复这些问题。`;
-
-              const auxMapService = input.mapService ?? new MapService(dataDir);
-              await auxMapService.writeNodeAuxFile(
-                userId,
-                nodeId,
-                "_validation.json",
-                `${JSON.stringify(validation, null, 2)}\n`,
-                { label: "agent-flow:validation" },
-              );
-            } else {
-              const auxMapService = input.mapService ?? new MapService(dataDir);
-              await auxMapService
-                .removeNodeAuxFile(userId, nodeId, "_validation.json", { label: "agent-flow:validation" })
-                .catch(() => false);
-            }
-          } catch {
-            // Validation failure is non-critical — log and continue
-            agentLog(traceId, "html_validation_error", { node_id: nodeId });
+            if (!report || report.cached) continue;
+            agentLog(traceId, "html_validation_result", { ...report });
+            const previous = htmlReports.get(nodeId);
+            const rounds = Number(previous?.repair_rounds ?? 0) + report.rounds;
+            htmlReports.set(nodeId, { type: "html_validation_warning", node_id: nodeId, filename: report.filename,
+              source: "html", status: report.status === "passed" && rounds > 0 ? "fixed" : report.status,
+              checks: Number(previous?.checks ?? 0) + report.checks, repair_rounds: rounds, errors: [...report.errors] });
+          } catch (err) {
+            input.abortSignal?.throwIfAborted();
+            if (err instanceof Error && err.name === "AbortError") throw err;
+            agentLog(traceId, "html_validation_error", { node_id: nodeId, error: err instanceof Error ? err.message : String(err) });
+            htmlReports.set(nodeId, { type: "html_validation_warning", node_id: nodeId, source: "html", status: "skipped",
+              errors: ["页面检查未完成，请查看后台校验日志后重试。"] });
           }
         }
       }
+      if (updatedNodes.length > 0) emitLifecycle("phase", { traceId, phase: "post_processing" });
+      await validateUpdatedHtml();
 
       // ---- 视觉审核后置钩子（S4.1）----
       //
@@ -2145,17 +2111,12 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
             });
             if (text.length === 0) continue; // pass ⇒ 不打扰
 
-            // ⚠️ 复用 `html_validation_warning` 通道 —— 但**前端目前并不渲染它**
-            // （2026-10-06 核实：`packages/frontend/src/**/*.tsx` 对该事件零命中）。
-            // 原注释写"（前端已处理）"是**错的**，那个假设导致：
-            //   · 视觉审核 degraded/skipped 时**用户在 UI 上完全看不到**
-            //   · HTML 校验警告同样一直不可见（既有缺口，非本次引入）
-            // 真机事故复现：`visual_review_mode=always` 下 critic 返回空内容 ⇒
-            // 报告写盘 `degraded`，但用户界面毫无提示，用户只能"感觉好像没验证"。
-            // 修法见 plan/tmp 的待办：给 transport.ts 加该事件的 case + 回调 + 渲染。
+            // Reports share a transport event; their sources keep HTML and visual
+            // results separate when the frontend replaces or clears old warnings.
             yield {
               type: "html_validation_warning",
               node_id: nodeId,
+              source: "visual",
               errors: [text],
             } as SSEEvent;
 
@@ -2173,6 +2134,9 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
           }
         }
       }
+
+      if (input.visualReview !== undefined) await validateUpdatedHtml();
+      for (const report of htmlReports.values()) yield report;
 
       // If no content and no tool actions, send error
       if (!fullContent && updatedNodes.length === 0) {
@@ -2260,6 +2224,7 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
             skillBatchActive: next,
             skillChainLoaded: [...chainLoaded, ...nextBatch],
             skillTurnShared: skillShared,
+            htmlValidationSession: htmlValidation,
             skillParentTraceId: traceId,
           });
           return;

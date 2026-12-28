@@ -49,14 +49,8 @@ describe("wiring / 门禁不得照抄 single-file 门（§17.8.3）", () => {
     assert.match(block, /generationPath/, "应据生成模式透传 generationPath（S4.6）");
   });
 
-  it("【核心】既有 HTML 校验门仍保留 single-file 条件（不得被本次改动顺手删掉）", async () => {
-    const src = await readSource("agents/agent-flow.ts");
-    assert.match(
-      src,
-      /input\.introGenerationMode === "single-file" && updatedNodes\.length > 0/,
-      "原有校验门的行为必须保持不变（那是另一件事的语义）",
-    );
-  });
+  // The single-file HTML gate is exercised through executeAgentFlow in
+  // agent-flow.html-validation.test.ts, rather than matching one spelling of an if.
 
   it("hook 的决策接口里没有 introGenerationMode 字段（注释里解释它是允许的）", async () => {
     const src = await readSource("agents/visual-review/pipeline/hook.ts");
@@ -119,15 +113,14 @@ describe("wiring / S6.2 变体必须真的被喂进 env（防「字段加了但�
     assert.equal(filled, sites, `${sites} 个构造点，只填了 ${filled} 个`);
   });
 
-  it("变体的 when 确实读 env.visualReviewMode（不是读别的字段）", async () => {
-    const src = await readSource("agents/skills/html-authoring/variants.ts");
-    const idx = src.indexOf('id: "visual-self-check"');
-    assert.ok(idx > 0);
-    const block = src.slice(idx, idx + 400);
-    assert.match(block, /env\.visualReviewMode/, "必须读该字段");
-    // P2：互斥排除现读 `env.reviewAnimationMode !== "always"`（不再限定 single-file，
-    // 见 viz-intent-requirement.test.ts 的行为用例）。
-    assert.match(block, /env\.reviewAnimationMode/, "须保留与 always-review 的互斥");
+  it("意图声明遵循 visual 开关，不被 always 审核吞掉", async () => {
+    const { HTML_AUTHORING_RUNN_VARIANTS, resolveRunNVariants } = await import("../../skills/html-authoring/variants.js");
+    for (const reviewAnimationMode of ["auto", "always"] as const) {
+      const enabled = resolveRunNVariants(HTML_AUTHORING_RUNN_VARIANTS, { reviewAnimationMode, visualReviewMode: "auto" });
+      const disabled = resolveRunNVariants(HTML_AUTHORING_RUNN_VARIANTS, { reviewAnimationMode, visualReviewMode: "off" });
+      assert.ok(enabled.includes("data-viz-intent"));
+      assert.ok(!disabled.includes("data-viz-intent"));
+    }
   });
 });
 describe("wiring / S4.2 批量挂载点的契约", () => {

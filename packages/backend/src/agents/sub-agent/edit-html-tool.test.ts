@@ -39,6 +39,18 @@ describe("buildEditHtmlTool (P2)", () => {
   beforeEach(async () => { await removeDirWithRetry(TEST_DIR); });
   afterEach(async () => { await removeDirWithRetry(TEST_DIR); });
 
+  it("结构修复精确保留 head 与文档包裹，取消后不能写入", async () => {
+    const { nodeDir, htmlPath, htmlFile } = await setupNode("edit-preserve", "page:intro");
+    const controller = new AbortController();
+    const tool = buildEditHtmlTool({ htmlPath, nodeDir, htmlFile, nodeId: "edit-preserve", userId: USER, dataDir: TEST_DIR, preserveDocument: true, abortSignal: controller.signal, onEditApplied: () => {} });
+    await tool.execute({ old_string: "old text", new_string: "new text" }, { toolCallId: "p1", messages: [] });
+    const after = await fse.readFile(htmlPath, "utf8");
+    assert.equal(after, TEST_HTML.replace("old text", "new text"));
+    controller.abort();
+    await assert.rejects(tool.execute({ old_string: "new text", new_string: "cancelled" }, { toolCallId: "p2", messages: [] }), { name: "AbortError" });
+    assert.equal(await fse.readFile(htmlPath, "utf8"), after);
+  });
+
   it("edits and persists, calls onEditApplied once", async () => {
     const { nodeDir, htmlPath, htmlFile } = await setupNode("edit-ok", "page:intro");
     let applied = 0;

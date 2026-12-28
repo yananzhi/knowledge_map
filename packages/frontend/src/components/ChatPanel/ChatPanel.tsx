@@ -28,6 +28,8 @@ import {
   type LlmCatalogEntry,
 } from "../../services/api/index.js";
 import { getDefaultBaseUrl } from "../../services/api/transport.js";
+import type { ValidationWarning } from "../../services/transport.js";
+import { updateValidationWarnings } from "./validation-warnings.js";
 import { AskUserCard } from "../AskUserCard/AskUserCard.js";
 import { useChatSyncPoller } from "../../hooks/useChatSyncPoller.js";
 import { usePersistedState } from "../../hooks/usePersistedState.js";
@@ -616,9 +618,9 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   const [status, setStatus] = useState(() => _remountCache?.streaming ? t("chat.reconnecting") : "");
   const [contextWarning, setContextWarning] = useState<{ message_count: number; suggestion: string } | null>(null);
   /** 页面校验 / 视觉审核警告（`html_validation_warning` 事件）。
-   *  用数组累积：一次 turn 可能产出多个节点的结论；用户点 ✕ 整体关闭。
+   *  按节点/文件/来源更新终态；成功清理本来源，用户点 ✕ 整体关闭。
    *  没有这个展示，用户在 UI 上完全看不到审核 degraded/skipped（真机事故复现）。 */
-  const [validationWarnings, setValidationWarnings] = useState<Array<{ node_id?: string; errors: string[] }>>([]);
+  const [validationWarnings, setValidationWarnings] = useState<ValidationWarning[]>([]);
   const [guidanceWords, setGuidanceWords] = useState<ChatGuidanceWord[]>([]);
   /** Display toggle for persisted tool cards. Persisted per user in localStorage
    *  (display preference only — data always persists server-side). Defaults to
@@ -2052,7 +2054,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         onValidationWarning: (data) => {
           if (controller.signal.aborted) return;
           if (!isStillStreamingSession()) return;
-          setValidationWarnings((prev) => [...prev, data]);
+          setValidationWarnings((prev) => updateValidationWarnings(prev, data));
         },
         onChatGuidance: (words) => {
           if (!SESSION_GUIDANCE_ENABLED) return;

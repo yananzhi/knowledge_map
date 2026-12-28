@@ -52,10 +52,11 @@ const CONFIG_PATH = path.join(
 );
 
 export async function loadTestConfig(): Promise<TestConfig | null> {
-  const exists = await fse.pathExists(CONFIG_PATH);
+  const configPath = getTestConfigPath();
+  const exists = await fse.pathExists(configPath);
   if (!exists) return null;
   try {
-    const data = await fse.readJson(CONFIG_PATH);
+    const data = await fse.readJson(configPath);
     return {
       real_llm: data.real_llm ?? "env_default",
       llm_profiles:
@@ -70,5 +71,5 @@ export async function loadTestConfig(): Promise<TestConfig | null> {
 }
 
 export function getTestConfigPath(): string {
-  return CONFIG_PATH;
+  return process.env.TEST_REAL_CONFIG_PATH ? path.resolve(process.env.TEST_REAL_CONFIG_PATH) : CONFIG_PATH;
 }
