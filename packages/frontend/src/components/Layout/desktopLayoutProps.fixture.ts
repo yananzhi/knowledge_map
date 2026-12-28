@@ -36,6 +36,7 @@ export function makeDesktopLayoutProps(overrides: Partial<LayoutViewProps> = {})
     selectedNodeId: null,
     setSelectedNodeId: () => {},
     handleNodeSelect: () => {},
+    handleSelectedNodeChange: () => {},
     handleLocateNode: () => {},
     activeSessionId: null,
     handleCollapsedChange: () => {},

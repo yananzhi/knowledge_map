@@ -192,6 +192,32 @@ describe("Layout: mobile vs desktop structural branching", () => {
 
   // ---- Test 1: Mobile renders MobileBottomNav + MobileHeader ----
 
+  it.each(["desktop", "mobile"] as const)("%s: shares the map selection and its label with chat and clears both together", (device) => {
+    render(<TestWrapper device={device}><Layout onLogout={vi.fn()} /></TestWrapper>);
+    const selectNode = mockProps.KnowledgeMap.onNodeSelect;
+    const reportSelectedNode = mockProps.KnowledgeMap.onSelectedNodeChange;
+    if (typeof selectNode !== "function" || typeof reportSelectedNode !== "function") {
+      throw new Error("KnowledgeMap did not receive selection callbacks");
+    }
+    act(() => {
+      selectNode("math-function");
+      reportSelectedNode({ id: "math-function", label: "函数入门" });
+    });
+    expect(mockProps.ChatPanel.selectedNodeId).toBe("math-function");
+    expect(mockProps.ChatPanel.selectedNodeLabel).toBe("函数入门");
+
+    // A late report for an earlier selection must not label the new node.
+    act(() => selectNode("english"));
+    expect(mockProps.ChatPanel.selectedNodeId).toBe("english");
+    expect(mockProps.ChatPanel.selectedNodeLabel).toBeUndefined();
+
+    const clearSelectedNode = mockProps.ChatPanel.onClearSelectedNode;
+    if (typeof clearSelectedNode !== "function") throw new Error("ChatPanel did not receive the clear callback");
+    act(() => clearSelectedNode());
+    expect(mockProps.KnowledgeMap.selectedNodeId).toBeNull();
+    expect(mockProps.ChatPanel.selectedNodeId).toBeNull();
+  });
+
   it("mobile: renders MobileBottomNav and MobileHeader when isMobile=true", () => {
     render(
       React.createElement(TestWrapper, { device: "mobile" },

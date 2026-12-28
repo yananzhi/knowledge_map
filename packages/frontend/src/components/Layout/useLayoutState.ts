@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import type { NoteScope } from "@knowledge-world/shared";
+import type { KnowledgeNode, NoteScope } from "@knowledge-world/shared";
 import {
   apiBatchDeleteNodes,
   apiGetMap,
@@ -139,6 +139,7 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   /** Whether git is available on the system. null = not yet checked. */
   const [gitAvailable, setGitAvailable] = useState<boolean | null>(null);
   const [selectedNodeId, setSelectedNodeId] = usePersistedState<string | null>(`knowledge-world:map:${currentScopeKey()}:selectedNodeId`, null);
+  const [selectedNode, setSelectedNode] = useState<Pick<KnowledgeNode, "id" | "label"> | null>(null);
   // --- 跨端视图状态同步（view-state）---
   // poke 中转 ref：用户手势包装器定义在 hook 挂载点之前，先经 ref 调用。
   const viewSyncPokeRef = useRef(() => {});
@@ -1401,6 +1402,8 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     selectedNodeId,
     setSelectedNodeId,
     handleNodeSelect,
+    selectedNodeLabel: selectedNode?.id === selectedNodeId ? selectedNode.label : undefined,
+    handleSelectedNodeChange: setSelectedNode,
     activeSessionId,
     handleCollapsedChange,
     handleActiveSessionChange,

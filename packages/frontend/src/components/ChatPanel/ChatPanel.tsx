@@ -104,6 +104,8 @@ interface ChatPanelProps {
   /** Notified when streaming starts/stops — lets the parent pause map sync polling. */
   onStreamingChange?: (streaming: boolean) => void;
   selectedNodeId?: string | null;
+  selectedNodeLabel?: string;
+  onClearSelectedNode?: () => void;
   /** Single active tab snapshot (from Layout.activeTab). Null means map or no tab. */
   activeTab?: import("../TabBar/TabBar.js").Tab | null;
   /** All open tabs (Layout) — used to classify active tab into current-note/page/exam slots. */
@@ -300,7 +302,7 @@ function tabToActivePage(tab?: import("../TabBar/TabBar.js").Tab | null): import
   };
 }
 
-export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel({ onMapUpdate, onStreamingChange, selectedNodeId, activeTab, tabs, activeTabId, onOpenPage, onOpenNote, onLocateNode, onOpenSettings, onManageModels, onOpenHelpPage, onActiveSessionChange }, ref) {
+export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel({ onMapUpdate, onStreamingChange, selectedNodeId, selectedNodeLabel, onClearSelectedNode, activeTab, tabs, activeTabId, onOpenPage, onOpenNote, onLocateNode, onOpenSettings, onManageModels, onOpenHelpPage, onActiveSessionChange }, ref) {
   const { t, i18n } = useTranslation();
   const isMobile = useIsMobile();
   // 会话—地图硬绑定（前端半）：本面板只认本图的会话。
@@ -2804,7 +2806,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         </div>
       )}
 
-      {/* Input area — v2 原型：圆角输入卡片 + 合并模型条 + 三行当前上下文 + 最底部状态栏 */}
+      {/* Input area — v2 原型：圆角输入卡片 + 合并模型条 + 当前上下文 + 最底部状态栏 */}
       <div className={`kw-chat-input-area${isMobile ? " is-mobile" : ""}`}>
         {contextWindow && estimatedTokens > contextWindow && (
           <div role="status" className="kw-chat-input-warning" style={{ color: "#8a6d00" }}>
@@ -2819,6 +2821,8 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         {/* 当前上下文：独立可折叠卡片，位于输入消息框上方（不与输入框同框） */}
         <CurrentContextRows
           snapshot={chatContext}
+          selectedNode={selectedNodeId ? { id: selectedNodeId, label: selectedNodeLabel ?? selectedNodeId } : null}
+          onClearSelectedNode={onClearSelectedNode}
           onSelect={(type, key) => selectCurrentContext(type, key)}
           onClear={(type) => clearCurrentContext(type)}
         />

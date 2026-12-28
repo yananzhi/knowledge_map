@@ -688,6 +688,25 @@ describe("ChatPanel", () => {
       expect(card.nextElementSibling).toBe(composer);
     });
 
+    it("shows the actual map selection and sends the same node ID even when it is also the current page", async () => {
+      const { apiSendMessage } = await import("../../services/api/index.js");
+      localStorage.setItem("study_ai_last_session_localhost", "session-b");
+      renderChatPanel(undefined, {
+        selectedNodeId: "relativity",
+        selectedNodeLabel: "时间膨胀",
+        activeTab: { id: "time-page", title: "时间膨胀", type: "page", nodeType: "page:intro", url: "/api/pages/test-user/relativity/time.html" },
+      });
+      await waitForLoad();
+      expect(screen.getByTestId("current-context-row-node")).toHaveTextContent("时间膨胀");
+      expect(screen.getByTestId("current-context-row-page")).toHaveTextContent("时间膨胀");
+
+      await sendMessage("在当前选中节点下面建一个子节点");
+      await waitFor(() => expect(apiSendMessage).toHaveBeenCalled());
+      const args = vi.mocked(apiSendMessage).mock.calls.at(-1);
+      expect(args?.[3]).toBe("relativity");
+      expect(args?.[12]?.page?.nodeId).toBe("relativity");
+    });
+
     it("输入框自动增高不再写死 150px 上限（高度上限交给 CSS 的 3/5 输入区规则）", async () => {
       localStorage.setItem("study_ai_last_session_localhost", "session-b");
       renderChatPanel();

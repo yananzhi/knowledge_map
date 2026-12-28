@@ -190,6 +190,7 @@ export function DesktopLayout(props: LayoutViewProps) {
               ref={knowledgeMapRef}
               mapVersion={mapRefreshKey}
               selectedNodeId={selectedNodeId}
+              onSelectedNodeChange={props.handleSelectedNodeChange}
               onNodeSelect={handleNodeSelect}
               onCollapsedChange={handleCollapsedChange}
               onNodePageOpen={handleNodePageOpen}
@@ -395,6 +396,8 @@ export function DesktopLayout(props: LayoutViewProps) {
             onStreamingChange={setIsStreaming}
             onActiveSessionChange={handleActiveSessionChange}
             selectedNodeId={selectedNodeId}
+            selectedNodeLabel={props.selectedNodeLabel}
+            onClearSelectedNode={() => handleNodeSelect(null)}
             activeTab={activeTab ?? null}
             tabs={tabs}
             activeTabId={activeTabId}

@@ -48,15 +48,37 @@ describe("CurrentContextRows", () => {
     configureCurrentContextStore("u1", "m1");
   });
 
-  it("renders three rows with note / learning page / exam titles", () => {
+  it("renders the selected map node independently even when it is the current page", () => {
     const snap = seededSnapshot();
-    render(<CurrentContextRows snapshot={snap} onSelect={vi.fn()} onClear={vi.fn()} />);
+    const { rerender } = render(<CurrentContextRows snapshot={snap} selectedNode={{ id: "relativity", label: "时间膨胀" }} onSelect={vi.fn()} onClear={vi.fn()} />);
+    expect(screen.getByTestId("current-context-row-node")).toHaveTextContent("当前选中节点：时间膨胀");
+    expect(screen.getByTestId("current-context-count")).toHaveTextContent("已选 4/4");
     expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("当前笔记：");
     expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("面积课笔记");
     expect(screen.getByTestId("current-context-row-page")).toHaveTextContent("当前学习页面：");
     expect(screen.getByTestId("current-context-row-page")).toHaveTextContent("时间膨胀");
     expect(screen.getByTestId("current-context-row-exam")).toHaveTextContent("当前考试：");
     expect(screen.getByTestId("current-context-row-exam")).toHaveTextContent("相对论基础小测");
+
+    rerender(<CurrentContextRows snapshot={snap} selectedNode={{ id: "math", label: "数学" }} onSelect={vi.fn()} onClear={vi.fn()} />);
+    expect(screen.getByTestId("current-context-row-node")).toHaveTextContent("数学");
+    expect(screen.getByTestId("current-context-row-page")).toHaveTextContent("时间膨胀");
+  });
+
+  it("clears the map selection independently and shows an empty node without inferring from other slots", () => {
+    const snap = seededSnapshot();
+    const onClearSelectedNode = vi.fn();
+    const onClear = vi.fn();
+    const { rerender } = render(<CurrentContextRows snapshot={snap} selectedNode={{ id: "area-notes", label: "面积课笔记" }} onClearSelectedNode={onClearSelectedNode} onSelect={vi.fn()} onClear={onClear} />);
+    fireEvent.click(screen.getByTestId("current-context-clear-node"));
+    expect(onClearSelectedNode).toHaveBeenCalledOnce();
+    expect(onClear).not.toHaveBeenCalled();
+
+    rerender(<CurrentContextRows snapshot={snap} selectedNode={null} onClearSelectedNode={onClearSelectedNode} onSelect={vi.fn()} onClear={onClear} />);
+    expect(screen.getByTestId("current-context-row-node")).toHaveTextContent("空");
+    expect(screen.getByTestId("current-context-chip-node")).not.toHaveClass("has-value");
+    expect(screen.queryByTestId("current-context-clear-node")).not.toBeInTheDocument();
+    expect(screen.getByTestId("current-context-row-note")).toHaveTextContent("面积课笔记");
   });
 
   it("opens the note picker, selects a recent note and reports onSelect with the candidate key", () => {
@@ -119,7 +141,8 @@ describe("CurrentContextRows", () => {
 
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(body).not.toHaveAttribute("hidden");
-    expect(screen.getByTestId("current-context-count")).toHaveTextContent("已选 3/3");
+    expect(screen.getByTestId("current-context-count")).toHaveTextContent("已选 3/4");
+    expect(screen.getByTestId("current-context-chip-node")).not.toHaveClass("has-value");
     expect(screen.getByTestId("current-context-chip-note")).toHaveClass("has-value");
     expect(screen.getByTestId("current-context-chip-page")).toHaveClass("has-value");
     expect(screen.getByTestId("current-context-chip-exam")).toHaveClass("has-value");
@@ -132,7 +155,8 @@ describe("CurrentContextRows", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(body).toHaveAttribute("hidden");
-    // 折叠态仍保留三项状态胶囊，便于一眼看出哪些槽位有值
+    // 折叠态仍保留四项状态胶囊，便于一眼看出哪些槽位有值
+    expect(screen.getByTestId("current-context-chip-node")).toBeInTheDocument();
     expect(screen.getByTestId("current-context-chip-note")).toBeInTheDocument();
 
     fireEvent.click(toggle);
@@ -149,6 +173,6 @@ describe("CurrentContextRows", () => {
     expect(screen.getByTestId("current-context-chip-note")).toHaveClass("has-value");
     expect(screen.getByTestId("current-context-chip-page")).not.toHaveClass("has-value");
     expect(screen.getByTestId("current-context-chip-exam")).not.toHaveClass("has-value");
-    expect(screen.getByTestId("current-context-count")).toHaveTextContent("已选 1/3");
+    expect(screen.getByTestId("current-context-count")).toHaveTextContent("已选 1/4");
   });
 });

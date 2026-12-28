@@ -131,6 +131,7 @@ export function MobileLayout(props: LayoutViewProps) {
             ref={knowledgeMapRef}
             mapVersion={mapRefreshKey}
             selectedNodeId={selectedNodeId}
+            onSelectedNodeChange={props.handleSelectedNodeChange}
             onNodeSelect={handleNodeSelect}
             onCollapsedChange={handleCollapsedChange}
             onNodePageOpen={(nodeId, htmlFile, label, nodeType, linkInfo) => {
@@ -175,6 +176,8 @@ export function MobileLayout(props: LayoutViewProps) {
             onStreamingChange={setIsStreaming}
             onActiveSessionChange={handleActiveSessionChange}
             selectedNodeId={selectedNodeId}
+            selectedNodeLabel={props.selectedNodeLabel}
+            onClearSelectedNode={() => handleNodeSelect(null)}
             activeTab={mobileActivePage ?? activeTab ?? null}
             tabs={tabs}
             activeTabId={(mobileActivePage ?? activeTab)?.id ?? "map"}

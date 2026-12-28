@@ -5,7 +5,7 @@ import type { MobileView } from "../MobileBottomNav/MobileBottomNav.js";
 import type { PolicyType } from "../PrivacyPolicy/PrivacyPolicy.js";
 import type { Tab } from "../TabBar/TabBar.js";
 import type { CommitInfo, ContentSearchMode, ContentSearchResult, FullMapData, LinkInfo } from "../../services/api/index.js";
-import type { GuidanceWord, NoteScope, PlanForkResult, ShareExportPreview } from "@knowledge-world/shared";
+import type { GuidanceWord, KnowledgeNode, NoteScope, PlanForkResult, ShareExportPreview } from "@knowledge-world/shared";
 
 export interface PendingExportPreview {
   readonly kind: "subtree" | "full-map";
@@ -76,6 +76,8 @@ export interface LayoutState {
   setSelectedNodeId: (v: string | null) => void;
   /** 用户点选节点（手势版 setSelectedNodeId，附带视图同步标记）。 */
   handleNodeSelect: (v: string | null) => void;
+  selectedNodeLabel?: string;
+  handleSelectedNodeChange: (node: Pick<KnowledgeNode, "id" | "label"> | null) => void;
   handleLocateNode: (nodeId: string) => void;
 
   /** ChatPanel 会话镜像（view-state 推送用）。 */

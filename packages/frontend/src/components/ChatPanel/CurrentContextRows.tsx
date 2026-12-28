@@ -2,12 +2,15 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChatContextCandidate, ChatContextSnapshot, ChatContextType } from "../../services/chat/current-context-store.js";
 import { candidateKey } from "../../services/chat/current-context-store.js";
+import { SelectedNodeContextRow, SelectedNodeIcon, type SelectedNodeContextRowProps } from "./SelectedNodeContextRow.js";
 import "./CurrentContextRows.css";
 
 const TYPES: readonly ChatContextType[] = ["note", "page", "exam"];
 
 export interface CurrentContextRowsProps {
   snapshot: ChatContextSnapshot;
+  selectedNode?: SelectedNodeContextRowProps["selectedNode"];
+  onClearSelectedNode?: () => void;
   onSelect: (type: ChatContextType, key: string | null) => void;
   onClear: (type: ChatContextType) => void;
 }
@@ -57,7 +60,8 @@ function LayersIcon() {
   );
 }
 
-function TypeIcon({ type }: { type: ChatContextType }) {
+function TypeIcon({ type }: { type: ChatContextType | "node" }) {
+  if (type === "node") return <SelectedNodeIcon />;
   if (type === "note") return <NoteIcon />;
   if (type === "page") return <BookIcon />;
   return <ExamIcon />;
@@ -88,10 +92,10 @@ function CheckIcon() {
 }
 
 /**
- * 当前上下文卡片：当前笔记 / 当前学习页面 / 当前考试。
- * 独立于输入消息框，放在其上方，可折叠成一行；展开后可同时切换、清空三槽。
+ * 当前上下文卡片：地图选中节点 + 当前笔记 / 当前学习页面 / 当前考试。
+ * 选中节点跟随地图，其余三槽独立切换；允许多个角色指向同一个节点。
  */
-export function CurrentContextRows({ snapshot, onSelect, onClear }: CurrentContextRowsProps) {
+export function CurrentContextRows({ snapshot, selectedNode, onClearSelectedNode, onSelect, onClear }: CurrentContextRowsProps) {
   const { t } = useTranslation();
   const bodyId = useId();
   const [collapsed, setCollapsed] = useState(false);
@@ -112,13 +116,13 @@ export function CurrentContextRows({ snapshot, onSelect, onClear }: CurrentConte
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [openType]);
 
-  const labelFor = (type: ChatContextType): string => t(`chat.currentContext.${type}`);
-  const shortLabelFor = (type: ChatContextType): string => t(`chat.currentContext.${type}Short`);
+  const labelFor = (type: ChatContextType | "node"): string => t(`chat.currentContext.${type}`);
+  const shortLabelFor = (type: ChatContextType | "node"): string => t(`chat.currentContext.${type}Short`);
   const selectedKeyFor = (type: ChatContextType): string | null => {
     const item = snapshot[type];
     return item ? candidateKey(item) : null;
   };
-  const selectedCount = TYPES.filter((type) => snapshot[type] !== null).length;
+  const selectedCount = TYPES.filter((type) => snapshot[type] !== null).length + (selectedNode ? 1 : 0);
   const toggleTitle = t(collapsed ? "chat.currentContext.expandAria" : "chat.currentContext.collapseAria");
 
   return (
@@ -149,13 +153,13 @@ export function CurrentContextRows({ snapshot, onSelect, onClear }: CurrentConte
           <span>{t("chat.currentContext.bar")}</span>
         </span>
         <span className="kw-ctx-summary">
-          {TYPES.map((type) => {
-            const item: ChatContextCandidate | null = snapshot[type];
-            const chipTitle = `${labelFor(type)}：${item ? item.title : t("chat.currentContext.empty")}`;
+          {(["node", ...TYPES] as const).map((type) => {
+            const title = type === "node" ? selectedNode?.label : snapshot[type]?.title;
+            const chipTitle = `${labelFor(type)}：${title ?? t("chat.currentContext.empty")}`;
             return (
               <span
                 key={type}
-                className={`kw-ctx-chip${item ? " has-value" : ""}`}
+                className={`kw-ctx-chip${title ? " has-value" : ""}`}
                 data-testid={`current-context-chip-${type}`}
                 title={chipTitle}
               >
@@ -167,12 +171,13 @@ export function CurrentContextRows({ snapshot, onSelect, onClear }: CurrentConte
           })}
         </span>
         <span className="kw-ctx-count" data-testid="current-context-count">
-          {t("chat.currentContext.selectedCount", { count: selectedCount })}
+          {t("chat.currentContext.selectedCount", { count: selectedCount, total: TYPES.length + 1 })}
         </span>
         <ChevronIcon className="kw-ctx-card-chevron" />
       </button>
 
       <div className="kw-ctx-card-body" id={bodyId} data-testid="current-context-body" hidden={collapsed}>
+        <SelectedNodeContextRow selectedNode={selectedNode} onClear={onClearSelectedNode} />
         {TYPES.map((type) => {
           const item: ChatContextCandidate | null = snapshot[type];
           const label = labelFor(type);

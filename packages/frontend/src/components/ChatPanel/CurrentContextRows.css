@@ -121,6 +121,7 @@
   font: inherit;
 }
 .kw-ctx-icon { display: inline-flex; color: #6387a2; flex-shrink: 0; }
+.kw-ctx-node-main { cursor: default; }
 .kw-ctx-row:hover .kw-ctx-icon, .kw-ctx-row.is-open .kw-ctx-icon { color: #3d6b8d; }
 .kw-ctx-label { flex: 0 0 84px; font-size: 11.5px; font-weight: 500; color: #72889b; white-space: nowrap; }
 .kw-ctx-value {
@@ -204,7 +205,10 @@
 .kw-ctx-option-none { margin-top: 4px; border-top: 1px solid #e8eef3; border-radius: 7px; color: #61778a; }
 .kw-ctx-option-none > svg { color: #8397a8; flex-shrink: 0; }
 
-/* 窄栏降级：先收起已选计数，再收起状态胶囊 */
+/* 窄栏降级：先收起胶囊文字，再收起已选计数，最后收起状态胶囊 */
+@container kw-ctx-card (max-width: 440px) {
+  .kw-ctx-chip-label { display: none; }
+}
 @container kw-ctx-card (max-width: 330px) {
   .kw-ctx-count { display: none; }
   .kw-ctx-chip { padding: 0 5px; gap: 2px; font-size: 10px; }

@@ -153,6 +153,28 @@ function renderMapWithDevice(device: DeviceType, extraProps: Record<string, unkn
 // =============================================================================
 
 describe("KnowledgeMap", () => {
+  it("reports the selected node label after loading, switching, refreshing and clearing selection", async () => {
+    const onSelectedNodeChange = vi.fn();
+    const props = { userId: "test-user", apiGetMapFn: mockApiGetMap, onSelectedNodeChange };
+    const { container, rerender } = render(<KnowledgeMap {...props} selectedNodeId="math" />);
+    await waitForNodes(container, 5);
+    await waitFor(() => expect(onSelectedNodeChange).toHaveBeenLastCalledWith({ id: "math", label: "数学" }));
+
+    rerender(<KnowledgeMap {...props} selectedNodeId="math-function" />);
+    await waitFor(() => expect(onSelectedNodeChange).toHaveBeenLastCalledWith({ id: "math-function", label: "函数" }));
+
+    const renamed = makeMapData();
+    renamed.nodes["math-function"].label = "函数入门";
+    mockApiGetMap.mockResolvedValueOnce(renamed);
+    rerender(<KnowledgeMap {...props} selectedNodeId="math-function" mapVersion={1} />);
+    await waitFor(() => expect(onSelectedNodeChange).toHaveBeenLastCalledWith({ id: "math-function", label: "函数入门" }));
+
+    rerender(<KnowledgeMap {...props} selectedNodeId="root" mapVersion={1} />);
+    await waitFor(() => expect(onSelectedNodeChange).toHaveBeenLastCalledWith({ id: "root", label: "知识地图" }));
+    rerender(<KnowledgeMap {...props} selectedNodeId={null} mapVersion={1} />);
+    await waitFor(() => expect(onSelectedNodeChange).toHaveBeenLastCalledWith(null));
+  });
+
   // ===========================================================================
   // Basic rendering
   // ===========================================================================

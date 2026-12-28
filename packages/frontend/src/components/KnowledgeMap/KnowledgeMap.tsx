@@ -70,6 +70,7 @@ function readPersistedZoomTransform(userId: string): { x: number; y: number; k: 
 
 interface KnowledgeMapProps {
   selectedNodeId?: string | null;
+  onSelectedNodeChange?: (node: Pick<KnowledgeNode, "id" | "label"> | null) => void;
   onNodeSelect?: (nodeId: string | null) => void;
   onNodePageOpen?: (
     nodeId: string,
@@ -132,7 +133,7 @@ export interface KnowledgeMapHandle {
 const DEFAULT_USER_ID = getUserId();
 
 export const KnowledgeMap = forwardRef<KnowledgeMapHandle, KnowledgeMapProps>(
-  function KnowledgeMap({ selectedNodeId, onNodeSelect, onNodePageOpen, userId, apiGetMapFn, mapVersion, highlightNodeIds, onHighlightConsumed, editMode, selectedNodeIds, onSelectedNodesChange, onConfirmDelete, onExitEditMode, onExportNode, onExportFullMap, onImportNode, onTransferToMap, onCrossMapPaste, readOnly, onExitPreview, onRevertToVersion, previewLabel, previewCommitHash, onGuidanceIconClick, onUndo, onBackgroundRefresh, onCollapsedChange }, ref) {
+  function KnowledgeMap({ selectedNodeId, onSelectedNodeChange, onNodeSelect, onNodePageOpen, userId, apiGetMapFn, mapVersion, highlightNodeIds, onHighlightConsumed, editMode, selectedNodeIds, onSelectedNodesChange, onConfirmDelete, onExitEditMode, onExportNode, onExportFullMap, onImportNode, onTransferToMap, onCrossMapPaste, readOnly, onExitPreview, onRevertToVersion, previewLabel, previewCommitHash, onGuidanceIconClick, onUndo, onBackgroundRefresh, onCollapsedChange }, ref) {
     const { t } = useTranslation();
     const isMobile = useIsMobile();
     const { colors: colorScheme } = useColorScheme();
@@ -270,6 +271,19 @@ export const KnowledgeMap = forwardRef<KnowledgeMapHandle, KnowledgeMapProps>(
 
     // Retain raw FullMapData for search feature (nodes map with metadata)
     const fullMapDataRef = useRef<FullMapData | null>(null);
+
+    useEffect(() => {
+      if (!onSelectedNodeChange) return;
+      if (!selectedNodeId) {
+        onSelectedNodeChange(null);
+        return;
+      }
+      const data = fullMapDataRef.current;
+      const label = data?.nodes[selectedNodeId]?.label
+        ?? (selectedNodeId === "root" ? data?.label : undefined)
+        ?? selectedNodeId;
+      onSelectedNodeChange({ id: selectedNodeId, label });
+    }, [selectedNodeId, treeData, onSelectedNodeChange]);
 
     // Bumped by updateNodeGuidance so the 💡 icon useEffect re-runs
     // (fullMapDataRef is a ref — changes don't trigger React re-renders)
