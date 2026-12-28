@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHAT_IMAGE_MAX_BYTES, type NoteImageStageResult } from "@knowledge-world/shared";
 import { NoteImageQueue } from "./note-images.js";
 
@@ -43,7 +43,40 @@ function stageResult(name: string): NoteImageStageResult {
   };
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe("D3 note image queue", () => {
+  it("uploads images with distinct UUID v4 ids when randomUUID is unavailable over HTTP", async () => {
+    vi.stubGlobal("crypto", {
+      getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto),
+    });
+    const stage = vi.fn(async (_file: File, _requestId: string) => stageResult("http"));
+    const queue = new NoteImageQueue({ stage, cancel: async () => undefined });
+
+    const ids = queue.addMany([image("red.png"), image("blue.png")]);
+    await queue.whenIdle();
+
+    expect(stage).toHaveBeenCalledTimes(2);
+    const generatedIds = [...ids, ...stage.mock.calls.map(([, requestId]) => requestId)];
+    expect(new Set(generatedIds).size).toBe(4);
+    for (const id of generatedIds) {
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    }
+    expect(queue.getItems().map((item) => item.status)).toEqual(["ready", "ready"]);
+  });
+
+  it.each([undefined, {}])("rejects image uploads without a secure random source (%j)", (cryptoApi) => {
+    vi.stubGlobal("crypto", cryptoApi);
+    const stage = vi.fn(async () => stageResult("unavailable"));
+    const queue = new NoteImageQueue({ stage, cancel: async () => undefined });
+
+    expect(() => queue.add(image("clip.png"))).toThrow("Secure UUID generation is unavailable");
+    expect(stage).not.toHaveBeenCalled();
+    expect(queue.getItems()).toEqual([]);
+  });
+
   it("G13 keeps insertion order with at most two concurrent uploads", async () => {
     const pending = new Map<string, Deferred<NoteImageStageResult>>();
     const started: string[] = [];

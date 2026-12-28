@@ -115,11 +115,17 @@ beforeEach(() => {
 
 afterEach(() => {
   resetActiveNoteChatProviders();
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
 describe("NoteViewer clipboard image paste", () => {
-  it("uploads pasted images and publishes their upload ids with the next save", async () => {
+  it.each(["secure context", "HTTP LAN"])("uploads pasted images and publishes their upload ids with the next save over %s", async (context) => {
+    if (context === "HTTP LAN") {
+      vi.stubGlobal("crypto", {
+        getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto),
+      });
+    }
     mocks.apiStageNoteImage.mockResolvedValue({
       uploadId,
       path: assetPath,
@@ -143,6 +149,12 @@ describe("NoteViewer clipboard image paste", () => {
     expect(payload.markdown).toContain(assetPath);
     expect(payload.uploadIds).toEqual([uploadId]);
     expect(mocks.apiStageNoteImage).toHaveBeenCalledTimes(1);
+    expect(mocks.apiStageNoteImage).toHaveBeenCalledWith(scope, "area-notes", expect.objectContaining({
+      requestId: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/),
+      fileName: "clip.png",
+      mediaType: "image/png",
+      base64: "AQID",
+    }));
     expect(mocks.apiCancelNoteImage).not.toHaveBeenCalled();
   });
 
