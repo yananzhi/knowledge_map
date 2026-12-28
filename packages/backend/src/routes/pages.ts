@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import fse from "fs-extra";
 import path from "node:path";
-import { isStoredNodeId } from "@knowledge-world/shared";
+import { isStoredNodeId, localizePageAssetUrls } from "@knowledge-world/shared";
 import { validateSafePath, isValidUserId } from "../agents/path-guard.js";
 import { PAGE_BASENAME_REGEX } from "../services/map/page-filename.js";
 import { requestDataDir, requestMapService, scopedRoute } from "./request-scope.js";
@@ -119,7 +119,7 @@ async function servePage(
   }
   reply.type("text/html; charset=utf-8");
   reply.header("Cache-Control", "no-cache, no-store, must-revalidate");
-  return reply.send(resolved.content);
+  return reply.send(localizePageAssetUrls(resolved.content));
 }
 
 export async function pageRoutes(app: FastifyInstance): Promise<void> {

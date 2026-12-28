@@ -5,7 +5,8 @@
  * visible) for a few seconds after each step so you can see the result, then
  * cleans up. Use --interactive to pause until Enter instead.
  */
-import { expect, freshSession, step, SHOTS, BASE_DATA } from "./test-harness.mjs";
+import { expect, freshSession, step, SHOTS, BASE_DATA, EXE } from "./test-harness.mjs";
+import { localizePageAssetUrls } from "../../packages/shared/dist/page-assets.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -17,6 +18,64 @@ export async function runSpec() {
     await expect(s.page.locator("svg").first()).toBeVisible({ timeout: 15000 });
     await expect(s.page.locator('[data-node-id="root"]')).toBeVisible({ timeout: 10000 });
     await s.page.screenshot({ path: path.join(SHOTS, "basic-boot.png") });
+    return s;
+  });
+
+  await step("packaged page scripts and fonts render in an opaque iframe without CDN access", async () => {
+    const assetDir = path.join(path.dirname(EXE), "resources", "page-assets");
+    expect(fs.existsSync(path.join(assetDir, "katex/0.16.11/katex.min.js"))).toBe(true);
+    expect(fs.existsSync(path.join(assetDir, "mathjax/3.2.2/tex-mml-chtml.js"))).toBe(true);
+    const s = await freshSession("local-page-assets");
+    const origin = "http://localhost:3001";
+    const external = [];
+    const fonts = [];
+    const failed = [];
+    const context = s.page.context();
+    context.on("request", request => {
+      const url = new URL(request.url());
+      if (["http:", "https:"].includes(url.protocol) && url.origin !== origin) external.push(request.url());
+    });
+    context.on("requestfailed", request => failed.push(request.url()));
+    context.on("requestfinished", request => {
+      if (request.resourceType() === "font" && request.url().startsWith(`${origin}/api/page-assets/`)) fonts.push(request.url());
+    });
+    await context.route("**/*", route => {
+      const url = new URL(route.request().url());
+      return ["http:", "https:"].includes(url.protocol) && url.origin !== origin ? route.abort() : route.continue();
+    });
+    const html = await s.page.evaluate(async base => {
+      const response = await fetch(`${base}/api/pages/default/math-number-big-intro-b/math-number-big-intro.html`);
+      if (!response.ok) throw new Error(`seed page: HTTP ${response.status}`);
+      return response.text();
+    }, origin);
+    await s.page.evaluate(content => {
+      const frame = document.createElement("iframe");
+      frame.id = "packaged-local-page";
+      frame.sandbox = "allow-scripts";
+      frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:99999;background:white";
+      frame.srcdoc = content;
+      document.body.appendChild(frame);
+    }, localizePageAssetUrls(html, `${origin}/api/page-assets/`));
+    const frame = s.page.frameLocator("#packaged-local-page");
+    await expect.poll(() => frame.locator("body").evaluate(() =>
+      typeof renderMathInElement === "function" && typeof window.MathJax?.tex2chtmlPromise === "function"),
+    { timeout: 15000 }).toBe(true);
+    await frame.locator("body").evaluate(async () => {
+      const target = document.createElement("div");
+      target.id = "packaged-math-check";
+      target.textContent = String.raw`$\frac{1}{2}+\sqrt{3}$`;
+      document.body.prepend(target);
+      renderMath(target);
+      await MathJax.startup.promise;
+      target.appendChild(await MathJax.tex2chtmlPromise(String.raw`\mathbb{R}+\sum_{i=1}^{n}i`, { display: true }));
+      await document.fonts.ready;
+    });
+    await expect(frame.locator("#packaged-math-check .katex")).toHaveCount(1);
+    await expect(frame.locator("#packaged-math-check mjx-container")).toHaveCount(1);
+    expect(fonts.length).toBeGreaterThan(0);
+    expect(external).toEqual([]);
+    expect(failed).toEqual([]);
+    await s.page.screenshot({ path: path.join(SHOTS, "local-page-assets.png") });
     return s;
   });
 

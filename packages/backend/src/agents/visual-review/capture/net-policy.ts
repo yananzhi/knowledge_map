@@ -7,9 +7,8 @@
  *  2. **内网探测（SSRF）**——`<img src="http://192.168.x.x/…">`
  *  3. **离线失败**——外部资源加载不到 → 截图缺样式 → 视觉审核假阳性
  *
- * 取舍（张力点）：全断网最安全，但 `html-templates.ts:52-57` 的 KaTeX/MathJax 走
- * `cdn.jsdelivr.net`，断了公式就渲染不出来 → 更严重的假阳性。
- * **所以决策是白名单**：只放行已知的 CDN 域，其余一律 abort。
+ * 数学库已随包分发，由 local-page-assets 在 HTML 解析前转为本地文件。
+ * 不再需要任何远端域名例外；截图只允许本地或内联资源。
  *
  * ⚠️ 安全要点：判定必须**解析 URL 取 hostname** 再比对。用 `includes("cdn.jsdelivr.net")`
  * 之类的字符串匹配，会让 `https://evil.example/?x=cdn.jsdelivr.net` 误放行。
@@ -18,7 +17,7 @@
 import type { Page, Route } from "playwright";
 
 /** 允许出站的远端主机（精确匹配 hostname，不匹配子串）。 */
-export const ALLOWED_REMOTE_HOSTS: readonly string[] = ["cdn.jsdelivr.net"];
+export const ALLOWED_REMOTE_HOSTS: readonly string[] = [];
 
 /** 视为"本地/内联"、无需出站的协议。 */
 const LOCAL_PROTOCOLS: readonly string[] = ["file:", "data:", "blob:", "about:"];
@@ -69,10 +68,9 @@ export async function applyNetPolicy(page: Page): Promise<BlockedRequest[]> {
  * 给 page 挂上离线桩：所有 http(s) 请求瞬间 fulfill 空响应（按资源类型给
  * content-type），本地协议（file/data/blob）正常放行。返回被桩掉的 URL 列表。
  *
- * **仅测试用**（`stubRemoteRequests` 开关透传）：真种子页拉 cdn.jsdelivr.net 的
- * KaTeX，`waitUntil: load` 要等 CDN 到达——CI/高负载下 CDN 一慢就 15s 导航超时
- * → S7 随机红。桩让加载 hermetic：公式不渲染（空库），但 S7 断言的是管线贯通/
- * 编码/落盘，不依赖公式像素。生产永远走 `applyNetPolicy`，此函数不得在生产启用。
+ * **仅测试用**（`stubRemoteRequests` 开关透传）：对测试页面里额外的远端依赖
+ * 给确定性空响应，供管线/编码/落盘测试使用。内置公式库在文档解析前已转为 file URL，
+ * 不会经过该桩，仍加载真实本地资源。生产永远走 `applyNetPolicy`。
  *
  * 必须在 `goto` **之前**调用，否则首个文档请求不受管。
  */

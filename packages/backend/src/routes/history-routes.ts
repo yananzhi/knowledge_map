@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import path from "node:path";
 import fse from "fs-extra";
-import type { RevertImpactCheckResult } from "@knowledge-world/shared";
+import { localizePageAssetUrls, type RevertImpactCheckResult } from "@knowledge-world/shared";
 import { formatCommitMessageForUser } from "../services/commit-message-formatter.js";
 import { isValidCommitHash } from "../services/git-state-service.js";
 import { isValidUserId, validateSafePath } from "../agents/path-guard.js";
@@ -333,7 +333,7 @@ export async function historyRoutes(app: FastifyInstance): Promise<void> {
         reply.type("application/octet-stream");
       }
       reply.header("Cache-Control", "no-cache, no-store, must-revalidate");
-      return reply.send(content);
+      return reply.send(ext === ".html" || ext === ".htm" ? localizePageAssetUrls(content) : content);
     } catch (err) {
       req.log.error({ userId, commitHash, filePath, err }, "history: GET /api/history/:userId/file/:commitHash/* failed");
       return reply.code(500).send({ error: "Failed to read historical file" });

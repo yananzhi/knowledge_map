@@ -13,23 +13,19 @@ import { chromium } from "playwright";
 import { ALLOWED_REMOTE_HOSTS, applyNetPolicy, applyRemoteStub, isAllowedRequestUrl } from "./net-policy.js";
 
 describe("net-policy / isAllowedRequestUrl（纯函数）", () => {
-  // --- 白名单域放行 ---
+  // --- 本地公式资源不再需要 CDN 例外 ---
 
-  it("放行白名单 CDN 域（KaTeX/MathJax 依赖它，断了公式就渲染不出）", () => {
-    assert.equal(isAllowedRequestUrl("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"), true);
-    assert.equal(isAllowedRequestUrl("https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"), true);
+  it("公式库本地化后不再放行 CDN 请求", () => {
+    assert.equal(isAllowedRequestUrl("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"), false);
+    assert.equal(isAllowedRequestUrl("https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"), false);
   });
 
-  it("白名单判定与大小写无关", () => {
-    assert.equal(isAllowedRequestUrl("https://CDN.JSDELIVR.NET/npm/x.js"), true);
+  it("同样拒绝大写的 CDN 主机名", () => {
+    assert.equal(isAllowedRequestUrl("https://CDN.JSDELIVR.NET/npm/x.js"), false);
   });
 
-  it("白名单列表本身非空且不含通配（防止误配成全网放行）", () => {
-    assert.ok(ALLOWED_REMOTE_HOSTS.length > 0);
-    for (const h of ALLOWED_REMOTE_HOSTS) {
-      assert.ok(!h.includes("*"), `白名单不得含通配: ${h}`);
-      assert.equal(h, h.toLowerCase(), `白名单主机名应为小写: ${h}`);
-    }
+  it("远端例外列表保持为空", () => {
+    assert.deepEqual(ALLOWED_REMOTE_HOSTS, []);
   });
 
   // --- 非白名单拒绝 ---

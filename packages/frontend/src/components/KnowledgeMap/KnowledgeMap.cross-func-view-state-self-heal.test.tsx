@@ -246,11 +246,11 @@ describe("A1: 删除焦点节点后视图自愈 (INV-3)", () => {
         mapVersion={1}
       />
     );
-    await waitForNodes(container, 1);
-
-    // 修复后：focus 已自愈清理，回到全景按钮已消失。
+    // 旧视图已有节点，直接等待异步刷新后的 focus 自愈完成。
     // 原 bug 行为下需手动点按钮清理；修复后无需手动，直接验证可重新设焦点。
-    expect(screen.queryByText("回到全景")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText("回到全景")).not.toBeInTheDocument();
+    });
 
     // 重新双击 math 设焦点 — 应正常工作
     // 等待 math 节点渲染完成（自愈 re-render 后 D3 需重新布局）
@@ -353,7 +353,9 @@ describe("A2: 删除焦点节点的祖先后视图自愈 (INV-3)", () => {
     });
 
     // 修复后：focus 已自愈清理，回到全景按钮已消失。
-    expect(screen.queryByText("回到全景")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText("回到全景")).not.toBeInTheDocument();
+    });
 
     // 双击 english 设新焦点 — 应正常
     const englishNode = container.querySelector('[data-node-id="english"]')!;

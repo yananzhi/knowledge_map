@@ -11,6 +11,7 @@ import {
 import type { BrowserUnavailableReason } from "./visual-review/browser-availability.js";
 import type { Browser } from "playwright";
 import { loadValidationPage } from "./validation-page-load.js";
+import { installLocalPageAssets } from "./local-page-assets.js";
 
 // ESM-safe __dirname (same pattern as other files in this project)
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -145,6 +146,7 @@ export async function validateHtmlWithPlaywright(
     const context = await browser.newContext();
     context.setDefaultTimeout(timeoutMs);
     const page = await context.newPage();
+    await installLocalPageAssets(page);
 
     page.on("pageerror", (err) => {
       jsErrors.push(err.message);

@@ -271,10 +271,10 @@ describe("E1: agent 删焦点节点后 onMapUpdate 刷新自愈 (INV-3)", () => 
     act(() => {
       triggerAgentMapUpdate();
     });
-    await waitForNodes(container, 1);
-
-    // 修复后：focus 已自愈清理，回到全景按钮已消失。
-    expect(screen.queryByText("回到全景")).not.toBeInTheDocument();
+    // 旧视图已有节点，直接等待异步刷新后的 focus 自愈完成。
+    await waitFor(() => {
+      expect(screen.queryByText("回到全景")).not.toBeInTheDocument();
+    });
 
     // 重新双击 math 设焦点 — 应正常工作
     // 等待 math 节点渲染完成（自愈 re-render 后 D3 需重新布局）
@@ -364,7 +364,9 @@ describe("E1 变体: agent 删焦点节点祖先后 onMapUpdate 刷新自愈 (IN
     });
 
     // 修复后：focus 已自愈清理，回到全景按钮已消失。
-    expect(screen.queryByText("回到全景")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText("回到全景")).not.toBeInTheDocument();
+    });
 
     // 双击 english 设新焦点 — 应正常
     const englishNode = container.querySelector('[data-node-id="english"]')!;

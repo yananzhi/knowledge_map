@@ -19,6 +19,8 @@ import { configRoutes } from "./routes/config.js";
 import { quizRoutes } from "./routes/quiz.js";
 import { wrongbookRoutes } from "./routes/wrongbook.js";
 import { pageRoutes } from "./routes/pages.js";
+import { pageAssetRoutes } from "./routes/page-assets.js";
+import { PAGE_ASSET_PREFIX } from "@knowledge-world/shared";
 import { pageImportRoutes } from "./routes/page-import-routes.js";
 import { noteRoutes } from "./routes/note-routes.js";
 import { searchRoutes } from "./routes/search-routes.js";
@@ -102,6 +104,7 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
 
     // Skip static page routes (loaded by iframes which cannot send cookies cross-origin)
     if (req.url.startsWith("/api/pages/")) return;
+    if (req.url.startsWith(PAGE_ASSET_PREFIX)) return;
     if (req.url.startsWith("/api/history/") && req.url.includes("/file/")) return;
 
     // Debug dashboard uses its own token guard (DEBUG_TOKEN), not the session
@@ -131,6 +134,7 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
   await app.register(quizRoutes);
   await app.register(wrongbookRoutes);
   await app.register(pageRoutes);
+  await app.register(pageAssetRoutes);
   await app.register(pageImportRoutes);
   await app.register(noteRoutes);
   await app.register(searchRoutes);

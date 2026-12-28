@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { localizePageAssetUrls, PAGE_ASSET_PREFIX } from "@knowledge-world/shared";
+import { getDefaultBaseUrl } from "../../services/api/index.js";
 
 /**
  * 收集 HTML 中相对路径的外部资源引用（导入后会 404 的资源）。
@@ -22,7 +24,8 @@ export function scanExternalRefs(html: string): string[] {
       lower.startsWith("#") ||
       lower.startsWith("javascript:") ||
       lower.startsWith("mailto:") ||
-      lower.startsWith("tel:")
+      lower.startsWith("tel:") ||
+      lower.startsWith("/api/page-assets/")
     ) {
       continue;
     }
@@ -56,7 +59,8 @@ export function HtmlImportDialog({
 
   if (!open) return null;
 
-  const refs = scanExternalRefs(content);
+  const previewContent = localizePageAssetUrls(content, `${getDefaultBaseUrl()}${PAGE_ASSET_PREFIX}`);
+  const refs = scanExternalRefs(previewContent);
   const kb = (fileSize / 1024).toFixed(1);
 
   const handleConfirm = async () => {
@@ -154,7 +158,7 @@ export function HtmlImportDialog({
             title="import preview"
             data-testid="html-import-preview"
             sandbox="allow-scripts"
-            srcDoc={content}
+            srcDoc={previewContent}
             style={{
               width: "100%",
               height: 360,

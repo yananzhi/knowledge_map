@@ -8,12 +8,16 @@
     "packages/*"
   ],
   "dependencies": {
+    "mathjax": "3.2.2",
+    "page-katex": "npm:katex@0.16.11",
     "remark-gfm": "^4.0.1"
   },
   "scripts": {
+    "setup:page-assets": "node scripts/provision-page-assets.mjs",
+    "page-assets:check": "node scripts/provision-page-assets.mjs --check-only",
     "setup:browser": "node scripts/provision-playwright-runtime.mjs --target vendor/ms-playwright",
     "browser:check": "node scripts/provision-playwright-runtime.mjs --target vendor/ms-playwright --check-only",
-    "postinstall": "node scripts/provision-playwright-runtime.mjs --target vendor/ms-playwright --if-missing",
+    "postinstall": "node scripts/provision-page-assets.mjs && node scripts/provision-playwright-runtime.mjs --target vendor/ms-playwright --if-missing",
     "test:browser": "node scripts/test.mjs browser"
   },
   "main": "packages/electron/dist/main.cjs"

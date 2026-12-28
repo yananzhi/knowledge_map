@@ -153,6 +153,8 @@ export async function startBackendProcess(
     : {
         // Set even when missing so the backend reports the exact expected path.
         KW_PLAYWRIGHT_BROWSERS_PATH: path.join(process.resourcesPath, "ms-playwright"),
+        // Backend is a plain Node child and cannot read files inside app.asar.
+        KW_PAGE_ASSETS_DIR: path.join(process.resourcesPath, "page-assets"),
       };
 
   return new Promise<void>((resolve, reject) => {

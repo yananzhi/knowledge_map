@@ -560,6 +560,7 @@ async function main(): Promise<void> {
  */
 export const BROWSER_TEST_FILES: readonly string[] = [
   "src/agents/agent-flow.html-validation.test.ts",
+  "src/agents/page-cdn-acceptance.test.ts",
   "src/agents/validate-html.test.ts",
   "src/agents/validate-html-viz-intent.test.ts",
   "src/agents/visual-review/pipeline/integration.test.ts",

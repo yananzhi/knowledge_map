@@ -4,7 +4,7 @@
  * These are pure string-construction functions (no IO, no business logic),
  * kept here to keep tools.ts focused on tool orchestration.
  */
-import { collapseDoubleBackslashLatex } from "@knowledge-world/shared";
+import { collapseDoubleBackslashLatex, PAGE_KATEX_URL, PAGE_MATHJAX_URL } from "@knowledge-world/shared";
 
 /** Clean a possibly-fenced HTML fragment: strip markdown code fences and
  *  truncate trailing LLM explanation text after the last HTML closing tag. */
@@ -49,12 +49,12 @@ export function buildHtmlDocument(title: string, bodyContent: string, nodeId?: s
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  <link rel="stylesheet" href="${PAGE_KATEX_URL}katex.min.css">
+  <script defer src="${PAGE_KATEX_URL}katex.min.js"></script>
+  <script defer src="${PAGE_KATEX_URL}contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
   <script>window.MathJax = {tex: {inlineMath: [['$','$']], displayMath: [['$$','$$']]}, startup: {typeset: false}};</script>
-  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script async src="${PAGE_MATHJAX_URL}tex-mml-chtml.js"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.8; color: #333; }
     h1 { color: #4a90d9; border-bottom: 2px solid #4a90d9; padding-bottom: 8px; }
@@ -571,9 +571,9 @@ export function buildVizHtmlDocument(title: string, bodyContent: string): string
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  <link rel="stylesheet" href="${PAGE_KATEX_URL}katex.min.css">
+  <script defer src="${PAGE_KATEX_URL}katex.min.js"></script>
+  <script defer src="${PAGE_KATEX_URL}contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]}); __onKatexReady();"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; line-height: 1.6; color: #333; box-sizing: border-box; }

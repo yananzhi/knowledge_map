@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prebuild": "node ../../scripts/provision-page-assets.mjs",
     "dev": "tsx watch src/index.ts",
     "build": "tsc && node -e \"const fs=require('fs');const p=require('path');const src=p.join('src','agents','check-unrendered-latex.js');const dst=p.join('dist','agents','check-unrendered-latex.js');fs.copyFileSync(src,dst)\"",
     "build:bundle": "node --import tsx scripts/build-bundle.ts",

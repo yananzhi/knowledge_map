@@ -6,6 +6,7 @@ import { apiFindMovedTarget, type MovedTarget } from "../../services/api/operati
 import { getCurrentMapId } from "../../services/map-scope.js";
 import { getUserId } from "../../services/config.js";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
+import { localizePageAssetUrls, PAGE_ASSET_PREFIX } from "@knowledge-world/shared";
 import {
   SelectionBridgePayloadSchema,
   injectSelectionBridge,
@@ -169,7 +170,9 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return res.text();
         })
-        .then((html) => setHtmlContent(injectSelectionBridge(fixPostMessageTargetOrigin(html))))
+        .then((html) => setHtmlContent(injectSelectionBridge(fixPostMessageTargetOrigin(
+          localizePageAssetUrls(html, `${baseUrl}${PAGE_ASSET_PREFIX}`),
+        ))))
         .catch(() => {
           // P2-2c：桌面端读页失败同样走已移入查找。
           const parsed = parsePageUrl(url);
@@ -187,7 +190,10 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
           .then((result) => {
             const data = result as { content: string } | null;
             if (data?.content) {
-              setHtmlContent(injectSelectionBridge(fixPostMessageTargetOrigin(data.content)));
+              const baseUrl = getDefaultBaseUrl();
+              setHtmlContent(injectSelectionBridge(fixPostMessageTargetOrigin(
+                localizePageAssetUrls(data.content, `${baseUrl}${PAGE_ASSET_PREFIX}`),
+              )));
             } else {
               // IPC returned no content — try HTTP
               loadViaHttp();

@@ -1,7 +1,7 @@
 /**
  * load-page.ts — 加载生成好的页面文件并等到"可以截图"的状态（S1.2）。
  *
- * 关键点：**等数学渲染**。`html-templates.ts:52-57` 把 KaTeX/MathJax 从 CDN 引入，
+ * 关键点：**等数学渲染**。模板通过本地资源加载 KaTeX/MathJax，
  * 其中 mathjax 是 `async` —— `waitUntil:"load"` **不保证**公式已渲染完，
  * 直接截图会截到原始 `$...$`，让视觉审核报一堆"公式没渲染"的假阳性。
  *
@@ -9,7 +9,7 @@
  * 那样每次都会白等满超时。必须区分三态：
  *   · `none`     —— 页面不含公式 ⇒ **不等待**
  *   · `rendered` —— 已渲染     ⇒ **不等待**
- *   · `pending`  —— 有公式未渲染 ⇒ 等待，**超时则降级继续**（离线/内网 CDN 不可达）
+ *   · `pending`  —— 有公式未渲染 ⇒ 等待，**超时则降级继续**（本地资源缺失或渲染失败）
  *
  * 降级而非失败：截一张"公式没渲染"的图，比截不出图更有用——审核至少能看到版面，
  * 且"公式未渲染"本身就是可上报的发现。
@@ -103,7 +103,7 @@ export async function loadPage(page: Page, opts: LoadPageOptions): Promise<LoadO
     try {
       // 只等"渲染出来了"这一个条件。
       // 刻意不去猜"脚本是否已加载完"——`<script>` 没有可靠的 readyState API，
-      // 猜错会让**成功加载的页面也白等满超时**。CDN 不可达时就走超时降级分支。
+      // 猜错会让**成功加载的页面也白等满超时**。资源缺失时走超时降级分支。
       // ⚠️ 签名是 waitForFunction(fn, arg, options) —— 选项是**第三个**参数。
       // 把 options 传成第二个会静默失效，走 Playwright 默认 30s 超时
       // （实测：本该 600ms 的用例跑了 30.7s）。
@@ -114,9 +114,9 @@ export async function loadPage(page: Page, opts: LoadPageOptions): Promise<LoadO
       );
       mathState = "rendered";
     } catch {
-      // 超时：可能离线 / 内网拿不到 CDN。降级继续截图（比截不出来强）
+      // 本地资源缺失或公式渲染失败时降级继续截图，保留排查材料。
       warnings.push(
-        `等待公式渲染超过 ${mathWaitMs}ms 未完成（可能无法访问 CDN），已降级继续截图`,
+        `等待公式渲染超过 ${mathWaitMs}ms 未完成（本地公式资源未就绪或渲染失败），已降级继续截图`,
       );
       mathState = await readMathState(page);
     }

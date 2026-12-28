@@ -50,6 +50,8 @@ asar: true
 #   browser/LAN clients via @fastify/static. The Electron main process still
 #   loads index.html from inside app.asar (transparent interception), but the
 #   forked backend cannot, so the dist must be unpacked.
+# - page-assets: the plain Node backend serves these files and Playwright reads
+#   them through file URLs; neither consumer can read app.asar.
 asarUnpack:
   - "packages/electron/dist/preload.js"
   - "packages/frontend/dist/**/*"
@@ -112,6 +114,9 @@ nsis:
 # that break when copied to the packaged output (the target path changes).
 # We explicitly copy each workspace package from its real source location instead.
 extraResources:
+  # Page renderer JS/CSS/fonts must be readable by the plain Node backend.
+  - from: vendor/page-assets
+    to: page-assets
   # --- Playwright runtime (shipped, not dev-only) ---
   # backend.js imports "playwright" lazily; the package must exist OUTSIDE asar
   # so the forked backend (plain Node, no asar interception) can resolve it.

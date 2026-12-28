@@ -21,6 +21,7 @@ import {
   type BrowserUnavailable,
 } from "../browser-availability.js";
 import { applyNetPolicy, applyRemoteStub, type BlockedRequest } from "./net-policy.js";
+import { installLocalPageAssets } from "../../local-page-assets.js";
 
 /** 页面默认视口。**必须钉死**：实测同一元素在 1280 与 420 下渲染结果不同（主设计 §6.3.2）。 */
 export const DEFAULT_VIEWPORT = { width: 1280, height: 900 } as const;
@@ -115,6 +116,7 @@ export async function openBrowserSession(
     } else {
       blocked = await applyNetPolicy(page);
     }
+    await installLocalPageAssets(page);
     return { browser, context, page, blocked, close };
   } catch (err) {
     // 建会话中途失败：不能泄漏已启动的浏览器

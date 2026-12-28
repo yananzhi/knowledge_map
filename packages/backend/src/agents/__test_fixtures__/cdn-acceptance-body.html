@@ -1,0 +1,78 @@
+<style>
+  #cdn-acceptance { font-family: system-ui, sans-serif; }
+  #cdn-acceptance .serif { font-family: Georgia, "Times New Roman", serif; }
+  #cdn-acceptance pre, #cdn-acceptance code { font-family: Consolas, monospace; }
+  #cdn-acceptance table { border-collapse: collapse; width: 100%; }
+  #cdn-acceptance th, #cdn-acceptance td { border: 1px solid #bbb; padding: 8px; }
+  #cdn-acceptance blockquote { border-left: 4px solid #4a90d9; padding-left: 12px; }
+  #cdn-acceptance .formula { min-height: 48px; }
+  #cdn-acceptance iframe { width: 100%; height: 230px; border: 1px solid #bbb; }
+</style>
+<main id="cdn-acceptance">
+  <h1>复杂学习页：Markdown 结构、公式与字体</h1>
+  <p>这是一份确定性验收页面，覆盖 Markdown 常见输出结构和学习页交互。</p>
+  <h2>文字与字体</h2>
+  <p><strong>粗体 Bold</strong>、<em>斜体 Italic</em>、<del>删除线</del>、
+    <code>const answer = 42;</code>、<a href="#formula-section">页内链接</a>。</p>
+  <p class="serif">衬线文字 Serif: ABC xyz 0123456789，中文与 English 混排。</p>
+  <blockquote><p>引用：公式排版的脚本、样式、字体必须完整加载。</p></blockquote>
+  <ul><li>无序列表<ul><li>嵌套列表</li></ul></li><li>第二项</li></ul>
+  <ol><li>观察页面</li><li>展开内容并操作交互</li></ol>
+  <ul><li><input type="checkbox" checked disabled> 已完成任务</li>
+    <li><input type="checkbox" disabled> 待完成任务</li></ul>
+  <hr>
+  <h2>表格与代码块</h2>
+  <table><thead><tr><th>类型</th><th>示例</th></tr></thead>
+    <tbody><tr><td>行内公式</td><td>$a^2+b^2=c^2$</td></tr>
+      <tr><td>转义字符</td><td>&lt;script&gt; &amp; &quot;quoted&quot;</td></tr></tbody></table>
+  <pre><code class="language-typescript">interface Point { readonly x: number; readonly y: number }
+const length = (p: Point): number =&gt; Math.hypot(p.x, p.y);
+// Code must preserve literal dollars: $not-a-formula$</code></pre>
+  <h2 id="formula-section">数学排版与字体覆盖</h2>
+  <p>行内分数 $\frac{1}{2}$、根号 $\sqrt{x^2+y^2}$、上下标 $x_i^{n+1}$。</p>
+  <div class="formula">$$\int_0^1 x^2\,dx=\frac{1}{3}$$</div>
+  <div class="formula">$$\sum_{k=1}^{n} k=\frac{n(n+1)}{2}$$</div>
+  <div class="formula">$$\begin{pmatrix}a &amp; b \\ c &amp; d\end{pmatrix}$$</div>
+  <div class="formula">$$\mathbb{R}\quad\mathcal{F}\quad\mathfrak{g}\quad\mathbf{v}\quad\alpha\beta\gamma$$</div>
+  <div class="formula">$$\left\{\frac{\displaystyle\sum_{i=1}^n i^2}{\sqrt{1+x^2}}\right\}$$</div>
+  <h2>展开与动态插入</h2>
+  <details id="more-formulas"><summary>展开补充推导</summary>
+    <p>$$\lim_{n\to\infty}\left(1+\frac{1}{n}\right)^n=e$$</p>
+  </details>
+  <button id="insert-formula" type="button">插入公式</button>
+  <div id="dynamic-formula" class="formula"></div>
+  <script>
+    document.getElementById('insert-formula').addEventListener('click', function () {
+      var target = document.getElementById('dynamic-formula');
+      target.textContent = String.raw`$$\frac{d}{dx}\sin x=\cos x$$`;
+      renderMath(target);
+      target.dataset.inserted = 'true';
+    });
+  </script>
+  <h2>MathJax 按需排版</h2>
+  <button id="render-mathjax" type="button">加载补充公式字体</button>
+  <div id="mathjax-formula" class="formula"></div>
+  <script>
+    document.getElementById('render-mathjax').addEventListener('click', async function () {
+      var target = document.getElementById('mathjax-formula');
+      if (!window.MathJax || !MathJax.startup || !MathJax.startup.promise) {
+        target.dataset.result = 'library-missing';
+        return;
+      }
+      try {
+        await MathJax.startup.promise;
+        var formula = await MathJax.tex2chtmlPromise(String.raw`\frac{\sqrt{x^2+y^2}}{1+\alpha}+\mathbb{R}`, {display: true});
+        target.appendChild(formula);
+        await document.fonts.ready;
+        target.dataset.result = 'rendered';
+      } catch (error) {
+        target.dataset.result = 'error';
+        target.textContent = String(error);
+      }
+    });
+  </script>
+  <h2>图片与子页面</h2>
+  <img alt="本地内联几何示意图" width="160" height="70"
+    src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='70'%3E%3Cpath d='M10 60 L80 10 L150 60 Z' fill='%23dbeafe' stroke='%233b82f6'/%3E%3C/svg%3E">
+  <iframe id="formula-frame" title="嵌套动画页" src="formula-viz.html"></iframe>
+</main>

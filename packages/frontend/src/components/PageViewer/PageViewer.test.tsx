@@ -310,6 +310,24 @@ describe("PageViewer desktop mode", () => {
     delete (window as unknown as { electronAPI?: unknown }).electronAPI;
   });
 
+  for (const source of ["http", "ipc"] as const) {
+    it(`resolves local and legacy formula resources against the actual backend port (${source})`, async () => {
+      mockGetDefaultBaseUrl.mockReturnValue("http://127.0.0.1:4567");
+      const html = '<html><head><script src="/api/page-assets/katex/0.16.11/katex.min.js"></script><script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script></head><body>formula</body></html>';
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(html)));
+      if (source === "ipc") {
+        Object.defineProperty(window, "electronAPI", { configurable: true, value: { invoke: vi.fn(async () => ({ content: html })) } });
+      }
+      const rendered = render(<PageViewer url="/api/pages/default/math-intro/math-intro.html" />);
+      await waitFor(() => {
+        const srcdoc = rendered.container.querySelector("iframe")?.getAttribute("srcdoc") ?? "";
+        expect(srcdoc).toContain("http://127.0.0.1:4567/api/page-assets/katex/0.16.11/katex.min.js");
+        expect(srcdoc).toContain("http://127.0.0.1:4567/api/page-assets/mathjax/3.2.2/tex-mml-chtml.js");
+        expect(srcdoc).not.toContain("cdn.jsdelivr.net");
+      });
+    });
+  }
+
   it("when page:read IPC fails (no handler), PageViewer falls back to HTTP fetch instead of showing blank", async () => {
     // Simulate the real bug: electronAPI.invoke exists but "page:read" has no
     // registered handler, so ipcRenderer.invoke rejects with an error.
