@@ -1,5 +1,6 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 import { useTranslation } from "react-i18next";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
 import { EULA_ZH_CN, PRIVACY_ZH_CN } from "./legal-zh-CN";
@@ -101,7 +102,7 @@ export function PrivacyPolicy({ open, onClose, type }: PrivacyPolicyProps) {
             fontFamily: "system-ui, -apple-system, sans-serif",
           }}
         >
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+          <ReactMarkdown remarkPlugins={[remarkGfm, remarkCjkFriendly]}>
             {content}
           </ReactMarkdown>
         </div>

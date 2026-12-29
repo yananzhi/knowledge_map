@@ -4,6 +4,7 @@ import type { PluggableList } from "unified";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 import type { NoteDiffAnnotation } from "../../../services/notes/note-conflict-diff.js";
 import { rehypeWrapMathMarks, remarkSourceMark } from "./remarkSourceMark.js";
 
@@ -86,7 +87,7 @@ export function MarkdownDiffPreview({
       remarkSourceMark,
       { annotations, activeGroupId: activeGroup || null },
     ];
-    return [remarkGfm, remarkMath, markPlugin];
+    return [remarkGfm, remarkMath, remarkCjkFriendly, markPlugin];
   }, [activeGroup, annotations]);
 
   return (

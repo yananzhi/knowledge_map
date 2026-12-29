@@ -1,6 +1,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 import rehypeKatex from "rehype-katex";
 import type { ReactNode } from "react";
 import { collapseDoubleBackslashLatex } from "@knowledge-world/shared";
@@ -96,7 +97,7 @@ export function MessageContent({
 
   return (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm, remarkMath]}
+      remarkPlugins={[remarkGfm, remarkMath, remarkCjkFriendly]}
       rehypePlugins={[rehypeKatex]}
       components={{
         a: ({ href, children }) => {

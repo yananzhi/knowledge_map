@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import { apiGetWrongbook, type WrongBookFileWithCorrectCount, type WrongBookEntryWithCorrectCount } from "../../services/api/index.js";
@@ -21,7 +22,7 @@ import { openSelectionAsk } from "../../services/selection/selection-ask-store.j
 function LatexInline({ text }: { text: string }) {
   return (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm, remarkMath]}
+      remarkPlugins={[remarkGfm, remarkMath, remarkCjkFriendly]}
       rehypePlugins={[rehypeKatex]}
       components={{
         p: ({ children }) => <span>{children}</span>,

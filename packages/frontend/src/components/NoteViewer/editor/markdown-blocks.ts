@@ -2,12 +2,13 @@ import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 import type { Definition, PhrasingContent, Root, RootContent } from "mdast";
 import type {} from "mdast-util-math";
 import type { NoteInlineContent, NotePartialBlock } from "./note-editor-schema.js";
 import { createBlockId } from "./note-block-id.js";
 
-const markdownParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
+const markdownParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkCjkFriendly);
 
 interface InlineStyleState {
   readonly bold?: true;

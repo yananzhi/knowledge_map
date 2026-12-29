@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 import rehypeKatex from "rehype-katex";
 import type { AskUserPayload } from "../../services/api/chat.js";
 
@@ -20,7 +21,7 @@ interface AskUserCardProps {
 
 function Md({ text }: { text: string }) {
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath, remarkCjkFriendly]} rehypePlugins={[rehypeKatex]}>
       {text}
     </ReactMarkdown>
   );
@@ -31,7 +32,7 @@ function Md({ text }: { text: string }) {
 function InlineMd({ text }: { text: string }) {
   return (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm, remarkMath]}
+      remarkPlugins={[remarkGfm, remarkMath, remarkCjkFriendly]}
       rehypePlugins={[rehypeKatex]}
       components={{ p: ({ children }) => <>{children}</> }}
     >

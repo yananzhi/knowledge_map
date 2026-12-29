@@ -1,3 +1,4 @@
+import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
@@ -48,7 +49,7 @@ interface MarkdownAstNode {
   readonly value?: string;
 }
 
-const markdownParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
+const markdownParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkCjkFriendly);
 const supportedTopLevelTypes = new Set([
   "blockquote",
   "code",

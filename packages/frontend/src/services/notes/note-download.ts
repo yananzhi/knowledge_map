@@ -7,6 +7,7 @@
 
 import { unified } from "unified";
 import remarkParse from "remark-parse";
+import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 
 export type NoteImageReference =
   | { readonly kind: "local"; readonly path: string }
@@ -66,7 +67,7 @@ function classifyImageUrl(url: string): NoteImageReference | null {
 
 /** Collect inline/reference Markdown images, skipping code and external URLs as local assets. */
 export function collectMarkdownDownloadImages(markdown: string): NoteImageReference[] {
-  const tree: unknown = unified().use(remarkParse).parse(markdown);
+  const tree: unknown = unified().use(remarkParse).use(remarkCjkFriendly).parse(markdown);
   const definitions = new Map<string, string>();
   const collectDefinitions = (node: unknown): void => {
     if (!isRecord(node)) return;
