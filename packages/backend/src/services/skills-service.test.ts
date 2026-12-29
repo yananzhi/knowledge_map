@@ -188,6 +188,52 @@ describe("M10 服务层", () => {
     assert.equal(shadowed?.effectiveSource, "ts-builtin");
   });
 
+  it("与内置同名的用户 Skill 仍可删除（内置保护只针对内置定义本身）", async () => {
+    const s = svc();
+    const name = "physics-station-teaching";
+    // 构造：用户 skills 根下已存在与内置同名的 SKILL.md（历史遗留/手写，绕过 createSkill 的 403）
+    const userFile = skillFile(USER, name);
+    await fse.ensureDir(path.dirname(userFile));
+    await fse.writeFile(userFile, skillMd(name, "我的物理精讲。", "## 我的正文"), "utf8");
+
+    // 列表：内置定义 + 被顶掉的用户文件并存（UI 会把后者列在「我的」并给出删除入口）
+    const before = await s.listSkills(USER);
+    assert.ok(before.skills.some((x) => x.name === name && x.source === "ts-builtin"), "内置定义应仍在列表中");
+    const mine = before.skills.find((x) => x.name === name && x.source === "user-file");
+    assert.ok(mine, "应列出同名的用户文件");
+    assert.equal(mine.effective, false);
+    assert.ok((mine.reason ?? "").includes("protected builtin skill"), `reason 应为内置保护，实际：${mine.reason}`);
+
+    // 删除的只能是用户自己那份文件，内置保护不应拦截
+    await s.deleteSkill(USER, name);
+    assert.equal(await fse.pathExists(userFile), false, "用户同名的 SKILL.md 应被删除");
+
+    // 内置定义本身不受影响，仍生效
+    const after = await s.listSkills(USER);
+    const builtin = after.skills.find((x) => x.name === name && x.source === "ts-builtin");
+    assert.ok(builtin, "内置 Skill 定义应仍在");
+    assert.equal(builtin.effective, true, "内置 Skill 应仍生效");
+  });
+
+  it("与内置同名的用户文件可覆盖写；用户根没有该文件时内置名仍 403", async () => {
+    const s = svc();
+    const name = "physics-station-teaching";
+    const raw = skillMd(name, "我的描述。", "我的正文");
+    // 无用户文件：目标就是内置定义本身 → 仍拒绝
+    await expectError(() => s.writeSkill(USER, { name, raw }), "BUILTIN_PROTECTED");
+    await expectError(() => s.previewWrite(USER, { name, raw }), "BUILTIN_PROTECTED");
+
+    // 已存在同名用户文件（运行时被内置忽略）：覆盖写只改用户自己的文件
+    const userFile = skillFile(USER, name);
+    await fse.ensureDir(path.dirname(userFile));
+    await fse.writeFile(userFile, skillMd(name, "旧描述。", "旧正文"), "utf8");
+    const preview = await s.previewWrite(USER, { name, raw });
+    assert.equal(preview.description, "我的描述。");
+    const wrote = await s.writeSkill(USER, { name, raw });
+    assert.equal(wrote.description, "我的描述。");
+    assert.equal(wrote.instructions, "我的正文");
+  });
+
   it("TC-M10-7 上限：文件体积 / instructions / description", async () => {
     const s = svc();
     const big = skillMd("big-one", "d", "x".repeat(SKILL_MD_MAX_BYTES));

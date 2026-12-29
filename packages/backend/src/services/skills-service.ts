@@ -361,17 +361,17 @@ export class SkillsService {
   }
 
   /**
-   * 覆盖写的预览。目标用户 Skill 不存在 → `NOT_FOUND`：
-   * 带 `skill_id` 的路径必须是"改已有"（拿错 ID 时宁可报错，也不静默新建一个同 ID 的空壳）。
+   * 覆盖写的预览。用户根没有该文件时：内置名 → BUILTIN_PROTECTED，否则 NOT_FOUND。
+   * 用户根已有同名文件（内置同名文件被忽略的场景）时照常校验——内置保护只针对内置定义本身。
    */
   async previewWrite(userId: string, input: WriteSkillInput): Promise<SkillPreview> {
     const guard = this.requireUserId(userId);
     if (guard) throw guard;
     const nameGuard = this.requireSkillName(input.name);
     if (nameGuard) throw nameGuard;
-    const builtinGuard = this.requireNotBuiltin(input.name);
-    if (builtinGuard) throw builtinGuard;
     if (!(await fse.pathExists(this.skillFilePath(userId, input.name)))) {
+      const builtinGuard = this.requireNotBuiltin(input.name);
+      if (builtinGuard) throw builtinGuard;
       throw new SkillsServiceError(
         "NOT_FOUND",
         `用户 Skill "${input.name}" 不存在（改已有要先用 list_skills 拿到正确 ID）`,
@@ -381,14 +381,19 @@ export class SkillsService {
     return this.toPreview(input.name, false, normalized);
   }
 
-  /** 覆盖写用户同名 Skill；内置名 → BUILTIN_PROTECTED。 */
+  /**
+   * 覆盖写用户同名 Skill。用户根已有同名文件时照常写（内置名冲突的文件只是运行时被忽略）；
+   * 用户根没有该文件且名字命中内置 → BUILTIN_PROTECTED（不创建内置同名的影子文件）。
+   */
   async writeSkill(userId: string, input: WriteSkillInput): Promise<SkillDetail> {
     const guard = this.requireUserId(userId);
     if (guard) throw guard;
     const nameGuard = this.requireSkillName(input.name);
     if (nameGuard) throw nameGuard;
-    const builtinGuard = this.requireNotBuiltin(input.name);
-    if (builtinGuard) throw builtinGuard;
+    if (!(await fse.pathExists(this.skillFilePath(userId, input.name)))) {
+      const builtinGuard = this.requireNotBuiltin(input.name);
+      if (builtinGuard) throw builtinGuard;
+    }
 
     const { normalized, load } = this.validateContent(input.raw, input.name);
     await this.assertSystemCap(userId, input.name, load);
@@ -396,28 +401,34 @@ export class SkillsService {
     return this.readBack(userId, input.name);
   }
 
-  /** 删用户 Skill；内置名 → BUILTIN_PROTECTED；本来就没有 → NOT_FOUND。 */
+  /**
+   * 删用户 Skill。用户根没有该文件时：内置名 → BUILTIN_PROTECTED，否则 NOT_FOUND。
+   * 用户根存在同名文件时直接删除该文件——内置保护只针对内置定义本身，不阻止清理被忽略的用户文件。
+   */
   async deleteSkill(userId: string, name: string): Promise<{ readonly name: string }> {
     const guard = this.requireUserId(userId);
     if (guard) throw guard;
     const nameGuard = this.requireSkillName(name);
     if (nameGuard) throw nameGuard;
-    const builtinGuard = this.requireNotBuiltin(name);
-    if (builtinGuard) throw builtinGuard;
 
     const dir = path.join(this.skillsRoot(userId), name);
     if (!(await fse.pathExists(path.join(dir, "SKILL.md")))) {
+      const builtinGuard = this.requireNotBuiltin(name);
+      if (builtinGuard) throw builtinGuard;
       throw new SkillsServiceError("NOT_FOUND", `Skill "${name}" 不存在`);
     }
     await fse.remove(dir);
     // S8 E2E 发现：删 Skill 必须清掉它的停用标记，否则同名重建会被残留标记静默停用。
-    const state = await loadSkillsState(this.dataDir, userId);
-    if (state.disabledSkillIds.includes(name)) {
-      await saveSkillsState(
-        this.dataDir,
-        userId,
-        state.disabledSkillIds.filter((id) => id !== name),
-      );
+    // 内置同名文件的停用标记属于内置定义本身，不得随用户文件删除被清掉。
+    if (!isBuiltinSkillName(name)) {
+      const state = await loadSkillsState(this.dataDir, userId);
+      if (state.disabledSkillIds.includes(name)) {
+        await saveSkillsState(
+          this.dataDir,
+          userId,
+          state.disabledSkillIds.filter((id) => id !== name),
+        );
+      }
     }
     return { name };
   }
