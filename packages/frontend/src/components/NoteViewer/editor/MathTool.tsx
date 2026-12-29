@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LatexSourceInput } from "./LatexSourceInput.js";
 import { NoteDialog } from "./NoteDialog.js";
 import { MathPreview, type NoteEditor } from "./note-editor-schema.js";
 
@@ -27,7 +28,7 @@ export function MathTool({ editor }: { readonly editor: NoteEditor }) {
         setDraft(null);
         editor.focus();
       }}>
-        <label>LaTeX<input value={draft} onChange={(event) => setDraft(event.currentTarget.value)}
+        <label>LaTeX<LatexSourceInput value={draft} onValueChange={setDraft}
           placeholder="x^2 + y^2" required /></label>
         <label className="note-math-mode"><input type="checkbox" checked={block} disabled={!canInline}
           onChange={(event) => setDisplay(event.currentTarget.checked)} />{t("noteEditor.displayMath")}</label>

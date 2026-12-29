@@ -12,6 +12,7 @@ import { createReactBlockSpec, createReactInlineContentSpec } from "@blocknote/r
 import katex from "katex";
 import { createContext, useContext, useEffect, useState } from "react";
 import "katex/dist/katex.min.css";
+import { LatexSourceInput } from "./LatexSourceInput.js";
 
 interface MathPreviewProps {
   readonly formula: string;
@@ -71,8 +72,8 @@ const mathBlock = createReactBlockSpec(
             <div role="group" aria-label="编辑独立公式">
               <label>
                 公式
-                <input aria-label="独立公式源码" autoFocus value={draftFormula}
-                  onChange={(event) => setDraftFormula(event.currentTarget.value)}
+                <LatexSourceInput aria-label="独立公式源码" autoFocus value={draftFormula}
+                  onValueChange={setDraftFormula}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") { event.preventDefault(); save(); }
                     else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); cancel(); }
@@ -126,8 +127,8 @@ const inlineMath = createReactInlineContentSpec(
         <span className="note-inline-math" contentEditable={false} data-note-inline-math>
           {readOnly ? <MathPreview formula={inlineContent.props.formula} /> : editing ? (
             <span role="group" aria-label="编辑行内公式">
-              <input aria-label="行内公式源码" autoFocus value={draftFormula}
-                onChange={(event) => setDraftFormula(event.currentTarget.value)}
+              <LatexSourceInput aria-label="行内公式源码" autoFocus value={draftFormula}
+                onValueChange={setDraftFormula}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") { event.preventDefault(); save(); }
                   else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); cancel(); }

@@ -804,6 +804,115 @@ test.describe("D0 Markdown editor proof", () => {
     await expect.poll(async () => normalizedMarkdown(page)).toBe("前文 $x^2$ 后文\n$$\n整段转公式\n$$\n尾段");
   });
 
+  test("LaTeX source input suggests commands with rendered previews and inserts a template caret-inside on Enter", async ({ page }) => {
+    await blockExternalRequests(page);
+    await page.route("**/note-roundtrip.md", (route) => route.fulfill({ body: "待转段落\n\n尾段" }));
+    await openNote(page, "/e2e/fixtures/notes/math/");
+
+    await page.getByText("待转段落", { exact: true }).click();
+    await selectText(page, "待转段落");
+    await page.waitForTimeout(50);
+    await page.keyboard.type("$$");
+    await page.keyboard.press("Enter");
+
+    const source = page.getByLabel("独立公式源码");
+    await expect(source).toBeFocused();
+    await source.pressSequentially("\\di");
+    const listbox = page.getByRole("listbox", { name: "LaTeX 命令" });
+    await expect(listbox).toBeVisible();
+    const divOption = listbox.getByRole("option").filter({ hasText: "\\div" }).first();
+    await expect(divOption).toBeVisible();
+    await expect(divOption.locator(".note-latex-suggestion-preview .katex")).toBeVisible();
+    await expect(divOption.locator(".note-latex-suggestion-preview")).toContainText("÷");
+
+    await source.fill("");
+    await source.pressSequentially("\\sqr");
+    await expect(listbox.getByRole("option")).toHaveCount(1);
+    await expect(listbox.getByRole("option").first()).toContainText("\\sqrt");
+    await page.keyboard.press("Enter");
+    await expect(source).toHaveValue("\\sqrt{}");
+    expect(await source.evaluate((element) => (element as HTMLInputElement).selectionStart)).toBe(6);
+
+    await page.keyboard.type("x");
+    await expect(source).toHaveValue("\\sqrt{x}");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-testid="note-editor"] [data-note-math-block] .katex-display')).toBeVisible();
+    await expect.poll(async () => normalizedMarkdown(page)).toContain("\\sqrt{x}");
+  });
+
+  test("Escape closes the LaTeX suggestion popup without cancelling editing, and recent commands rank first", async ({ page }) => {
+    await blockExternalRequests(page);
+    await page.route("**/note-roundtrip.md", (route) => route.fulfill({ body: "待转段落\n\n尾段" }));
+    await openNote(page, "/e2e/fixtures/notes/math/");
+
+    const startMathBlock = async (text: string) => {
+      await page.getByTestId("note-editor").getByText(text, { exact: true }).click();
+      await selectText(page, text);
+      await page.waitForTimeout(50);
+      await page.keyboard.type("$$");
+      await page.keyboard.press("Enter");
+      const source = page.getByLabel("独立公式源码");
+      await expect(source).toBeFocused();
+      return source;
+    };
+
+    const source = await startMathBlock("待转段落");
+    await source.pressSequentially("\\fra");
+    const listbox = page.getByRole("listbox", { name: "LaTeX 命令" });
+    await expect(listbox).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(listbox).toBeHidden();
+    await expect(source).toBeVisible();
+    await expect(source).toBeFocused();
+    await expect(source).toHaveValue("\\fra");
+
+    await page.keyboard.type("c");
+    await expect(listbox).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(source).toHaveValue("\\frac{}{}");
+    await expect(listbox).toBeHidden();
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[data-testid="note-editor"] [data-note-math-block]')).toHaveCount(0);
+
+    const reopened = await startMathBlock("尾段");
+    await reopened.pressSequentially("\\");
+    await expect(listbox).toBeVisible();
+    await expect(listbox.getByRole("option").first()).toContainText("\\frac");
+    await page.keyboard.press("Escape");
+    await expect(listbox).toBeHidden();
+  });
+
+  test("Math dialog LaTeX input accepts suggestions with Enter without submitting the form", async ({ page }) => {
+    await blockExternalRequests(page);
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    const paragraph = page.getByText("原文甲：底乘高", { exact: true });
+    await paragraph.click();
+    await page.keyboard.press("End");
+    await page.getByRole("button", { name: "插入公式" }).click({ timeout: 3000 });
+    const dialog = page.getByRole("dialog");
+    const input = dialog.getByRole("textbox");
+    const listbox = page.getByRole("listbox", { name: "LaTeX 命令" });
+
+    await input.click();
+    await input.pressSequentially("\\sqr");
+    await expect(listbox).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(listbox).toBeHidden();
+    await expect(dialog).toBeVisible();
+
+    await page.keyboard.type("t");
+    await expect(listbox).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await expect(input).toHaveValue("\\sqrt{}");
+
+    await page.keyboard.type("x");
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(page.locator("[data-note-inline-math] .katex").first()).toBeVisible();
+  });
+
   test("auto-scrolls the selected slash command into view on a short viewport", async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 420 });
     await blockExternalRequests(page);
