@@ -48,9 +48,21 @@ const mathBlock = createReactBlockSpec(
       useEffect(() => setDraftFormula(block.props.formula), [block.props.formula]);
 
       const save = () => {
-        editor.updateBlock(block, { props: { formula: draftFormula } });
+        const formula = draftFormula.trim();
+        if (!formula) return;
+        editor.updateBlock(block, { props: { formula } });
         setEditing(false);
         editor.focus();
+      };
+
+      const cancel = () => {
+        setDraftFormula(block.props.formula);
+        setEditing(false);
+        if (!block.props.formula.trim()) {
+          // 空公式块只应存在于编辑期间：取消时直接移除，避免留下空的占位块。
+          editor.removeBlocks([block.id]);
+          editor.focus();
+        }
       };
 
       return (
@@ -59,11 +71,16 @@ const mathBlock = createReactBlockSpec(
             <div role="group" aria-label="编辑独立公式">
               <label>
                 公式
-                <input aria-label="独立公式源码" value={draftFormula} onChange={(event) => setDraftFormula(event.currentTarget.value)} />
+                <input aria-label="独立公式源码" autoFocus value={draftFormula}
+                  onChange={(event) => setDraftFormula(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") { event.preventDefault(); save(); }
+                    else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); cancel(); }
+                  }} />
               </label>
               <MathPreview formula={draftFormula} displayMode />
-              <button type="button" onClick={save}>应用公式</button>
-              <button type="button" onClick={() => { setDraftFormula(block.props.formula); setEditing(false); }}>取消</button>
+              <button type="button" onClick={save} disabled={!draftFormula.trim()}>应用公式</button>
+              <button type="button" onClick={cancel}>取消</button>
             </div>
           ) : (
             <button type="button" aria-label="编辑独立公式" onMouseDown={(event) => event.preventDefault()} onClick={() => setEditing(true)}>
@@ -94,7 +111,14 @@ const inlineMath = createReactInlineContentSpec(
       useEffect(() => setDraftFormula(inlineContent.props.formula), [inlineContent.props.formula]);
 
       const save = () => {
-        updateInlineContent({ type: "inlineMath", props: { formula: draftFormula } });
+        const formula = draftFormula.trim();
+        if (!formula) return;
+        updateInlineContent({ type: "inlineMath", props: { formula } });
+        setEditing(false);
+      };
+
+      const cancel = () => {
+        setDraftFormula(inlineContent.props.formula);
         setEditing(false);
       };
 
@@ -102,10 +126,15 @@ const inlineMath = createReactInlineContentSpec(
         <span className="note-inline-math" contentEditable={false} data-note-inline-math>
           {readOnly ? <MathPreview formula={inlineContent.props.formula} /> : editing ? (
             <span role="group" aria-label="编辑行内公式">
-              <input aria-label="行内公式源码" value={draftFormula} onChange={(event) => setDraftFormula(event.currentTarget.value)} />
+              <input aria-label="行内公式源码" autoFocus value={draftFormula}
+                onChange={(event) => setDraftFormula(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") { event.preventDefault(); save(); }
+                  else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); cancel(); }
+                }} />
               <MathPreview formula={draftFormula} />
-              <button type="button" onClick={save}>应用</button>
-              <button type="button" onClick={() => { setDraftFormula(inlineContent.props.formula); setEditing(false); }}>取消</button>
+              <button type="button" onClick={save} disabled={!draftFormula.trim()}>应用</button>
+              <button type="button" onClick={cancel}>取消</button>
             </span>
           ) : (
             <button type="button" aria-label="编辑行内公式" onMouseDown={(event) => event.preventDefault()} onClick={() => setEditing(true)}>

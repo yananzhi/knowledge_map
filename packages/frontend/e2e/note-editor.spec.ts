@@ -50,6 +50,12 @@ async function selectText(page: Page, needle: string): Promise<void> {
   expect(selected).toBe(true);
 }
 
+/** 只比较 Markdown 的结构内容：源文档切片拼接会在改写/删除处留下额外空行。 */
+async function normalizedMarkdown(page: Page): Promise<string> {
+  const raw = (await page.getByTestId("markdown-export").textContent()) ?? "";
+  return raw.trim().replace(/\n+/g, "\n");
+}
+
 test.describe("D0 Markdown editor proof", () => {
   test("undo never clears the loaded note and narrow tools leave table actions visible", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
@@ -730,6 +736,72 @@ test.describe("D0 Markdown editor proof", () => {
     await expect(menu).toBeVisible();
     await expect(menu.locator("[role='option']")).toHaveCount(18);
     await expect.poll(() => menu.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
+  });
+
+  test("typing $$ then Enter starts a display math block whose LaTeX is saved on Enter", async ({ page }) => {
+    await blockExternalRequests(page);
+    await page.route("**/note-roundtrip.md", (route) => route.fulfill({ body: "待转段落\n\n尾段" }));
+    await openNote(page, "/e2e/fixtures/notes/math/");
+
+    const paragraph = page.getByText("待转段落", { exact: true });
+    await paragraph.click();
+    await selectText(page, "待转段落");
+    await page.waitForTimeout(50);
+    await page.keyboard.type("$$");
+    await page.keyboard.press("Enter");
+
+    const mathBlock = page.locator('[data-testid="note-editor"] [data-note-math-block]');
+    await expect(mathBlock).toHaveCount(1);
+    const source = mathBlock.getByLabel("独立公式源码");
+    await expect(source).toBeVisible();
+    await expect(source).toBeFocused();
+
+    await source.fill("a^2+b^2");
+    await page.keyboard.press("Enter");
+    await expect(source).toHaveCount(0);
+    await expect(mathBlock.locator(".katex-display")).toBeVisible();
+    await expect.poll(async () => normalizedMarkdown(page)).toBe("$$\na^2+b^2\n$$\n尾段");
+  });
+
+  test("Escape cancels a freshly started $$ math block without leaving an empty block behind", async ({ page }) => {
+    await blockExternalRequests(page);
+    await page.route("**/note-roundtrip.md", (route) => route.fulfill({ body: "上段\n\n待转段落\n\n下段" }));
+    await openNote(page, "/e2e/fixtures/notes/math/");
+
+    const paragraph = page.getByText("待转段落", { exact: true });
+    await paragraph.click();
+    await selectText(page, "待转段落");
+    await page.waitForTimeout(50);
+    await page.keyboard.type("$$");
+    await page.keyboard.press("Enter");
+
+    const source = page.getByLabel("独立公式源码");
+    await expect(source).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[data-testid="note-editor"] [data-note-math-block]')).toHaveCount(0);
+    await expect.poll(async () => normalizedMarkdown(page)).toBe("上段\n下段");
+  });
+
+  test("Ctrl+Shift+M turns a word selection into inline math and a whole-paragraph selection into a display math block", async ({ page }) => {
+    await blockExternalRequests(page);
+    await page.route("**/note-roundtrip.md", (route) => route.fulfill({
+      body: "前文 x^2 后文\n\n整段转公式\n\n尾段",
+    }));
+    await openNote(page, "/e2e/fixtures/notes/math/");
+
+    await page.getByText("前文 x^2 后文", { exact: true }).click();
+    await selectText(page, "x^2");
+    await page.waitForTimeout(50);
+    await page.keyboard.press("Control+Shift+M");
+    await expect(page.locator('[data-testid="note-editor"] [data-note-inline-math] .katex')).toHaveCount(1);
+    await expect.poll(async () => normalizedMarkdown(page)).toBe("前文 $x^2$ 后文\n整段转公式\n尾段");
+
+    await page.getByText("整段转公式", { exact: true }).click();
+    await selectText(page, "整段转公式");
+    await page.waitForTimeout(50);
+    await page.keyboard.press("Control+Shift+M");
+    await expect(page.locator('[data-testid="note-editor"] [data-note-math-block] .katex-display')).toHaveCount(1);
+    await expect.poll(async () => normalizedMarkdown(page)).toBe("前文 $x^2$ 后文\n$$\n整段转公式\n$$\n尾段");
   });
 
   test("auto-scrolls the selected slash command into view on a short viewport", async ({ page }) => {

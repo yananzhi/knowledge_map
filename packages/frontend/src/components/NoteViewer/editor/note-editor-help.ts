@@ -52,6 +52,8 @@ export const NOTE_EDITOR_SHORTCUT_ROWS: readonly NoteEditorShortcutRow[] = [
   { id: "underline", keys: "Ctrl/⌘+U", labelKey: "noteEditor.shortcuts.underline" },
   { id: "strike", keys: "Ctrl/⌘+Shift+S", labelKey: "noteEditor.shortcuts.strike" },
   { id: "inlineCode", keys: "Ctrl/⌘+E", labelKey: "noteEditor.shortcuts.inlineCode" },
+  { id: "math", keys: "Ctrl/⌘+Shift+M", labelKey: "noteEditor.shortcuts.math" },
+  { id: "mathBlock", keys: "$$ + Enter", labelKey: "noteEditor.shortcuts.mathBlock" },
   { id: "paragraph", keys: "Ctrl/⌘+Alt+0", labelKey: "noteEditor.shortcuts.paragraph" },
   { id: "heading", keys: "Ctrl/⌘+Alt+1…6", labelKey: "noteEditor.shortcuts.heading" },
   { id: "quote", keys: "Ctrl/⌘+Alt+Q", labelKey: "noteEditor.shortcuts.quote" },
