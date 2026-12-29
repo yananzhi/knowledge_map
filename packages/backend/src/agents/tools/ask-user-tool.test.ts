@@ -8,7 +8,8 @@ import {
   _clearPendingAsks,
   ASK_USER_TOOL_NAME,
 } from "./ask-user-tool.js";
-import type { ToolContext } from "./context.js";
+import type { ToolContext, NoteToolWiring } from "./context.js";
+import { createNoteTurnReadState } from "./context.js";
 
 function makeCtx(userId = "u-ask", sessionId = "s-ask", abortSignal?: AbortSignal): ToolContext {
   return {
@@ -219,5 +220,49 @@ describe("ask_user tool", () => {
     const def = tools[ASK_USER_TOOL_NAME];
     assert.ok(def.description.includes("timeout_mode"), "描述应声明 timeout_mode");
     assert.ok(def.description.includes("none"), "描述应说明 none 永不超时");
+  });
+
+  it("AskUser 确认整篇重写：只对已有可写 note 目标置 rewriteApprovedByUser，否定回答不置位", async () => {
+    const userId = "u-ask-rewrite";
+    const sessionId = "s-ask-rewrite";
+    const wiring: NoteToolWiring = {
+      service: {} as NoteToolWiring["service"],
+      target: {
+        kind: "existing",
+        nodeId: "n1",
+        noteUid: "00000000-0000-4000-8000-000000000001",
+        revision: "r1",
+        source: "page",
+        intent: "append",
+        readOnly: false,
+        requestId: "00000000-0000-4000-8000-000000000002",
+      },
+      requestId: "00000000-0000-4000-8000-000000000002",
+      readState: createNoteTurnReadState(),
+    };
+    const ctx: ToolContext = { ...makeCtx(userId, sessionId), noteTools: wiring };
+    const tools = makeAskUserTools(ctx);
+
+    // 否定回答：不授权
+    const p1 = tools[ASK_USER_TOOL_NAME].execute({
+      question: "整篇重写会覆盖当前笔记的全部正文，是否确认？",
+      options: ["确认，按上述方式重写并覆盖全文", "暂不覆盖，先保留原文"],
+    });
+    const pending1 = getPendingAskForSession(userId, sessionId);
+    assert.ok(pending1);
+    resolveAskResponse(userId, sessionId, pending1.ask_id, { selected_options: ["暂不覆盖，先保留原文"] });
+    await p1;
+    assert.equal(wiring.readState.rewriteApprovedByUser, false);
+
+    // 肯定回答：授权
+    const p2 = tools[ASK_USER_TOOL_NAME].execute({
+      question: "整篇重写会覆盖当前笔记的全部正文，是否确认？",
+      options: ["确认，按上述方式重写并覆盖全文", "暂不覆盖，先保留原文"],
+    });
+    const pending2 = getPendingAskForSession(userId, sessionId);
+    assert.ok(pending2);
+    resolveAskResponse(userId, sessionId, pending2.ask_id, { selected_options: ["确认，按上述方式重写并覆盖全文"] });
+    await p2;
+    assert.equal(wiring.readState.rewriteApprovedByUser, true);
   });
 });

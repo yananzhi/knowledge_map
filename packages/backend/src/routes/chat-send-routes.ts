@@ -29,6 +29,7 @@ import { activeTurnRegistry } from "../services/debug/active-turn-registry.js";
 import { sessionTurnRegistry } from "../services/concurrency/session-turn-registry.js";
 import { normalizeActivePage } from "../agents/context.js";
 import { createNoteToolWiring, type NoteToolWiring } from "../agents/tools/context.js";
+import { resolveMessageNoteIntent } from "../agents/tools/note-rewrite-intent.js";
 import { NoteServiceError, type NoteService } from "../services/notes/note-service.js";
 import { isValidNoteSelection } from "../services/notes/note-selection.js";
 import { noteServiceForRequest } from "./note-service-factory.js";
@@ -275,7 +276,13 @@ export function registerChatSendRoute(
             return reply.code(400).send({ code: "INVALID_NOTE", message: "选区超出当前笔记正文范围或切开了代理对，请重新选择" });
           }
           const forcedReadOnly = candidate.readOnly || snapshot.linkSourceId !== null || !snapshot.canWrite;
-          effectiveTarget = { ...candidate, readOnly: forcedReadOnly };
+          // 用户本轮原文明确要求“整篇重写/覆盖原文”时，页面级 append 升级为 rewrite 授权；
+          // 选区（replace-selection）等其他意图不受影响。
+          effectiveTarget = {
+            ...candidate,
+            intent: resolveMessageNoteIntent(candidate.intent, body.message),
+            readOnly: forcedReadOnly,
+          };
           boundNoteContext = {
             nodeId,
             noteUid,
@@ -335,7 +342,7 @@ export function registerChatSendRoute(
             noteUid: ctxNote.noteUid,
             revision: ctxSnapshot.revision,
             source: "page",
-            intent: "append",
+            intent: resolveMessageNoteIntent("append", body.message),
             readOnly: forcedReadOnly,
             requestId: randomUUID(),
           };

@@ -45,6 +45,8 @@ export interface NoteTurnReadState {
   editedRevision: string | null;
   /** After an edit the original user selection offsets no longer point at the same text. */
   selectionStale: boolean;
+  /** 本轮用户通过 AskUser 明确确认过“整篇重写并覆盖当前笔记”（服务端根据用户实际回答置位）。 */
+  rewriteApprovedByUser: boolean;
 }
 
 export interface NoteToolWiring {
@@ -71,6 +73,7 @@ export function createNoteTurnReadState(): NoteTurnReadState {
     fullRead: false,
     editedRevision: null,
     selectionStale: false,
+    rewriteApprovedByUser: false,
   };
 }
 

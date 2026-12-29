@@ -15,6 +15,7 @@ import {
 } from "@knowledge-world/shared";
 import type { ToolContext } from "./context.js";
 import type { ToolResult, AgentToolDef } from "./types.js";
+import { isWholeNoteRewriteConfirmedByAskUser } from "./note-rewrite-intent.js";
 
 export const ASK_USER_TOOL_NAME = "ask_user";
 
@@ -224,6 +225,16 @@ export function makeAskUserTools(ctx: ToolContext, opts?: AskUserToolOptions): R
           throw (answer as unknown as { err: Error }).err;
         }
         const a = answer as AskUserAnswer;
+        // 用户通过 AskUser 明确确认“整篇重写并覆盖当前笔记”时，为本轮 note 工具授予 rewrite 权限。
+        // 只认用户实际回答（而非模型在工具参数里的自述）；授权不跨越本轮或其它会话。
+        if (
+          !a.timed_out
+          && ctx.noteTools?.target?.kind === "existing"
+          && !ctx.noteTools.target.readOnly
+          && isWholeNoteRewriteConfirmedByAskUser(args.question, a)
+        ) {
+          ctx.noteTools.readState.rewriteApprovedByUser = true;
+        }
         if (a.timed_out) {
           return {
             success: true,

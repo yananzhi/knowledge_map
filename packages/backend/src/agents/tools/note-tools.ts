@@ -29,7 +29,7 @@ export const NOTE_TOOL_PROMPT_RULES = [
   "## 笔记目标（本轮）",
   "- 用户本轮可能绑定了一篇 Markdown 笔记；用户、地图、会话和权限由服务端绑定，不能自行切换或扩大已有笔记目标。",
   "- 普通提问只回答，不调用 edit_note 或 create_note；只有用户明确要求修改、追加、重写或新建笔记时才动手。普通知识点/HTML 页面的新建仍用 create_node，不要用 create_note 代替。",
-  "- 目标是已有笔记时：修改前必须先调用 read_note，拿到最新版本号与原文。edit_note 的 baseRevision 必须是本轮 read_note 返回的版本号；replace-text 的 oldText 必须逐字复制自本轮 read_note 返回的正文（含空白与换行）；replace-selection 只能引用选区 s1；整稿范围 d1 / rewrite 仅在完整读完且用户明确要求整篇重写时可用。不能猜测偏移，也不能沿用其他轮或上一次修改前的版本与范围。",
+  "- 目标是已有笔记时：修改前必须先调用 read_note，拿到最新版本号与原文。edit_note 的 baseRevision 必须是本轮 read_note 返回的版本号；replace-text 的 oldText 必须逐字复制自本轮 read_note 返回的正文（含空白与换行）；replace-selection 只能引用选区 s1；整稿范围 d1 / rewrite 仅在完整读完且用户明确要求整篇重写时可用；若 rewrite 被拒，不要改用局部替换冒充整篇重写，确需整篇覆盖时调用 ask_user 说明会覆盖整篇笔记并请用户确认，用户确认后可在本轮重试 rewrite。不能猜测偏移，也不能沿用其他轮或上一次修改前的版本与范围。",
   "- 修改已有笔记要像编辑知识页面一样，用 edit_note 做局部、渐进的编辑：优先用 replace-text 精确替换要改的段落或行，用 append 在末尾追加，用 replace-selection 替换用户选区；一次只改需要改的地方，可以多次调用 edit_note 逐步修改。每次 edit_note 成功后版本会变化，旧的 read_note 结果和 rangeId 会失效；继续修改前必须重新调用 read_note。",
   "- edit_note 会直接把修改写入笔记并生成 Git 版本（可回退）；不要再声称“只是建议”或让用户去确认应用。成功后可以如实告诉用户已修改。",
   "- 写入 edit_note / create_note 的 markdown 必须是整理好的最终笔记正文：只写读者需要的成稿内容，严禁把思考过程、自言自语、工具调用过程（如“让我调用…”“现在开始执行”“审核通过”）、聊天记录或整段回答原文写进笔记。",
@@ -373,8 +373,12 @@ function buildProposedMarkdown(
       if (!state.fullRead) {
         return { error: errorResult("整篇重写前必须先读完当前完整稿（继续用 read_note 的 from 读取剩余部分）") };
       }
-      if (target.intent !== "rewrite") {
-        return { error: errorResult("用户本轮没有授权整篇重写；请改用局部替换或追加，或请用户明确要求整篇重写") };
+      if (target.intent !== "rewrite" && !state.rewriteApprovedByUser) {
+        return {
+          error: errorResult(
+            "用户本轮没有授权整篇重写；请改用局部替换或追加；若确需整篇重写，请先调用 ask_user 向用户说明将覆盖整篇笔记并请用户确认，用户确认后再重试 rewrite",
+          ),
+        };
       }
       return { proposedMarkdown: incoming, defaultSummary: "整篇重写" };
     }
@@ -488,7 +492,7 @@ export function makeNoteTools(ctx: ToolContext): Record<string, AgentToolDef> {
 
   const editNote: AgentToolDef = {
     description:
-      "直接修改当前笔记并立即生成 Git 版本（不需要用户确认；可基于 Git 历史回退）。修改前必须先调用 read_note 拿到版本号与当前原文。模式：replace-text 用 edits=[{oldText, markdown, replaceAll?}] 精确替换原文（oldText 必须逐字复制自本轮 read_note 的正文且默认要求唯一）；replace-selection 用 edits=[{rangeId:'s1', markdown}] 只替换选区；replace-ranges 用多个不重叠 rangeId；append 传 markdown 追加到末尾；rewrite 传 markdown 整篇替换（仅当本轮已读完整稿且用户明确要求整篇重写）。不能自行猜测偏移或 rangeId。写入的 markdown 必须是整理好的最终笔记正文，绝不能包含思考过程、工具调用叙述、聊天记录或整段回答原文。每次修改成功后版本会变化，继续修改前需重新 read_note。",
+      "直接修改当前笔记并立即生成 Git 版本（不需要用户确认；可基于 Git 历史回退）。修改前必须先调用 read_note 拿到版本号与当前原文。模式：replace-text 用 edits=[{oldText, markdown, replaceAll?}] 精确替换原文（oldText 必须逐字复制自本轮 read_note 的正文且默认要求唯一）；replace-selection 用 edits=[{rangeId:'s1', markdown}] 只替换选区；replace-ranges 用多个不重叠 rangeId；append 传 markdown 追加到末尾；rewrite 传 markdown 整篇替换（仅当本轮已读完整稿，且用户明确要求整篇重写或已通过 ask_user 确认覆盖整篇）。不能自行猜测偏移或 rangeId。写入的 markdown 必须是整理好的最终笔记正文，绝不能包含思考过程、工具调用叙述、聊天记录或整段回答原文。每次修改成功后版本会变化，继续修改前需重新 read_note。",
     inputSchema: noteChangeArgsSchema,
     readOnly: false,
     silent: false,

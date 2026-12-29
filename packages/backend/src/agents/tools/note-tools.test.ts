@@ -11,6 +11,7 @@ import { NoteService } from "../../services/notes/note-service.js";
 import { NoteStore } from "../../services/notes/note-store.js";
 import { createNoteTurnReadState, type NoteToolWiring, type ToolContext } from "./context.js";
 import { makeNoteTools, NOTE_TOOL_PROMPT_RULES } from "./note-tools.js";
+import { getPendingAskForSession, makeAskUserTools, resolveAskResponse } from "./ask-user-tool.js";
 import { createTwoMapsV1, FIXTURE_MAP_A, FIXTURE_USER } from "../../test-cases/_fixtures/multi-map/fixtures.js";
 import type { ChatImage } from "@knowledge-world/shared";
 
@@ -549,6 +550,52 @@ describe("Note tools: read_note / edit_note / create_note", () => {
     assert.equal(rejected.success, false);
   });
 
+  it("lets the user confirm a whole-note rewrite through ask_user and retry rewrite in the same turn", async () => {
+    const snapshot = await seed("base content\n");
+    const sessionId = "session-rewrite-confirm";
+    const { tools, wiring } = toolsFor(target({ revision: snapshot.revision, source: "page", intent: "append" }), sessionId);
+    await tools.read_note!.execute({});
+
+    const rejected = await edit(tools, {
+      baseRevision: snapshot.revision,
+      mode: "rewrite",
+      markdown: "full replacement\n",
+    });
+    assert.equal(rejected.success, false);
+    assert.match(rejected.display ?? "", /ask_user/);
+    assert.equal(wiring.readState.rewriteApprovedByUser, false);
+
+    const ctx: ToolContext = {
+      userId: FIXTURE_USER,
+      dataDir: mapsDir,
+      mapService,
+      noteTools: wiring,
+      rawLog: { sessionId, sessionTitle: null },
+    };
+    const askTools = makeAskUserTools(ctx);
+    const pendingPromise = askTools.ask_user!.execute({
+      question: "整篇重写会覆盖当前笔记的全部正文，是否确认？",
+      options: ["确认，按上述方式重写并覆盖全文", "暂不覆盖，先保留原文"],
+    });
+    const pending = getPendingAskForSession(FIXTURE_USER, sessionId);
+    assert.ok(pending);
+    resolveAskResponse(FIXTURE_USER, sessionId, pending.ask_id, {
+      selected_options: ["确认，按上述方式重写并覆盖全文"],
+      free_text: "",
+    });
+    const answer = await pendingPromise;
+    assert.equal(answer.success, true);
+    assert.equal(wiring.readState.rewriteApprovedByUser, true);
+
+    const rewritten = await edit(tools, {
+      baseRevision: snapshot.revision,
+      mode: "rewrite",
+      markdown: "full replacement\n",
+    });
+    assert.equal(rewritten.success, true, JSON.stringify(rewritten));
+    assert.equal(await fse.readFile(path.join(mapDir, "nodes", NOTE_ID, "note.md"), "utf8"), "full replacement\n");
+  });
+
   it("keeps the note tool prompt aligned with direct editing and clean note content", () => {
     assert.match(NOTE_TOOL_PROMPT_RULES, /edit_note/);
     assert.match(NOTE_TOOL_PROMPT_RULES, /create_note/);
@@ -559,6 +606,7 @@ describe("Note tools: read_note / edit_note / create_note", () => {
     assert.match(NOTE_TOOL_PROMPT_RULES, /整段回答原文/);
     assert.match(NOTE_TOOL_PROMPT_RULES, /普通提问只回答/);
     assert.match(NOTE_TOOL_PROMPT_RULES, /search_nodes/);
+    assert.match(NOTE_TOOL_PROMPT_RULES, /ask_user/);
     assert.doesNotMatch(NOTE_TOOL_PROMPT_RULES, /propose_note_/);
   });
 });
