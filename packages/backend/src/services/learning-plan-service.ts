@@ -18,6 +18,7 @@ import { MapService } from "./map-service.js";
 import { logWarn } from "./logger.js";
 import { resolvePlanPrerequisites } from "./plan-prereq-resolver.js";
 import { atomicRename } from "./concurrency/atomic-rename.js";
+import { readTextFileWithTransientRetry } from "./concurrency/transient-read.js";
 import { PlanPrebuildSchema, sanitizeId, ID_SUFFIX_LIMIT } from "@knowledge-world/shared";
 import type { PlanPrebuild } from "@knowledge-world/shared";
 
@@ -39,6 +40,36 @@ export type { AdvanceAction, PlanNext, LearningPlanSummary };
 const GOAL_PREFIX_RE = /^(学习|学会|了解|理解|掌握|弄懂|搞懂)\s*/;
 
 const IN_PROGRESS: readonly LearningPlanStatus[] = ["probing", "planning", "active", "paused"];
+
+/**
+ * 进程内 per-key 串行队列（chained-promise 模式；tail 恒 resolve，前一段失败不阻塞后一段；
+ * 队尾归位时自我清理，防 Map 无限增长）。
+ */
+function chainByKey<T>(queue: Map<string, Promise<unknown>>, key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = queue.get(key) ?? Promise.resolve();
+  const next = prev.then(fn, fn);
+  const tail = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  queue.set(key, tail);
+  void tail.finally(() => {
+    if (queue.get(key) === tail) queue.delete(key);
+  });
+  return next;
+}
+
+/**
+ * 损坏备份 move 的进程内串行队列（key = path.resolve(plansPath)，跨 service 实例共享）。
+ *
+ * 为什么必须串行：并发读同时撞上损坏文件时，两个读者都会走备份 move；若落在同一毫秒
+ * （stamp 相同 → dest 同名），Windows 上两次 MoveFileExW(REPLACE_EXISTING) 对同一
+ * src→dest 并发会双双“成功”却把文件弄没（实测并发损坏读 20% 复现：源与备份一起消失，
+ * “恰一份备份”断言失败）。串行后只允许第一个读者搬，后续在临界区内 re-check
+ * pathExists 发现源已移走 → 跳过（仍恰一份备份）。
+ * 不可复用实例 writeQueue：createPlan 等在 runExclusive 内调 readPlansSafe，会自锁死。
+ */
+const corruptBackupQueues = new Map<string, Promise<unknown>>();
 
 /** 去重谓词能看的最小形状——真实 `LearningPlan` 与列表摘要 `LearningPlanSummary` 都满足。 */
 export interface GoalDedupCandidate {
@@ -181,20 +212,52 @@ export class LearningPlanService {
     return path.join(this.mapService.dataDir, userId, "learning-plan.json");
   }
 
-  /** 读 plans 文件；损坏 → 备份 .corrupt-{ts} 后空档起步（不 throw） */
+  /**
+   * 读 plans 文件；损坏 → 备份 .corrupt-{ts} 后空档起步（不 throw）。
+   *
+   * 读侧瞬时重试：writer 的 atomicWrite 走 atomicRename 替换窗口，并发读者会偶发
+   * ENOENT/EPERM/EBUSY/EACCES。旧实现 `pathExists=true` 后 `readJson` 撞窗抛 ENOENT 会被
+   * 误当"损坏"→ 把合法文件搬走 .corrupt-*（unified-batch ⑤ 实测 2% 复现：plan 消失，
+   * pollPlanPrebuild 10s 超时）。故真实读取统一走 concurrency/transient-read.ts。
+   * 文件确实不存在（从未有过/已删除）仍走 pathExists 快路径立即空档起步，不等预算。
+   */
   private async readPlansSafe(userId: string): Promise<LearningPlansFile> {
     const target = this.plansPath(userId);
+    if (!(await fse.pathExists(target))) return LearningPlansFileSchema.parse({ plans: [] });
+    let text: string;
     try {
-      if (!(await fse.pathExists(target))) return LearningPlansFileSchema.parse({ plans: [] });
-      return LearningPlansFileSchema.parse(await fse.readJson(target));
+      text = await readTextFileWithTransientRetry(target);
     } catch (err) {
-      logWarn("learning-plan-service: learning-plan.json unreadable — backing up and starting fresh", {
-        userId,
-        err: err instanceof Error ? err.message : String(err),
-      });
-      try {
-        if (await fse.pathExists(target)) {
-          // 备份名可能被占用（同毫秒并发备份碰撞/杀毒扫描锁句柄）→ 递增后缀重试；
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+        // 检查后消失（并发 move/测试清理）：按缺失处理，绝不把不存在的文件当"损坏"去备份
+        return LearningPlansFileSchema.parse({ plans: [] });
+      }
+      return this.backupCorruptAndStartFresh(userId, target, err);
+    }
+    try {
+      // BOM 兼容：原 fse.readJson 经 jsonfile.stripBom 会剥 BOM，直接 JSON.parse 不会 → 保持一致
+      return LearningPlansFileSchema.parse(JSON.parse(text.replace(/^\uFEFF/, "")));
+    } catch (err) {
+      return this.backupCorruptAndStartFresh(userId, target, err);
+    }
+  }
+
+  /** 损坏文件备份 .corrupt-{ts} 后空档起步（读错误/解析失败共用）。 */
+  private async backupCorruptAndStartFresh(
+    userId: string,
+    target: string,
+    err: unknown,
+  ): Promise<LearningPlansFile> {
+    logWarn("learning-plan-service: learning-plan.json unreadable — backing up and starting fresh", {
+      userId,
+      err: err instanceof Error ? err.message : String(err),
+    });
+    try {
+      if (await fse.pathExists(target)) {
+        await chainByKey(corruptBackupQueues, path.resolve(target), async () => {
+          // 临界区内 re-check：前一个并发读者可能已把损坏文件搬走 → 跳过（不重复搬）
+          if (!(await fse.pathExists(target))) return;
+          // 备份名可能被占用（杀毒扫描锁句柄等）→ 递增后缀重试；
           // 尽力保住原始损坏内容，否则随后 atomicWrite 的 rename 会把它彻底覆盖（静默丢用户进度）
           const stamp = Date.now();
           let moved = false;
@@ -208,15 +271,15 @@ export class LearningPlanService {
             }
           }
           if (!moved) throw new Error("learning-plan-service: all corrupt backup destinations failed");
-        }
-      } catch (backupErr) {
-        logWarn("learning-plan-service: corrupt backup rename failed", {
-          userId,
-          err: backupErr instanceof Error ? backupErr.message : String(backupErr),
         });
       }
-      return LearningPlansFileSchema.parse({ plans: [] });
+    } catch (backupErr) {
+      logWarn("learning-plan-service: corrupt backup rename failed", {
+        userId,
+        err: backupErr instanceof Error ? backupErr.message : String(backupErr),
+      });
     }
+    return LearningPlansFileSchema.parse({ plans: [] });
   }
 
   /** 原子写：tmp → rename；Windows EPERM/EBUSY/EACCES 限时重试
@@ -231,17 +294,7 @@ export class LearningPlanService {
   }
 
   private runExclusive<T>(userId: string, fn: () => Promise<T>): Promise<T> {
-    const prev = this.writeQueue.get(userId) ?? Promise.resolve();
-    const next = prev.then(fn, fn); // 无论前一段成败都继续（失败兜底由各段内部负责）
-    const tail = next.then(
-      () => undefined,
-      () => undefined,
-    );
-    this.writeQueue.set(userId, tail);
-    void tail.finally(() => {
-      if (this.writeQueue.get(userId) === tail) this.writeQueue.delete(userId);
-    });
-    return next;
+    return chainByKey(this.writeQueue, userId, fn);
   }
 
   // --------------------------------------------------------------------------

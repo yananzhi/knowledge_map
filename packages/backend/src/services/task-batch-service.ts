@@ -28,6 +28,7 @@ import {
 import { logWarn } from "./logger.js";
 import { WriteLock } from "./concurrency/write-lock.js";
 import { atomicRename } from "./concurrency/atomic-rename.js";
+import { readTextFileWithTransientRetry } from "./concurrency/transient-read.js";
 
 /**
  * B-fix 全进程单例锁表（约束 I1，见 docs/架构/TaskBatch并发与状态机设计.md §3.1）。
@@ -37,6 +38,33 @@ import { atomicRename } from "./concurrency/atomic-rename.js";
  * 必须命中同一把锁，否则同文件分锁即 torn 复发。
  */
 const batchWriteLocks = new Map<string, WriteLock>();
+
+/**
+ * 近期写入活动（key = path.resolve(batchFile) → 最近一次 writeBatch 标记时刻）。
+ *
+ * readBatch 的 ENOENT 重试闸门：只有本进程近期写过该文件（可能正处 atomicRename 窗口），
+ * 瞬时 ENOENT 才值得等；从未建过/早已删掉的 batch 直接按"不存在"失败，不白等预算
+ * （pre-commit 里大量"缺 batch 报错"用例否则每次多等 1.5s）。窗口取 10s，远大于
+ * atomicRename 1500ms 预算，写者标记后读者一定在窗口内。
+ */
+const recentBatchWriteAt = new Map<string, number>();
+const BATCH_WRITE_ACTIVITY_WINDOW_MS = 10_000;
+
+function markBatchWriteActivity(filePath: string): void {
+  const now = Date.now();
+  recentBatchWriteAt.set(path.resolve(filePath), now);
+  // 防长期运行 Map 无限增长：条目过多时顺手清理过期项
+  if (recentBatchWriteAt.size > 500) {
+    for (const [key, at] of recentBatchWriteAt) {
+      if (now - at > BATCH_WRITE_ACTIVITY_WINDOW_MS) recentBatchWriteAt.delete(key);
+    }
+  }
+}
+
+function hasRecentBatchWriteActivity(filePath: string): boolean {
+  const at = recentBatchWriteAt.get(path.resolve(filePath));
+  return at !== undefined && Date.now() - at <= BATCH_WRITE_ACTIVITY_WINDOW_MS;
+}
 
 /** batchId 安全校验（防路径穿越）：只允许字母数字下划线连字符，1~64 字符。 */
 const SAFE_BATCH_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -106,11 +134,27 @@ export class TaskBatchService {
     return path.join(this.tasksDir(userId), `${batchId}.json`);
   }
 
-  /** 读一个批次（schema 校验） */
+  /**
+   * 读一个批次（schema 校验）。
+   *
+   * 读侧瞬时重试：writeBatch 的 atomicRename 替换窗口里，Windows 并发读者会看到瞬时
+   * ENOENT/EPERM/EBUSY/EACCES（实测约 50% 读落在窗口内，单次最长 ~31ms）。旧实现
+   * `pathExists` 一次判死 → 并发轮询（v5-prebuild-run / unified-batch）偶发误抛
+   * `TaskBatch 不存在`。统一收在 concurrency/transient-read.ts（限时预算 + 退避），
+   * 并用"近期写入活动"闸门限定只有本进程刚写过的文件才为 ENOENT 等待（真不存在立即失败，
+   * 不让"缺 batch 报错"用例白等预算）；预算耗尽后 ENOENT 仍转原"不存在"文案（附 tasks/
+   * 快照取证），其他错误抛原始错误；JSON 解析/ schema 错误是确定性的，不重试。
+   */
   async readBatch(userId: string, batchId: string): Promise<TaskBatch> {
     assertSafeBatchId(batchId);
     const filePath = this.batchPath(userId, batchId);
-    if (!(await fse.pathExists(filePath))) {
+    let text: string;
+    try {
+      text = await readTextFileWithTransientRetry(filePath, {
+        shouldRetryEnoent: () => hasRecentBatchWriteActivity(filePath),
+      });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
       // Loop1-F1 取证：batch 文件中途消失之谜——错误里带 tasks 目录快照，
       // 下次复现时一眼区分"从未建过" vs "建后被删"（并看兄弟文件是否健在）。
       let siblings = "<list-failed>";
@@ -121,8 +165,8 @@ export class TaskBatchService {
       }
       throw new Error(`TaskBatch 不存在: ${batchId}（tasks/ 现存: ${siblings}）`);
     }
-    const raw = await fse.readJson(filePath);
-    return upgradeTaskBatch(raw);
+    // BOM 兼容：原 fse.readJson 经 jsonfile.stripBom 会剥 BOM，直接 JSON.parse 不会 → 保持一致
+    return upgradeTaskBatch(JSON.parse(text.replace(/^\uFEFF/, "")));
   }
 
   /** 写一个批次（schema 校验 + 更新 updatedAt + ensureDir）。
@@ -143,9 +187,12 @@ export class TaskBatchService {
     await fse.ensureDir(this.tasksDir(userId));
     const finalPath = this.batchPath(userId, parsed.batchId);
     const tmpPath = `${finalPath}.tmp`;
+    // 先标记再写：读者在 rename 窗口撞上 ENOENT 时据此判定"该文件本进程正在写"→ 重试而非误报不存在
+    markBatchWriteActivity(finalPath);
     await fse.writeJson(tmpPath, parsed, { spaces: 2 });
     // 原子发布 + 限时重试（读者句柄导致的瞬时 EPERM/EBUSY）：见 concurrency/atomic-rename.ts。
     await atomicRename(tmpPath, finalPath);
+    markBatchWriteActivity(finalPath);
   }
 
   /** 列出用户所有批次 id（按文件名，不读内容） */

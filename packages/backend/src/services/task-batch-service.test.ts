@@ -143,6 +143,31 @@ describe("TaskBatchService (S5)", () => {
     );
   });
 
+  it("readBatch 对从未写过的缺失批次快速失败（不白等读重试预算）", async () => {
+    const started = Date.now();
+    await assert.rejects(
+      () => service.readBatch(USER_ID, "never-written-batch"),
+      /TaskBatch 不存在/,
+    );
+    assert.ok(Date.now() - started < 500, "无近期写入活动时 ENOENT 不得进入重试等待");
+  });
+
+  it("readBatch 在写入窗口的瞬时 ENOENT 上重试并恢复（近期写入活动闸门）", async () => {
+    const batchId = "b-window";
+    await service.writeBatch(USER_ID, minBatch(batchId));
+    const file = path.join(TEST_DIR, USER_ID, "tasks", `${batchId}.json`);
+    await fse.remove(file); // 模拟 rename 窗口：刚写过，短暂读不到
+    const restore = setTimeout(() => {
+      void service.writeBatch(USER_ID, minBatch(batchId)).catch(() => undefined);
+    }, 80);
+    try {
+      const read = await service.readBatch(USER_ID, batchId);
+      assert.equal(read.batchId, batchId);
+    } finally {
+      clearTimeout(restore);
+    }
+  });
+
   it("listBatches 列出所有批次（不读内容）", async () => {
     await service.writeBatch(USER_ID, minBatch("b1"));
     await service.writeBatch(USER_ID, minBatch("b2"));
