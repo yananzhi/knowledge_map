@@ -33,6 +33,7 @@ import { MathReadOnly } from "./note-editor-schema.js";
 import type { NoteEditor } from "./note-editor-schema.js";
 import { searchExtension } from "./note-search.js";
 import { codeCopyExtension } from "./code-copy.js";
+import { quoteEnterExtension } from "./note-quote-enter.js";
 import "./note-tools.css";
 
 type NoteEditorSlashItem = DefaultReactSuggestionItem & { readonly key: string };
@@ -153,7 +154,7 @@ export function NoteEditorView({
   };
   const editor = useCreateBlockNote({
     schema: noteEditorSchema,
-    extensions: [searchExtension, codeCopyExtension],
+    extensions: [searchExtension, codeCopyExtension, quoteEnterExtension],
     resolveFileUrl: async (url) => {
       const resolver = resolveFileUrlRef.current;
       return resolver ? resolver(url) : url;

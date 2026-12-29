@@ -13,6 +13,7 @@ import {
   mapVisibleSelectionToMarkdown,
   type EditorSelectionBlock,
 } from "./markdown-selection.js";
+import { createBlockId } from "./note-block-id.js";
 
 export interface NoteEditorSelection {
   readonly anchor: number;
@@ -140,14 +141,6 @@ function requireBlockId(block: NotePartialBlock): string {
     throw new Error("BlockNote produced a source block without an ID");
   }
   return block.id;
-}
-
-function createBlockId(): string {
-  const cryptoApi: { randomUUID?: () => string } | undefined = typeof globalThis.crypto !== "undefined"
-    ? globalThis.crypto as { randomUUID?: () => string }
-    : undefined;
-  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
-  return `markdown-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 function protectedBlock(slice: MarkdownSourceSlice): NotePartialBlock {

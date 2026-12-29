@@ -512,6 +512,84 @@ test.describe("D0 Markdown editor proof", () => {
     expect(await markdown.textContent()).toContain("  两个前导空格");
   });
 
+  test("pressing Enter in the middle of a quote keeps both halves inside the same quote", async ({ page }) => {
+    await blockExternalRequests(page);
+    await page.route("**/note-roundtrip.md", (route) => route.fulfill({
+      body: "> 光合作用是植物把光能转成化学能的过程，叶绿体是主要场所。",
+    }));
+    await openNote(page, "/e2e/fixtures/notes/math/");
+
+    const before = "光合作用是植物把光能转成化学能的过程，";
+    const quote = page.locator('[data-testid="note-editor"] blockquote');
+    await expect(quote).toContainText(`${before}叶绿体是主要场所。`);
+    await quote.click();
+    const caretPlaced = await page.evaluate(({ needle, offset }) => {
+      const editorRoot = document.querySelector('[data-testid="note-editor"]');
+      if (!editorRoot) return false;
+      const walker = document.createTreeWalker(editorRoot, NodeFilter.SHOW_TEXT);
+      let current = walker.nextNode();
+      while (current) {
+        const value = current.textContent ?? "";
+        const index = value.indexOf(needle);
+        if (index >= 0) {
+          const range = document.createRange();
+          range.setStart(current, index + offset);
+          range.collapse(true);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          return true;
+        }
+        current = walker.nextNode();
+      }
+      return false;
+    }, { needle: before, offset: before.length });
+    expect(caretPlaced).toBe(true);
+    await page.waitForTimeout(50);
+    await page.keyboard.press("Enter");
+
+    // 正例：回车前后两段都在同一个引用块里（一个 richQuote 内含两个段落），
+    // 不是把回车后面的「叶绿体是主要场所。」甩成正文段落。
+    const markdown = page.getByTestId("markdown-export");
+    await expect.poll(async () => (await markdown.textContent()) ?? "").toBe([
+      `> ${before}`,
+      ">",
+      "> 叶绿体是主要场所。",
+      "",
+    ].join("\n"));
+
+    const quoteGroupsBothHalves = await page.evaluate(() => {
+      const editorRoot = document.querySelector('[data-testid="note-editor"]');
+      if (!editorRoot) return false;
+      const quoteAnchor = editorRoot.querySelector('.bn-block-content[data-content-type="richQuote"]');
+      const quoteBlock = quoteAnchor?.closest(".bn-block");
+      const text = quoteBlock?.textContent ?? "";
+      return text.includes("光合作用是植物把光能转成化学能的过程，") && text.includes("叶绿体是主要场所。");
+    });
+    expect(quoteGroupsBothHalves).toBe(true);
+
+    // 回车拆分是一次可撤销的编辑：撤销回到原引用，重做回到拆分后的引用。
+    const splitMarkdown = [
+      `> ${before}`,
+      ">",
+      "> 叶绿体是主要场所。",
+      "",
+    ].join("\n");
+    await page.keyboard.press("Control+z");
+    await expect.poll(async () => (await markdown.textContent()) ?? "").toBe("> 光合作用是植物把光能转成化学能的过程，叶绿体是主要场所。");
+    await page.keyboard.press("Control+Shift+z");
+    await expect.poll(async () => (await markdown.textContent()) ?? "").toBe(splitMarkdown);
+
+    // 光标应落在第二段开头，可以接着写。
+    await page.keyboard.type("补充");
+    await expect.poll(async () => (await markdown.textContent()) ?? "").toBe([
+      `> ${before}`,
+      ">",
+      "> 补充叶绿体是主要场所。",
+      "",
+    ].join("\n"));
+  });
+
   test("maps real editor selections to Markdown source ranges", async ({ page }) => {
     interface SelectionOutput {
       status: string;

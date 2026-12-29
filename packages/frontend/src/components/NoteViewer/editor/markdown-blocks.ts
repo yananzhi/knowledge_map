@@ -5,6 +5,7 @@ import remarkMath from "remark-math";
 import type { Definition, PhrasingContent, Root, RootContent } from "mdast";
 import type {} from "mdast-util-math";
 import type { NoteInlineContent, NotePartialBlock } from "./note-editor-schema.js";
+import { createBlockId } from "./note-block-id.js";
 
 const markdownParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
 
@@ -103,9 +104,7 @@ function decodedSourceForNode(node: { readonly position?: { readonly start: { re
 
 function makeBlock(partial: Record<string, unknown>): NotePartialBlock {
   return {
-    id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : `markdown-${Math.random().toString(36).slice(2)}`,
+    id: createBlockId(),
     ...partial,
   } as unknown as NotePartialBlock;
 }
