@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { Schema } from "@tiptap/pm/model";
@@ -173,7 +173,29 @@ function rowKeyOf(text: string): string {
   return key;
 }
 
+const OUTLINE_WIDTH_KEY = "knowledge-world:note-outline-width";
+
+class TestPointerEvent extends MouseEvent {
+  readonly pointerId: number;
+
+  constructor(type: string, init: PointerEventInit = {}) {
+    super(type, init);
+    this.pointerId = init.pointerId ?? 0;
+  }
+}
+
+beforeAll(() => {
+  if (typeof window.PointerEvent === "undefined") {
+    Object.defineProperty(window, "PointerEvent", {
+      value: TestPointerEvent,
+      configurable: true,
+      writable: true,
+    });
+  }
+});
+
 beforeEach(() => {
+  localStorage.clear();
   apiMocks.apiGetNoteOutlineState.mockReset().mockResolvedValue({ collapsedKeys: [] });
   apiMocks.apiPutNoteOutlineState.mockReset().mockResolvedValue({ collapsedKeys: [] });
   vi.mocked(Element.prototype.scrollIntoView).mockClear();
@@ -296,6 +318,56 @@ describe("OutlineTool top action buttons", () => {
     fireEvent.click(screen.getByRole("button", { name: "全部展开" }));
     expect(screen.getByRole("button", { name: "细A1a" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "节B1" })).toBeInTheDocument();
+  });
+});
+
+describe("OutlineTool resizable width", () => {
+  it("drags the divider to resize the panel, clamps the width, and hides it when collapsed", async () => {
+    await renderOutline();
+    const panel = document.querySelector(".note-outline-panel");
+    expect(panel).not.toBeNull();
+    const resizer = screen.getByRole("separator", { name: "调整大纲宽度" });
+    expect(resizer).toHaveAttribute("aria-valuenow", "240");
+    expect(panel!.style.getPropertyValue("--note-outline-width")).toBe("240px");
+
+    fireEvent.pointerDown(resizer, { clientX: 240, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(resizer, { clientX: 320, pointerId: 1 });
+    expect(resizer).toHaveAttribute("aria-valuenow", "320");
+    expect(panel!.style.getPropertyValue("--note-outline-width")).toBe("320px");
+    expect(localStorage.getItem(OUTLINE_WIDTH_KEY)).toBe("320");
+    fireEvent.pointerUp(resizer, { clientX: 320, pointerId: 1 });
+
+    fireEvent.pointerDown(resizer, { clientX: 320, pointerId: 2, button: 0 });
+    fireEvent.pointerMove(resizer, { clientX: -500, pointerId: 2 });
+    expect(resizer).toHaveAttribute("aria-valuenow", "192");
+    fireEvent.pointerUp(resizer, { clientX: -500, pointerId: 2 });
+
+    fireEvent.pointerDown(resizer, { clientX: 192, pointerId: 3, button: 0 });
+    fireEvent.pointerMove(resizer, { clientX: 900, pointerId: 3 });
+    expect(resizer).toHaveAttribute("aria-valuenow", "480");
+    fireEvent.pointerUp(resizer, { clientX: 900, pointerId: 3 });
+
+    fireEvent.click(screen.getByRole("button", { name: "收起大纲" }));
+    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "展开大纲" }));
+    expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "480");
+  });
+
+  it("supports keyboard resizing and restores the persisted width on mount", async () => {
+    localStorage.setItem(OUTLINE_WIDTH_KEY, "320");
+    await renderOutline();
+    const resizer = screen.getByRole("separator", { name: "调整大纲宽度" });
+    expect(resizer).toHaveAttribute("aria-valuenow", "320");
+
+    fireEvent.keyDown(resizer, { key: "ArrowLeft" });
+    expect(resizer).toHaveAttribute("aria-valuenow", "304");
+    fireEvent.keyDown(resizer, { key: "ArrowRight" });
+    expect(resizer).toHaveAttribute("aria-valuenow", "320");
+    fireEvent.keyDown(resizer, { key: "Home" });
+    expect(resizer).toHaveAttribute("aria-valuenow", "192");
+    fireEvent.keyDown(resizer, { key: "End" });
+    expect(resizer).toHaveAttribute("aria-valuenow", "480");
+    expect(localStorage.getItem(OUTLINE_WIDTH_KEY)).toBe("480");
   });
 });
 

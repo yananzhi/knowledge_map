@@ -176,6 +176,63 @@ test.describe("D0 Markdown editor proof", () => {
     await expect(page.locator(".note-outline")).toContainText("同名-two");
   });
 
+  test("note11 drags the outline divider and wraps long headings to the panel width", async ({ page }) => {
+    const longHeading = "第一章 狭义相对论管什么，又不管什么？以及为什么我们要讨论这个很长很长的问题";
+    await page.route("**/note-roundtrip.md", (route) => route.fulfill({
+      body: `# ${longHeading}\n\n正文\n\n## 第二节\n\n正文`,
+    }));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    const panel = page.locator(".note-outline-panel");
+    const resizer = page.getByRole("separator", { name: "调整大纲宽度" });
+    const title = page.locator(".note-outline-item", { hasText: longHeading });
+    await expect(title).toBeVisible({ timeout: 3000 });
+    await expect(resizer).toBeVisible();
+
+    const initialPanel = await panel.boundingBox();
+    expect(initialPanel).not.toBeNull();
+    expect(Math.round(initialPanel!.width)).toBe(240);
+
+    const dragDivider = async (deltaX: number) => {
+      const box = await resizer.boundingBox();
+      expect(box).not.toBeNull();
+      const startX = box!.x + box!.width / 2;
+      const y = box!.y + Math.min(box!.height / 2, 120);
+      await page.mouse.move(startX, y);
+      await page.mouse.down();
+      await page.mouse.move(startX + deltaX, y, { steps: 6 });
+      await page.mouse.up();
+    };
+
+    const titleOverflow = async () => title.evaluate((element) => ({
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+      whiteSpace: getComputedStyle(element).whiteSpace,
+    }));
+    const panelOverflow = async () => panel.evaluate((element) => ({
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }));
+
+    await dragDivider(100);
+    await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(340);
+    const wideHeight = (await title.boundingBox())!.height;
+    expect((await titleOverflow()).scrollWidth).toBeLessThanOrEqual((await titleOverflow()).clientWidth + 1);
+
+    await dragDivider(-300);
+    await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(192);
+    const narrowHeight = (await title.boundingBox())!.height;
+    expect(narrowHeight).toBeGreaterThan(wideHeight);
+    const narrowTitle = await titleOverflow();
+    expect(narrowTitle.whiteSpace).not.toBe("nowrap");
+    expect(narrowTitle.scrollWidth).toBeLessThanOrEqual(narrowTitle.clientWidth + 1);
+    const narrowPanel = await panelOverflow();
+    expect(narrowPanel.scrollWidth).toBeLessThanOrEqual(narrowPanel.clientWidth + 1);
+
+    await dragDivider(600);
+    await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(480);
+  });
+
   test("note05 finds text in the note and replaces all in a single undo step", async ({ page }) => {
     await openNote(page, "/e2e/fixtures/notes/math/");
     await page.locator("h2").click();

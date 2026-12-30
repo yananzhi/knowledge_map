@@ -1,6 +1,16 @@
 import { TextSelection } from "@tiptap/pm/state";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
+import { usePersistedState } from "../../../hooks/usePersistedState.js";
 import { apiGetNoteOutlineState, apiPutNoteOutlineState } from "../../../services/api/index.js";
 import { OutlineIconButton } from "./OutlineIconButton.js";
 import {
@@ -23,6 +33,23 @@ import {
   type OutlineHeadingInput,
   type OutlineNode,
 } from "./outline-tree.js";
+
+const OUTLINE_WIDTH_STORAGE_KEY = "knowledge-world:note-outline-width";
+const OUTLINE_DEFAULT_WIDTH = 240;
+const OUTLINE_MIN_WIDTH = 192;
+const OUTLINE_MAX_WIDTH = 480;
+const OUTLINE_WIDTH_STEP = 16;
+
+interface OutlineWidthDrag {
+  readonly pointerId: number;
+  readonly startX: number;
+  readonly startWidth: number;
+}
+
+function clampOutlineWidth(value: number): number {
+  if (!Number.isFinite(value)) return OUTLINE_DEFAULT_WIDTH;
+  return Math.min(OUTLINE_MAX_WIDTH, Math.max(OUTLINE_MIN_WIDTH, Math.round(value)));
+}
 
 export interface OutlineToolProps {
   readonly editor: NoteEditor;
@@ -66,6 +93,13 @@ function allNodeKeys(nodes: readonly OutlineNode[]): string[] {
 export function OutlineTool({ editor, userId, noteUid }: OutlineToolProps) {
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
+  const [storedWidth, setStoredWidth] = usePersistedState<number>(
+    OUTLINE_WIDTH_STORAGE_KEY,
+    OUTLINE_DEFAULT_WIDTH,
+  );
+  const width = clampOutlineWidth(storedWidth);
+  const [resizing, setResizing] = useState(false);
+  const widthDragRef = useRef<OutlineWidthDrag | null>(null);
   const [headings, setHeadings] = useState<OutlineHeadingInput[]>(() => collectHeadings(editor));
   const [collapsedKeys, setCollapsedKeys] = useState<Set<string>>(() => new Set());
   const [locatedKey, setLocatedKey] = useState<string | null>(null);
@@ -125,6 +159,67 @@ export function OutlineTool({ editor, userId, noteUid }: OutlineToolProps) {
     return () => window.clearTimeout(timer);
   }, [locatedKey, rows]);
 
+  useEffect(() => {
+    if (!resizing) return undefined;
+    const prevCursor = document.body.style.cursor;
+    const prevUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    return () => {
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevUserSelect;
+    };
+  }, [resizing]);
+
+  const handleResizePointerDown = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    widthDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startWidth: width,
+    };
+    try {
+      if (typeof event.currentTarget.setPointerCapture === "function") {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+    } catch {
+      // 合成事件或指针已释放时无法捕获，仍由元素上的 pointermove 处理拖动。
+    }
+    setResizing(true);
+  };
+
+  const handleResizePointerMove = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const drag = widthDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    setStoredWidth(clampOutlineWidth(drag.startWidth + event.clientX - drag.startX));
+  };
+
+  const handleResizeEnd = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const drag = widthDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    widthDragRef.current = null;
+    setResizing(false);
+    try {
+      if (typeof event.currentTarget.releasePointerCapture === "function") {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // 指针捕获已由浏览器释放时忽略。
+    }
+  };
+
+  const handleResizeKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    let next: number | null = null;
+    if (event.key === "ArrowLeft") next = width - OUTLINE_WIDTH_STEP;
+    else if (event.key === "ArrowRight") next = width + OUTLINE_WIDTH_STEP;
+    else if (event.key === "Home") next = OUTLINE_MIN_WIDTH;
+    else if (event.key === "End") next = OUTLINE_MAX_WIDTH;
+    if (next === null) return;
+    event.preventDefault();
+    setStoredWidth(clampOutlineWidth(next));
+  };
+
   const persist = useCallback((next: Set<string>) => {
     mutatedRef.current = true;
     setCollapsedKeys(next);
@@ -165,8 +260,14 @@ export function OutlineTool({ editor, userId, noteUid }: OutlineToolProps) {
     setLocatedKey(result.targetKey);
   };
 
+  const panelStyle = { "--note-outline-width": `${width}px` } as CSSProperties;
+
   return (
-    <aside className={collapsed ? "note-outline-panel note-outline-panel-collapsed" : "note-outline-panel"}>
+    <>
+      <aside
+        className={collapsed ? "note-outline-panel note-outline-panel-collapsed" : "note-outline-panel"}
+        style={panelStyle}
+      >
       <button
         type="button"
         className="note-outline-toggle"
@@ -276,5 +377,24 @@ export function OutlineTool({ editor, userId, noteUid }: OutlineToolProps) {
         </>
       )}
     </aside>
+      {!collapsed && (
+        <div
+          className={resizing ? "note-outline-resizer note-outline-resizer-dragging" : "note-outline-resizer"}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t("noteEditor.outlineResize")}
+          aria-valuemin={OUTLINE_MIN_WIDTH}
+          aria-valuemax={OUTLINE_MAX_WIDTH}
+          aria-valuenow={width}
+          tabIndex={0}
+          onPointerDown={handleResizePointerDown}
+          onPointerMove={handleResizePointerMove}
+          onPointerUp={handleResizeEnd}
+          onPointerCancel={handleResizeEnd}
+          onLostPointerCapture={handleResizeEnd}
+          onKeyDown={handleResizeKeyDown}
+        />
+      )}
+    </>
   );
 }

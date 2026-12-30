@@ -30,12 +30,11 @@
   position: sticky;
   top: 3.25rem;
   align-self: flex-start;
-  flex: 0 0 15rem;
-  width: 15rem;
+  flex: 0 0 var(--note-outline-width, 15rem);
+  width: var(--note-outline-width, 15rem);
   max-height: calc(100dvh - 3.5rem);
   overflow: auto;
   padding: 0.75rem;
-  border-right: 1px solid #e2e8f0;
   background: #f8fafc;
 }
 
@@ -43,7 +42,31 @@
   flex-basis: 2.75rem;
   width: 2.75rem;
   padding: 0.5rem;
+  border-right: 1px solid #e2e8f0;
 }
+
+.note-outline-resizer {
+  position: relative;
+  flex: 0 0 8px;
+  width: 8px;
+  align-self: stretch;
+  cursor: col-resize;
+  touch-action: none;
+}
+.note-outline-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: #e9eef5;
+  transition: background 0.12s ease;
+}
+.note-outline-resizer:hover::after,
+.note-outline-resizer:focus-visible::after,
+.note-outline-resizer-dragging::after { background: #93c5fd; }
+.note-outline-resizer:focus-visible { outline: none; }
 
 .note-outline-toggle {
   display: flex;
@@ -136,6 +159,7 @@
   flex: 1 1 auto;
   min-width: 0;
   padding-inline: 3px;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 .note-outline-item-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 1px; }
@@ -159,6 +183,7 @@
   font-style: italic;
   font-size: 0.75rem;
   line-height: 1.4;
+  white-space: normal;
   overflow-wrap: anywhere;
   background: repeating-linear-gradient(135deg, #e2e8f0 0 4px, #f8fafc 4px 8px);
 }
@@ -204,8 +229,9 @@
 }
 
 @media (max-width: 767px) {
-  .note-outline-panel { flex-basis: 10rem; width: 10rem; padding: 0.5rem; }
+  .note-outline-panel { flex-basis: 10rem; width: 10rem; padding: 0.5rem; border-right: 1px solid #e2e8f0; }
   .note-outline-panel-collapsed { flex-basis: 2.5rem; width: 2.5rem; }
+  .note-outline-resizer { display: none; }
   .note-editor-content { padding-inline: 8px; }
 }
 
