@@ -197,8 +197,13 @@ export function checkDomainMismatch(
   // Root-level placement: always allowed (creating a subject itself)
   if (parentSubject === "root") return { verdict: "allow" };
 
-  // Tier 1a: node_id prefix mismatch — hard block
-  if (parentSubject !== newSubject) {
+  // 非学科根节点（page:note 的 note-*、自由命名的 new-node-n2 / new-physics-* 等）不是学科，
+  // 不做学科前缀硬拦截，否则“在笔记节点下建页”会被误判成跨学科。
+  if (!Object.hasOwn(SUBJECT_DOMAINS, parentSubject)) return { verdict: "allow" };
+
+  // Tier 1a: node_id prefix mismatch — hard block.
+  // 仅当新旧前缀都是已知学科时才判跨学科；未知前缀（如 sr-*）不拼出“sr 领域”这种不存在的文案。
+  if (Object.hasOwn(SUBJECT_DOMAINS, newSubject) && parentSubject !== newSubject) {
     const parentDomain = SUBJECT_DOMAINS[parentSubject]?.[0] ?? parentSubject;
     const newDomain = SUBJECT_DOMAINS[newSubject]?.[0] ?? newSubject;
     return {

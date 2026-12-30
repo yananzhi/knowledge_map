@@ -574,6 +574,27 @@ describe("Guard", () => {
       const result = checkDomainMismatch("math-english-study", "英语语法", "math-probability", "math-other");
       assert.equal(result.verdict, "allow");
     });
+
+    it("allows placement under a page:note parent (note-* parent, sr-* new node)", () => {
+      const noteId = "note-jffiibbefjadeigdbcddbahbagcbfbib";
+      const result = checkDomainMismatch(
+        "sr-michelson-morley-experiment",
+        "迈克耳孙—莫雷实验：假设、预测与零结果",
+        noteId,
+        noteId,
+      );
+      assert.equal(result.verdict, "allow");
+    });
+
+    it("allows placement under a free-form parent node (new-* parent, math-* new node)", () => {
+      const result = checkDomainMismatch("math-fraction-add", "分数加法", "new-node-n2", null);
+      assert.equal(result.verdict, "allow");
+    });
+
+    it("does not treat an unknown new-node prefix as a subject domain", () => {
+      const result = checkDomainMismatch("sr-michelson-morley-experiment", "迈克耳孙—莫雷实验", "math-fraction", null);
+      assert.equal(result.verdict, "allow");
+    });
   });
 
   describe("guardCreateNode with domain mismatch check", () => {
@@ -623,6 +644,21 @@ describe("Guard", () => {
       );
       assert.equal(result.allowed, false);
       assert.ok(result.reason?.includes("语文"));
+    });
+
+    it("allows create_node under a page:note parent (note-* parent, sr-* page:intro)", async () => {
+      const noteId = "note-jffiibbefjadeigdbcddbahbagcbfbib";
+      const ctx: GuardContext = { ...makeCtx(), selectedNodeId: noteId };
+      const result = await guardCreateNode(
+        {
+          node_id: "sr-michelson-morley-experiment",
+          node_label: "迈克耳孙—莫雷实验：假设、预测与零结果",
+          parent_id: noteId,
+          node_type: "page:intro",
+        },
+        ctx
+      );
+      assert.equal(result.allowed, true);
     });
   });
 

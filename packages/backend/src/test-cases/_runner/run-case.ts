@@ -1,5 +1,6 @@
 import fse from "fs-extra";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { TestContext } from "../../agents/test-context.js";
 import { createMockModel, type MockLLMResponse, type MockToolCallTransform } from "../../agents/mock-llm.js";
 import { executeAgentFlow, type SSEEvent, type SkillBatchFlowOverrides } from "../../agents/agent-flow.js";
@@ -79,6 +80,8 @@ export interface InitialDataNode {
   html_content_file?: string;
   html_files?: string[];
   node_type?: string;
+  /** page:note 种子节点的身份（缺省随机生成）。 */
+  note_uid?: string;
   viz_files?: string[];
 }
 
@@ -454,6 +457,22 @@ async function seedInitialData(
 ): Promise<void> {
   const mapService = new MapService(dataDir);
   for (const node of initialData) {
+    if (node.node_type === "page:note") {
+      await mapService.addNoteNode(userId, node.parent, {
+        id: node.id,
+        label: node.label,
+        node_type: "page:note",
+        note_uid: node.note_uid ?? randomUUID(),
+        status: node.status ?? "unvisited",
+        children: node.children ?? [],
+        level: node.level ?? "general",
+        grade: node.grade,
+        tags: node.tags ?? [],
+        guidance: null,
+        _version: CURRENT_DATA_VERSION,
+      });
+      continue;
+    }
     const hasHtmlContent = !!(node.html || node.html_content_file);
     await mapService.addNode(userId, node.parent, {
       id: node.id,

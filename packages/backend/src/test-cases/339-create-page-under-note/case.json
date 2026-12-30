@@ -1,0 +1,72 @@
+{
+  "id": "339-create-page-under-note",
+  "name": "在笔记节点下创建知识页面",
+  "description": "Regression: checkDomainMismatch 曾把 page:note 节点 id 的 note-* 前缀当作学科，导致在笔记节点下建非 note-* 页面被误判为跨学科拦截。本用例验证选中 page:note 节点时 create_node 可以正常落页。",
+  "mode": "mock",
+  "initial_data": [
+    {
+      "id": "new-node-n2",
+      "label": "相对论与量子力学",
+      "parent": "root",
+      "status": "unvisited"
+    },
+    {
+      "id": "note-relativity-notes",
+      "label": "狭义相对论",
+      "parent": "new-node-n2",
+      "node_type": "page:note",
+      "note_uid": "67ed3562-4cc8-47fe-8c7a-7a6b44c87ced"
+    }
+  ],
+  "steps": [
+    {
+      "user_message": "在「狭义相对论」笔记下新建一个知识页面，讲讲迈克耳孙—莫雷实验",
+      "selected_node_id": "note-relativity-notes"
+    }
+  ],
+  "mock_responses": [
+    {
+      "multiRound": [
+        {
+          "toolCalls": [
+            {
+              "toolName": "create_node",
+              "args": {
+                "node_id": "sr-michelson-morley-experiment",
+                "node_label": "迈克耳孙—莫雷实验：假设、预测与零结果",
+                "parent_id": "note-relativity-notes",
+                "node_type": "page:intro",
+                "html": "<h1>迈克耳孙—莫雷实验</h1><p>实验没有测到以太风，零结果推动了狭义相对论的建立。</p>"
+              }
+            }
+          ]
+        },
+        {
+          "text": "已在「狭义相对论」笔记下建好页面。"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "data": {
+      "nodes/sr-michelson-morley-experiment/node.json": {
+        "exists": true,
+        "fields": {
+          "id": "sr-michelson-morley-experiment",
+          "label": "迈克耳孙—莫雷实验：假设、预测与零结果",
+          "parent": "note-relativity-notes",
+          "node_type": "page:intro",
+          "status": "unvisited"
+        }
+      },
+      "nodes/note-relativity-notes/node.json": {
+        "fields": {
+          "children": { "contains": "sr-michelson-morley-experiment" }
+        }
+      },
+      "nodes/sr-michelson-morley-experiment/sr-michelson-morley-experiment.html": {
+        "exists": true
+      }
+    }
+  }
+}
