@@ -2,6 +2,14 @@ import { TextSelection } from "@tiptap/pm/state";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiGetNoteOutlineState, apiPutNoteOutlineState } from "../../../services/api/index.js";
+import { OutlineIconButton } from "./OutlineIconButton.js";
+import {
+  OutlineChevronIcon,
+  OutlineCollapseToLevelIcon,
+  OutlineExpandAllIcon,
+  OutlineExpandNextIcon,
+  OutlineLocateIcon,
+} from "./outline-icons.js";
 import type { NoteEditor } from "./note-editor-schema.js";
 import {
   applyCollapseToLevel,
@@ -167,30 +175,37 @@ export function OutlineTool({ editor, userId, noteUid }: OutlineToolProps) {
         title={collapsed ? t("noteEditor.expandOutline") : t("noteEditor.collapseOutline")}
         onClick={() => setCollapsed(!collapsed)}
       >
-        <span aria-hidden="true">{collapsed ? "›" : "‹"}</span>
+        <OutlineChevronIcon direction={collapsed ? "right" : "left"} />
         {!collapsed && <span>{t("noteEditor.outline")}</span>}
       </button>
       {!collapsed && (
         <>
           <div className="note-outline-toolbar" role="toolbar" aria-label={t("noteEditor.outline")}>
-            <button
-              type="button"
+            <OutlineIconButton
               className="note-outline-locate"
-              aria-label={t("noteEditor.outlineLocate")}
-              title={t("noteEditor.outlineLocate")}
+              label={t("noteEditor.outlineLocate")}
               onClick={handleLocate}
-            >◎</button>
+            >
+              <OutlineLocateIcon />
+            </OutlineIconButton>
+            <span className="note-outline-toolbar-sep" aria-hidden="true" />
             {([1, 2, 3] as const).map((level) => (
-              <button
-                type="button"
+              <OutlineIconButton
                 key={level}
+                className="note-outline-level"
+                label={t(`noteEditor.outlineCollapseTo${level}`)}
                 onClick={() => persist(applyCollapseToLevel(tree, level))}
-              >{t(`noteEditor.outlineCollapseTo${level}`)}</button>
+              >
+                <OutlineCollapseToLevelIcon level={level} />
+              </OutlineIconButton>
             ))}
-            <button
-              type="button"
+            <OutlineIconButton
+              className="note-outline-expand-all"
+              label={t("noteEditor.outlineExpandAll")}
               onClick={() => persist(new Set())}
-            >{t("noteEditor.outlineExpandAll")}</button>
+            >
+              <OutlineExpandAllIcon />
+            </OutlineIconButton>
           </div>
           <nav className="note-outline" aria-label={t("noteEditor.outline")}>
             {rows.map(({ node, depth }) => {
@@ -212,15 +227,16 @@ export function OutlineTool({ editor, userId, noteUid }: OutlineToolProps) {
                   }}
                 >
                   {hasChildren ? (
-                    <button
-                      type="button"
+                    <OutlineIconButton
                       className="note-outline-chevron"
-                      aria-expanded={!nodeCollapsed}
-                      aria-label={nodeCollapsed
+                      label={nodeCollapsed
                         ? t("noteEditor.outlineExpandItem", { label })
                         : t("noteEditor.outlineCollapseItem", { label })}
+                      ariaExpanded={!nodeCollapsed}
                       onClick={() => persist(applyToggleCollapse(node, collapsedKeys))}
-                    >{nodeCollapsed ? "▸" : "▾"}</button>
+                    >
+                      <OutlineChevronIcon direction={nodeCollapsed ? "right" : "down"} />
+                    </OutlineIconButton>
                   ) : <span className="note-outline-chevron-spacer" aria-hidden="true" />}
                   {node.kind === "heading" ? (
                     <button
@@ -235,22 +251,22 @@ export function OutlineTool({ editor, userId, noteUid }: OutlineToolProps) {
                   )}
                   {hasChildren && (
                     <span className="note-outline-item-actions">
-                      <button
-                        type="button"
+                      <OutlineIconButton
                         className="note-outline-action"
-                        aria-label={t("noteEditor.outlineExpandNext", { label })}
-                        title={t("noteEditor.outlineExpandNext", { label })}
+                        label={t("noteEditor.outlineExpandNext", { label })}
                         disabled={!nodeCollapsed}
                         onClick={() => persist(applyExpandNext(node, collapsedKeys))}
-                      >{t("noteEditor.outlineNextLevelShort")}</button>
-                      <button
-                        type="button"
+                      >
+                        <OutlineExpandNextIcon />
+                      </OutlineIconButton>
+                      <OutlineIconButton
                         className="note-outline-action"
-                        aria-label={t("noteEditor.outlineExpandSubtree", { label })}
-                        title={t("noteEditor.outlineExpandSubtree", { label })}
+                        label={t("noteEditor.outlineExpandSubtree", { label })}
                         disabled={!subtreeCollapsed}
                         onClick={() => persist(applyExpandSubtree(node, collapsedKeys))}
-                      >{t("noteEditor.outlineExpandAll")}</button>
+                      >
+                        <OutlineExpandAllIcon />
+                      </OutlineIconButton>
                     </span>
                   )}
                 </div>

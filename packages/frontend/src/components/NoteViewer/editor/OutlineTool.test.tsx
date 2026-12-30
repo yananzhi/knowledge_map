@@ -197,6 +197,36 @@ describe("OutlineTool layout and per-item controls", () => {
     expect(screen.queryByRole("button", { name: "全部展开：细A1a" })).not.toBeInTheDocument();
   });
 
+  it("renders icon-only controls and exposes explanatory tooltips on hover/focus", async () => {
+    await renderOutline();
+    for (const name of ["定位到当前焦点", "收缩至一级", "收缩至二级", "收缩至三级", "全部展开"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.querySelector("svg")).not.toBeNull();
+      expect(button).toHaveTextContent("");
+    }
+    const next = screen.getByRole("button", { name: "只展开下一级：根A" });
+    expect(next.querySelector("svg")).not.toBeNull();
+    expect(next).toHaveTextContent("");
+    expect(next).toBeDisabled();
+    const expandAllItem = screen.getByRole("button", { name: "全部展开：根A" });
+    expect(expandAllItem.querySelector("svg")).not.toBeNull();
+    expect(expandAllItem).toHaveTextContent("");
+
+    const collapse1 = screen.getByRole("button", { name: "收缩至一级" });
+    fireEvent.mouseOver(collapse1);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("收缩至一级");
+    fireEvent.mouseOut(collapse1);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.focus(collapse1);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("收缩至一级");
+    fireEvent.blur(collapse1);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.mouseOver(next);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("只展开下一级：根A");
+  });
+
   it("collapse arrow hides whole subtree and preserves inner collapse states when parents reopen", async () => {
     await renderOutline();
     fireEvent.click(screen.getByRole("button", { name: "折叠：节A1" }));

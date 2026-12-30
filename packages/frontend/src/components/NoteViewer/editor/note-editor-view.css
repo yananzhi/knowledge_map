@@ -61,8 +61,9 @@
 }
 
 .note-outline-toggle:hover { background: #e2e8f0; }
-.note-outline-toggle span:first-child { font-size: 1.25rem; line-height: 1; }
-.note-outline-panel .note-outline { margin-top: 0.5rem; }
+.note-outline-toggle .note-outline-icon { width: 16px; height: 16px; color: #64748b; }
+.note-outline-panel-collapsed .note-outline-toggle { justify-content: center; padding-inline: 0; }
+.note-outline-panel .note-outline { margin-top: 0.35rem; }
 .note-outline-panel .note-outline button {
   border: 0;
   border-radius: 4px;
@@ -77,52 +78,77 @@
 
 .note-outline-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-top: 0.5rem;
+  align-items: center;
+  gap: 0.15rem;
+  margin-top: 0.45rem;
 }
+.note-outline-toolbar .note-outline-icon-wrap:last-child { margin-inline-start: auto; }
 .note-outline-toolbar button {
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  padding: 0.2rem 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
   color: #475569;
-  background: #fff;
+  background: transparent;
   cursor: pointer;
-  font: 0.6875rem/1.3 system-ui, "Segoe UI", sans-serif;
 }
-.note-outline-toolbar button:hover { color: #1d4ed8; background: #eff6ff; }
-.note-outline-toolbar .note-outline-locate { font-size: 0.875rem; line-height: 1; }
+.note-outline-toolbar button:hover { color: #1d4ed8; background: #dbeafe; }
+.note-outline-toolbar .note-outline-icon { width: 18px; height: 18px; }
+.note-outline-toolbar-sep {
+  flex: 0 0 1px;
+  width: 1px;
+  height: 16px;
+  margin: 0 0.2rem;
+  background: #d7e0eb;
+}
+.note-outline-icon-wrap { position: relative; display: inline-flex; flex: 0 0 auto; }
+.note-outline-icon { display: block; flex: 0 0 auto; }
 .note-outline-panel .note-outline { display: flex; flex-direction: column; gap: 1px; }
 .note-outline-row {
   display: flex;
   align-items: center;
   gap: 2px;
   min-width: 0;
-  border-radius: 4px;
+  padding-inline-end: 2px;
+  border-radius: 6px;
 }
-.note-outline-row-located { background: #fef3c7; }
+.note-outline-row:hover { background: #eef4fb; }
+.note-outline-row-located,
+.note-outline-row-located:hover { background: #fef3c7; }
 .note-outline-panel .note-outline .note-outline-chevron,
 .note-outline-panel .note-outline .note-outline-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
-  padding: 0.15rem 0.2rem;
+  padding: 0;
   color: #64748b;
   line-height: 1;
 }
-.note-outline-chevron-spacer { flex: 0 0 1rem; width: 1rem; }
+.note-outline-panel .note-outline .note-outline-chevron { width: 20px; height: 24px; }
+.note-outline-panel .note-outline .note-outline-chevron .note-outline-icon { width: 16px; height: 16px; }
+.note-outline-chevron-spacer { flex: 0 0 20px; width: 20px; height: 1px; }
 .note-outline-panel .note-outline .note-outline-item {
   flex: 1 1 auto;
   min-width: 0;
+  padding-inline: 3px;
   overflow-wrap: anywhere;
 }
-.note-outline-item-actions { display: inline-flex; flex: 0 0 auto; gap: 1px; }
-.note-outline-panel .note-outline .note-outline-action {
-  font-size: 0.625rem;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-}
+.note-outline-item-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 1px; }
+.note-outline-panel .note-outline .note-outline-action { width: 24px; height: 24px; }
+.note-outline-panel .note-outline .note-outline-action .note-outline-icon { width: 16px; height: 16px; }
 .note-outline-panel .note-outline .note-outline-action:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: default;
+  pointer-events: none;
+}
+.note-outline-panel .note-outline .note-outline-action:disabled:hover {
+  color: #64748b;
+  background: transparent;
 }
 .note-outline-virtual-text {
   flex: 1 1 auto;
@@ -136,6 +162,35 @@
   overflow-wrap: anywhere;
   background: repeating-linear-gradient(135deg, #e2e8f0 0 4px, #f8fafc 4px 8px);
 }
+.note-outline-tooltip {
+  position: fixed;
+  z-index: 10000;
+  max-width: 15rem;
+  padding: 0.28rem 0.5rem;
+  border-radius: 6px;
+  color: #f8fafc;
+  background: #1e293b;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+  font: 500 0.75rem/1.4 system-ui, "Segoe UI", sans-serif;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.note-outline-tooltip::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+.note-outline-tooltip-above { transform: translate(-50%, -100%); }
+.note-outline-tooltip-above::before { top: auto; bottom: -3px; }
 
 .note-editor-content {
   width: 100%;
