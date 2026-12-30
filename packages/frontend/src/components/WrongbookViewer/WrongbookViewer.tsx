@@ -13,6 +13,7 @@ import { useIsMobile } from "../../contexts/DeviceContext.js";
 import { extractDomSelection } from "../../services/selection/dom-selection.js";
 import { buildWrongbookSelectionContext } from "../../services/selection/context-builders.js";
 import { openSelectionAsk } from "../../services/selection/selection-ask-store.js";
+import { getRangeAnchorRect } from "../SelectionMenu/selection-menu-position.js";
 
 // Inline LaTeX-aware markdown renderer for wrongbook fields.
 // Uses the same remarkMath + rehypeKatex stack as ChatPanel/MessageContent
@@ -160,7 +161,14 @@ export function WrongbookViewer({ nodeId, onNavigateBack }: WrongbookViewerProps
     const context = buildSelectionContext();
     if (!context) return;
     event.preventDefault();
-    openSelectionAsk({ context, anchor: { x: event.clientX, y: event.clientY }, mode: "menu" });
+    const selection = window.getSelection();
+    const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    const anchorRect = getRangeAnchorRect(range);
+    openSelectionAsk({
+      context,
+      anchor: { x: event.clientX, y: event.clientY, ...(anchorRect ? { rect: anchorRect } : {}) },
+      mode: "menu",
+    });
   }, [buildSelectionContext]);
 
   useEffect(() => {
@@ -173,16 +181,14 @@ export function WrongbookViewer({ nodeId, onNavigateBack }: WrongbookViewerProps
         const context = buildSelectionContext();
         if (!context) return;
         const selection = window.getSelection();
-        const rect = selection && selection.rangeCount > 0
-          ? selection.getRangeAt(0).getBoundingClientRect()
-          : null;
+        const rect = getRangeAnchorRect(selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null);
         openSelectionAsk({
           context,
           anchor: rect
             ? {
                 x: rect.left + rect.width / 2,
                 y: rect.bottom,
-                rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+                rect,
               }
             : { x: 0, y: 0 },
           mode: "pill",

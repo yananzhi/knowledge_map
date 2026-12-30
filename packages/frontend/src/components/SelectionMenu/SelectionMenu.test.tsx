@@ -192,7 +192,8 @@ describe("SelectionMenu", () => {
     // edit built-in label/prompt
     fireEvent.change(screen.getByTestId("selection-manage-label-0"), { target: { value: "再讲讲" } });
     fireEvent.change(screen.getByTestId("selection-manage-prompt-0"), { target: { value: "请再讲一遍" } });
-    // delete the second preset
+    // delete the second preset: select it in the list first, then delete from the editor toolbar
+    fireEvent.click(screen.getByTestId("selection-manage-item-1"));
     fireEvent.click(screen.getByTestId("selection-manage-delete-1"));
     // add a new one
     fireEvent.click(screen.getByTestId("selection-manage-add"));
@@ -253,5 +254,133 @@ describe("SelectionMenu", () => {
     await screen.findByTestId("selection-preset-explain-more");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("selection-menu")).not.toBeInTheDocument();
+  });
+
+  it("desktop: focuses the input on open; Enter sends while Shift+Enter and IME Enter do not", async () => {
+    const { sendMessageWithSelection } = renderMenu();
+    openMenu();
+    const input = await screen.findByTestId("selection-menu-input");
+    await waitFor(() => expect(document.activeElement).toBe(input));
+
+    fireEvent.change(input, { target: { value: "第一行" } });
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(sendMessageWithSelection).not.toHaveBeenCalled();
+    expect(screen.getByTestId("selection-menu")).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(sendMessageWithSelection).toHaveBeenCalledWith("第一行", pageContext);
+    expect(screen.queryByTestId("selection-menu")).not.toBeInTheDocument();
+  });
+
+  it("only shows expand toggle when the quote overflows, and toggles expanded state", async () => {
+    renderMenu();
+    openMenu();
+    await screen.findByTestId("selection-preset-explain-more");
+    expect(screen.queryByTestId("selection-quote-expand")).not.toBeInTheDocument();
+
+    const quote = screen.getByTestId("selection-quote-text");
+    Object.defineProperty(quote, "scrollHeight", { configurable: true, value: 180 });
+    Object.defineProperty(quote, "clientHeight", { configurable: true, value: 64 });
+    fireEvent(window, new Event("resize"));
+
+    const toggle = await screen.findByTestId("selection-quote-expand");
+    expect(toggle).toHaveTextContent("展开全文");
+    fireEvent.click(toggle);
+    expect(quote).toHaveClass("is-expanded");
+    expect(toggle).toHaveTextContent("收起");
+    fireEvent.click(toggle);
+    expect(quote).not.toHaveClass("is-expanded");
+    expect(toggle).toHaveTextContent("展开全文");
+  });
+
+  it("shows a loading skeleton while presets load and enables manage afterwards", async () => {
+    let resolveLoad!: (value: { prompts: SelectionPrompt[]; customized: boolean }) => void;
+    mocks.apiGetSelectionPrompts.mockImplementation(() => new Promise((resolve) => {
+      resolveLoad = resolve;
+    }));
+    renderMenu();
+    openMenu();
+    expect(await screen.findByTestId("selection-presets-loading")).toBeInTheDocument();
+    expect(screen.getByTestId("selection-manage-button")).toBeDisabled();
+
+    await act(async () => {
+      resolveLoad({ prompts: [explainPrompt, kidPrompt], customized: true });
+    });
+    await waitFor(() => expect(screen.getByTestId("selection-manage-button")).not.toBeDisabled());
+    expect(screen.queryByTestId("selection-presets-loading")).not.toBeInTheDocument();
+    expect(screen.getByTestId("selection-preset-kid-mode")).toHaveTextContent(kidPrompt.label);
+  });
+
+  it("shows an empty state with an add action that opens the manager", async () => {
+    mocks.apiGetSelectionPrompts.mockResolvedValue({ prompts: [], customized: true });
+    renderMenu();
+    openMenu();
+    const emptyAdd = await screen.findByTestId("selection-empty-manage");
+    expect(screen.getByTestId("selection-presets")).toHaveTextContent("暂无快捷提问");
+    fireEvent.click(emptyAdd);
+    expect(screen.getByTestId("selection-manager")).toBeInTheDocument();
+    expect(screen.getByTestId("selection-manage-empty")).toBeInTheDocument();
+  });
+
+  it("Esc closes the manager first and then the menu; outside click keeps an open manager", async () => {
+    renderMenu();
+    openMenu();
+    await screen.findByTestId("selection-preset-explain-more");
+    fireEvent.click(screen.getByTestId("selection-manage-button"));
+    expect(screen.getByTestId("selection-manager")).toBeInTheDocument();
+
+    fireEvent.pointerDown(document.body);
+    expect(screen.getByTestId("selection-manager")).toBeInTheDocument();
+    expect(screen.getByTestId("selection-menu")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("selection-manager")).not.toBeInTheDocument();
+    expect(screen.getByTestId("selection-menu")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("selection-menu")).not.toBeInTheDocument();
+  });
+
+  it("clicking the manager backdrop closes only the manager", async () => {
+    renderMenu();
+    openMenu();
+    await screen.findByTestId("selection-preset-explain-more");
+    fireEvent.click(screen.getByTestId("selection-manage-button"));
+    fireEvent.pointerDown(screen.getByTestId("selection-manager"));
+    expect(screen.queryByTestId("selection-manager")).not.toBeInTheDocument();
+    expect(screen.getByTestId("selection-menu")).toBeInTheDocument();
+  });
+
+  it("mobile: manages presets in the full-screen list/edit flow and returns to the sheet after save", async () => {
+    mocks.apiPutSelectionPrompts.mockImplementation(async (_userId: string, prompts: SelectionPrompt[]) => ({
+      prompts,
+      customized: true,
+    }));
+    const { sendMessageWithSelection } = renderMenu(true);
+    openMenu("pill");
+    fireEvent.click(screen.getByTestId("selection-ask-pill"));
+    await screen.findByTestId("selection-preset-explain-more");
+    fireEvent.click(screen.getByTestId("selection-manage-button"));
+
+    expect(screen.getByTestId("selection-manager")).toBeInTheDocument();
+    expect(screen.queryByTestId("selection-manage-label-0")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("selection-manage-item-1"));
+    expect(screen.getByTestId("selection-manage-label-1")).toHaveValue(kidPrompt.label);
+    fireEvent.change(screen.getByTestId("selection-manage-label-1"), { target: { value: "给小学生讲" } });
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("selection-manage-label-1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("selection-manage-item-1")).toHaveTextContent("给小学生讲");
+
+    fireEvent.click(screen.getByTestId("selection-manage-item-1"));
+    expect(screen.getByTestId("selection-manage-label-1")).toHaveValue("给小学生讲");
+    fireEvent.click(screen.getByTestId("selection-manage-save"));
+
+    await waitFor(() => expect(mocks.apiPutSelectionPrompts).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId("selection-manager")).not.toBeInTheDocument());
+    expect(screen.getByTestId("selection-sheet-backdrop")).toBeInTheDocument();
+    expect(screen.getByTestId("selection-preset-kid-mode")).toHaveTextContent("给小学生讲");
+    expect(sendMessageWithSelection).not.toHaveBeenCalled();
   });
 });

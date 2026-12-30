@@ -260,22 +260,28 @@ export function PageViewer({ url, needsRefresh, onRefresh, onNavigateBack, onSub
           const iframeRect = iframeRef.current?.getBoundingClientRect();
           const baseLeft = iframeRect?.left ?? 0;
           const baseTop = iframeRect?.top ?? 0;
+          const r = p.rect;
+          const screenRect = r
+            ? {
+                left: baseLeft + r.left,
+                top: baseTop + r.top,
+                right: baseLeft + r.right,
+                bottom: baseTop + r.bottom,
+                width: r.width,
+                height: r.height,
+              }
+            : undefined;
           if (p.kind === "contextmenu") {
             const x = p.point ? baseLeft + p.point.x : baseLeft + (p.rect?.left ?? 0);
             const y = p.point ? baseTop + p.point.y : baseTop + (p.rect?.top ?? 0);
-            openSelectionAsk({ context, anchor: { x, y }, mode: "menu" });
+            const rect = screenRect && (screenRect.width > 0 || screenRect.height > 0) ? screenRect : undefined;
+            openSelectionAsk({
+              context,
+              anchor: { x, y, ...(rect ? { rect } : {}) },
+              mode: "menu",
+            });
           } else if (isMobile) {
-            const r = p.rect;
-            const rect = r
-              ? {
-                  left: baseLeft + r.left,
-                  top: baseTop + r.top,
-                  right: baseLeft + r.right,
-                  bottom: baseTop + r.bottom,
-                  width: r.width,
-                  height: r.height,
-                }
-              : undefined;
+            const rect = screenRect;
             openSelectionAsk({
               context,
               anchor: {

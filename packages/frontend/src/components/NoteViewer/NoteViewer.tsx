@@ -22,6 +22,7 @@ import { NoteHistoryPanel } from "./NoteHistoryPanel.js";
 import { createNoteImageApiQueue, type NoteImageQueue } from "./editor/note-images.js";
 import type { PastedNoteImage } from "./editor/note-clipboard-images.js";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
+import { getRangeAnchorRect } from "../SelectionMenu/selection-menu-position.js";
 import { extractDomSelection } from "../../services/selection/dom-selection.js";
 import { buildNoteSelectionContext } from "../../services/selection/context-builders.js";
 import {
@@ -224,7 +225,12 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
     event.preventDefault();
     clearSelectionHighlight();
     ownHighlightRef.current = range ? applySelectionHighlight(range) : false;
-    openSelectionAsk({ context, anchor: { x: event.clientX, y: event.clientY }, mode: "menu" });
+    const anchorRect = getRangeAnchorRect(range);
+    openSelectionAsk({
+      context,
+      anchor: { x: event.clientX, y: event.clientY, ...(anchorRect ? { rect: anchorRect } : {}) },
+      mode: "menu",
+    });
   }, [buildSelectionContext]);
   useEffect(() => {
     if (!isMobile || active === false) return;
@@ -236,16 +242,14 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
         const context = buildSelectionContext();
         if (!context) return;
         const selection = window.getSelection();
-        const rect = selection && selection.rangeCount > 0
-          ? selection.getRangeAt(0).getBoundingClientRect()
-          : null;
+        const rect = getRangeAnchorRect(selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null);
         openSelectionAsk({
           context,
           anchor: rect
             ? {
                 x: rect.left + rect.width / 2,
                 y: rect.bottom,
-                rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+                rect,
               }
             : { x: 0, y: 0 },
           mode: "pill",
