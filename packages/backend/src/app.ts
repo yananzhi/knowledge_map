@@ -40,6 +40,7 @@ import { batchQueryRoutes } from "./routes/batch-query-routes.js";
 import { skillsRoutes } from "./routes/skills-routes.js";
 import { dependencyGraphRoutes } from "./routes/dependency-graph-routes.js";
 import { viewStateRoutes } from "./routes/view-state-routes.js";
+import { noteOutlineStateRoutes } from "./routes/note-outline-state-routes.js";
 import { selectionPromptsRoutes } from "./routes/selection-prompts-routes.js";
 import { mcpPageRoutes } from "./routes/mcp-page-routes.js";
 import { mcpBatchRoutes } from "./routes/mcp-batch-routes.js";
@@ -170,6 +171,8 @@ export async function createApp(options: CreateAppOptions): Promise<FastifyInsta
   // 跨端视图状态同步（view-state）：普通用户鉴权即可，无需 DEBUG_TOKEN；
   // desktop 与 server 都走 HttpTransport ⇒ 天然双模式可用，零 IPC。
   await app.register(viewStateRoutes);
+  // 笔记大纲折叠状态：后端进程内存（不落盘），按 userId + noteUid 共享。
+  await app.register(noteOutlineStateRoutes);
   await app.register(selectionPromptsRoutes);
   await app.register(mcpPageRoutes);
   await app.register(mcpBatchRoutes);

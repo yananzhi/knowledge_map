@@ -101,6 +101,9 @@ function NoteEditorSuggestionMenu({
 
 export interface NoteEditorViewProps {
   readonly markdown: string;
+  /** 大纲折叠状态的后端内存归属（用户 + 笔记）。 */
+  readonly outlineUserId?: string;
+  readonly outlineNoteUid?: string;
   /**
    * Changes only when the parent wants the editor to reload `markdown` from
    * scratch (first open, confirmed merge, restore). Saving a draft or a server
@@ -119,6 +122,8 @@ export interface NoteEditorViewProps {
 
 export function NoteEditorView({
   markdown,
+  outlineUserId,
+  outlineNoteUid,
   documentToken,
   readOnly = false,
   renderToolbar,
@@ -291,7 +296,7 @@ export function NoteEditorView({
         }} />}
       </div>}
       <div className="note-editor-workspace">
-      {adapter && <OutlineTool editor={editor} />}
+      {adapter && <OutlineTool editor={editor} userId={outlineUserId} noteUid={outlineNoteUid} />}
       <div className="note-editor-content" data-testid="note-editor">
         {adapter && !readOnly && <TableTools editor={editor} />}
         <MathReadOnly.Provider value={readOnly || !!loadError}>

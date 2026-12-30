@@ -1422,6 +1422,8 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
             <Suspense fallback={<p role="status">{t("note.loadingEditor")}</p>}>
               <NoteEditorView
                 markdown={editorSource}
+                outlineUserId={scope.userId}
+                outlineNoteUid={noteUid}
                 documentToken={editorToken}
                 readOnly={readOnly}
                 onAdapterReady={(adapter) => {
