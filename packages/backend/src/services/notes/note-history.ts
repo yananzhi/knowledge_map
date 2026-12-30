@@ -7,7 +7,6 @@ import {
   type NoteHistoryEntry,
   type NoteHistoryPage,
   type NoteHistorySource,
-  type NoteHistoryState,
   type NoteScope,
   type NoteTarget,
   type KnowledgeNode,
@@ -27,6 +26,9 @@ const NOTE_HISTORY_READ_LIMIT = 100_000;
 const EMPTY_MARKDOWN_HASH = hashNoteMarkdown("");
 const CANDIDATE_COMMITS_CACHE = new Map<string, { readonly head: string | null; readonly commits: readonly GitPathCommitInfo[] }>();
 const CANDIDATE_COMMITS_CACHE_LIMIT = 500;
+/** Commit contents are immutable, so a snapshot read at (commit, noteUid) can be reused across reads. */
+const COMMITTED_SNAPSHOT_CACHE = new Map<string, CommittedNoteSnapshot>();
+const COMMITTED_SNAPSHOT_CACHE_LIMIT = 200;
 
 /**
  * git `%aI` keeps the committer's numeric offset (`+08:00`), while the shared
@@ -91,28 +93,35 @@ export class NoteHistoryService {
     });
   }
 
-  async getState(
+  /**
+   * Align the scheduled auto-commit with the manuscript on disk: drop a stale
+   * pending entry once the content matches the latest commit, or schedule one
+   * when the manuscript is newer than history (e.g. notes written before
+   * history existed). Only history entry points call this; plain note reads
+   * stay git-free.
+   */
+  async reconcileSchedule(
     target: NoteTarget,
     markdown: string,
     assets: readonly NoteAsset[],
-  ): Promise<NoteHistoryState> {
+  ): Promise<void> {
     const available = await this.options.gitService.isGitAvailable().catch(() => false);
+    if (!available) return;
     const schedulerState = await this.scheduler.getState();
-    let pending = schedulerState.pending.some((entry) => entry.noteUid === target.noteUid);
-    if (!available) return { available: false, lastCommit: null, pending };
-
+    const pending = schedulerState.pending.some((entry) => entry.noteUid === target.noteUid);
     const latest = await this.findLatest(target);
-    const lastCommit = latest?.commit.fullHash ?? null;
     const currentHash = hashNoteMarkdown(markdown, assets.map((asset) => `${asset.path}:${asset.sha256}`).sort());
     const latestHash = latest?.snapshot.contentHash ?? EMPTY_MARKDOWN_HASH;
     if (currentHash === latestHash) {
       if (pending) await this.scheduler.removeNote(target.noteUid);
-      pending = false;
     } else if (!pending) {
       await this.recordSaved(target, markdown, assets);
-      pending = true;
     }
-    return { available: true, lastCommit, pending };
+  }
+
+  /** Committed content no longer needs a scheduled auto-commit entry. */
+  private async clearScheduledCommit(target: NoteTarget): Promise<void> {
+    await this.scheduler.removeNote(target.noteUid);
   }
 
   async getLatestCommitHash(target: NoteTarget): Promise<string | null> {
@@ -253,6 +262,7 @@ export class NoteHistoryService {
     if (!saved || saved.snapshot.contentHash !== contentHash) {
       throw new NoteHistoryServiceError("HISTORY_UNAVAILABLE", "Git 未能确认恢复后的笔记版本");
     }
+    await this.clearScheduledCommit(target);
     return commit;
   }
 
@@ -343,6 +353,7 @@ export class NoteHistoryService {
     const contentHash = hashNoteMarkdown(markdown, assets.map((asset) => `${asset.path}:${asset.sha256}`).sort());
     const latest = await this.findLatest(target);
     if (latest?.snapshot.contentHash === contentHash) {
+      await this.clearScheduledCommit(target);
       return { entry: this.toEntry(latest.commit, latest.snapshot, !latest.snapshot.assets.some((asset) => asset.missing)), existing: true };
     }
 
@@ -369,6 +380,7 @@ export class NoteHistoryService {
       throw new NoteHistoryServiceError("HISTORY_UNAVAILABLE", "Git 未能确认手动版本，请保留当前笔记并重试");
     }
     const entry = this.toEntry(latestAfterCommit.commit, latestAfterCommit.snapshot, !latestAfterCommit.snapshot.assets.some((asset) => asset.missing));
+    await this.clearScheduledCommit(target);
     return { entry, existing: latestAfterCommit.commit.fullHash !== commit.fullHash };
   }
 
@@ -494,46 +506,58 @@ export class NoteHistoryService {
 
     // Discover every node id this immutable note may have had. node.json carries
     // the UID, so commits where the UID string was added/removed reveal renamed
-    // node directories; the current id is always included.
+    // node directories; the current id is always included. The independent git
+    // queries start together, and the path log for the current id does not wait
+    // for rename discovery.
     const nodeIds = new Set<string>([target.nodeId]);
-    const uidCommits = await this.options.gitService.getLogForString(
-      this.options.dirKey,
-      target.noteUid,
-    );
-    for (const commit of uidCommits) {
-      const files = await this.options.gitService.listFilesAtCommit(this.options.dirKey, commit.fullHash);
-      for (const filePath of files) {
-        if (!/^nodes\/[a-z]+(?:-[a-z]+)*\/node\.json$/.test(filePath)) continue;
-        const bytes = await this.options.gitService.readBufferAtCommit(
-          this.options.dirKey,
-          commit.fullHash,
-          filePath,
-          1024 * 1024,
-        );
-        if (!bytes) continue;
-        const node = parseNodeRecord(bytes.toString("utf8"));
-        if (node?.note_uid === target.noteUid && node.node_type === "page:note") {
-          const nodeId = filePath.split("/")[1];
-          if (nodeId) nodeIds.add(nodeId);
-        }
-      }
-    }
-
-    const [pathLogs, byUid] = await Promise.all([
-      Promise.all([...nodeIds].map((nodeId) => this.options.gitService.getLogForPath(
-        this.options.dirKey,
-        `nodes/${nodeId}/note.md`,
-        NOTE_HISTORY_READ_LIMIT,
-        true,
-      ))),
+    const [uidCommits, byUid, currentNodeLogs] = await Promise.all([
+      this.options.gitService.getLogForString(this.options.dirKey, target.noteUid),
       this.options.gitService.getLogForGrep(
         this.options.dirKey,
         `Note-Uid: ${target.noteUid}`,
         NOTE_HISTORY_READ_LIMIT,
       ),
+      this.options.gitService.getLogForPath(
+        this.options.dirKey,
+        `nodes/${target.nodeId}/note.md`,
+        NOTE_HISTORY_READ_LIMIT,
+        true,
+      ),
     ]);
+    const uidFileMatches = await Promise.all(uidCommits.map(async (commit) => {
+      const files = await this.options.gitService.grepFilesAtCommit(
+        this.options.dirKey,
+        commit.fullHash,
+        target.noteUid,
+        "nodes",
+      );
+      return files
+        .filter((filePath) => /^nodes\/[a-z]+(?:-[a-z]+)*\/node\.json$/.test(filePath))
+        .map((filePath) => ({ commitHash: commit.fullHash, filePath }));
+    }));
+    const uidNodeFiles = uidFileMatches.flat();
+    const uidNodeContents = await Promise.all(uidNodeFiles.map(async ({ commitHash, filePath }) => ({
+      filePath,
+      content: await this.options.gitService.readFileAtCommit(this.options.dirKey, commitHash, filePath),
+    })));
+    for (const { filePath, content } of uidNodeContents) {
+      if (content === null || content.length > 1024 * 1024) continue;
+      const node = parseNodeRecord(content);
+      if (node?.note_uid === target.noteUid && node.node_type === "page:note") {
+        const nodeId = filePath.split("/")[1];
+        if (nodeId) nodeIds.add(nodeId);
+      }
+    }
+
+    const extraNodeIds = [...nodeIds].filter((nodeId) => nodeId !== target.nodeId);
+    const extraNodeLogs = await Promise.all(extraNodeIds.map((nodeId) => this.options.gitService.getLogForPath(
+      this.options.dirKey,
+      `nodes/${nodeId}/note.md`,
+      NOTE_HISTORY_READ_LIMIT,
+      true,
+    )));
     const merged = new Map<string, GitPathCommitInfo>();
-    for (const commit of [...pathLogs.flat(), ...byUid]) {
+    for (const commit of [...currentNodeLogs, ...extraNodeLogs.flat(), ...byUid]) {
       if (!merged.has(commit.fullHash)) merged.set(commit.fullHash, commit);
     }
     const commits = [...merged.values()].sort((left, right) => {
@@ -568,50 +592,70 @@ export class NoteHistoryService {
     currentNodeId: string,
     commitInfo?: GitPathCommitInfo,
   ): Promise<{ readonly commit: GitPathCommitInfo; readonly snapshot: CommittedNoteSnapshot } | null> {
-    const nodePath = await this.findNodePathAtCommit(commitHash, noteUid, currentNodeId);
-    if (!nodePath) return null;
-    const nodeId = nodePath.split("/")[1] ?? "";
-    if (!isValidNodeId(nodeId)) return null;
-    const rawMarkdown = await this.readUtf8AtCommit(commitHash, `nodes/${nodeId}/note.md`);
-    if (rawMarkdown === null) return null;
-    const nodeJson = await this.readUtf8AtCommit(commitHash, nodePath);
-    if (nodeJson === null) return null;
-    const nodeRecord = parseNodeRecord(nodeJson);
-    if (!nodeRecord || nodeRecord.note_uid !== noteUid || nodeRecord.node_type !== "page:note") return null;
+    const commit = commitInfo ?? {
+      hash: commitHash.slice(0, 7),
+      fullHash: commitHash,
+      message: "",
+      timestamp: new Date(0).toISOString(),
+      parents: [],
+    };
+    const cacheKey = `${this.options.mapDir}\0${commitHash}\0${noteUid}`;
+    const cached = COMMITTED_SNAPSHOT_CACHE.get(cacheKey);
+    if (cached) return { commit, snapshot: cached };
+
+    const source = await this.findSnapshotSourceAtCommit(commitHash, noteUid, currentNodeId);
+    if (!source) return null;
+    const { nodeId, label, markdown: rawMarkdown } = source;
     const assets = await this.options.assets.readHistoricalAssets(rawMarkdown, async (assetPath) => {
       const relative = assetPath.startsWith("./") ? assetPath.slice(2) : assetPath;
       return this.options.gitService.readBufferAtCommit(this.options.dirKey, commitHash, `nodes/${nodeId}/${relative}`);
     });
-    return {
-      commit: commitInfo ?? {
-        hash: commitHash.slice(0, 7),
-        fullHash: commitHash,
-        message: "",
-        timestamp: new Date(0).toISOString(),
-        parents: [],
-      },
-      snapshot: {
-        nodeId,
-        label: nodeRecord.label,
-        markdown: rawMarkdown,
-        assets,
-        contentHash: hashNoteMarkdown(rawMarkdown, assets.map((asset) => `${asset.path}:${asset.sha256}`).sort()),
-      },
+    const snapshot: CommittedNoteSnapshot = {
+      nodeId,
+      label,
+      markdown: rawMarkdown,
+      assets,
+      contentHash: hashNoteMarkdown(rawMarkdown, assets.map((asset) => `${asset.path}:${asset.sha256}`).sort()),
     };
+    if (COMMITTED_SNAPSHOT_CACHE.size >= COMMITTED_SNAPSHOT_CACHE_LIMIT) {
+      const oldestKey = COMMITTED_SNAPSHOT_CACHE.keys().next().value;
+      if (oldestKey !== undefined) COMMITTED_SNAPSHOT_CACHE.delete(oldestKey);
+    }
+    COMMITTED_SNAPSHOT_CACHE.set(cacheKey, snapshot);
+    return { commit, snapshot };
   }
 
-  private async findNodePathAtCommit(commitHash: string, noteUid: string, currentNodeId: string): Promise<string | null> {
-    const currentPath = "nodes/" + currentNodeId + "/node.json";
-    const currentJson = await this.readUtf8AtCommit(commitHash, currentPath);
+  /**
+   * Locate the note's node record and Markdown at a commit. The common case
+   * (node directory unchanged) reads node.json and note.md in parallel; a
+   * renamed node directory falls back to grepping node.json records for the
+   * immutable note UID.
+   */
+  private async findSnapshotSourceAtCommit(
+    commitHash: string,
+    noteUid: string,
+    currentNodeId: string,
+  ): Promise<{ readonly nodeId: string; readonly label: string; readonly markdown: string } | null> {
+    const [currentJson, currentMarkdown] = await Promise.all([
+      this.readUtf8AtCommit(commitHash, `nodes/${currentNodeId}/node.json`),
+      this.readUtf8AtCommit(commitHash, `nodes/${currentNodeId}/note.md`),
+    ]);
     const currentNode = currentJson === null ? null : parseNodeRecord(currentJson);
-    if (currentNode?.note_uid === noteUid && currentNode.node_type === "page:note") return currentPath;
-    const files = await this.options.gitService.listFilesAtCommit(this.options.dirKey, commitHash);
+    if (currentNode?.note_uid === noteUid && currentNode.node_type === "page:note") {
+      if (!isValidNodeId(currentNodeId) || currentMarkdown === null) return null;
+      return { nodeId: currentNodeId, label: currentNode.label, markdown: currentMarkdown };
+    }
+    const files = await this.options.gitService.grepFilesAtCommit(this.options.dirKey, commitHash, noteUid, "nodes");
     for (const filePath of files) {
       if (!/^nodes\/[a-z]+(?:-[a-z]+)*\/node\.json$/.test(filePath)) continue;
       const content = await this.readUtf8AtCommit(commitHash, filePath);
       if (content === null) continue;
       const node = parseNodeRecord(content);
-      if (node?.note_uid === noteUid && node.node_type === "page:note") return filePath;
+      if (node?.note_uid !== noteUid || node.node_type !== "page:note") continue;
+      const nodeId = filePath.split("/")[1] ?? "";
+      if (!isValidNodeId(nodeId)) return null;
+      const markdown = await this.readUtf8AtCommit(commitHash, `nodes/${nodeId}/note.md`);
+      return markdown === null ? null : { nodeId, label: node.label, markdown };
     }
     return null;
   }
@@ -661,7 +705,13 @@ export class NoteHistoryService {
   }
 }
 
-function parseNodeRecord(json: string): { readonly note_uid?: string; readonly node_type?: string; readonly label: string } | null {
+interface ParsedNodeRecord {
+  readonly note_uid?: string;
+  readonly node_type?: string;
+  readonly label: string;
+}
+
+function parseNodeRecord(json: string): ParsedNodeRecord | null {
   try {
     const raw: unknown = JSON.parse(json);
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;

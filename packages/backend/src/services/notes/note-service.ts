@@ -23,7 +23,6 @@ import {
   type NoteProposal,
   type NoteProposalApplyRequest,
   type NoteProposalApplyResult,
-  type NoteHistoryState,
   type NoteRevision,
   type NoteRestoreApplyRequest,
   type NoteRestorePreview,
@@ -358,6 +357,20 @@ export class NoteService {
     const target = NoteTargetSchema.parse({ ...this.options.scope, nodeId, noteUid });
     return this.withReadAccess(async () => {
       await this.requireWritableNote(target, "");
+      try {
+        // History is the lazy entry point that reconciles the auto-commit
+        // schedule with the manuscript on disk (plain note reads stay git-free).
+        const body = await this.readBody(target);
+        await this.noteHistory.reconcileSchedule(target, body.markdown, body.assets);
+      } catch (error) {
+        // Listing history still works when the manuscript cannot be read (for
+        // example while recovering it); reconciliation is best effort.
+        logWarn("note-service: history schedule reconciliation skipped", {
+          nodeId: target.nodeId,
+          noteUid: target.noteUid,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
       try {
         return await this.noteHistory.listHistory(target, cursor);
       } catch (error) {
@@ -2494,7 +2507,7 @@ export class NoteService {
     return { ...body, assets };
   }
 
-  private async makeSnapshot(
+  async makeSnapshot(
     target: NoteTarget,
     label: string,
     markdown: string,
@@ -2502,12 +2515,6 @@ export class NoteService {
     linkSourceId: string | null,
     savedAt?: string,
   ): Promise<NoteSnapshot> {
-    let history: NoteHistoryState = { available: false, lastCommit: null, pending: true };
-    try {
-      history = await this.noteHistory.getState(target, markdown, assets);
-    } catch {
-      logWarn("note-service: history state is unavailable", { operation: "read-history-state", state: "unavailable" });
-    }
     return {
       nodeId: target.nodeId,
       noteUid: target.noteUid,
@@ -2518,7 +2525,10 @@ export class NoteService {
       canWrite: this.options.canWrite && linkSourceId === null,
       linkSourceId,
       savedAt: savedAt ?? this.now().toISOString(),
-      history,
+      // Snapshot reads stay git-free: history is loaded lazily through the
+      // history endpoints, so the placeholder matches readRevision and no
+      // client relies on a git query to answer a note read/save.
+      history: { available: false, lastCommit: null, pending: false },
     };
   }
 
@@ -2577,8 +2587,7 @@ export class NoteService {
   private async withReadAccess<T>(fn: () => Promise<T>): Promise<T> {
     let hasPending = true;
     try {
-      const operations = await this.options.store.listOperations();
-      hasPending = operations.some((operation) => operation.status === "pending");
+      hasPending = await this.options.store.hasPendingOperations();
     } catch {
       // Unreadable records need recovery/error reporting under the lock.
       hasPending = true;

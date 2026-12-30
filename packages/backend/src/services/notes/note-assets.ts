@@ -552,6 +552,9 @@ export class NoteAssets {
 }
 
 export function collectMarkdownImageReferences(markdown: string): Array<{ kind: "external" } | { kind: "relative"; path: string }> {
+  // Both inline images (`![alt](url)`) and reference images (`![alt][id]`) must
+  // start with `![`; skip the mdast parse for image-less notes.
+  if (!markdown.includes("![")) return [];
   const tree: unknown = unified().use(remarkParse).parse(markdown);
   const definitions = new Map<string, string>();
   const collectDefinitions = (node: unknown): void => {

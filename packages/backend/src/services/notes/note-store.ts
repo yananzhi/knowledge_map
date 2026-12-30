@@ -58,6 +58,14 @@ export interface NoteBody {
   readonly savedAt: string;
 }
 
+/**
+ * Memoizes whether a map's operation directory has pending records, keyed by
+ * the directory's mtime. Every operation mutation is published by atomic
+ * rename (or remove), both of which bump the directory mtime, so a matching
+ * signature means the records have not changed since the last scan.
+ */
+const PENDING_OPERATIONS_MEMO = new Map<string, { readonly signature: string; readonly pending: boolean }>();
+
 /** File IO for one already-resolved map. Every public path method checks scope and identity. */
 export class NoteStore {
   /** Resolved map directory. Routes pass this to services that schedule per-map work. */
@@ -174,6 +182,48 @@ export class NoteStore {
       operations.push(operation);
     }
     return operations;
+  }
+
+  /**
+   * Whether any operation record is pending — or unreadable, in which case the
+   * caller must take the map lock to recover/report. Read paths call this on
+   * every request; the directory-mtime memo keeps it O(1) when records are
+   * unchanged instead of re-parsing every historical operation.
+   */
+  async hasPendingOperations(): Promise<boolean> {
+    const directory = path.join(this.mapDir, ".kw-notes", "operations");
+    let signature: string;
+    try {
+      const info = await fse.stat(directory, { bigint: true });
+      signature = info.mtimeNs.toString();
+    } catch (error) {
+      if (isMissingError(error)) return false;
+      throw error;
+    }
+    const memo = PENDING_OPERATIONS_MEMO.get(directory);
+    if (memo?.signature === signature) return memo.pending;
+
+    let entries: string[];
+    try {
+      entries = await fse.readdir(directory);
+    } catch (error) {
+      if (isMissingError(error)) return false;
+      throw error;
+    }
+    let pending = false;
+    await Promise.all(entries
+      .filter((entry) => entry.endsWith(".json"))
+      .map(async (entry) => {
+        const requestId = entry.slice(0, -5);
+        if (!z.string().uuid().safeParse(requestId).success) {
+          throw new NoteStoreError("corrupt", "note operation directory contains an invalid request id");
+        }
+        const operation = await this.readOperation(requestId);
+        if (!operation) throw new NoteStoreError("corrupt", "note operation disappeared during recovery");
+        if (operation.status === "pending") pending = true;
+      }));
+    PENDING_OPERATIONS_MEMO.set(directory, { signature, pending });
+    return pending;
   }
 
   async prepareTransaction(transaction: StoredNoteTransaction, beforeMarkdown: string): Promise<void> {

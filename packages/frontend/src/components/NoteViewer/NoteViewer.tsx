@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType, type MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { NoteRevision, NoteScope, NoteSnapshot, SelectionContext } from "@knowledge-world/shared";
 import { apiDeleteNode, apiReadNote, apiReadNoteAsset, apiSaveNote, NoteApiError } from "../../services/api/index.js";
@@ -11,6 +11,7 @@ import {
   type NoteDraftRecord,
 } from "../../services/notes/draft-store.js";
 import type { NoteEditorAdapter, NoteMarkdownReadResult, NoteMarkdownSelectionResult } from "./editor/note-editor-adapter.js";
+import type { NoteEditorViewProps } from "./editor/NoteEditorView.js";
 import { createNoteRequestId } from "../../services/notes/request-id.js";
 import { registerActiveNoteChatProvider } from "../../services/notes/note-chat-context.js";
 import { getActiveDraftInstanceIds, registerActiveDraftInstance } from "../../services/notes/draft-instances.js";
@@ -34,9 +35,22 @@ import {
 } from "../../services/selection/selection-highlight.js";
 import "./NoteViewer.css";
 
-const NoteEditorView = lazy(() =>
-  import("./editor/NoteEditorView.js").then(({ NoteEditorView }) => ({ default: NoteEditorView })),
-);
+type NoteEditorViewComponent = ComponentType<NoteEditorViewProps>;
+type NoteEditorViewModule = typeof import("./editor/NoteEditorView.js");
+
+let noteEditorViewModulePromise: Promise<NoteEditorViewModule> | undefined;
+
+/**
+ * Loads the heavy BlockNote editor chunk once and shares it across mounts.
+ * NoteViewer kicks this off as soon as it mounts (in parallel with the note
+ * request) instead of rendering through `React.lazy`: a suspended lazy
+ * boundary adds a scheduler delay before the editor can render, even when the
+ * chunk is already downloaded.
+ */
+export function loadNoteEditorViewModule(): Promise<NoteEditorViewModule> {
+  noteEditorViewModulePromise ??= import("./editor/NoteEditorView.js");
+  return noteEditorViewModulePromise;
+}
 
 function isSafeUtf16Boundary(text: string, index: number): boolean {
   if (index <= 0 || index >= text.length) return true;
@@ -101,6 +115,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
   const [deleting, setDeleting] = useState(false);
   const [editorSource, setEditorSource] = useState("");
   const [editorToken, setEditorToken] = useState(0);
+  const [NoteEditorView, setNoteEditorView] = useState<NoteEditorViewComponent | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [localDraft, setLocalDraft] = useState<NoteDraftRecord | null>(null);
   const [notice, setNotice] = useState("");
@@ -448,6 +463,23 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadNoteEditorViewModule().then(
+      (module) => {
+        if (!cancelled) setNoteEditorView(() => module.NoteEditorView);
+      },
+      (error: unknown) => {
+        if (!cancelled) {
+          console.error("[NoteViewer] failed to load note editor chunk:", error);
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!syncDocumentTitle) return;
@@ -1419,7 +1451,7 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
             <p className="note-viewer-error" role="alert">{t("note.draftWriteFailed")}</p>
           )}
           <div className="note-viewer-body" ref={noteBodyRef} onContextMenu={handleNoteContextMenu}>
-            <Suspense fallback={<p role="status">{t("note.loadingEditor")}</p>}>
+            {NoteEditorView ? (
               <NoteEditorView
                 markdown={editorSource}
                 outlineUserId={scope.userId}
@@ -1433,7 +1465,9 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
                 onPasteImages={handlePasteImages}
                 resolveFileUrl={resolveNoteFileUrl}
               />
-            </Suspense>
+            ) : (
+              <p role="status">{t("note.loadingEditor")}</p>
+            )}
           </div>
           {conflictViewOpen && (
             <NoteConflictView

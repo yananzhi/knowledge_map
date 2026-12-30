@@ -425,4 +425,91 @@ describe("note history and restore", () => {
     assert.equal(detail.statusCode, 200, detail.body);
     assert.match(detail.json<NoteHistoryDetail>().markdown, /红图/);
   });
+
+  it("keeps note reads git-free and reconciles the auto-commit schedule only when history is opened", async () => {
+    const snapshot = await readNote();
+    assert.deepEqual(snapshot.history, { available: false, lastCommit: null, pending: false });
+    const statePath = path.join(mapDir, ".kw-notes", "history-state", "scheduler.json");
+    assert.equal(await fse.pathExists(statePath), false, "reading a note must not schedule history work");
+
+    const history = await app.inject({ method: "GET", url: `${noteUrl()}/history?noteUid=${NOTE_UID}` });
+    assert.equal(history.statusCode, 200, history.body);
+    assert.deepEqual(NoteHistoryPageSchema.parse(history.json()).entries, []);
+    const scheduler = await fse.readJson(statePath) as { pending: Array<{ noteUid: string }> };
+    assert.deepEqual(scheduler.pending.map((entry) => entry.noteUid), [NOTE_UID]);
+  });
+
+  it("clears the pending auto-commit entry once a manual version commits the same content", async () => {
+    const initial = await readNote();
+    const saved = await app.inject({
+      method: "PUT",
+      url: noteUrl(),
+      payload: {
+        requestId: randomUUID(),
+        noteUid: NOTE_UID,
+        baseRevision: initial.revision,
+        markdown: "## 手动版本前的草稿\n\n正文\n",
+        uploadIds: [],
+        retainedMissingPaths: [],
+      },
+    });
+    assert.equal(saved.statusCode, 200, saved.body);
+    const savedSnapshot = saved.json<{ snapshot: NoteSnapshot }>().snapshot;
+    const statePath = path.join(mapDir, ".kw-notes", "history-state", "scheduler.json");
+    const before = await fse.readJson(statePath) as { pending: Array<{ noteUid: string }> };
+    assert.deepEqual(before.pending.map((entry) => entry.noteUid), [NOTE_UID], "saving records a pending auto-commit");
+
+    const version = await saveVersion(randomUUID(), savedSnapshot.revision, "手动保存版本");
+    assert.equal(version.statusCode, 200, version.body);
+    const after = await fse.readJson(statePath) as { pending: Array<{ noteUid: string }> };
+    assert.equal(after.pending.some((entry) => entry.noteUid === NOTE_UID), false, "manual commit clears the stale pending entry");
+  });
+
+  it("clears the pending auto-commit entry after a restore commit", async () => {
+    const initial = await readNote();
+    const versionRed = await saveVersion(randomUUID(), initial.revision, "红图基线");
+    assert.equal(versionRed.statusCode, 200, versionRed.body);
+    const redCommit = versionRed.json<{ entry: { commit: string } }>().entry.commit;
+
+    const edited = await app.inject({
+      method: "PUT",
+      url: noteUrl(),
+      payload: {
+        requestId: randomUUID(),
+        noteUid: NOTE_UID,
+        baseRevision: initial.revision,
+        markdown: "## 未提交的改动\n\n正文\n",
+        uploadIds: [],
+        retainedMissingPaths: [],
+      },
+    });
+    assert.equal(edited.statusCode, 200, edited.body);
+    const editedRevision = edited.json<{ snapshot: NoteSnapshot }>().snapshot.revision;
+    const statePath = path.join(mapDir, ".kw-notes", "history-state", "scheduler.json");
+    const before = await fse.readJson(statePath) as { pending: Array<{ noteUid: string }> };
+    assert.equal(before.pending.some((entry) => entry.noteUid === NOTE_UID), true);
+
+    const previewResponse = await app.inject({
+      method: "POST",
+      url: `${noteUrl()}/restore`,
+      payload: { noteUid: NOTE_UID, commit: redCommit },
+    });
+    assert.equal(previewResponse.statusCode, 200, previewResponse.body);
+    const preview = previewResponse.json<NoteRestorePreview>();
+    const applied = await app.inject({
+      method: "POST",
+      url: `${noteUrl()}/restore`,
+      payload: {
+        requestId: randomUUID(),
+        noteUid: NOTE_UID,
+        baseRevision: editedRevision,
+        commit: redCommit,
+        previewToken: preview.previewToken,
+        message: "恢复红图基线",
+      },
+    });
+    assert.equal(applied.statusCode, 200, applied.body);
+    const after = await fse.readJson(statePath) as { pending: Array<{ noteUid: string }> };
+    assert.equal(after.pending.some((entry) => entry.noteUid === NOTE_UID), false, "restore commit clears the pending entry");
+  });
 });

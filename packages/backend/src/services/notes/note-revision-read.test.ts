@@ -59,7 +59,8 @@ describe("NoteService.readRevision lightweight path", () => {
     });
 
     const snapshot = await service.readNote(NOTE_ID, NOTE_UID);
-    assert.ok(gitAvailabilityChecks > 0, "readNote should consult history state");
+    assert.equal(gitAvailabilityChecks, 0, "readNote must not query git/history state");
+    assert.deepEqual(snapshot.history, { available: false, lastCommit: null, pending: false });
 
     gitAvailabilityChecks = 0;
     const revision = await service.readRevision(NOTE_ID, NOTE_UID);

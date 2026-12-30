@@ -263,6 +263,55 @@ describe("GitStateService", () => {
     assert.equal(await service.readBufferAtCommit(userId, commit.fullHash, assetPath, bytes.byteLength - 1), null);
   });
 
+  it("grepFilesAtCommit lists matching files under a pathspec and returns empty when nothing matches", async () => {
+    await service.ensureRepo(userId);
+    const userDir = path.join(TEST_DIR, userId);
+    await fse.outputFile(path.join(userDir, "nodes", "note-one", "node.json"), JSON.stringify({ note_uid: "uid-aaa" }));
+    await fse.outputFile(path.join(userDir, "nodes", "note-two", "node.json"), JSON.stringify({ note_uid: "uid-bbb" }));
+    await fse.outputFile(path.join(userDir, "nodes", "note-two", "note.md"), "references uid-aaa\n");
+    await fse.outputFile(path.join(userDir, "outside.json"), "uid-aaa\n");
+    const commit = await service.autoCommit(userId, "add nodes for grep");
+
+    const matches = await service.grepFilesAtCommit(userId, commit.fullHash, "uid-aaa");
+    assert.deepEqual(matches.sort(), ["nodes/note-one/node.json", "nodes/note-two/note.md"]);
+    assert.deepEqual(await service.grepFilesAtCommit(userId, commit.fullHash, "uid-missing"), []);
+    assert.deepEqual(await service.grepFilesAtCommit(userId, "not-a-hash", "uid-aaa"), []);
+    assert.deepEqual(await service.grepFilesAtCommit(userId, commit.fullHash, ""), []);
+  });
+
+  it("getHeadCommit resolves HEAD from git ref files for loose refs, packed refs, and detached HEAD", async () => {
+    await service.ensureRepo(userId);
+    const userDir = path.join(TEST_DIR, userId);
+    await fse.writeJson(path.join(userDir, "data.json"), { value: 1 });
+    const first = await service.autoCommit(userId, "first commit");
+    assert.deepEqual(await service.getHeadCommit(userId), first);
+
+    // A commit created outside the service is not in the metadata cache yet.
+    const git = simpleGit(userDir);
+    await fse.writeFile(path.join(userDir, "data.json"), JSON.stringify({ value: 2 }), "utf8");
+    await git.add("-A");
+    await git.commit("external commit");
+    const externalLog = (await git.log({ maxCount: 1 })).latest;
+    assert.ok(externalLog);
+    const external = await service.getHeadCommit(userId);
+    assert.equal(external.fullHash, externalLog.hash);
+    assert.equal(external.message, externalLog.message);
+
+    // Packed refs: the loose ref file is gone and HEAD resolves via packed-refs.
+    const branch = (await git.branchLocal()).current;
+    await git.raw(["pack-refs", "--all", "--prune"]);
+    assert.equal(await fse.pathExists(path.join(userDir, ".git", "refs", "heads", branch)), false);
+    assert.deepEqual(await service.getHeadCommit(userId), external);
+
+    // Detached HEAD stores the commit id directly in .git/HEAD.
+    await git.raw(["checkout", "--detach", "HEAD"]);
+    assert.deepEqual(await service.getHeadCommit(userId), external);
+
+    // Resetting back reuses the cached metadata of the earlier commit.
+    await git.raw(["reset", "--hard", first.fullHash]);
+    assert.deepEqual(await service.getHeadCommit(userId), first);
+  });
+
   it("getLogForPath follows note edits and returns parent and trailer message", async () => {
     await service.ensureRepo(userId);
     const userDir = path.join(TEST_DIR, userId);

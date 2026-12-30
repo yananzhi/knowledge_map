@@ -63,6 +63,65 @@ function normalizeRepositoryPath(repositoryPath: string): string {
   return process.platform === "win32" ? resolved.toLocaleLowerCase("en-US") : resolved;
 }
 
+const FULL_COMMIT_HASH_RE = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
+const HEAD_COMMIT_INFO_CACHE = new Map<string, GitCommitInfo>();
+const HEAD_COMMIT_INFO_CACHE_LIMIT = 500;
+
+function headCommitCacheKey(userDir: string, fullHash: string): string {
+  return `${normalizeRepositoryPath(userDir)}\0${fullHash.toLowerCase()}`;
+}
+
+function rememberHeadCommitInfo(userDir: string, commit: GitCommitInfo): void {
+  const key = headCommitCacheKey(userDir, commit.fullHash);
+  if (!HEAD_COMMIT_INFO_CACHE.has(key) && HEAD_COMMIT_INFO_CACHE.size >= HEAD_COMMIT_INFO_CACHE_LIMIT) {
+    const oldestKey = HEAD_COMMIT_INFO_CACHE.keys().next().value;
+    if (oldestKey !== undefined) HEAD_COMMIT_INFO_CACHE.delete(oldestKey);
+  }
+  HEAD_COMMIT_INFO_CACHE.set(key, commit);
+}
+
+/**
+ * Resolve HEAD's commit id from the repository files without spawning git.
+ * Returns null for layouts we do not parse (missing HEAD, reftable, symref
+ * chains); callers fall back to `git log`.
+ */
+async function readHeadCommitHashFromFiles(userDir: string): Promise<string | null> {
+  try {
+    let gitDir = path.join(userDir, ".git");
+    const gitEntry = await fse.stat(gitDir).catch(() => null);
+    if (!gitEntry) return null;
+    if (gitEntry.isFile()) {
+      const pointer = (await fse.readFile(gitDir, "utf8")).trim();
+      const match = /^gitdir:\s*(.+)$/.exec(pointer);
+      if (!match?.[1]) return null;
+      gitDir = path.resolve(userDir, match[1].trim());
+    }
+    const head = (await fse.readFile(path.join(gitDir, "HEAD"), "utf8")).trim();
+    if (FULL_COMMIT_HASH_RE.test(head)) return head.toLowerCase();
+    const symbolic = /^ref:\s*(refs\/.+)$/.exec(head);
+    if (!symbolic?.[1]) return null;
+    const refName = symbolic[1].trim();
+    if (!refName.split("/").every((segment) => segment.length > 0 && segment !== "." && segment !== "..")) return null;
+    const loose = await fse.readFile(path.join(gitDir, ...refName.split("/")), "utf8").catch(() => null);
+    if (loose !== null) {
+      const hash = loose.trim();
+      return FULL_COMMIT_HASH_RE.test(hash) ? hash.toLowerCase() : null;
+    }
+    const packed = await fse.readFile(path.join(gitDir, "packed-refs"), "utf8").catch(() => null);
+    if (packed === null) return null;
+    for (const line of packed.split(/\r?\n/)) {
+      if (!line || line.startsWith("#") || line.startsWith("^")) continue;
+      const space = line.indexOf(" ");
+      if (space <= 0 || line.slice(space + 1).trim() !== refName) continue;
+      const hash = line.slice(0, space).trim();
+      return FULL_COMMIT_HASH_RE.test(hash) ? hash.toLowerCase() : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function runGitCommand(
   workingDirectory: string,
   args: readonly string[],
@@ -458,17 +517,28 @@ export class GitStateService {
   }
 
   async getHeadCommit(userId: string): Promise<GitCommitInfo> {
+    const userDir = this.userDir(userId);
+    // HEAD rarely moves between reads, and each `git log` spawn costs ~80ms on
+    // Windows. Resolve the current commit id from ref files first and reuse the
+    // immutable commit metadata cached for that id; unknown ids fall through to git.
+    const headHash = await readHeadCommitHashFromFiles(userDir);
+    if (headHash) {
+      const cached = HEAD_COMMIT_INFO_CACHE.get(headCommitCacheKey(userDir, headHash));
+      if (cached) return cached;
+    }
     const git = this.getGit(userId);
     const log = await git.log({ maxCount: 1 });
     if (!log.latest) {
       throw new Error(`No commits found for user ${userId}`);
     }
-    return {
+    const commit: GitCommitInfo = {
       hash: log.latest.hash.substring(0, 7),
       fullHash: log.latest.hash,
       message: log.latest.message,
       timestamp: log.latest.date,
     };
+    rememberHeadCommitInfo(userDir, commit);
+    return commit;
   }
 
   async isDirty(userId: string): Promise<boolean> {
@@ -568,6 +638,45 @@ export class GitStateService {
     }
   }
 
+  /**
+   * Paths of files in a commit whose content contains a fixed string (single
+   * `git grep -l` spawn). No match is an empty result, not an error.
+   */
+  async grepFilesAtCommit(
+    userId: string,
+    commitHash: string,
+    needle: string,
+    pathspec = "nodes",
+  ): Promise<string[]> {
+    if (!isValidCommitHash(commitHash) || !needle || needle.includes("\0") || !isSafeRepositoryPath(pathspec)) return [];
+    try {
+      const output = await this.getGit(userId).raw([
+        "grep",
+        "-l",
+        "-F",
+        "-e",
+        needle,
+        commitHash,
+        "--",
+        pathspec,
+      ]);
+      return output
+        .split("\n")
+        .map((line) => {
+          const separator = line.indexOf(":");
+          return separator >= 0 ? line.slice(separator + 1) : line;
+        })
+        .filter((filePath) => filePath.length > 0);
+    } catch (error) {
+      logWarn("git-state-service: grepFilesAtCommit failed", {
+        userId,
+        commitHash,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return [];
+    }
+  }
+
   async diff(userId: string, fromHash: string, toHash: string): Promise<string> {
     const git = this.getGit(userId);
     return git.diff([fromHash, toHash]);
@@ -654,16 +763,27 @@ export class GitStateService {
     const git = this.getGit(userId);
     try {
       await git.raw(["merge-base", "--is-ancestor", commitHash, "HEAD"]);
+      if (this.fitsShowArgument(userId, commitHash, repositoryPath)) {
+        // One `git show` spawn instead of ls-tree + cat-file. Long arguments
+        // (e.g. note assets: nodes/<long-node-id>/assets/<64-hex>.png) take
+        // the blob-object path below because passing `${commitHash}:${path}`
+        // to `git show` breaks on Windows once cwd + argument exceeds
+        // MAX_PATH with "Filename too long".
+        return await runGitBufferCommand(this.userDir(userId), ["show", `${commitHash}:${repositoryPath}`], maxBytes);
+      }
       // Resolve the blob object first, then read it by its short object id.
-      // Passing `${commitHash}:${repositoryPath}` to `git show` breaks on
-      // Windows once the cwd + argument exceeds MAX_PATH (e.g. note assets:
-      // nodes/<long-node-id>/assets/<64-hex>.png) with "Filename too long".
       const blobHash = await this.resolveBlobHashAtCommit(userId, commitHash, repositoryPath);
       if (!blobHash) return null;
       return await runGitBufferCommand(this.userDir(userId), ["cat-file", "blob", blobHash], maxBytes);
     } catch {
       return null;
     }
+  }
+
+  /** Whether `${commitHash}:${repositoryPath}` stays below the Windows MAX_PATH budget. */
+  private fitsShowArgument(userId: string, commitHash: string, repositoryPath: string): boolean {
+    if (process.platform !== "win32") return true;
+    return this.userDir(userId).length + 1 + commitHash.length + 1 + repositoryPath.length <= 240;
   }
 
   /** Look up the blob object stored at `<commitHash>:<repositoryPath>`. */

@@ -34,6 +34,14 @@ void describe("note image resources", () => {
     ]);
   });
 
+  void it("G12 returns no references without parsing when the markdown has no image syntax", () => {
+    assert.deepEqual(
+      collectMarkdownImageReferences("## 标题\n\n正文含普通链接 [link](./a.png) 与行内代码 `x`\n"),
+      [],
+    );
+    assert.deepEqual(collectMarkdownImageReferences(""), []);
+  });
+
   void it("G12 rejects encoded traversal, drive paths, backslashes, invalid encoding, and non-HTTP protocols", () => {
     for (const markdown of [
       "![x](%2e%2e/outside.png)",
