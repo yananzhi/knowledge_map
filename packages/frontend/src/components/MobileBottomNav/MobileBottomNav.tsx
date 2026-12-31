@@ -179,6 +179,8 @@ export function MoreActionSheet({
           padding: "8px 0",
           paddingBottom: "calc(8px + env(safe-area-inset-bottom, 0px))",
           maxHeight: "60vh",
+          overflowY: "auto",
+          overscrollBehavior: "contain",
         }}
         onClick={(e) => e.stopPropagation()}
       >

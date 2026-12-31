@@ -50,19 +50,23 @@ async function renderManager(initial: PublicLlmConnection[]) {
     return { ok: true };
   });
   render(<LlmConnectionManager userId="u1" onChanged={vi.fn()} />);
-  await screen.findByText(initial[0].name);
+  fireEvent.click(await screen.findByRole("button", { name: "管理配置" }));
 }
 
 function card() {
-  const article = screen.getByText("Config A").closest("article");
-  if (!article) throw new Error("card not found");
-  return article;
+  return screen.getByRole("article", { name: "Config A" });
 }
 
 function modelRow(model: string) {
   const row = within(card()).getByText(model).closest(".kw-connection-model-row");
   if (!row) throw new Error(`row not found: ${model}`);
   return row as HTMLElement;
+}
+
+function modelOption(model: string, name: string) {
+  const row = within(modelRow(model));
+  fireEvent.click(row.getByRole("button", { name: /更多模型操作/ }));
+  return row.getByRole("menuitem", { name });
 }
 
 beforeEach(() => {
@@ -98,7 +102,7 @@ describe("LlmConnectionManager 卡片模型列表与独立操作", () => {
       { model: "model-b" },
     ], "model-a")]);
 
-    fireEvent.click(within(modelRow("model-b")).getByRole("button", { name: "设为默认" }));
+    fireEvent.click(modelOption("model-b", "设为默认"));
 
     await waitFor(() => expect(connectionRequest).toHaveBeenCalledWith("u1", "/conn-1", "PUT", expect.objectContaining({
       default_model: "model-b",
@@ -116,7 +120,7 @@ describe("LlmConnectionManager 卡片模型列表与独立操作", () => {
       { model: "model-c" },
     ], "model-a")]);
 
-    fireEvent.click(within(modelRow("model-c")).getByRole("button", { name: "移除" }));
+    fireEvent.click(modelOption("model-c", "移除"));
 
     await waitFor(() => expect(connectionRequest).toHaveBeenCalledWith("u1", "/conn-1", "PUT", expect.objectContaining({
       default_model: "model-a",
@@ -134,7 +138,7 @@ describe("LlmConnectionManager 卡片模型列表与独立操作", () => {
       { model: "model-c" },
     ], "model-b")]);
 
-    fireEvent.click(within(modelRow("model-b")).getByRole("button", { name: "移除" }));
+    fireEvent.click(modelOption("model-b", "移除"));
 
     await waitFor(() => expect(connectionRequest).toHaveBeenCalledWith("u1", "/conn-1", "PUT", expect.objectContaining({
       default_model: "model-a",
@@ -144,7 +148,7 @@ describe("LlmConnectionManager 卡片模型列表与独立操作", () => {
 
   it("只剩最后一个模型时禁止删除", async () => {
     await renderManager([connection("conn-1", "Config A", [{ model: "only-model" }], "only-model")]);
-    expect(within(modelRow("only-model")).getByRole("button", { name: "移除" })).toBeDisabled();
+    expect(modelOption("only-model", "移除")).toBeDisabled();
   });
 
   it("测试按钮使用该模型的配置并展示结果", async () => {
@@ -166,7 +170,7 @@ describe("LlmConnectionManager 卡片模型列表与独立操作", () => {
     await waitFor(() => expect(within(modelRow("model-b")).getByText("测试通过")).toBeInTheDocument());
   });
 
-  it("参数按钮打开该模型的内联参数编辑面板", async () => {
+  it("参数按钮打开该模型的参数弹窗", async () => {
     await renderManager([connection("conn-1", "Config A", [
       { model: "model-a" },
       { model: "model-b", context_window_tokens: 128000 },
@@ -184,7 +188,7 @@ describe("LlmConnectionManager 卡片模型列表与独立操作", () => {
       { model: "model-b", context_window_tokens: 128000 },
     ], "model-a")]);
 
-    fireEvent.click(within(modelRow("model-b")).getByRole("button", { name: "复制参数" }));
+    fireEvent.click(modelOption("model-b", "复制参数"));
 
     expect(screen.getByLabelText("模型 ID")).toHaveValue("");
     expect(screen.getByLabelText(/上下文窗口/)).toHaveValue("128K");

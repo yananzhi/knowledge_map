@@ -10,7 +10,7 @@ let latest: LlmModel;
 function Harness({ initial, protocol = "openai" }: { initial: LlmModel; protocol?: "openai" | "anthropic" }) {
   const [model, setModel] = useState(initial);
   latest = model;
-  return <LlmModelFields model={model} protocol={protocol} onChange={setModel} />;
+  return <LlmModelFields model={model} protocol={protocol} onPatch={fields => setModel({ ...model, ...fields })} />;
 }
 
 describe("LlmModelFields token 简写输入", () => {

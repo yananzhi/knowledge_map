@@ -60,12 +60,6 @@ export function SettingsPanel({ open, onClose, onConfigChanged, onPrivacyPolicyC
   const [view, setView] = useState<ViewState>("list");
   const [loading, setLoading] = useState(false);
   const [useConnectionManager, setUseConnectionManager] = useState(false);
-  const [connectionDraftDirty, setConnectionDraftDirty] = useState(false);
-  const closeSettings = () => {
-    if (connectionDraftDirty && !window.confirm(t("settings.connections.discard", { defaultValue: "Discard unsaved changes?" }))) return;
-    setConnectionDraftDirty(false);
-    onClose();
-  };
   const [visionOptions, setVisionOptions] = useState<Array<{ label: string; id: string; model: string }>>([]);
   const [llms, setLlms] = useState<Record<string, { protocol: string; provider: string; model: string; api_key: string; base_url: string; max_tokens?: number; proxy_url?: string; openai_store?: boolean; vision?: boolean; thinking_effort?: string }>>({});
   const [activeLlm, setActiveLlm] = useState<string | undefined>(undefined);
@@ -848,7 +842,7 @@ export function SettingsPanel({ open, onClose, onConfigChanged, onPrivacyPolicyC
     <>
       {open && !(pinned && !isMobile) && (
         <div
-          onClick={closeSettings}
+          onClick={onClose}
           style={
             isMobile
               ? {
@@ -933,7 +927,7 @@ export function SettingsPanel({ open, onClose, onConfigChanged, onPrivacyPolicyC
               <PinButton pinned={!!pinned} onToggle={() => onPinnedChange(!pinned)} />
             )}
             <button
-              onClick={closeSettings}
+              onClick={onClose}
               aria-label={t("common.close")}
               style={{
                 border: "none",
@@ -1004,14 +998,13 @@ export function SettingsPanel({ open, onClose, onConfigChanged, onPrivacyPolicyC
                 </span>
               </label>
 
-              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: "#333" }}>{t("settings.llmConfig")}</div>
-
               {useConnectionManager || llmTarget ? (
-                <LlmConnectionManager userId={getUserId()} target={llmTarget} onDirtyChange={setConnectionDraftDirty} onReturn={onReturnToChat ?? onClose} onChanged={() => {
+                open && <LlmConnectionManager userId={getUserId()} target={llmTarget} onReturn={onReturnToChat ?? onClose} onChanged={() => {
                   void loadConfig(false);
                   onConfigChanged?.();
                 }} />
               ) : <>
+              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: "#333" }}>{t("settings.llmConfig")}</div>
               <div style={{ fontSize: 13, color: "#888", marginBottom: 8 }}>{t("settings.currentlyUsing")}:</div>
 
               {/* No LLM configured — show preset cards for quick setup */}

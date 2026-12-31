@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { SettingsPanel } from "../SettingsPanel/SettingsPanel.js";
 import { HistoryPanel } from "../HistoryPanel/HistoryPanel.js";
 import { ProfilePanel } from "../ProfilePanel/ProfilePanel.js";
 import { LearningPlanPanel } from "../LearningPlanPanel/LearningPlanPanel.js";
@@ -18,7 +17,7 @@ import type { LayoutViewProps } from "./types.js";
 /**
  * Overlays shared by both the desktop and mobile layout branches: the confirm
  * delete dialog, the preview-revert confirmation, the revert warnings toast,
- * the Settings / History / Import modals, the node search, the guidance
+ * the History / Import modals, the node search, the guidance
  * popover, the privacy/EULA modal, and the (desktop-controlled) update dialog.
  *
  * Behaviour is identical to the previous inline `sharedOverlays` fragment in
@@ -37,9 +36,6 @@ export function SharedOverlays({
   previewRevertWarnings,
   setPreviewRevertWarnings,
   handlePreviewRevert,
-  settingsOpen,
-  setSettingsOpen,
-  settingsLlmTarget,
   profileOpen,
   setProfileOpen,
   learningPlansOpen,
@@ -49,7 +45,6 @@ export function SharedOverlays({
   setMobileView,
   chatPanelRef,
   policyModalType,
-  setPolicyModalType,
   policyModalOpen,
   setPolicyModalOpen,
   historyOpen,
@@ -255,20 +250,6 @@ export function SharedOverlays({
         </div>
       )}
 
-      <SettingsPanel
-        open={settingsOpen}
-        llmTarget={settingsLlmTarget}
-        onClose={() => setSettingsOpen(false)}
-        onReturnToChat={async () => {
-          await chatPanelRef.current?.refreshConfig?.(true);
-          setSettingsOpen(false);
-        }}
-        onConfigChanged={() => chatPanelRef.current?.refreshConfig?.()}
-        onPrivacyPolicyClick={() => { setPolicyModalType("privacy"); setPolicyModalOpen(true); }}
-        onEulaClick={() => { setPolicyModalType("eula"); setPolicyModalOpen(true); }}
-        pinned={sidebarPinned}
-        onPinnedChange={setSidebarPinned}
-      />
       <HistoryPanel open={historyOpen} onClose={() => setHistoryOpen(false)} onRevertComplete={() => refreshMap()} onOpenPreviewTab={handleOpenPreviewTab} gitAvailable={gitAvailable} pinned={sidebarPinned} onPinnedChange={setSidebarPinned} />
       <ProfilePanel open={profileOpen} onClose={() => setProfileOpen(false)} pinned={sidebarPinned} onPinnedChange={setSidebarPinned} />
       <LearningPlanPanel open={learningPlansOpen} onClose={() => setLearningPlansOpen(false)} pinned={sidebarPinned} onPinnedChange={setSidebarPinned} onNavigateToNode={handlePlanGotoNode} mapVersion={mapRefreshKey} />

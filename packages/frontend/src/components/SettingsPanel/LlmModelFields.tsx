@@ -33,10 +33,11 @@ function TokenNumberField({ label, placeholder, value, onChange }: {
   </label>;
 }
 
-export function LlmModelFields({ model, protocol, onChange }: {
+export function LlmModelFields({ model, protocol, onPatch }: {
   model: LlmModel;
   protocol: LlmConnection["protocol"];
-  onChange: (model: LlmModel) => void;
+  // Displayed values may include suggestions specific to the current ID.
+  onPatch: (fields: Omit<LlmModel, "model">) => void;
 }) {
   const { t } = useTranslation();
   const label = (key: string, fallback: string) => t(`settings.connections.${key}`, { defaultValue: fallback });
@@ -44,7 +45,7 @@ export function LlmModelFields({ model, protocol, onChange }: {
   const effort = model.thinking_effort;
   const numberField = (key: "context_window_tokens" | "max_tokens" | "thinking_budget", text: string) => (
     <TokenNumberField label={text} placeholder={label("tokenPlaceholder", "e.g. 128K / 1M")}
-      value={model[key]} onChange={value => onChange({ ...model, [key]: value })} />
+      value={model[key]} onChange={value => onPatch({ [key]: value })} />
   );
   return <>
     {numberField("context_window_tokens", label("context", "Context window (tokens)"))}
@@ -52,7 +53,7 @@ export function LlmModelFields({ model, protocol, onChange }: {
     {(levels.length > 0 || effort) && <label>{label("effort", "Thinking effort")}
       <select value={effort ?? ""} onChange={event => {
         const parsed = ThinkingEffortLevelSchema.safeParse(event.target.value);
-        onChange({ ...model, thinking_effort: parsed.success ? parsed.data : undefined });
+        onPatch({ thinking_effort: parsed.success ? parsed.data : undefined });
       }}>
         <option value="">{label("modelDefault", "Use model default")}</option>
         {effort && !levels.includes(effort) && <option value={effort} disabled>{effort} ({label("unsupported", "unsupported")})</option>}
@@ -63,7 +64,7 @@ export function LlmModelFields({ model, protocol, onChange }: {
       <label>{label("thinkingMode", "Thinking mode")}
         <select value={model.thinking_mode ?? "auto"} onChange={event => {
           const value = event.target.value;
-          if (value === "auto" || value === "enabled" || value === "disabled") onChange({ ...model, thinking_mode: value });
+          if (value === "auto" || value === "enabled" || value === "disabled") onPatch({ thinking_mode: value });
         }}>
           <option value="auto">{label("auto", "Automatic")}</option>
           <option value="enabled">{label("on", "Enabled")}</option>
@@ -73,7 +74,7 @@ export function LlmModelFields({ model, protocol, onChange }: {
       {model.thinking_mode === "enabled" && numberField("thinking_budget", label("thinkingBudget", "Thinking budget (tokens)"))}
     </>}
     <label>{label("vision", "Image input")}
-      <select value={model.vision === undefined ? "" : String(model.vision)} onChange={event => onChange({ ...model, vision: event.target.value === "" ? undefined : event.target.value === "true" })}>
+      <select value={model.vision === undefined ? "" : String(model.vision)} onChange={event => onPatch({ vision: event.target.value === "" ? undefined : event.target.value === "true" })}>
         <option value="">{label("unknown", "Unknown")}</option>
         <option value="true">{label("supportsImages", "Supports images")}</option>
         <option value="false">{label("noImages", "Text only")}</option>
@@ -82,7 +83,7 @@ export function LlmModelFields({ model, protocol, onChange }: {
     <label>{label("proxy", "Proxy URL")}
       <input type="text" spellCheck={false} autoComplete="off" placeholder="http://127.0.0.1:7890"
         value={model.proxy_url ?? ""}
-        onChange={event => onChange({ ...model, proxy_url: event.target.value || undefined })} />
+        onChange={event => onPatch({ proxy_url: event.target.value || undefined })} />
     </label>
   </>;
 }

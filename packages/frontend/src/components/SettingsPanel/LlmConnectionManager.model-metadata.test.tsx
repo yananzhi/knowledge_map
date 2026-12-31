@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import type { PublicLlmConnection } from "../../services/api/llm-connections.js";
 import { LlmConnectionManager } from "./LlmConnectionManager.js";
@@ -32,12 +32,9 @@ function connection(model: string, extra: { max_tokens?: number } = {}): PublicL
 async function openModelParameters(source: PublicLlmConnection) {
   connectionRequest.mockResolvedValue({ active_llm: null, connections: [source] });
   render(<LlmConnectionManager userId="u1" onChanged={vi.fn()} />);
-  const card = (await screen.findByText("Config A")).closest("article");
-  if (!card) throw new Error("card not found");
-  fireEvent.click(within(card).getByLabelText("编辑"));
+  fireEvent.click(await screen.findByRole("button", { name: "管理配置" }));
   const paramsButton = await screen.findByRole("button", { name: "参数" });
   fireEvent.click(paramsButton);
-  return { card };
 }
 
 beforeEach(() => {
@@ -47,6 +44,28 @@ beforeEach(() => {
 });
 
 describe("LlmConnectionManager 模型参数自动匹配", () => {
+  it("修改代理后更换模型 ID，不沿用上个 ID 自动匹配的参数", async () => {
+    modelMetadataRequest.mockResolvedValueOnce({ max_tokens: 8000 }).mockResolvedValue({ max_tokens: 12000 });
+    await openModelParameters(connection("first"));
+    await waitFor(() => expect(screen.getByLabelText(/最大输出/)).toHaveValue("8K"));
+    fireEvent.change(screen.getByLabelText("代理地址"), { target: { value: "http://localhost:8080" } });
+    fireEvent.change(screen.getByLabelText("模型 ID"), { target: { value: "second" } });
+    await waitFor(() => expect(screen.getByLabelText(/最大输出/)).toHaveValue("12K"));
+    expect(screen.getByLabelText("代理地址")).toHaveValue("http://localhost:8080");
+  });
+
+  it("新建配置时首个模型也按 ID 补全空参数", async () => {
+    connectionRequest.mockResolvedValue({ active_llm: null, connections: [] });
+    modelMetadataRequest.mockResolvedValue({ context_window_tokens: 128000, vision: true });
+    render(<LlmConnectionManager userId="u1" onChanged={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "添加 LLM 配置" }));
+    fireEvent.click(screen.getByRole("button", { name: "自定义网关" }));
+    fireEvent.change(screen.getByLabelText("首个模型 ID"), { target: { value: "first" } });
+    fireEvent.click(screen.getByText("模型参数"));
+    await waitFor(() => expect(screen.getByLabelText(/上下文窗口/)).toHaveValue("128K"));
+    expect(screen.getByLabelText(/图片输入/)).toHaveValue("true");
+  });
+
   it("打开参数面板时按模型 ID 匹配并自动填入空字段", async () => {
     modelMetadataRequest.mockResolvedValue({ context_window_tokens: 1000000, max_tokens: 384000, vision: true });
     await openModelParameters(connection("deepseek-v4.1-flash"));

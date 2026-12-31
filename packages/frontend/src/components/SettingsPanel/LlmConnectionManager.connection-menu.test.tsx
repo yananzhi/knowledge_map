@@ -1,9 +1,3 @@
-/**
- * LlmConnectionManager.connection-menu.test.tsx — 卡片「更多」菜单关闭行为回归测试。
- *
- * BUG：每张 LLM 配置卡片的「⋯」菜单是独立原生 <details>，没有互斥/点击外部/Esc/操作后关闭。
- * 打开 A 的菜单后再打开 B 的菜单，A 的菜单不会消失且无法通过点击外部等方式关闭。
- */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
@@ -36,9 +30,7 @@ function connection(id: string, name: string): PublicLlmConnection {
 }
 
 function cardOf(name: string): HTMLElement {
-  const card = screen.getByText(name).closest("article");
-  if (!card) throw new Error(`card not found: ${name}`);
-  return card;
+  return screen.getByRole("article", { name });
 }
 
 async function renderManager() {
@@ -54,7 +46,8 @@ async function renderManager() {
     return { active_llm: activeId, connections };
   });
   render(<LlmConnectionManager userId="u1" onChanged={vi.fn()} />);
-  await screen.findByText("Config A");
+  fireEvent.click(await screen.findByRole("button", { name: "管理配置" }));
+  fireEvent.click(screen.getByRole("button", { name: /Config A/ }));
 }
 
 beforeEach(() => {
@@ -63,12 +56,11 @@ beforeEach(() => {
 });
 
 describe("LlmConnectionManager 卡片更多菜单", () => {
-  it("打开 B 的菜单时自动关闭 A 的菜单，同一时间只保留一个菜单", async () => {
+  it("打开模型菜单时自动关闭配置菜单，同一时间只保留一个菜单", async () => {
     await renderManager();
     const cardA = cardOf("Config A");
-    const cardB = cardOf("Config B");
     const triggerA = within(cardA).getByLabelText("更多");
-    const triggerB = within(cardB).getByLabelText("更多");
+    const triggerB = within(cardA).getByLabelText(/更多模型操作/);
 
     expect(triggerA).toHaveAttribute("aria-expanded", "false");
     expect(within(cardA).queryByRole("menu")).not.toBeInTheDocument();
@@ -79,9 +71,9 @@ describe("LlmConnectionManager 卡片更多菜单", () => {
 
     fireEvent.click(triggerB);
     expect(triggerB).toHaveAttribute("aria-expanded", "true");
-    expect(within(cardB).getByRole("menu")).toBeInTheDocument();
+    expect(within(cardA).getAllByRole("menu")).toHaveLength(1);
     expect(triggerA).toHaveAttribute("aria-expanded", "false");
-    expect(within(cardA).queryByRole("menu")).not.toBeInTheDocument();
+    expect(within(cardA).getByRole("menuitem", { name: "复制参数" })).toBeInTheDocument();
   });
 
   it("点击菜单外部区域时关闭菜单", async () => {
@@ -118,7 +110,7 @@ describe("LlmConnectionManager 卡片更多菜单", () => {
     const triggerA = within(cardA).getByLabelText("更多");
 
     fireEvent.click(triggerA);
-    fireEvent.click(within(cardA).getByText("设为全局默认"));
+    fireEvent.click(within(cardA).getByRole("menuitem", { name: "设为全局默认" }));
 
     await waitFor(() => expect(connectionRequest).toHaveBeenCalledWith("u1", "/active", "PUT", { id: "a" }));
     expect(triggerA).toHaveAttribute("aria-expanded", "false");
