@@ -25,6 +25,7 @@ vi.mock("../../services/api/index.js", () => ({
   apiRenameNode: mocks.apiRenameNode,
   apiBatchDeleteNodes: mocks.apiBatchDeleteNodes,
   apiImportNodeHtml: mocks.apiImportNodeHtml,
+  getDefaultBaseUrl: () => "http://127.0.0.1:4567",
   generateTempNodeId: () => "new-node",
 }));
 
