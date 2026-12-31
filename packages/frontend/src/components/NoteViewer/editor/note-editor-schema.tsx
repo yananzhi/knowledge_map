@@ -9,29 +9,43 @@ import {
   type PartialBlock,
 } from "@blocknote/core";
 import { createReactBlockSpec, createReactInlineContentSpec } from "@blocknote/react";
-import katex from "katex";
-import { createContext, useContext, useEffect, useState } from "react";
-import "katex/dist/katex.min.css";
-import { LatexSourceInput } from "./LatexSourceInput.js";
+import { createContext, useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { MathDialog } from "./MathDialog.js";
+import { MathPreview } from "./MathPreview.js";
 
-interface MathPreviewProps {
-  readonly formula: string;
-  readonly displayMode?: boolean;
-}
-
+export { MathPreview };
 export const MathReadOnly = createContext(false);
 
-export function MathPreview({ formula, displayMode = false }: MathPreviewProps) {
-  const html = katex.renderToString(formula, {
-    displayMode,
-    throwOnError: false,
-    trust: false,
-    strict: "ignore",
-    maxExpand: 1000,
-    maxSize: 20,
-  });
+interface EditableMathProps {
+  readonly formula: string;
+  readonly display: boolean;
+  readonly onApply: (formula: string) => void;
+  readonly onCancel: () => void;
+}
 
-  return <span className={displayMode ? "note-math-preview note-math-preview-display" : "note-math-preview"} dangerouslySetInnerHTML={{ __html: html }} />;
+function EditableMath({ formula, display, onApply, onCancel }: EditableMathProps) {
+  const { t } = useTranslation();
+  const readOnly = useContext(MathReadOnly);
+  const [editing, setEditing] = useState(display && !formula);
+  const preview = <MathPreview formula={formula} displayMode={display} />;
+  if (readOnly) return preview;
+  const label = t(display ? "noteEditor.editDisplayMath" : "noteEditor.editInlineMath");
+  return <>
+    <button type="button" aria-label={label} title={label} aria-haspopup="dialog"
+      onMouseDown={(event) => event.preventDefault()} onClick={() => setEditing(true)}>
+      {preview}
+    </button>
+    {editing && <MathDialog kind="edit" display={display} formula={formula}
+      onApply={(value) => {
+        setEditing(false);
+        onApply(value);
+      }}
+      onCancel={() => {
+        setEditing(false);
+        onCancel();
+      }} />}
+  </>;
 }
 
 const mathBlock = createReactBlockSpec(
@@ -42,52 +56,18 @@ const mathBlock = createReactBlockSpec(
   },
   {
     render: function MathBlock({ block, editor }) {
-      const readOnly = useContext(MathReadOnly);
-      const [editing, setEditing] = useState(block.props.formula.length === 0);
-      const [draftFormula, setDraftFormula] = useState(block.props.formula);
-
-      useEffect(() => setDraftFormula(block.props.formula), [block.props.formula]);
-
-      const save = () => {
-        const formula = draftFormula.trim();
-        if (!formula) return;
-        editor.updateBlock(block, { props: { formula } });
-        setEditing(false);
-        editor.focus();
-      };
-
-      const cancel = () => {
-        setDraftFormula(block.props.formula);
-        setEditing(false);
-        if (!block.props.formula.trim()) {
-          // 空公式块只应存在于编辑期间：取消时直接移除，避免留下空的占位块。
-          editor.removeBlocks([block.id]);
-          editor.focus();
-        }
-      };
-
       return (
         <div className="note-math-block" contentEditable={false} data-note-math-block>
-          {readOnly ? <MathPreview formula={block.props.formula} displayMode /> : editing ? (
-            <div role="group" aria-label="编辑独立公式">
-              <label>
-                公式
-                <LatexSourceInput aria-label="独立公式源码" autoFocus value={draftFormula}
-                  onValueChange={setDraftFormula}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") { event.preventDefault(); save(); }
-                    else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); cancel(); }
-                  }} />
-              </label>
-              <MathPreview formula={draftFormula} displayMode />
-              <button type="button" onClick={save} disabled={!draftFormula.trim()}>应用公式</button>
-              <button type="button" onClick={cancel}>取消</button>
-            </div>
-          ) : (
-            <button type="button" aria-label="编辑独立公式" onMouseDown={(event) => event.preventDefault()} onClick={() => setEditing(true)}>
-              <MathPreview formula={block.props.formula} displayMode />
-            </button>
-          )}
+          <EditableMath display formula={block.props.formula}
+            onApply={(formula) => {
+              editor.updateBlock(block, { props: { formula } });
+              editor.focus();
+            }}
+            onCancel={() => {
+              // $$ 和快捷键创建的占位块只在编辑期间存在。
+              if (!block.props.formula.trim()) editor.removeBlocks([block.id]);
+              editor.focus();
+            }} />
         </div>
       );
     },
@@ -104,44 +84,15 @@ const inlineMath = createReactInlineContentSpec(
     propSchema: { formula: { default: "" } },
   },
   {
-    render: function InlineMath({ inlineContent, updateInlineContent }) {
-      const readOnly = useContext(MathReadOnly);
-      const [editing, setEditing] = useState(false);
-      const [draftFormula, setDraftFormula] = useState(inlineContent.props.formula);
-
-      useEffect(() => setDraftFormula(inlineContent.props.formula), [inlineContent.props.formula]);
-
-      const save = () => {
-        const formula = draftFormula.trim();
-        if (!formula) return;
-        updateInlineContent({ type: "inlineMath", props: { formula } });
-        setEditing(false);
-      };
-
-      const cancel = () => {
-        setDraftFormula(inlineContent.props.formula);
-        setEditing(false);
-      };
-
+    render: function InlineMath({ inlineContent, updateInlineContent, editor }) {
       return (
         <span className="note-inline-math" contentEditable={false} data-note-inline-math>
-          {readOnly ? <MathPreview formula={inlineContent.props.formula} /> : editing ? (
-            <span role="group" aria-label="编辑行内公式">
-              <LatexSourceInput aria-label="行内公式源码" autoFocus value={draftFormula}
-                onValueChange={setDraftFormula}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") { event.preventDefault(); save(); }
-                  else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); cancel(); }
-                }} />
-              <MathPreview formula={draftFormula} />
-              <button type="button" onClick={save} disabled={!draftFormula.trim()}>应用</button>
-              <button type="button" onClick={cancel}>取消</button>
-            </span>
-          ) : (
-            <button type="button" aria-label="编辑行内公式" onMouseDown={(event) => event.preventDefault()} onClick={() => setEditing(true)}>
-              <MathPreview formula={inlineContent.props.formula} />
-            </button>
-          )}
+          <EditableMath display={false} formula={inlineContent.props.formula}
+            onApply={(formula) => {
+              updateInlineContent({ type: "inlineMath", props: { formula } });
+              editor.focus();
+            }}
+            onCancel={() => editor.focus()} />
         </span>
       );
     },

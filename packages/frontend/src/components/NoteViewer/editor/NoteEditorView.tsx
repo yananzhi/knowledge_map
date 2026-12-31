@@ -36,6 +36,7 @@ import { codeCopyExtension } from "./code-copy.js";
 import { quoteEnterExtension } from "./note-quote-enter.js";
 import { mathShortcutExtension } from "./note-math-shortcuts.js";
 import "./note-tools.css";
+import "./math-dialog.css";
 
 type NoteEditorSlashItem = DefaultReactSuggestionItem & { readonly key: string };
 
@@ -259,7 +260,8 @@ export function NoteEditorView({
 
   return (
     <section className="note-editor-view" data-testid="note-editor-view" onKeyDownCapture={(event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && !event.currentTarget.querySelector("dialog[open]")) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f"
+        && !(event.target instanceof Element && event.target.closest("dialog[open]"))) {
         event.preventDefault();
         setSearchOpen(true);
         event.currentTarget.querySelector<HTMLInputElement>(".note-search input")?.select();

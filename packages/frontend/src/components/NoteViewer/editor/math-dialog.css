@@ -1,0 +1,237 @@
+.note-tool-dialog.note-math-dialog {
+  --math-edge: #dce3ee;
+  --math-accent: #235edc;
+  width: min(36rem, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  border: 1px solid #e1e8f0;
+  border-radius: 18px;
+  padding: 20px 24px;
+  background: #fff;
+  box-shadow: 0 20px 70px #0f214137, 0 4px 12px #0f214112;
+  color: #17243b;
+  font: 14px/1.5 system-ui, "Segoe UI", sans-serif;
+  text-align: start;
+  overscroll-behavior: contain;
+  color-scheme: light;
+}
+
+.note-math-dialog::backdrop { background: rgb(17 32 56 / 32%); }
+.note-math-dialog header { margin-bottom: 18px; }
+.note-math-dialog header strong {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 650;
+}
+.note-math-dialog header strong::before {
+  content: "ƒx";
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font: italic 600 21px Georgia, serif;
+  background: #eaf1ff;
+  color: var(--math-accent);
+}
+.note-math-dialog header button {
+  font: 24px/1 Arial, sans-serif;
+  color: #64748b;
+  background: transparent;
+  border-radius: 50%;
+}
+.note-math-dialog form {
+  display: grid;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.note-math-dialog button:focus-visible,
+.note-math-dialog .note-math-modes label:has(:focus-visible) {
+  outline: 2px solid var(--math-accent);
+  outline-offset: 2px;
+}
+
+.note-math-preview-bar,
+.note-math-source-bar,
+.note-math-preview-bar > span,
+.note-math-dialog footer,
+.note-math-keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.note-math-preview-bar,
+.note-math-source-bar {
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: #42536b;
+  font-weight: 600;
+}
+.note-math-modes {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: #eef2f8;
+}
+.note-math-modes label {
+  position: relative;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 7px;
+}
+.note-math-modes input {
+  position: absolute;
+  margin: 0;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.note-math-modes label:has(:checked) {
+  color: var(--math-accent);
+  background: white;
+  box-shadow: 0 1px 4px #0f21411f;
+  font-weight: 600;
+}
+.note-math-modes label:has(:disabled) { opacity: 0.5; }
+.note-math-modes input:disabled { cursor: not-allowed; }
+
+.note-math-canvas {
+  display: flex;
+  box-sizing: border-box;
+  min-height: 116px;
+  max-height: min(26dvh, 220px);
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--math-edge);
+  border-radius: 12px;
+  color: #102549;
+  font-size: 20px;
+  background: radial-gradient(#dce5f4 0.85px, transparent 1px) center / 16px 16px #f7faff;
+}
+.note-math-canvas > * { margin: auto; flex: none; }
+.note-math-canvas .note-math-preview { max-width: none; overflow: visible; }
+.note-math-canvas .katex-display { margin: 0; }
+.note-math-empty, .note-math-error {
+  font-size: 14px;
+  max-width: 100%;
+  text-align: center;
+  color: #62748f;
+}
+.note-math-error { color: #a54808; }
+
+.note-math-source-bar { margin-top: 18px; }
+.note-math-source-bar button {
+  margin-block: -6px;
+  padding: 0 8px;
+  min-height: 33px;
+  background: transparent;
+  color: var(--math-accent);
+  font-size: 13px;
+}
+.note-math-source-bar kbd { margin-left: 4px; font-size: 12px; }
+.note-math-source-bar span, .note-math-keys {
+  color: #607089;
+  font-size: 12px;
+  font-weight: 400;
+}
+.note-latex-input {
+  position: relative;
+  border: 1px solid #b8c5da;
+  border-radius: 12px;
+}
+.note-latex-input:has(textarea:focus) {
+  border-color: #467cf0;
+  box-shadow: 0 0 0 3px #2563eb18;
+}
+.note-latex-input textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  border-radius: 12px 12px 0 0;
+  background: transparent;
+  resize: vertical;
+  min-height: 68px;
+  max-height: 28dvh;
+  border: none;
+  outline: none;
+  padding: 12px 14px;
+  font: 16px/1.55 ui-monospace, Consolas, monospace;
+  color: #152746;
+  caret-color: var(--math-accent);
+}
+.note-latex-input textarea::placeholder { color: #7c8ba0; }
+.note-math-templates {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px 6px;
+  border-top: 1px solid var(--math-edge);
+  background: #f8fafc;
+  border-radius: 0 0 12px 12px;
+}
+.note-math-templates button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  background: transparent;
+  font-size: 16px;
+  color: #293e60;
+}
+.note-math-templates button:first-child { font-size: 18px; }
+/* Selection changes can replace KaTeX's SVG between mouseup and click.
+   Keep the target on the stable button or suggestion. */
+.note-math-templates button > span,
+.note-latex-suggestion > * { pointer-events: none; }
+.note-math-dialog footer {
+  justify-content: flex-end;
+  margin-top: 20px;
+  gap: 10px;
+}
+.note-math-keys { margin-right: auto; }
+.note-math-keys kbd {
+  border: 1px solid var(--math-edge);
+  border-bottom-width: 2px;
+  background: #fafbfd;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font: inherit;
+}
+.note-math-keys kbd + kbd { margin-left: 6px; }
+.note-math-dialog footer button {
+  min-width: 78px;
+  min-height: 38px;
+  border-radius: 9px;
+  font-weight: 550;
+}
+.note-math-dialog button[type=submit] { background: var(--math-accent); }
+.note-math-dialog button[type=submit]:hover { background: #194dc0; color: #fff; }
+.note-math-dialog button[type=submit]:disabled {
+  background: #d9e5fa;
+  color: #5a6f93;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px), (max-height: 540px) {
+  .note-tool-dialog.note-math-dialog { padding: 14px; }
+  .note-math-dialog header { margin-bottom: 10px; }
+  .note-math-dialog header button { width: 40px; height: 40px; }
+  .note-math-dialog footer { margin-top: 14px; }
+  .note-math-dialog footer button { min-height: 42px; flex: 1; }
+  .note-math-keys, .note-math-source-bar kbd { display: none; }
+  .note-math-canvas { min-height: 92px; font-size: 18px; }
+  .note-math-templates { gap: 0; padding-inline: 2px; }
+  .note-math-modes label { padding: 8px; }
+  .note-math-source-bar { margin-top: 12px; }
+  .note-latex-input textarea { height: 82px; }
+  .note-latex-suggestions { max-height: min(9rem, 30dvh); }
+}
+@media (max-height: 460px) {
+  .note-math-dialog header { margin-bottom: 2px; }
+  .note-math-canvas { min-height: 56px; padding: 8px; }
+  .note-latex-input textarea { height: 64px; padding: 6px 10px; }
+  .note-math-dialog footer { margin-top: 8px; }
+}

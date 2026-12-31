@@ -6,13 +6,18 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type InputHTMLAttributes,
+  type RefObject,
+  type TextareaHTMLAttributes,
   type KeyboardEvent,
 } from "react";
+import { useTranslation } from "react-i18next";
+import { MathTemplates } from "./MathTemplates.js";
 import {
   applyLatexCommandSuggestion,
   findLatexCommandToken,
+  insertLatexTemplate,
   type LatexCommandToken,
+  type LatexSuggestionResult,
 } from "./latex-autocomplete.js";
 import {
   listLatexCommandSuggestions,
@@ -25,15 +30,17 @@ import {
 } from "./latex-recent-commands.js";
 
 type NativeInputProps = Omit<
-  InputHTMLAttributes<HTMLInputElement>,
-  "value" | "onChange" | "onKeyDown" | "type"
+  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  "value" | "onChange" | "onKeyDown"
 >;
 
 export interface LatexSourceInputProps extends NativeInputProps {
+  readonly inputRef?: RefObject<HTMLTextAreaElement | null>;
+  readonly onNextSlot?: () => void;
   readonly value: string;
   readonly onValueChange: (value: string) => void;
   /** Fallback key handler; only called when the suggestion popup did not consume the key. */
-  readonly onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  readonly onKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
 }
 
 function tokenKey(token: LatexCommandToken): string {
@@ -48,14 +55,19 @@ function tokenKey(token: LatexCommandToken): string {
  * (save/cancel) run again.
  */
 export function LatexSourceInput({
+  inputRef: externalRef,
+  onNextSlot,
   value,
   onValueChange,
   onKeyDown,
   onKeyUp,
   onClick,
+  onPaste,
   ...rest
 }: LatexSourceInputProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const { t } = useTranslation();
+  const localRef = useRef<HTMLTextAreaElement>(null);
+  const inputRef = externalRef ?? localRef;
   const listRef = useRef<HTMLUListElement>(null);
   const listId = useId();
   const pendingCaret = useRef<number | null>(null);
@@ -86,7 +98,7 @@ export function LatexSourceInput({
     setActiveIndex(0);
   };
 
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     const input = event.currentTarget;
     const nextValue = input.value;
     onValueChange(nextValue);
@@ -94,10 +106,8 @@ export function LatexSourceInput({
     syncTokenFromCursor(nextValue, input.selectionStart ?? nextValue.length);
   };
 
-  const accept = (command: LatexCommandDefinition) => {
-    if (!token) return;
-    const result = applyLatexCommandSuggestion(value, token, command);
-    recordLatexCommandUsage(command.name);
+  const insert = (command: LatexCommandDefinition, result: LatexSuggestionResult) => {
+    if (command.name.startsWith("\\")) recordLatexCommandUsage(command.name);
     pendingCaret.current = result.cursor;
     onValueChange(result.value);
     setToken(null);
@@ -105,7 +115,11 @@ export function LatexSourceInput({
     setDismissedKey(null);
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const accept = (command: LatexCommandDefinition) => {
+    if (token) insert(command, applyLatexCommandSuggestion(value, token, command));
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (open) {
       if (event.key === "ArrowDown") {
@@ -120,7 +134,7 @@ export function LatexSourceInput({
         setActiveIndex((selectedIndex - 1 + suggestions.length) % suggestions.length);
         return;
       }
-      if (event.key === "Enter") {
+      if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
         event.preventDefault();
         event.stopPropagation();
         const command = suggestions[selectedIndex];
@@ -134,6 +148,12 @@ export function LatexSourceInput({
         return;
       }
     }
+    if (onNextSlot && event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      setToken(null);
+      onNextSlot();
+      return;
+    }
     onKeyDown?.(event);
   };
 
@@ -145,7 +165,7 @@ export function LatexSourceInput({
     if (!input || input.value.length < caret) return;
     input.focus();
     input.setSelectionRange(caret, caret);
-  }, [value]);
+  });
 
   useEffect(() => {
     if (!open || selectedIndex < 0) return;
@@ -156,11 +176,13 @@ export function LatexSourceInput({
   }, [open, selectedIndex]);
 
   return (
-    <span className="note-latex-input">
-      <input
+    <div className="note-latex-input">
+      <textarea
         {...rest}
         ref={inputRef}
-        type="text"
+        rows={3}
+        autoCapitalize="off"
+        autoCorrect="off"
         autoComplete="off"
         spellCheck={false}
         value={value}
@@ -169,6 +191,11 @@ export function LatexSourceInput({
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? `${listId}-option-${selectedIndex}` : undefined}
         onChange={handleChange}
+        onPaste={(event) => {
+          setToken(null);
+          onPaste?.(event);
+        }}
+        onBlur={() => setToken(null)}
         onKeyDown={handleKeyDown}
         onKeyUp={(event) => {
           if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
@@ -187,7 +214,7 @@ export function LatexSourceInput({
           id={listId}
           className="note-latex-suggestions"
           role="listbox"
-          aria-label="LaTeX 命令"
+          aria-label={t("noteEditor.mathCommands")}
         >
           {suggestions.map((command, index) => {
             const preview = previews[index] ?? null;
@@ -221,6 +248,11 @@ export function LatexSourceInput({
           })}
         </ul>
       ) : null}
-    </span>
+      <MathTemplates onPick={(command) => {
+        const input = inputRef.current;
+        if (!input) return;
+        insert(command, insertLatexTemplate(value, input.selectionStart, input.selectionEnd, command));
+      }} />
+    </div>
   );
 }

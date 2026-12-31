@@ -417,21 +417,141 @@ test.describe("D0 Markdown editor proof", () => {
     expect(outsideRequests).toEqual([]);
   });
 
+  test("edits a formula without moving the paragraph, wraps a selection and cancels safely", async ({ page }) => {
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    const original = await normalizedMarkdown(page);
+    const inline = page.getByRole("button", { name: "编辑行内公式" });
+    await inline.click();
+    const dialog = page.getByRole("dialog", { name: "编辑行内公式" });
+    const source = dialog.getByRole("textbox");
+    await expect(source).toBeFocused({ timeout: 2500 });
+    await expect(inline).toBeVisible();
+    await source.selectText();
+    await dialog.getByRole("button", { name: "根号" }).click();
+    await expect(source).toHaveValue("\\sqrt{S=bh/2}");
+    await expect(source).toBeFocused();
+    await expect(dialog.locator(".note-math-canvas .sqrt")).toBeVisible();
+    await source.fill("\\frac{");
+    await expect(dialog.getByRole("status")).toContainText("无法预览");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    expect(await normalizedMarkdown(page)).toBe(original);
+  });
+
+  test("narrow math dialog keeps templates, suggestions and actions accessible", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 568 });
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.getByRole("button", { name: "编辑独立公式" }).click();
+    const dialog = page.getByRole("dialog", { name: "编辑独立公式" });
+    const source = dialog.getByRole("textbox");
+    await expect(source).toBeFocused({ timeout: 2500 });
+    await source.fill("");
+    await dialog.getByRole("button", { name: "分式" }).click();
+    await page.keyboard.type("a");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("b");
+    await expect(source).toHaveValue("\\frac{a}{b}");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.type("+\\sqr");
+    await expect(dialog.getByRole("option")).toBeInViewport();
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("x");
+    await expect(source).toHaveValue("\\frac{a}{b}\n+\\sqrt{x}");
+    await source.fill("x+".repeat(80) + "y");
+    await expect(dialog.getByRole("button", { name: "应用" })).toBeInViewport();
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId("markdown-export")).toContainText("x+".repeat(80) + "y");
+  });
+
+  test("touch controls fill both limits and the body of a sum without a keyboard shortcut", async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 360, height: 568 }, hasTouch: true });
+    try {
+      await openNote(page, "/e2e/fixtures/notes/math/");
+      await page.getByRole("button", { name: "编辑独立公式" }).tap();
+      const dialog = page.getByRole("dialog");
+      const source = dialog.getByRole("textbox");
+      const next = dialog.getByRole("button", { name: "下一空位" });
+      await source.fill("");
+      await dialog.getByRole("button", { name: "求和" }).tap();
+      await page.keyboard.insertText("i=1");
+      await next.tap();
+      await page.keyboard.insertText("n");
+      await next.tap();
+      await page.keyboard.insertText("a_i");
+      await expect(source).toHaveValue("\\sum_{i=1}^{n}{a_i}");
+      await expect(next).toBeHidden();
+      await dialog.getByRole("button", { name: "应用" }).tap();
+      await expect(page.getByTestId("markdown-export")).toContainText("\\sum_{i=1}^{n}{a_i}");
+    } finally {
+      await page.close();
+    }
+  });
+
+  test("Ctrl+Shift+M without a selection opens math and preserves multiline LaTeX on reopen", async ({ page }) => {
+    await page.route("**/note-roundtrip.md", route => route.fulfill({ body: "上段\n\n下段" }));
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.getByText("上段", { exact: true }).click();
+    await page.keyboard.press("Control+Shift+M");
+    const dialog = page.getByRole("dialog");
+    const input = dialog.getByRole("textbox");
+    await expect(input).toBeFocused();
+    await expect(dialog.getByRole("button", { name: "插入" })).toBeDisabled();
+    const formula = "x = \\frac{a}{b}\n+ \\sqrt{y_1}";
+    await input.fill(formula);
+    await input.press("Enter");
+    await expect.poll(async () => normalizedMarkdown(page)).toBe("上段\n$$\n" + formula + "\n$$\n下段");
+    await page.getByText("Save and reopen").click();
+    await expect(page.getByTestId("reopen-source")).toBeVisible();
+    await page.getByRole("button", { name: "编辑独立公式" }).click();
+    await expect(input).toHaveValue(formula);
+  });
+
+  test("pasting a complete formula detects display mode without stripping mixed text or changing an existing formula's type", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openNote(page, "/e2e/fixtures/notes/math/");
+    await page.getByText("原文甲：底乘高", { exact: true }).click();
+    await page.getByRole("button", { name: "插入公式" }).click();
+    const dialog = page.getByRole("dialog");
+    const input = dialog.getByRole("textbox");
+    const paste = async (text: string) => {
+      await page.evaluate(value => navigator.clipboard.writeText(value), text);
+      await input.selectText();
+      await input.press("ControlOrMeta+v");
+    };
+    await paste("$$\n\\sqrt{x}\n$$");
+    await expect(input).toHaveValue("\\sqrt{x}", { timeout: 2000 });
+    await expect(dialog.getByRole("radio", { name: "独立公式" })).toBeChecked();
+    await paste("$x$ 和 $y$");
+    await expect(input).toHaveValue("$x$ 和 $y$");
+    await paste("\\(a+b\\)");
+    await expect(input).toHaveValue("a+b");
+    await expect(dialog.getByRole("radio", { name: "行内公式" })).toBeChecked();
+    await dialog.getByRole("button", { name: "取消" }).click();
+    await page.getByRole("button", { name: "编辑行内公式" }).click();
+    await paste("\\[x^2\\]");
+    await expect(input).toHaveValue("x^2");
+    await input.press("Enter");
+    await expect(page.getByTestId("markdown-export")).toContainText("行内公式 $x^2$。");
+  });
+
   test("roundtrips edits to inline and block formulas through Markdown", async ({ page }) => {
     await blockExternalRequests(page);
     await openNote(page, "/e2e/fixtures/notes/math/");
 
     const inlineMath = page.locator("[data-note-inline-math]");
     await inlineMath.getByRole("button", { name: "编辑行内公式" }).click();
-    const inlineEditor = inlineMath.getByRole("group", { name: "编辑行内公式" });
+    const inlineEditor = page.getByRole("dialog", { name: "编辑行内公式" });
     await inlineEditor.getByLabel("行内公式源码").fill("S=bh/3");
     await inlineEditor.getByRole("button", { name: "应用", exact: true }).click();
 
     const blockMath = page.locator("[data-note-math-block]");
     await blockMath.getByRole("button", { name: "编辑独立公式" }).click();
-    const blockEditor = blockMath.getByRole("group", { name: "编辑独立公式" });
+    const blockEditor = page.getByRole("dialog", { name: "编辑独立公式" });
     await blockEditor.getByLabel("独立公式源码").fill("S=bh/4");
-    await blockEditor.getByRole("button", { name: "应用公式" }).click();
+    await blockEditor.getByRole("button", { name: "应用", exact: true }).click();
 
     const markdown = page.getByTestId("markdown-export");
     await expect(markdown).toContainText("行内公式 $S=bh/3$。");
@@ -809,7 +929,7 @@ test.describe("D0 Markdown editor proof", () => {
 
     const mathBlock = page.locator('[data-testid="note-editor"] [data-note-math-block]');
     await expect(mathBlock).toHaveCount(1);
-    const source = mathBlock.getByLabel("独立公式源码");
+    const source = page.getByRole("dialog").getByLabel("独立公式源码");
     await expect(source).toBeVisible();
     await expect(source).toBeFocused();
 
@@ -888,7 +1008,7 @@ test.describe("D0 Markdown editor proof", () => {
     await expect(listbox.getByRole("option").first()).toContainText("\\sqrt");
     await page.keyboard.press("Enter");
     await expect(source).toHaveValue("\\sqrt{}");
-    expect(await source.evaluate((element) => (element as HTMLInputElement).selectionStart)).toBe(6);
+    expect(await source.evaluate((element) => (element as HTMLTextAreaElement).selectionStart)).toBe(6);
 
     await page.keyboard.type("x");
     await expect(source).toHaveValue("\\sqrt{x}");

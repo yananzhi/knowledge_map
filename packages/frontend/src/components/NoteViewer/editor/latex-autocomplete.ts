@@ -33,6 +33,32 @@ export interface LatexSuggestionResult {
   readonly cursor: number;
 }
 
+export interface LatexTemplate extends LatexCommandDefinition {
+  /** Sums and integrals take the selection as their body, after both limits. */
+  readonly selectionSlot?: "first" | "last";
+}
+
+/** Fill the selected argument and focus the first remaining empty slot. */
+export function insertLatexTemplate(
+  text: string,
+  start: number,
+  end: number,
+  command: LatexTemplate,
+): LatexSuggestionResult {
+  const result = applyLatexCommandSuggestion(text, { start, end, query: "" }, command);
+  const first = command.template.indexOf("{}");
+  const slot = command.selectionSlot === "last" ? command.template.lastIndexOf("{}") : first;
+  if (start === end || slot < 0) return result;
+  const selection = text.slice(start, end);
+  const cursor = start + slot + 1;
+  const next = command.template.indexOf("{}", slot + 2);
+  return {
+    value: result.value.slice(0, cursor) + selection + result.value.slice(cursor),
+    cursor: slot !== first ? result.cursor
+      : start + selection.length + (next < 0 ? command.template.length : next + 1),
+  };
+}
+
 const NEXT_CHAR_NEEDS_SPACE = /[A-Za-z0-9@\\]/;
 
 /**

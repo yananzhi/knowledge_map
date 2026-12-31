@@ -11,7 +11,7 @@ function Harness({
   onKeyDown,
 }: {
   readonly initialValue?: string;
-  readonly onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  readonly onKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
 }) {
   const [value, setValue] = useState(initialValue);
   return (
@@ -22,8 +22,8 @@ function Harness({
   );
 }
 
-function getInput(): HTMLInputElement {
-  return screen.getByLabelText("公式源码") as HTMLInputElement;
+function getInput(): HTMLTextAreaElement {
+  return screen.getByLabelText<HTMLTextAreaElement>("公式源码");
 }
 
 function optionNames(): string[] {
@@ -34,6 +34,22 @@ function optionNames(): string[] {
 
 describe("LatexSourceInput autocomplete", () => {
   beforeEach(() => localStorage.clear());
+
+  it.each([
+    ["求和", "\\sum", "a_i"],
+    ["积分", "\\int", "x^2"],
+  ])("%s preserves the selected expression and focuses the lower limit", async (label, operator, term) => {
+    const user = userEvent.setup();
+    render(<Harness initialValue={"y=" + term + "+1"} />);
+    const input = getInput();
+    await user.click(input);
+    input.setSelectionRange(2, 2 + term.length);
+    await user.click(screen.getByRole("button", { name: label }));
+
+    expect(input.value).toBe("y=" + operator + "_{}^{}{" + term + "}+1");
+    await user.keyboard("0");
+    expect(input.value).toBe("y=" + operator + "_{0}^{}{" + term + "}+1");
+  });
 
   it("lists prefix matches with rendered KaTeX previews", async () => {
     const user = userEvent.setup();
@@ -134,7 +150,7 @@ describe("LatexSourceInput autocomplete", () => {
 
     await user.keyboard("{Escape}");
     expect(onKeyDown).toHaveBeenCalledTimes(1);
-    expect((onKeyDown.mock.calls[0]?.[0] as KeyboardEvent<HTMLInputElement>).key).toBe("Escape");
+    expect((onKeyDown.mock.calls[0]?.[0] as KeyboardEvent<HTMLTextAreaElement>).key).toBe("Escape");
   });
 
   it("calls the parent Enter handler when no popup is open, and restores it after accepting", async () => {
@@ -148,7 +164,7 @@ describe("LatexSourceInput autocomplete", () => {
     onKeyDown.mockClear();
     await user.keyboard("{Enter}");
     expect(onKeyDown).toHaveBeenCalledTimes(1);
-    expect((onKeyDown.mock.calls[0]?.[0] as KeyboardEvent<HTMLInputElement>).key).toBe("Enter");
+    expect((onKeyDown.mock.calls[0]?.[0] as KeyboardEvent<HTMLTextAreaElement>).key).toBe("Enter");
 
     await user.clear(input);
     await user.type(input, "\\sqr");
@@ -158,7 +174,7 @@ describe("LatexSourceInput autocomplete", () => {
     expect(onKeyDown).not.toHaveBeenCalled();
     await user.keyboard("{Enter}");
     expect(onKeyDown).toHaveBeenCalledTimes(1);
-    expect((onKeyDown.mock.calls[0]?.[0] as KeyboardEvent<HTMLInputElement>).key).toBe("Enter");
+    expect((onKeyDown.mock.calls[0]?.[0] as KeyboardEvent<HTMLTextAreaElement>).key).toBe("Enter");
   });
 
   it("shows recently used commands first for a lone backslash", async () => {
