@@ -24,6 +24,7 @@ import { logWarn } from "../services/logger.js";
 import { rebuildSessionStats } from "../services/cache-stats-service.js";
 import { resolveSessionEffectiveLlm } from "../services/session-llm-resolver.js";
 import type { LLMConfig } from "../services/llm/llm.js";
+import { LlmProxyError } from "../services/llm/proxy-fetch.js";
 import { turnRegistry } from "../services/debug/turn-registry.js";
 import { activeTurnRegistry } from "../services/debug/active-turn-registry.js";
 import { sessionTurnRegistry } from "../services/concurrency/session-turn-registry.js";
@@ -520,11 +521,7 @@ export function registerChatSendRoute(
             turnRegistry.appendStepTiming(traceId, payload.stepTiming);
           }
         } else if (event === "end") {
-          // Snapshot steps BEFORE endTurn deletes the turn. The actual trace
-          // write happens at reply.raw.end (after postCommit/replayLog, which
-          // run after agent-flow done and thus after this "end" event).
-          endedSteps = turnRegistry.getSteps(traceId);
-          turnRegistry.endTurn(traceId);
+          finishDebugTurn(traceId, payload.phase === "error");
         }
       },
     };
@@ -546,6 +543,15 @@ export function registerChatSendRoute(
     let endedSteps: import("../agents/turn-timing-types.js").StepTimingBreakdown[] | null = null;
     const phaseMs = { lockWait: 0 as number, preCommit: 0 as number, postCommit: 0 as number, replayLog: 0 as number };
     let turnStartedMs = 0;
+
+    function finishDebugTurn(id: string, failed: boolean): void {
+      // A nested skill run shares its parent's trace. Only the first end owns the steps.
+      const steps = turnRegistry.getSteps(id);
+      if (!steps) return;
+      endedSteps = steps;
+      if (failed) turnRegistry.updateTurn(id, { phase: "error" });
+      turnRegistry.endTurn(id);
+    }
 
     // Application-layer abort channel (activeTurnRegistry): register this turn
     // AFTER the agentInput awaits above (resolveSessionEffectiveLlm etc.) —
@@ -604,7 +610,8 @@ export function registerChatSendRoute(
                 toolCallCount++;
               }
               if (event.type === "done") {
-                traceId = (event as any).trace_id;
+                traceId = typeof event.trace_id === "string" ? event.trace_id : turnTraceId;
+                if (event.error && traceId) turnRegistry.updateTurn(traceId, { phase: "error" });
                 if ((event as any).updated_nodes) {
                   updatedNodes.push(...(event as any).updated_nodes);
                 }
@@ -674,13 +681,25 @@ export function registerChatSendRoute(
               // Agent flow never completed (errored before/ during) OR pre/post
               // flow threw before agent flow could emit done.
               const isTimeout = err instanceof Error && (err.name === "AbortError" || /timeout|timed out/i.test(err.message));
-              req.log.error({ userId, message: body.message.slice(0, 100), err, lockReleasedByFinally: true }, "chat: turn failed inside write lock");
-              reply.raw.write(`data: ${JSON.stringify({
-                type: "error",
-                content: isTimeout ? `请求超时，AI服务${DEFAULT_TIMEOUT_SECONDS}秒内未返回数据，请稍后重试` : "Internal server error",
-                errorType: isTimeout ? "timeout" : "provider_error",
-              })}\n\n`);
-              reply.raw.write(`data: ${JSON.stringify({ type: "done", error: true, trace_id: "unknown" })}\n\n`);
+              const errorType = err instanceof LlmProxyError ? "proxy_error" : isTimeout ? "timeout" : "provider_error";
+              const content = err instanceof LlmProxyError ? err.message
+                : isTimeout ? `请求超时，AI服务${DEFAULT_TIMEOUT_SECONDS}秒内未返回数据，请稍后重试`
+                : "AI 服务初始化失败，请检查模型设置或稍后重试。";
+              req.log.error({ userId, traceId: turnTraceId, err }, "chat: turn failed inside write lock");
+              // Tool/model setup can throw after the user message and lifecycle start,
+              // but before the stream's try/finally. Persist BEFORE done triggers sync.
+              if (turnTraceId && activeSessionId) {
+                finishDebugTurn(turnTraceId, true);
+                await chatService.appendMessage(userId, activeSessionId, {
+                  role: "assistant", status: "error", content: `**错误**: ${content}`, ts: new Date().toISOString(),
+                }).catch(saveErr => req.log.error({ err: saveErr, traceId: turnTraceId }, "chat: error message save failed"));
+                await appendTraceLog(dataDir, userId, turnTraceId, {
+                  trace_id: turnTraceId, event: "error", errorType, error: content,
+                }, { agentId: activeSessionId, kind: "main", sessionId: activeSessionId })
+                  .catch(traceErr => req.log.warn({ err: traceErr, traceId: turnTraceId }, "chat: error trace failed"));
+              }
+              reply.raw.write(`data: ${JSON.stringify({ type: "error", content, errorType })}\n\n`);
+              reply.raw.write(`data: ${JSON.stringify({ type: "done", error: true, trace_id: turnTraceId ?? "unknown" })}\n\n`);
             } else {
               // Agent flow already emitted done, but a post-flow step (postCommit,
               // appendUserStep) failed. The client has terminated normally; log the

@@ -3,6 +3,46 @@ import { ProxyAgent, fetch as undiciFetch } from "undici";
 
 const DEFAULT_GOOGLE_HOST = "generativelanguage.googleapis.com";
 
+const PROXY_MESSAGES = {
+  invalid: "模型代理地址无效，请在模型设置中检查代理协议、地址和端口。",
+  unreachable: "无法连接模型代理，请检查代理服务是否已启动、地址和端口是否正确。",
+  auth: "模型代理拒绝连接（HTTP 407），请检查代理身份验证设置。",
+  rejected: "模型代理拒绝建立连接，请检查代理规则和模型服务地址。",
+};
+
+/** Only this safe message may travel to chat/trace: proxy URLs can contain credentials. */
+export class LlmProxyError extends Error {
+  constructor(reason: keyof typeof PROXY_MESSAGES) {
+    super(PROXY_MESSAGES[reason]);
+    this.name = "LlmProxyError";
+  }
+}
+
+const PROXY_CONNECT_ERRORS = new Set(["ECONNREFUSED", "ENOTFOUND", "ENETUNREACH", "EHOSTUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
+
+function classifyProxyFailure(err: unknown): LlmProxyError | undefined {
+  if (!(err instanceof Error) || err.name === "AbortError") return;
+  // undici 7 wraps CONNECT refusals in fetch failed → DOMException → RequestAbortedError.
+  // UND_ERR_ABORTED alone can also mean that the user stopped the request.
+  let cause = err.cause;
+  for (let depth = 0; depth < 2 && cause instanceof Error; depth++, cause = cause.cause) {
+    if (!("code" in cause) || typeof cause.code !== "string") continue;
+    if (PROXY_CONNECT_ERRORS.has(cause.code)) return new LlmProxyError("unreachable");
+    if (cause.code === "UND_ERR_ABORTED") {
+      const match = /^Proxy response \((\d{3})\) !== 200 when HTTP Tunneling$/.exec(cause.message);
+      if (match) return new LlmProxyError(match[1] === "407" ? "auth" : "rejected");
+    }
+  }
+}
+
+function createProxyAgent(url: string): ProxyAgent {
+  try {
+    return new ProxyAgent(url);
+  } catch {
+    throw new LlmProxyError("invalid");
+  }
+}
+
 /** 宽松的 fetch 签名：桥接 undici 与 DOM 两套 Response 类型，避免泛型冲突。 */
 export type FetchFn = (input: unknown, init?: unknown) => Promise<unknown>;
 
@@ -23,7 +63,7 @@ export interface HostProxyFetchOptions {
 export function buildHostProxyFetch(opts: HostProxyFetchOptions): FetchFn {
   const { baseFetch, host, proxyUrl } = opts;
   const proxyFetch: FetchFn = (opts.proxyFetch ?? undiciFetch) as FetchFn;
-  const proxyAgent = new ProxyAgent(proxyUrl);
+  const proxyAgent = createProxyAgent(proxyUrl);
 
   return async (input, init) => {
     let target: string | null = null;
@@ -34,7 +74,11 @@ export function buildHostProxyFetch(opts: HostProxyFetchOptions): FetchFn {
       target = null;
     }
     if (target === host) {
-      return proxyFetch(input, { ...((init ?? {}) as Record<string, unknown>), dispatcher: proxyAgent });
+      try {
+        return await proxyFetch(input, { ...((init ?? {}) as Record<string, unknown>), dispatcher: proxyAgent });
+      } catch (err) {
+        throw classifyProxyFailure(err) ?? err;
+      }
     }
     return baseFetch(input, init);
   };

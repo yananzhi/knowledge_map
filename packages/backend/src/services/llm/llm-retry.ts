@@ -25,6 +25,7 @@
 // ---------------------------------------------------------------------------
 
 import { logWarn } from "../logger.js";
+import { LlmProxyError } from "./proxy-fetch.js";
 
 type FetchFunction = typeof globalThis.fetch;
 
@@ -176,7 +177,7 @@ export function createRetryingFetch(inner: FetchFunction, opts: RetryOptions): F
         response = await inner(input, init);
       } catch (err) {
         // AbortError 是用户/调用方主动取消，立即抛出，不重试
-        if (err instanceof Error && err.name === "AbortError") throw err;
+        if (err instanceof LlmProxyError || (err instanceof Error && err.name === "AbortError")) throw err;
         last = null;
         if (attempt < maxAttempts) {
           logWarn("[llm-fetch] network error, retrying", {

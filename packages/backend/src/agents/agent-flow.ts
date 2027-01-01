@@ -1,5 +1,6 @@
 import { ChatService, DEFAULT_MAX_OUTPUT_TOKENS } from "../services/chat-service.js";
 import { ChatContextBudgetError } from "../services/chat-auto-compaction.js";
+import { LlmProxyError } from "../services/llm/proxy-fetch.js";
 import type { SessionTurnLease } from "../services/concurrency/session-turn-registry.js";
 import { ConfigService } from "../services/config-service.js";
 import { resolveSessionEffectiveLlm, llmRouteKey, toMinimalAuxLlmConfig } from "../services/session-llm-resolver.js";
@@ -1889,6 +1890,9 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
           }
 
           case "error": {
+            // A failed proxy connection cannot be repaired by dropping tools or
+            // calling the same model for title/guidance. Use the terminal error path.
+            if (part.error instanceof LlmProxyError) throw part.error;
             const errorPart = part as any;
             const errorMessage = errorPart.error?.message ?? String(errorPart.error ?? "Unknown streaming error");
             const errorCode = errorPart.error?.statusCode ?? errorPart.error?.code;
@@ -2300,6 +2304,10 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
         updated_nodes: updatedNodes.length > 0 ? updatedNodes : undefined,
       });
     } catch (streamErr) {
+      if (streamErr instanceof LlmProxyError) {
+        await writeMainChatRawLog("error");
+        throw streamErr;
+      }
       const sErrMsg = streamErr instanceof Error ? streamErr.message : String(streamErr);
       agentLog(traceId, "stream_failed", { error: sErrMsg, fullContent_length: fullContent.length });
 
@@ -2449,7 +2457,7 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     const errorStack = err instanceof Error ? err.stack?.slice(0, 500) : undefined;
-    const errorType = classifyError(errorMsg);
+    const errorType = err instanceof LlmProxyError ? "proxy_error" : classifyError(errorMsg);
     logError("agent-flow: stream error", { traceId, error: errorMsg, errorType, stack: errorStack });
     agentLog(traceId, "error", { error: errorMsg, errorType, stack: errorStack });
     await tlog( {
@@ -2464,6 +2472,9 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
     // unsaved (other pages never saw it). Abort → interrupted; other errors
     // → error. Same stable id → replaces the streaming snapshot in place.
     // Tool-only turns (cards, no text) persist as well.
+    if (err instanceof LlmProxyError) {
+      fullContent += `${fullContent ? "\n\n---\n" : ""}**错误**: ${err.message}`;
+    }
     if (effectiveSessionId && (fullContent || persistedToolResults.length > 0)) {
       try {
         const isAbort = err instanceof Error && (err.name === "AbortError" || /aborted|user cancelled/i.test(errorMsg));
