@@ -126,7 +126,14 @@ function normalizeConceptEntries(raw: unknown[]): Record<string, unknown>[] {
   return out;
 }
 
-/** 归一 prerequisites 条目（同 normalizeConceptEntries，仅保留 id/concept 两个有效字段） */
+/** 兼容旧调用把非必需的经验写在 reason 里；不能用 done 或“已会”判断是否必需。 */
+function explicitlyOptional(entry: Record<string, unknown>): boolean {
+  if (entry.required === false) return true;
+  return entry.required === undefined && typeof entry.reason === "string"
+    && /(?:非必[需须要]|不(?:是|属于|作为)必[需须要]的?前置)/u.test(entry.reason);
+}
+
+/** 只接收需要检查的概念；图的直接前置由 createPlan 独立补齐，进度由服务端决定。 */
 function normalizePrereqEntries(raw: unknown[]): Array<{ id: string; concept: string }> {
   const out: Array<{ id: string; concept: string }> = [];
   for (const item of raw) {
@@ -135,6 +142,7 @@ function normalizePrereqEntries(raw: unknown[]): Array<{ id: string; concept: st
       if (name) out.push({ id: name, concept: name });
     } else if (item !== null && typeof item === "object") {
       const entry = item as Record<string, unknown>;
+      if (explicitlyOptional(entry)) continue;
       const concept = String(entry.concept ?? entry.name ?? entry.id ?? "").trim();
       if (concept) out.push({ id: String(entry.id ?? concept).trim() || concept, concept });
     }
@@ -718,7 +726,19 @@ export function makeLearningTools(ctx: ToolContext): Record<string, AgentToolDef
           goal: { type: "string" as const, description: "学习目标，如'学习勾股定理'" },
           goal_concept: { type: "string" as const },
           overview: { type: "object" as const, properties: { purpose: { type: "string" as const } } },
-          prerequisites: { type: "array" as const, items: { type: "object" as const } },
+          prerequisites: {
+            type: "array" as const,
+            description: "只列学习目标真正依赖的前置。已有经验、可替代的其他方法可写入 overview.purpose，不列为前置。必需前置即使学生自述已会也要保留，不能自行标为 done。",
+            items: {
+              type: "object" as const,
+              properties: {
+                id: { type: "string" as const },
+                concept: { type: "string" as const },
+                required: { type: "boolean" as const, description: "是否为必需前置，false 的条目不进入检查清单" },
+              },
+              required: ["concept"],
+            },
+          },
           concepts: { type: "array" as const, items: { type: "object" as const } },
           applications: { type: "array" as const, items: { type: "object" as const } },
           extensions: { type: "array" as const, items: { type: "object" as const }, description: "向外连接（结合点）：title/kind/relates_to/outside/why，id 由服务端补" },

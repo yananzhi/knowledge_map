@@ -26,6 +26,7 @@
 import {
   loadBuiltinKnowledge,
   findKnowledgeNodes,
+  knowledgeAliasTarget,
   collectPrerequisites,
   type BuiltinKnowledgeGraph,
   type KnowledgeNode,
@@ -88,7 +89,8 @@ function looseEqual(a: string, b: string): boolean {
 function locateNode(graph: BuiltinKnowledgeGraph, concept: string): KnowledgeNode | null {
   const found = findKnowledgeNodes(graph, concept);
   if (found.exact) return found.exact;
-  if (found.candidates.length > 0) return null;
+  // 已知别名未收录时，反向子串可能只捡到句中的其他概念（如“三角形的面积”）。
+  if (found.candidates.length > 0 || knowledgeAliasTarget(concept)) return null;
 
   // 归一后重试（图里精确名匹配不上时）
   const norm = normalizeConceptForLookup(concept);

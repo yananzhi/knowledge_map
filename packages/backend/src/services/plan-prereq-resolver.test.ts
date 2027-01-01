@@ -46,6 +46,16 @@ function miniGraph(): ReturnType<typeof buildKnowledgeGraph> {
 describe("resolvePlanPrerequisitesFromGraph", () => {
   const graph = miniGraph();
 
+  it("撤回等积技巧后，不能把自然句中的普通三角形面积当成建计划目标", () => {
+    const old = buildKnowledgeGraph([{
+      file: "math.yaml", subject: "mathematics", level: "elementary",
+      nodes: [{ id: "area", name: "三角形的面积", type: "concept" }], edges: [],
+    }]);
+    const result = resolvePlanPrerequisitesFromGraph(old, "同底等高的三角形面积相等", [llmPrereq("三角形的面积")]);
+    assert.equal(result.source, "graph-absent");
+    assert.equal(result.prerequisites[0]?.concept, "三角形的面积");
+  });
+
   it("图命中 → 图的前置在前，且**并集**保留 LLM 的额外发现", () => {
     const r = resolvePlanPrerequisitesFromGraph(graph, "目标概念", [llmPrereq("LLM额外发现的")]);
     assert.equal(r.source, "builtin-graph");

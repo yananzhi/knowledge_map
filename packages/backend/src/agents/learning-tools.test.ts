@@ -720,6 +720,51 @@ describe("learning-tools（增量 4 装配）", () => {
       assert.deepEqual(plan!.concepts[0].tasks.map((t) => t.task_type), ["intro", "exercise", "quiz"]);
     });
 
+    it("图外建计划排除明确非必需的经验，不能凭 done 免测真实前置", async (t) => {
+      const graphDir = path.join(TEST_DIR, "old-graph");
+      await fse.outputFile(path.join(graphDir, "math", "old.yaml"), "version: 1\nnodes: []\nedges: []\n");
+      const previous = process.env.BUILTIN_KNOWLEDGE_USER_DIR;
+      process.env.BUILTIN_KNOWLEDGE_USER_DIR = graphDir;
+      t.after(() => {
+        if (previous === undefined) delete process.env.BUILTIN_KNOWLEDGE_USER_DIR;
+        else process.env.BUILTIN_KNOWLEDGE_USER_DIR = previous;
+      });
+      const result = await makeTools().create_learning_plan.execute!({
+        goal: "学习加减消元法", goal_concept: "加减消元法",
+        prerequisites: [
+          { concept: "等式的基本性质" },
+          { concept: "整式的加减", status: "done" },
+          { concept: "一元一次方程", status: "done", reason: "用户自述已会，仍是必需前置" },
+          { concept: "代入消元法", status: "done", reason: "已有经验，非必需" },
+          { concept: "图像法", required: false },
+        ],
+      });
+      assert.equal(result.success, true, result.display);
+      const plans = new LearningPlanService(mapService);
+      const [summary] = await plans.listPlans(USER);
+      assert.ok(summary);
+      const plan = await plans.getPlan(USER, summary.id);
+      assert.deepEqual(plan?.prerequisites.map(p => [p.concept, p.status]), [
+        ["等式的基本性质", "pending"], ["整式的加减", "pending"], ["一元一次方程", "pending"],
+      ]);
+    });
+
+    it("模型的非必需标记不能移除图上的直接前置，已会的并列方法也不会进清单", async () => {
+      const result = await makeTools().create_learning_plan.execute!({
+        goal: "学习加减消元法", goal_concept: "加减消元法",
+        prerequisites: [
+          { concept: "一元一次方程解法", required: false, status: "done" },
+          { concept: "代入消元法", status: "done", reason: "用户已会，不是必要前置" },
+        ],
+      });
+      assert.equal(result.success, true, result.display);
+      const plans = new LearningPlanService(mapService);
+      const [summary] = await plans.listPlans(USER);
+      assert.ok(summary);
+      const plan = await plans.getPlan(USER, summary.id);
+      assert.deepEqual(plan?.prerequisites.map(p => [p.concept, p.status]), [["一元一次方程解法", "pending"]]);
+    });
+
     it("REVIEW: R3-2 create 概念/前置为纯字符串变体 → 归一为对象条目", async () => {
       const tools = makeTools();
       const r = await tools.create_learning_plan.execute!({

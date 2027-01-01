@@ -148,7 +148,8 @@ const HISTORICAL_RUN1_HASH = "sha256:e87b75d0971fa4865da923d6ca7e8a6375e8c9c3b56
 // 2026-11-06：学习计划建页及冻结工具增加物理精讲纲要参数，工具 schema 有意变化；旧录制需重验。
 // 2026-11-07：确认和预构建工具增加 physics_groups 板块归属，工具 schema 有意变化。
 // 2026-12-24 V19：BASE 节点类型说明 + 工具 schema（node_type enum 去掉 page:exercise）有意变化，旧录制需 refresh/重录。
-const HISTORICAL_LEARNING_HASH = "sha256:8c0a40cd16910deac76d53655b3ad2f3551b34c7cee325db5caa8300a779c730";
+// 2027-01-01：create_learning_plan 区分待检查前置与非必需的已有经验；仅学习工具 schema 变化。
+const HISTORICAL_LEARNING_HASH = "sha256:565ffe921901929c8aee4815a14cb202f6efe0c10da303bc6ef63151be7704a1";
 
 describe("Phase6 Skill 装配 hash 稳定性", () => {
   it("run1 生产装配复现基线 hash", async () => {

@@ -303,6 +303,33 @@ describe("findKnowledgeNodes 消歧", () => {
   });
 });
 
+describe("等积技巧的自然问法", () => {
+  const base: KnowledgeFile = {
+    file: "math.yaml", subject: "mathematics", level: "elementary",
+    nodes: [{ id: "area", name: "三角形的面积", type: "concept" }],
+    edges: [],
+  };
+  const skill = { id: "math-ms-equal-area-triangles", name: "等积变形：同底等高判等积", type: "skill" } as const;
+  const before = buildKnowledgeGraph([base]);
+  const after = buildKnowledgeGraph([{ ...base, nodes: [...base.nodes, skill] }]);
+
+  for (const query of ["等底等高的三角形面积相等", "同底等高的三角形面积相等", "同底等高三角形等积"]) {
+    it("只在含有技能的图中命中：" + query, () => {
+      assert.equal(findKnowledgeNodes(after, query).exact?.id, skill.id);
+      assert.deepEqual(findKnowledgeNodes(before, query), { exact: null, candidates: [] });
+    });
+  }
+
+  it("省略‘的’仍能查到原面积点，不能泛化为等积技巧", () => {
+    for (const graph of [before, after]) {
+      assert.equal(findKnowledgeNodes(graph, "三角形面积").exact?.id, "area");
+      for (const query of ["同底三角形面积相等", "等底等高的圆锥体积相等", "加减法"]) {
+        assert.deepEqual(findKnowledgeNodes(graph, query), { exact: null, candidates: [] });
+      }
+    }
+  });
+});
+
 describe("filterKnowledgeFiles", () => {
   const files: KnowledgeFile[] = [
     { file: "mathematics/middle-school.yaml", subject: "mathematics", level: "middle-school", nodes: [], edges: [] },

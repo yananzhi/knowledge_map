@@ -369,8 +369,18 @@ function edgeTypeBetween(
   return "required";
 }
 
+/** 仅将完整的同义表述转成正式名。是否收录仍由当前图决定，不从句中截取另一个概念。 */
+export function knowledgeAliasTarget(query: string): string | undefined {
+  const phrase = query.replace(/[的\s]/gu, "");
+  if (/^(?:同|等)底(?:同|等)高(?:两个?)?三角形(?:面积(?:相等|相同|一样|不变)|等积)$/u.test(phrase)
+    || /^(?:三角形等积变形|三角形(?:同|等)底(?:同|等)高(?:面积相等|等积)?)$/u.test(phrase)) {
+    return "等积变形：同底等高判等积";
+  }
+  return undefined;
+}
+
 /**
- * 按名字/ID 找节点：先精确 ID，再精确名（大小写不敏感），最后唯一子串命中。
+ * 按名字/ID 找节点：先精确 ID、精确名，再查别名和省略“的”的完整名称，最后唯一子串命中。
  * 多义（多个子串命中）返回 candidates 让调用方（LLM）消歧，不瞎猜。
  */
 export function findKnowledgeNodes(
@@ -387,6 +397,15 @@ export function findKnowledgeNodes(
   const byName = all.filter((n) => n.name.trim().toLowerCase() === lower);
   if (byName.length === 1) return { exact: byName[0]!, candidates: [] };
   if (byName.length > 1) return { exact: null, candidates: byName };
+
+  const alias = knowledgeAliasTarget(q);
+  const compact = (name: string) => name.trim().toLowerCase().replace(/的/gu, "");
+  const target = compact(alias ?? q);
+  if (target) {
+    const matches = all.filter(n => compact(n.name) === target);
+    if (matches.length === 1) return { exact: matches[0]!, candidates: [] };
+    if (matches.length > 1 || alias) return { exact: null, candidates: matches };
+  }
 
   const partial = all.filter(
     (n) => n.name.toLowerCase().includes(lower) || n.id.toLowerCase().includes(lower),
