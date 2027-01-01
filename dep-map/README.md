@@ -3,7 +3,7 @@
 把软件内置的**学习知识依赖图**（`knowledge/<学科>/*.yaml`）编译成一个**可以单独发布**的只读分析网页，并附带一套查询接口，供人、程序和 AI 使用。
 
 - 网页：`dep-map/dist/index.html`（零后端、零外链，可直接双击打开或上传到任意静态托管）
-- 数据：`dep-map/data/graph.json`（`dep-map/v1` 契约，618 个知识点 / 1158 条依赖）
+- 数据：`dep-map/data/graph.json`（`dep-map/v1` 契约，622 个知识点 / 1162 条依赖）
 - 接口：`dep-map/scripts/query.mjs`（CLI）+ `dep-map/viewer/core/depmap-core.js`（JS 库）
 - AI 规范：见 [AI-GUIDE.md](./AI-GUIDE.md)
 
@@ -55,7 +55,7 @@
 
 ```text
 knowledge/
-├── mathematics/mathematics.yaml   248 节点 / 428 边
+├── mathematics/mathematics.yaml   252 节点 / 432 边
 ├── physics/physics.yaml           164 节点 / 331 边
 ├── chemistry/chemistry.yaml       115 节点 / 240 边
 └── biology/biology.yaml            91 节点 / 159 边
@@ -65,12 +65,12 @@ knowledge/
 
 | 指标 | 值 |
 | --- | ---: |
-| 知识点 | 618 |
-| 依赖边 | 1158（必需 1008 / 建议 150） |
+| 知识点 | 622 |
+| 依赖边 | 1162（必需 1012 / 建议 150） |
 | 学科 | 4 |
 | 跨学科边 | 116 |
 | 基础节点（无前置） | 24 |
-| 末端节点（无后继） | 179 |
+| 末端节点（无后继） | 182 |
 | 最大依赖深度 | 31 |
 | 环 | 0 |
 | 孤立节点 | 1（物体的辨别与分类，可独立查询） |

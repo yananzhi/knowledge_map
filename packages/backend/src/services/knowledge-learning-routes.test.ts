@@ -59,6 +59,41 @@ const routes: readonly LearningRoute[] = [
     excluded: ["math.hs.line.slope", "math.hs.trig.definition"],
   },
   {
+    task: "普通等比数列求和不要求先学错位相减法",
+    target: "math.hs.sequence.geometric-sum",
+    direct: ["math.hs.sequence.geometric"],
+    excluded: ["math-hs-shifted-sum"],
+  },
+  {
+    task: "错位相减法求数列和直接建立在等比数列求和上",
+    target: "math-hs-shifted-sum",
+    direct: ["math.hs.sequence.geometric-sum"],
+  },
+  {
+    task: "代入消元法可单独查询和补练",
+    target: "math-ms-substitution-elimination",
+    direct: ["math.ms.equation.linear-one"],
+    excluded: ["math-ms-addition-elimination"],
+  },
+  {
+    task: "加减消元法可单独查询和补练",
+    target: "math-ms-addition-elimination",
+    direct: ["math.ms.equation.linear-one"],
+    excluded: ["math-ms-substitution-elimination"],
+  },
+  {
+    task: "二元一次方程组总技能仍保留为应用题入口",
+    target: "math.ms.equation.system-two-app",
+    direct: ["math.ms.equation.system-two"],
+    excluded: ["math-ms-substitution-elimination", "math-ms-addition-elimination"],
+  },
+  {
+    task: "空间向量题不新增两种消元法的硬前置",
+    target: "math-hs-spatial-vector-geometry",
+    direct: ["math.ms.equation.system-two"],
+    excluded: ["math-ms-substitution-elimination", "math-ms-addition-elimination"],
+  },
+  {
     task: "用量筒量石块体积，读两次体积并求差",
     target: "phys.ms.mass.displacement-volume",
     direct: ["phys-ms-read-graduated-cylinder", "math-ms-decimal-add-sub"],
