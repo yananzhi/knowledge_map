@@ -192,12 +192,12 @@ describe("resolveNodeSchema", () => {
 });
 
 describe("Data version constants", () => {
-  it("should export CURRENT_DATA_VERSION as 19", () => {
-    assert.equal(CURRENT_DATA_VERSION, 19);
+  it("should export CURRENT_DATA_VERSION as 20", () => {
+    assert.equal(CURRENT_DATA_VERSION, 20);
   });
 
-  it("should export SUPPORTED_DATA_VERSIONS as [1..19]", () => {
-    assert.deepEqual([...SUPPORTED_DATA_VERSIONS], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+  it("should export SUPPORTED_DATA_VERSIONS as [1..20]", () => {
+    assert.deepEqual([...SUPPORTED_DATA_VERSIONS], Array.from({ length: 20 }, (_, i) => i + 1));
   });
 
   it("should export LEGACY_NODE_STATUS_MAP with learning→unvisited", () => {

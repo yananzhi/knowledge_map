@@ -13,6 +13,7 @@
  */
 
 import { useEffect, useState, useCallback, useRef, Fragment } from "react";
+import { confirmDialog } from "../components/AppDialog/index.js";
 import {
   debugApi,
   apiRunSelfcheck,
@@ -732,13 +733,16 @@ function SelfcheckView({ userId, token }: { userId: string; token: string }): Re
       params.action === "adopt"
         ? "登记进 node.json 的 html_files（无损：不改变你看到的页面）"
         : "把文件移入 archive/ 并从 html_files 摘除（可恢复：archive/ 里仍可打开）";
-    const confirmed = window.confirm(
-      `即将执行「${REPAIR_LABEL[tool] ?? tool}」\n\n` +
+    const confirmed = await confirmDialog({
+      title: `即将执行「${REPAIR_LABEL[tool] ?? tool}」`,
+      message:
         `① 错在哪：${finding.title}\n节点：${params.nodeId}\n文件：${params.filenames.join("、")}\n\n` +
         `② 修复方案：${plan}\n\n` +
         `③ 修复后效果：重跑 ${finding.fix?.recheck.probe ?? "A4"}，期望 ${finding.fix?.recheck.expect ?? "该节点差值为 0"}\n\n` +
         `修前会自动留 Git 快照（可回退）。继续？`,
-    );
+      confirmLabel: "继续执行",
+      tone: "warning",
+    });
     if (!confirmed) return;
 
     setBusy(true);

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMapsOptional } from "../../contexts/MapContext.js";
 import { apiCreateMap, apiRestoreMap, apiRetryMapMigration } from "../../services/api/maps.js";
 import { MapManagerDialog } from "./MapManagerDialog.js";
+import { promptDialog } from "../AppDialog/index.js";
 
 /**
  * 当前地图选择器（F02 的最小入口）。
@@ -64,7 +65,11 @@ export function MapSelector({ compact = false }: { compact?: boolean }) {
   }
 
   async function handleCreate(): Promise<void> {
-    const name = window.prompt("新地图名称");
+    const name = await promptDialog({
+      title: "新建地图",
+      message: "请输入新地图名称",
+      placeholder: "新地图名称",
+    });
     if (!name?.trim()) return;
     setBusy(true);
     setError(null);

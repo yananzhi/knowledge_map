@@ -13,9 +13,10 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook, act, cleanup } from "@testing-library/react";
+import { renderHook, act, cleanup, screen } from "@testing-library/react";
 import React from "react";
 import { useLayoutState } from "./useLayoutState.js";
+import { AppDialogHost } from "../AppDialog/index.js";
 import { DeviceContext } from "../../contexts/DeviceContext.js";
 import { DeploymentModeContext } from "../../contexts/DeploymentModeContext.js";
 import type { PlanForkResult } from "@knowledge-world/shared";
@@ -39,12 +40,10 @@ vi.mock("../../services/api/index.js", () => ({
   apiGetMap: vi.fn().mockResolvedValue({ id: "root", label: "root", children: [], nodes: {} }),
 }));
 
-let alertMock: ReturnType<typeof vi.fn>;
 let alertSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
-  alertMock = vi.fn();
-  alertSpy = vi.spyOn(window, "alert").mockImplementation(alertMock);
+  alertSpy = vi.spyOn(window, "alert");
 });
 
 afterEach(() => {
@@ -57,7 +56,10 @@ afterEach(() => {
 function wrapper({ children }: { children: React.ReactNode }): React.ReactElement {
   return (
     <DeviceContext.Provider value="desktop">
-      <DeploymentModeContext.Provider value="server">{children}</DeploymentModeContext.Provider>
+      <DeploymentModeContext.Provider value="server">
+        <AppDialogHost />
+        {children}
+      </DeploymentModeContext.Provider>
     </DeviceContext.Provider>
   );
 }
@@ -94,8 +96,8 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
     expect(result.current.mapRefreshKey).toBe(before + 1);
     expect(result.current.learningPlansOpen).toBe(true);
     expect(result.current.importModalOpen).toBe(false);
-    expect(alertMock).toHaveBeenCalledTimes(1);
-    const message = String(alertMock.mock.calls[0]![0]);
+    expect(alertSpy).not.toHaveBeenCalled();
+    const message = screen.getByTestId("app-dialog-message").textContent ?? "";
     expect(message).toContain("学习勾股定理");
     expect(message).toContain("3");   // 页面数 = id_map 条目数
     expect(message).toContain("2");   // 重命名数
@@ -110,7 +112,7 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
     });
 
     expect(result.current.learningPlansOpen).toBe(true);
-    expect(String(alertMock.mock.calls[0]![0])).toContain("0 个页面");
+    expect(screen.getByTestId("app-dialog-message").textContent ?? "").toContain("0 个页面");
   });
 
   it("L15 kind=subtree → 只刷地图，**不**开计划面板（零回归）", () => {
@@ -125,7 +127,7 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
 
     expect(result.current.mapRefreshKey).toBe(before + 1);
     expect(result.current.learningPlansOpen).toBe(false);
-    expect(alertMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("app-dialog")).toBeNull();
   });
 
   it("L16 老结果（完全没有 kind 字段）→ 与子树同，零回归", () => {
@@ -136,7 +138,7 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
     });
 
     expect(result.current.learningPlansOpen).toBe(false);
-    expect(alertMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("app-dialog")).toBeNull();
   });
 
   it("L16b 无参数调用（老调用点）→ 不炸，只刷地图", () => {
@@ -147,7 +149,7 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
 
     expect(result.current.mapRefreshKey).toBe(before + 1);
     expect(result.current.learningPlansOpen).toBe(false);
-    expect(alertMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("app-dialog")).toBeNull();
   });
 
   it("L17 计数用服务端返回值而非预览值：renamed/dead 原样透传", () => {
@@ -157,7 +159,7 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
       result.current.handleImportComplete(planResult({ renamed_pages: 7, dead_links: 9, id_map: { a: "a" } }));
     });
 
-    const message = String(alertMock.mock.calls[0]![0]);
+    const message = screen.getByTestId("app-dialog-message").textContent ?? "";
     expect(message).toContain("7");
     expect(message).toContain("9");
     expect(message).toContain("1 个页面");
@@ -170,7 +172,7 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
       result.current.handleImportComplete({ id_map: {}, imported_count: 1, html_count: 0, kind: "plan" });
     });
 
-    const message = String(alertMock.mock.calls[0]![0]);
+    const message = screen.getByTestId("app-dialog-message").textContent ?? "";
     expect(message).not.toContain("undefined");
     expect(message).not.toContain("NaN");
   });
@@ -186,7 +188,7 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
     });
 
     expect(result.current.learningPlansOpen).toBe(true);
-    const message = String(alertMock.mock.calls[0]![0]);
+    const message = screen.getByTestId("app-dialog-message").textContent ?? "";
     expect(message).toContain("0 个页面");
     expect(message).not.toContain("NaN");
     expect(message).not.toContain("undefined");
@@ -199,7 +201,7 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
       result.current.handleImportComplete(planResult({ parent_fallback: true }));
     });
 
-    const message = String(alertMock.mock.calls[0]![0]);
+    const message = screen.getByTestId("app-dialog-message").textContent ?? "";
     expect(message).toContain("学习勾股定理");
     expect(message).toContain("父节点已不存在");
   });
@@ -211,7 +213,7 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
       result.current.handleImportComplete(planResult({ parent_fallback: false }));
     });
 
-    expect(String(alertMock.mock.calls[0]![0])).not.toContain("父节点已不存在");
+    expect(screen.getByTestId("app-dialog-message").textContent ?? "").not.toContain("父节点已不存在");
   });
 
   it("L19 未知 kind（大小写不符）→ 与 subtree 同，不跳计划面板（严格枚举）", () => {
@@ -224,6 +226,6 @@ describe("handleImportComplete：计划包收尾（L13–L17）", () => {
 
     expect(result.current.mapRefreshKey).toBe(before + 1);
     expect(result.current.learningPlansOpen).toBe(false);
-    expect(alertMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("app-dialog")).toBeNull();
   });
 });

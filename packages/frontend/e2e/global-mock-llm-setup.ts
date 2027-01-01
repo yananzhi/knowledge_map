@@ -91,7 +91,7 @@ function collectConfigPaths(): string[] {
   return paths.sort();
 }
 
-function rewriteConfigToMock(raw: unknown, port: number): boolean {
+export function rewriteConfigToMock(raw: unknown, port: number): boolean {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
   const record = raw as Record<string, unknown>;
   const llms = record.llms;
@@ -103,6 +103,7 @@ function rewriteConfigToMock(raw: unknown, port: number): boolean {
     conn.base_url = `http://127.0.0.1:${port}/v1`;
     conn.api_key = "mock-key";
     delete conn.proxy_url;
+    delete conn.proxy;
     if (Array.isArray(conn.models)) {
       for (const model of conn.models) {
         if (model && typeof model === "object" && !Array.isArray(model)) {

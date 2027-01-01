@@ -178,13 +178,15 @@ export function MapProvider({ children }: { children: ReactNode }) {
 
   const selectMap = useCallback(
     (mapId: string) => {
-      if (!confirmMapSwitch()) return;
-      writeStoredMapId(userId, mapId);
-      writeUrlMapId(mapId);
-      setCurrentMapId(mapId);
-      setCurrentMapIdState(mapId);
-      // 各组件尚未全部按地图重建内部状态；整页重载保证所有数据源一起切换。
-      window.location.reload();
+      void (async () => {
+        if (!(await confirmMapSwitch())) return;
+        writeStoredMapId(userId, mapId);
+        writeUrlMapId(mapId);
+        setCurrentMapId(mapId);
+        setCurrentMapIdState(mapId);
+        // 各组件尚未全部按地图重建内部状态；整页重载保证所有数据源一起切换。
+        window.location.reload();
+      })();
     },
     [userId],
   );

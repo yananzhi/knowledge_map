@@ -140,12 +140,12 @@ test.describe("E1 note + unrelated move during a real model turn", () => {
         nodes?: Record<string, { parent?: string | null }>;
       };
       const parentBeforeDelete = mapBeforeDelete.nodes?.[result.nodeId]?.parent ?? null;
-      pageA.once("dialog", (dialog) => void dialog.accept());
       const deleteResponsePromise = pageA.waitForResponse((response) =>
         response.request().method() === "DELETE" &&
         new URL(response.url()).pathname.endsWith(`/nodes/${result.nodeId}`),
       );
       await pageA.getByTestId("note-delete").click();
+      await pageA.getByTestId("app-dialog-confirm").click();
       const delRes = await deleteResponsePromise;
       expect(delRes.status(), await delRes.text()).toBe(200);
       const trashAfterDelete = await (await request.get(`${base}${mapUrl}/trash`)).json() as {

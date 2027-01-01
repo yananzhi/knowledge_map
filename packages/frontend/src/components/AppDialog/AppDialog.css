@@ -1,0 +1,245 @@
+.kw-app-dialog {
+  --ad-ink: #19243b;
+  --ad-body: #3d4f6a;
+  --ad-muted: #607089;
+  --ad-line: #dfe5ef;
+  --ad-rule: #e9edf4;
+  --ad-blue: #295ee7;
+  --ad-blue-hover: #1f4fc9;
+  --ad-tint: #edf3ff;
+  --ad-warn-bg: #fff5e5;
+  --ad-warn-fg: #b8620a;
+  --ad-danger: #c81e3a;
+  --ad-danger-hover: #a91831;
+  --ad-danger-bg: #fef0f2;
+
+  padding: 0;
+  margin: auto;
+  overflow: hidden;
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  border: 1px solid #e4eaf4;
+  border-radius: 18px;
+  background: #ffffff;
+  color: var(--ad-ink);
+  box-shadow: 0 22px 72px rgba(12, 26, 64, 0.24), 0 4px 16px rgba(12, 26, 64, 0.08);
+  font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-align: left;
+  color-scheme: light;
+}
+
+.kw-app-dialog,
+.kw-app-dialog * {
+  box-sizing: border-box;
+}
+
+.kw-app-dialog::backdrop {
+  background: rgba(23, 40, 71, 0.42);
+  backdrop-filter: blur(2.5px);
+}
+
+.kw-app-dialog-form {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  margin: 0;
+  background: #ffffff;
+}
+
+.kw-app-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: none;
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--ad-rule);
+  background: #ffffff;
+}
+
+.kw-app-dialog-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--ad-tint);
+  color: var(--ad-blue);
+}
+
+.kw-app-dialog[data-tone="warning"] .kw-app-dialog-badge {
+  background: var(--ad-warn-bg);
+  color: var(--ad-warn-fg);
+}
+
+.kw-app-dialog[data-tone="danger"] .kw-app-dialog-badge {
+  background: var(--ad-danger-bg);
+  color: var(--ad-danger);
+}
+
+.kw-app-dialog-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--ad-ink);
+  overflow-wrap: anywhere;
+}
+
+.kw-app-dialog-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #5b6d8a;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.kw-app-dialog-close:hover {
+  background: var(--ad-tint);
+  color: #234b9e;
+}
+
+.kw-app-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kw-app-dialog-message {
+  margin: 0;
+  color: var(--ad-body);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.kw-app-dialog-input {
+  width: 100%;
+  height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #cdd6e5;
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--ad-ink);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.kw-app-dialog-input:focus {
+  outline: none;
+  border-color: var(--ad-blue);
+  box-shadow: 0 0 0 3px rgba(41, 94, 231, 0.14);
+}
+
+.kw-app-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex: none;
+  padding: 14px 20px;
+  border-top: 1px solid var(--ad-rule);
+  background: #fafbfe;
+}
+
+.kw-app-dialog-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  min-height: 38px;
+  padding: 7px 16px;
+  border: 1px solid var(--ad-line);
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--ad-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.kw-app-dialog-btn:hover {
+  background: #f4f7fc;
+  border-color: #bac9e3;
+}
+
+.kw-app-dialog-btn:focus-visible,
+.kw-app-dialog-close:focus-visible {
+  outline: 2px solid #6996fc;
+  outline-offset: 2px;
+}
+
+.kw-app-dialog-btn-primary {
+  background: var(--ad-blue);
+  border-color: var(--ad-blue);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.kw-app-dialog-btn-primary:hover {
+  background: var(--ad-blue-hover);
+  border-color: var(--ad-blue-hover);
+}
+
+.kw-app-dialog-btn-danger {
+  background: var(--ad-danger);
+  border-color: var(--ad-danger);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.kw-app-dialog-btn-danger:hover {
+  background: var(--ad-danger-hover);
+  border-color: var(--ad-danger-hover);
+}
+
+@media (max-width: 767px) {
+  .kw-app-dialog {
+    width: min(440px, calc(100vw - 24px));
+    border-radius: 16px;
+  }
+
+  .kw-app-dialog-header {
+    padding: 14px 16px 12px;
+  }
+
+  .kw-app-dialog-body {
+    padding: 16px;
+  }
+
+  .kw-app-dialog-footer {
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .kw-app-dialog-btn {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .kw-app-dialog-close {
+    width: 40px;
+    height: 40px;
+  }
+}

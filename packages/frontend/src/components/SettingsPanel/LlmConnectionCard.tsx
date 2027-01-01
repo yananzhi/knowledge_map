@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { LlmModel } from "@knowledge-world/shared";
+import { connectionProxyUrl, modelProxyUrl, type LlmModel } from "@knowledge-world/shared";
+import { proxyLabel } from "./LlmProxyFields.js";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
 import { formatTokenCount } from "../../utils/token-count.js";
 import type { PublicLlmConnection } from "../../services/api/llm-connections.js";
@@ -85,6 +86,9 @@ export function LlmConnectionCard({ source, active, busy, fresh, edit, copy, dow
   setDefaultModel, removeModel, openModel, userId }: Props) {
   const { t } = useTranslation();
   const mobile = useIsMobile();
+  const listProxy = connectionProxyUrl(source.proxy, "for_list");
+  const defaultProxy = connectionProxyUrl(source.proxy, "for_models");
+  const direct = t("settings.connections.proxyDirect");
   const [menu, setMenu] = useState<number>();
   const menuProps = (key: number) => ({
     open: menu === key, toggle: () => setMenu(menu === key ? undefined : key), close: () => setMenu(undefined),
@@ -112,6 +116,10 @@ export function LlmConnectionCard({ source, active, busy, fresh, edit, copy, dow
         <ModelAction role="menuitem" icon="trash" className="danger" label={t("settings.delete")} disabled={busy} onClick={remove} />
       </More>
     </div>
+    <div className="llm-proxy-summary">
+      <span>{t("settings.connections.proxyListing")} · {listProxy ? proxyLabel(listProxy) : direct}</span>
+      <span>{t("settings.connections.proxyDefault")} · {defaultProxy ? proxyLabel(defaultProxy) : direct}</span>
+    </div>
     <div className="llm-row llm-model-head">
       <strong>{t("settings.connections.modelList")}</strong><span className="llm-count">{source.models.length}</span>
       <ModelAction icon="plus" className="llm-secondary" disabled={busy} label={t("settings.connections.addModel")}
@@ -125,14 +133,23 @@ export function LlmConnectionCard({ source, active, busy, fresh, edit, copy, dow
       </div>
       {source.models.map((row, i) => {
         const isDefault = row.model === source.default_model;
+        const url = modelProxyUrl(source.proxy, row);
+        const route = row.proxy_url === undefined ? "inherit" : row.proxy_url === null ? "direct" : "custom";
         return <div className="kw-connection-model-row" key={row.model} data-default={isDefault}
           data-fresh={fresh.includes(row.model)} ref={row.model === fresh[0] ? freshRef : null}>
-          <div className="llm-row llm-model-id">
-            <ModelIcon name="layers" /><span>{row.model}</span>
-            {isDefault && <span className="llm-badge"><ModelIcon name="star" size={12} />{t("settings.connections.defaultBadge")}</span>}
+          <div>
+            <div className="llm-row llm-model-id">
+              <ModelIcon name="layers" /><span>{row.model}</span>
+              {isDefault && <span className="llm-badge"><ModelIcon name="star" size={12} />{t("settings.connections.defaultBadge")}</span>}
+            </div>
+            <span className="llm-proxy-badge" data-route={route} title={url ? proxyLabel(url) : direct}>
+              {route === "direct" ? t("settings.connections.proxyForceDirect")
+                : (route === "inherit" ? t("settings.connections.proxyInherit") : t("settings.connections.proxyCustom"))
+                  + " · " + (url ? proxyLabel(url, true) : direct)}
+            </span>
           </div>
           <small className="llm-context">{formatTokenCount(row.context_window_tokens) || t("settings.connections.auto")}</small>
-          <TestButton userId={userId} source={source} model={row.model} />
+          <TestButton key={url ?? ""} userId={userId} source={source} model={row.model} />
           <ModelAction icon="sliders" compact={mobile} className="llm-flat" label={t("settings.connections.parameters")}
             disabled={busy} onClick={() => openModel({ kind: "edit", row })} />
           <More {...menuProps(i)} label={t("settings.connections.modelMenu", { model: row.model })}>

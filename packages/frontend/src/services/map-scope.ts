@@ -41,7 +41,7 @@ export function getCurrentMapId(): string | null {
   return currentMapId;
 }
 
-type MapSwitchGuard = () => boolean;
+type MapSwitchGuard = () => boolean | Promise<boolean>;
 
 const switchGuards = new Set<MapSwitchGuard>();
 
@@ -59,10 +59,10 @@ export function registerMapSwitchGuard(guard: MapSwitchGuard): () => void {
 }
 
 /** 依次询问所有守卫；任一拒绝即取消。 */
-export function confirmMapSwitch(): boolean {
+export async function confirmMapSwitch(): Promise<boolean> {
   for (const guard of switchGuards) {
     try {
-      if (!guard()) return false;
+      if (!(await guard())) return false;
     } catch {
       // 守卫异常按拒绝处理，避免在不确定状态切图
       return false;

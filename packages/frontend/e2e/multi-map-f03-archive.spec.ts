@@ -175,8 +175,8 @@ test("E02 归档 B 后原地址见恢复入口，写入被拒 409", async ({ pag
   await page.getByTestId("map-manage").click();
   await expect(page.getByTestId("map-manager")).toBeVisible({ timeout: 15000 });
   const bRow = page.getByTestId("map-manager").locator("div", { hasText: "函数专题" }).last();
-  page.once("dialog", (dialog) => void dialog.accept());
   await bRow.getByRole("button", { name: "归档", exact: true }).click();
+  await page.getByTestId("app-dialog-confirm").click();
   // 等归档真正落盘（API 轮询，避免读到飞行中状态）。
   await expect
     .poll(

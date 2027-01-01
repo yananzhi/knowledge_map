@@ -25,6 +25,7 @@ vi.mock("../../services/api/maps.js", () => ({
 
 const { MapProvider } = await import("../../contexts/MapContext.js");
 const { MapSelector } = await import("./MapSelector.js");
+const { AppDialogHost } = await import("../AppDialog/index.js");
 
 function summary(id: string, name: string, extra: Partial<MapSummary> = {}): MapSummary {
   return {
@@ -80,11 +81,12 @@ describe("MapSelector / MapProvider", () => {
   });
 
   it("管理面板可改名并刷新清单", async () => {
-    const promptSpy = vi.spyOn(window, "prompt").mockReturnValue("新数学");
+    const promptSpy = vi.spyOn(window, "prompt");
     apiRenameMap.mockResolvedValue({ map: summary("map-a", "新数学") });
 
     render(
       <MapProvider>
+        <AppDialogHost />
         <MapSelector />
       </MapProvider>,
     );
@@ -97,8 +99,14 @@ describe("MapSelector / MapProvider", () => {
     expect(renameButtons).toHaveLength(2);
     fireEvent.click(renameButtons[0]!);
 
+    const input = await screen.findByTestId("app-dialog-input");
+    expect(input).toHaveValue("数学");
+    fireEvent.change(input, { target: { value: "新数学" } });
+    fireEvent.click(screen.getByTestId("app-dialog-confirm"));
+
     await waitFor(() => expect(apiRenameMap).toHaveBeenCalledWith("default", "map-a", "新数学"));
     await waitFor(() => expect(apiListMaps).toHaveBeenCalledTimes(2));
+    expect(promptSpy).not.toHaveBeenCalled();
     promptSpy.mockRestore();
   });
 
@@ -120,8 +128,9 @@ describe("MapSelector / MapProvider", () => {
   });
 
   it("管理面板接入已有数据目录：预览确认后导入并刷新清单", async () => {
-    const promptSpy = vi.spyOn(window, "prompt").mockReturnValue("D:/old-pc/default");
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const promptSpy = vi.spyOn(window, "prompt");
+    const confirmSpy = vi.spyOn(window, "confirm");
+    const legacyDir = "D:/old-pc/default";
     apiPreviewLegacyImport.mockResolvedValue({
       source_dir: "D:/old-pc/default",
       candidates: [],
@@ -147,6 +156,7 @@ describe("MapSelector / MapProvider", () => {
 
     render(
       <MapProvider>
+        <AppDialogHost />
         <MapSelector />
       </MapProvider>,
     );
@@ -154,13 +164,23 @@ describe("MapSelector / MapProvider", () => {
     fireEvent.click(await screen.findByTestId("map-manage"));
     fireEvent.click(await screen.findByTestId("map-manager-import"));
 
+    const pathInput = await screen.findByTestId("app-dialog-input");
+    fireEvent.change(pathInput, { target: { value: legacyDir } });
+    fireEvent.click(screen.getByTestId("app-dialog-confirm"));
+
     await waitFor(() =>
-      expect(apiPreviewLegacyImport).toHaveBeenCalledWith("default", "D:/old-pc/default"),
+      expect(apiPreviewLegacyImport).toHaveBeenCalledWith("default", legacyDir),
     );
+    const confirmMessage = await screen.findByTestId("app-dialog-message");
+    expect(confirmMessage).toHaveTextContent("接入为一张新地图");
+    fireEvent.click(screen.getByTestId("app-dialog-confirm"));
+
     await waitFor(() =>
-      expect(apiImportLegacyMap).toHaveBeenCalledWith("default", "D:/old-pc/default"),
+      expect(apiImportLegacyMap).toHaveBeenCalledWith("default", legacyDir),
     );
     await waitFor(() => expect(apiListMaps).toHaveBeenCalledTimes(2));
+    expect(promptSpy).not.toHaveBeenCalled();
+    expect(confirmSpy).not.toHaveBeenCalled();
     promptSpy.mockRestore();
     confirmSpy.mockRestore();
   });

@@ -304,9 +304,10 @@ test("E02 手机布局切图入口 + 新建地图", async ({ page }) => {
   await switchMap(page, bId);
   expect(page.url()).toContain(`map=${bId}`);
 
-  // 新建地图（prompt 打桩）：自动切到新图。
-  page.once("dialog", (dialog) => void dialog.accept("E02 新图"));
+  // 新建地图（站内输入弹窗）：自动切到新图。
   await page.getByTestId("map-create").click();
+  await page.getByTestId("app-dialog-input").fill("E02 新图");
+  await page.getByTestId("app-dialog-confirm").click();
   await page.waitForURL((url) => {
     const m = url.searchParams.get("map");
     return m !== null && m !== aId && m !== bId;

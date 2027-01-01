@@ -48,10 +48,13 @@ describe("LlmConnectionManager 模型参数自动匹配", () => {
     modelMetadataRequest.mockResolvedValueOnce({ max_tokens: 8000 }).mockResolvedValue({ max_tokens: 12000 });
     await openModelParameters(connection("first"));
     await waitFor(() => expect(screen.getByLabelText(/最大输出/)).toHaveValue("8K"));
-    fireEvent.change(screen.getByLabelText("代理地址"), { target: { value: "http://localhost:8080" } });
+    fireEvent.change(screen.getByLabelText("模型代理"), { target: { value: "custom" } });
+    fireEvent.change(screen.getByLabelText("代理地址"), { target: { value: "localhost" } });
+    fireEvent.change(screen.getByLabelText("端口"), { target: { value: "8080" } });
     fireEvent.change(screen.getByLabelText("模型 ID"), { target: { value: "second" } });
     await waitFor(() => expect(screen.getByLabelText(/最大输出/)).toHaveValue("12K"));
-    expect(screen.getByLabelText("代理地址")).toHaveValue("http://localhost:8080");
+    expect(screen.getByLabelText("代理地址")).toHaveValue("localhost");
+    expect(screen.getByLabelText("端口")).toHaveValue("8080");
   });
 
   it("新建配置时首个模型也按 ID 补全空参数", async () => {

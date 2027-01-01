@@ -12,7 +12,7 @@ import { createGoogleLanguageModel } from "./llm-google.js";
 import { injectProviderOptions } from "./provider-options-decorator.js";
 import { buildOpenAIThinkingProviderOptions } from "./llm-thinking.js";
 import type { ThinkingEffortLevel } from "@knowledge-world/shared";
-import { ProxyAgent, fetch as undiciFetch } from "undici";
+import { buildHostProxyFetch, type FetchFn } from "./proxy-fetch.js";
 import { randomUUID } from "node:crypto";
 
 export type { LanguageModelV3 } from "@ai-sdk/provider";
@@ -33,23 +33,11 @@ function getFetchDumpDir(): string | null {
 
 type FetchFunction = typeof globalThis.fetch;
 
-/** 构建对特定 host 走代理的 fetch（复用 proxy-fetch 的按 host 路由思路，但改为注入式，不改全局）。 */
-function createHostProxyFetch(proxyUrl: string, targetHost: string, baseFetch: FetchFunction = globalThis.fetch as FetchFunction): FetchFunction {
-  const agent = new ProxyAgent(proxyUrl);
-  const proxyFetch = undiciFetch as unknown as FetchFunction;
-  return async (input, init) => {
-    let hostname: string | null = null;
-    try {
-      const raw = typeof input === "string" ? input : input instanceof URL ? input.toString() : (input as { url?: string }).url;
-      if (raw !== undefined) hostname = new URL(raw).hostname;
-    } catch {
-      hostname = null;
-    }
-    if (hostname !== null && hostname === targetHost) {
-      return proxyFetch(input as never, { ...(init as Record<string, unknown>), dispatcher: agent } as never) as Promise<Response>;
-    }
-    return baseFetch(input as never, init as never) as Promise<Response>;
-  };
+function createHostProxyFetch(proxyUrl: string | undefined, baseURL: string): FetchFunction | undefined {
+  if (!proxyUrl?.trim()) return undefined;
+  return buildHostProxyFetch({
+    baseFetch: globalThis.fetch as FetchFn, proxyUrl: proxyUrl.trim(), host: new URL(baseURL).host,
+  }) as FetchFunction;
 }
 
 export function createLoggingFetch(baseFetch: FetchFunction = globalThis.fetch as FetchFunction): FetchFunction {  const debugLLM = isDebugLLM();
@@ -397,16 +385,7 @@ export function createModel(llmConfig: LLMConfig, override?: LanguageModelV3, op
       originalBaseURL: llmConfig.base_url,
       hasProxy: llmConfig.proxy_url ? true : undefined,
     });
-    const baseFetch = llmConfig.proxy_url?.trim()
-      ? (() => {
-          try {
-            const host = new URL(baseURL).host;
-            return createHostProxyFetch(llmConfig.proxy_url!.trim(), host);
-          } catch {
-            return undefined;
-          }
-        })()
-      : undefined;
+    const baseFetch = createHostProxyFetch(llmConfig.proxy_url, baseURL);
     const provider = createAnthropic({
       apiKey: llmConfig.api_key,
       baseURL,
@@ -444,16 +423,7 @@ export function createModel(llmConfig: LLMConfig, override?: LanguageModelV3, op
     openaiStore: llmConfig.openai_store,
     hasProxy: llmConfig.proxy_url ? true : undefined,
   });
-  const openaiBaseFetch = llmConfig.proxy_url?.trim()
-    ? (() => {
-        try {
-          const host = new URL(baseURL).host;
-          return createHostProxyFetch(llmConfig.proxy_url!.trim(), host);
-        } catch {
-          return undefined;
-        }
-      })()
-    : undefined;
+  const openaiBaseFetch = createHostProxyFetch(llmConfig.proxy_url, baseURL);
   const provider = createOpenAI({
     apiKey: llmConfig.api_key,
     baseURL,

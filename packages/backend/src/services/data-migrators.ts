@@ -950,18 +950,18 @@ async function migrateAllNodeJsonV14ToV15(dir: string, userId: string): Promise<
 }
 
 /** Settings use their own version and are migrated by ConfigService under the settings lock. */
-async function migrateV15ToV16(userId: string, dataDir: string): Promise<void> {
+async function stampSettingsVersion(userId: string, dataDir: string, target: 16 | 20): Promise<void> {
   const userDir = path.join(dataDir, userId);
   const nodesDir = path.join(userDir, "nodes");
-  if (await fse.pathExists(nodesDir)) await migrateAllNodeJsonToVersion(nodesDir, 16);
+  if (await fse.pathExists(nodesDir)) await migrateAllNodeJsonToVersion(nodesDir, target);
   const mapPath = path.join(userDir, "map.json");
   if (await fse.pathExists(mapPath)) {
     const map: unknown = await fse.readJson(mapPath);
     if (!map || typeof map !== "object" || Array.isArray(map)) {
-      logWarn("data-migrators: skipping non-object map.json V15→V16", { userId });
+      logWarn("data-migrators: skipping non-object map.json", { userId, target });
       return;
     }
-    await fse.writeJson(mapPath, { ...map, _version: 16 }, { spaces: 2 });
+    await fse.writeJson(mapPath, { ...map, _version: target }, { spaces: 2 });
   }
 }
 
@@ -1056,10 +1056,11 @@ const migrators: Record<number, Migrator> = {
   12: migrateV12ToV13,
   13: migrateV13ToV14,
   14: migrateV14ToV15,
-  15: migrateV15ToV16,
+  15: (userId, dataDir) => stampSettingsVersion(userId, dataDir, 16),
   16: migrateV16ToV17,
   17: migrateV17ToV18,
   18: migrateV18ToV19,
+  19: (userId, dataDir) => stampSettingsVersion(userId, dataDir, 20),
 };
 
 // --- Public API ---

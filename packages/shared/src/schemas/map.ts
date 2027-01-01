@@ -3,10 +3,10 @@ import { z } from "zod";
 // --- Data version ---
 
 /** Current data version. Stored in map.json _version. */
-export const CURRENT_DATA_VERSION = 19;
+export const CURRENT_DATA_VERSION = 20;
 
 /** All data versions this code can parse. */
-export const SUPPORTED_DATA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] as const;
+export const SUPPORTED_DATA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] as const;
 
 /** Map legacy status values (removed in V2) to their V2 replacements. */
 export const LEGACY_NODE_STATUS_MAP: Record<string, string> = {
@@ -291,7 +291,7 @@ export const KnowledgeNodeV17Schema = KnowledgeNodeV16Schema.extend({
  *  (including the legacy page:exercise type). */
 export const KnowledgeNodeV18Schema = KnowledgeNodeV17Schema;
 
-/** V19 node.json snapshot — page:exercise is merged into page:quiz; note fields unchanged. */
+/** V19/V20 share a node schema. V20 only changes LLM settings. */
 export const KnowledgeNodeSchema = KnowledgeNodeV16Schema.extend({
   node_type: NodeTypeSchema.default("knowledge"),
   /** Present only on real page:note nodes; never generated while reading legacy nodes. */

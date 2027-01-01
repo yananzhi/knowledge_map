@@ -1,6 +1,6 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { buildGoogleFetchRouter, installGoogleFetchRouter, type GoogleFetchRouterOptions } from "./proxy-fetch.js";
+import { buildHostProxyFetch as buildGoogleFetchRouter, withGoogleFetchRouter } from "./proxy-fetch.js";
 
 const ORIGINAL_FETCH = globalThis.fetch;
 
@@ -13,6 +13,14 @@ function stubResponse(status = 200): Response {
 }
 
 describe("buildGoogleFetchRouter", () => {
+  it("matches a gateway with a non-default port, but not other ports", async () => {
+    const route = buildGoogleFetchRouter({
+      host: "gateway.example:9443", proxyUrl: "http://127.0.0.1:7890",
+      proxyFetch: async () => "proxy", baseFetch: async () => "direct",
+    });
+    assert.equal(await route("https://gateway.example:9443/models"), "proxy");
+    assert.equal(await route("https://gateway.example:9444/models"), "direct");
+  });
   it("routes matching host through proxyFetch with a dispatcher (ProxyAgent)", async () => {
     const baseFetch = async () => { throw new Error("baseFetch should not be called"); };
     let proxyCallInit: RequestInit | undefined;
@@ -80,59 +88,34 @@ describe("buildGoogleFetchRouter", () => {
   });
 });
 
-describe("installGoogleFetchRouter", () => {
-  it("does nothing when no proxy_url (leaves globalThis.fetch untouched)", () => {
-    const before = globalThis.fetch;
-    installGoogleFetchRouter({});
-    assert.equal(globalThis.fetch, before);
-  });
-
-  it("patches globalThis.fetch when proxy_url set, and restores on proxy removal", () => {
-    const before = globalThis.fetch;
-    installGoogleFetchRouter({ proxyUrl: "http://127.0.0.1:18889" } satisfies GoogleFetchRouterOptions);
-    assert.notEqual(globalThis.fetch, before, "global fetch should be patched");
-    installGoogleFetchRouter({});
-    assert.equal(globalThis.fetch, before, "global fetch should be restored after proxy removal");
-  });
-
-  it("is idempotent: same proxy_url does not re-patch", () => {
-    installGoogleFetchRouter({ proxyUrl: "http://127.0.0.1:18889" });
-    const first = globalThis.fetch;
-    installGoogleFetchRouter({ proxyUrl: "http://127.0.0.1:18889" });
-    assert.equal(globalThis.fetch, first, "repeating the same proxy must not rebuild the router");
-  });
-
-  it("defaults to the official Google host when endpointHost is unset", async () => {
-    // installGoogleFetchRouter defaults to the official host; verify the pure router
-    // used at that default actually routes the official host through the proxy.
-    let proxyCalled = false;
-    const baseFetch: typeof fetch = async () => { throw new Error("baseFetch should not be called"); };
-    const router = buildGoogleFetchRouter({
-      baseFetch: baseFetch as typeof fetch,
-      proxyFetch: async () => { proxyCalled = true; return new Response("ok"); },
-      proxyUrl: "http://127.0.0.1:18889",
-      host: "generativelanguage.googleapis.com",
+describe("withGoogleFetchRouter", () => {
+  it("isolates overlapping Google calls from each other and direct requests to the same gateway", async () => {
+    const url = "https://generativelanguage.googleapis.com/v1beta/models";
+    const direct = async () => new Response("direct");
+    globalThis.fetch = direct;
+    const request = async () => (await fetch(url)).text();
+    const run = (port: number) => withGoogleFetchRouter({
+      proxyUrl: "http://127.0.0.1:" + port, proxyFetch: async () => new Response(String(port)),
+    }, async () => {
+      await new Promise<void>(resolve => setImmediate(resolve));
+      return request();
     });
-    await router("https://generativelanguage.googleapis.com/v1beta/models:streamGenerateContent", { method: "GET" });
-    assert.ok(proxyCalled, "official (default) Google host should be routed through proxy");
+    assert.deepEqual(await Promise.all([run(7890), request(), run(8080), withGoogleFetchRouter({}, request)]),
+      ["7890", "direct", "8080", "direct"]);
+    assert.equal(globalThis.fetch, direct);
   });
 
-  it("fully restores global fetch after proxy removal even when a previous router was active", () => {
-    const original = globalThis.fetch;
-    installGoogleFetchRouter({ proxyUrl: "http://127.0.0.1:18889" });
-    installGoogleFetchRouter({});
-    assert.equal(globalThis.fetch, original);
-  });
-
-  it("patches again with a second proxy URL after a restore (install cycle is repeatable)", () => {
-    const original = globalThis.fetch;
-    installGoogleFetchRouter({ proxyUrl: "http://127.0.0.1:18889" });
-    installGoogleFetchRouter({}); // restore
-    assert.equal(globalThis.fetch, original);
-    installGoogleFetchRouter({ proxyUrl: "http://127.0.0.1:19999" }); // different port
-    assert.notEqual(globalThis.fetch, original, "re-install after restore must re-patch");
-    installGoogleFetchRouter({});
-    assert.equal(globalThis.fetch, original, "second removal must restore again");
+  it("restores fetch on SDK errors and passes unrelated calls through", async () => {
+    const direct = async () => stubResponse();
+    globalThis.fetch = direct;
+    await assert.rejects(withGoogleFetchRouter({
+      endpointHost: "gateway.example", proxyUrl: "http://127.0.0.1:7890",
+      proxyFetch: async () => { throw new Error("proxy offline"); },
+    }, async () => {
+      assert.ok((await fetch("https://other.example")).ok);
+      return fetch("https://gateway.example");
+    }), /proxy offline/);
+    assert.equal(globalThis.fetch, direct);
   });
 
   it("routes a URL object input (not just bare strings) by host", async () => {

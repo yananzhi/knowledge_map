@@ -6,6 +6,7 @@
   --blue: #295ee7;
   --tint: #edf3ff;
   color: var(--ink);
+  color-scheme: light;
   font-size: 14px;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -48,10 +49,57 @@
   .llm-symbol { width: 36px; height: 36px; background: var(--tint); border: 0; }
   input:not([type=checkbox],[type=radio]), select {
     background: white; border: 1px solid #cdd6e5; border-radius: 9px; width: 100%; height: 42px;
-    font-size: 14px; font-weight: 400; padding: 8px 11px;
+    font-size: 14px; font-weight: 400; padding: 8px 11px; color-scheme: light;
   }
+  select option { background: white; color: var(--ink); }
+  .llm-field { display: grid; gap: 6px; min-width: 0; }
+  .llm-field > label { display: block; font-weight: 550; font-size: 13px; }
+  .llm-combobox { position: relative; display: flex; align-items: center; width: 100%; min-width: 0; }
+  .llm-combobox input.has-toggle { padding-right: 36px; }
+  .llm-combobox-toggle {
+    position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+    width: 30px; height: 30px; min-height: 30px; padding: 0; border: 0; border-radius: 7px;
+    background: transparent; color: #5b6d8a;
+  }
+  .llm-combobox-toggle:hover:not(:disabled) { background: var(--tint); color: var(--blue); border-color: transparent; }
+  .llm-combobox-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+  .llm-combobox-toggle svg { transition: transform .15s; }
+  .llm-combobox-list {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 20;
+    margin: 0; padding: 5px; list-style: none; max-height: 240px; overflow-y: auto; overscroll-behavior: contain;
+    background: white; color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 12px 34px rgba(17, 36, 72, 0.16), 0 2px 8px rgba(17, 36, 72, 0.06);
+  }
+  .llm-combobox-option {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 36px; padding: 7px 11px; border-radius: 8px; cursor: pointer;
+    font: 13.5px/1.45 ui-monospace, Consolas, monospace; color: var(--ink);
+    transition: background .12s, color .12s;
+  }
+  .llm-combobox-option[data-active=true], .llm-combobox-option:hover { background: var(--tint); color: #1d4ed8; }
+  .llm-combobox-option[aria-selected=true] { font-weight: 600; color: #1d4ed8; }
+  .llm-combobox-option-label { min-width: 0; overflow-wrap: anywhere; flex: 1; }
   input:is([type=checkbox],[type=radio]) { margin: 0; width: 17px; height: 17px; flex: none; accent-color: var(--blue); }
   .llm-check { cursor: pointer; font-weight: 400; font-size: 13px; }
+  .llm-proxy { display: grid; gap: 9px; font-size: 13px; }
+  .llm-proxy-toggle { justify-content: space-between; min-height: 30px; font-weight: 550; }
+  .llm-proxy-toggle input[role=switch] {
+    appearance: none; width: 38px; height: 22px; padding: 3px; background: #b7c2d3; border-radius: 12px;
+    &:checked { background: var(--blue); }
+    &::before { content: ""; display: block; width: 16px; height: 16px; border-radius: 50%; background: white; }
+    &:checked::before { transform: translateX(16px); }
+  }
+  .llm-proxy-panel {
+    display: grid; gap: 9px; padding: 12px; border-radius: 10px; background: #f7f9fd; border: 1px solid var(--line);
+  }
+  .llm-proxy-address { display: grid; grid-template-columns: 100px minmax(0,1fr) 92px; gap: 10px; align-items: end; }
+  .llm-proxy-summary { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .llm-proxy-badge {
+    display: inline-block; font-size: 11px; margin-top: 4px; padding: 1px 6px; border-radius: 5px;
+    color: #355c9a; background: var(--tint);
+    &[data-route=direct] { color: #516176; background: #edf1f7; }
+    &[data-route=custom] { color: #70439c; background: #f4edff; }
+  }
   .llm-row input { flex: 1; }
   dialog {
     padding: 0; overflow: hidden; max-width: none; max-height: calc(100dvh - 40px); color: var(--ink);
@@ -160,6 +208,9 @@
   .llm-mobile-select { padding: 13px; background: #fafbfe; border-radius: 16px 16px 0 0; border-bottom: 1px solid var(--line); }
   .llm-mobile-select select { flex: 1; }
   @media (max-width: 767px) {
+    .llm-proxy-address { grid-template-columns: 89px minmax(0,1fr) 72px; gap: 6px; }
+    .llm-proxy-panel { padding: 9px; }
+    .llm-proxy-address input[type=text], .llm-proxy-address select { padding-inline: 6px; }
     dialog { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
     dialog form { height: 100%; }
     .llm-body { flex: 1; }
@@ -167,6 +218,8 @@
     .kw-llm-dialog .llm-body { padding: 18px 15px; }
     footer { padding: 12px 12px max(12px,env(safe-area-inset-bottom)); gap: 6px; }
     button, .llm-flat, .kw-primary, .is-compact { min-height: 44px; padding: 5px 9px; }
+    .llm-combobox-toggle { min-height: 32px; height: 32px; width: 32px; padding: 0; }
+    .llm-combobox-option { min-height: 44px; }
     footer button { flex-shrink: 0; }
     footer .llm-flat { flex-shrink: 1; }
     .is-compact { width: 40px; }
@@ -189,6 +242,10 @@
     .llm-test { padding: 4px; }
     .llm-test svg { display: none; }
     .llm-switch button { font-size: 12px; }
+  }
+  @media (max-width: 375px) {
+    .llm-proxy-address { grid-template-columns: minmax(0,1fr) 80px; }
+    .llm-proxy-address label:first-child { grid-column: 1/-1; }
   }
 }
 @keyframes llm-saved { 0%,35% { background: #ddf8ec; } 100% { background: transparent; } }

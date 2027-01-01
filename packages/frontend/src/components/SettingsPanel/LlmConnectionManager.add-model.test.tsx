@@ -42,7 +42,7 @@ describe("在已有配置下添加模型", () => {
     const dialog = await add();
     fireEvent.click(dialog.getByRole("button", { name: "手动输入 ID" }));
     fireEvent.click(dialog.getByText("模型参数"));
-    fireEvent.change(dialog.getByLabelText("代理地址"), { target: { value: "" } });
+    fireEvent.change(dialog.getByLabelText("模型代理"), { target: { value: "direct" } });
     fireEvent.change(dialog.getByLabelText("模型 ID"), { target: { value: "gpt-5.6-luna" } });
     expect(dialog.getByLabelText("思考档位")).toHaveValue("high");
   });
@@ -54,15 +54,16 @@ describe("在已有配置下添加模型", () => {
     fireEvent.click(dialog.getByRole("checkbox", { name: "gpt-5.6-luna" }));
     fireEvent.click(dialog.getByRole("button", { name: "添加 2 个模型" }));
     await screen.findByText("other");
-    const { thinking_effort: _effort, ...rest } = defaults;
+    const { proxy_url: _proxy, ...params } = defaults;
+    const { thinking_effort: _effort, ...rest } = params;
     expect(connectionRequest.mock.calls.filter(call => call[2] === "PUT")).toEqual([[
       "u", "/c1", "PUT", expect.objectContaining({
         default_model: defaults.model,
-        models: [...source.models, { ...rest, model: "other" }, { ...defaults, model: "gpt-5.6-luna" }],
+        models: [...source.models, { ...rest, model: "other" }, { ...params, model: "gpt-5.6-luna" }],
       }),
     ]]);
     expect(connectionProbe).toHaveBeenCalledWith("u", "list-models", expect.objectContaining({
-      use_config_id: "c1", proxy_url: defaults.proxy_url,
+      use_config_id: "c1", proxy_url: undefined,
     }));
   });
 
@@ -83,7 +84,7 @@ describe("在已有配置下添加模型", () => {
     expect(dialog.getByLabelText(/图片输入/)).toHaveValue("false");
     fireEvent.click(dialog.getByRole("button", { name: "添加模型" }));
     await waitFor(() => expect(connectionRequest).toHaveBeenCalledWith("u", "/c1", "PUT", expect.objectContaining({
-      models: [...source.models, { ...defaults, model: "gpt-5.6-luna", max_tokens: 12000 }],
+      models: [...source.models, { ...defaults, proxy_url: undefined, model: "gpt-5.6-luna", max_tokens: 12000 }],
     })));
   });
 });

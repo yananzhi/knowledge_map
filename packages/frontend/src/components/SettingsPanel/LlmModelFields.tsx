@@ -80,10 +80,5 @@ export function LlmModelFields({ model, protocol, onPatch }: {
         <option value="false">{label("noImages", "Text only")}</option>
       </select>
     </label>
-    <label>{label("proxy", "Proxy URL")}
-      <input type="text" spellCheck={false} autoComplete="off" placeholder="http://127.0.0.1:7890"
-        value={model.proxy_url ?? ""}
-        onChange={event => onPatch({ proxy_url: event.target.value || undefined })} />
-    </label>
   </>;
 }

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import {
-  CURRENT_CONFIG_VERSION, UserConfigSchema, UserConnectionConfigSchema, type LLMConfig, type LlmConnection,
-  type UserConnectionConfig,
+  CURRENT_CONFIG_VERSION, UserConfigSchema, UserConnectionConfigSchema, legacyConnection,
+  type UserConnectionConfig, upgradeV19Connection,
 } from "@knowledge-world/shared";
 import { upgradeSingleConfigData } from "./pure.js";
 
@@ -12,16 +12,7 @@ export function legacyConnectionId(name: string): string {
   return "legacy-" + createHash("sha256").update("kw-llm-connection:" + name).digest("hex");
 }
 
-export function legacyConnection(name: string, config: LLMConfig): LlmConnection {
-  const { model, max_tokens, thinking_mode, thinking_budget, thinking_effort, vision, proxy_url, ...connection } = config;
-  return {
-    ...connection, name, default_model: model,
-    models: [{
-      model, max_tokens, thinking_mode, thinking_budget, thinking_effort, vision,
-      ...(proxy_url !== undefined ? { proxy_url } : {}),
-    }],
-  };
-}
+export { legacyConnection };
 
 /** V16/V17 连接级 proxy_url → 迁移到每个模型（已有模型级 proxy_url 的保留）。 */
 function migrateConnectionProxyToModels(raw: Record<string, unknown>): Record<string, unknown> {
@@ -78,15 +69,17 @@ export function isLegacyConnectionSettings(raw: Record<string, unknown>): boolea
 
 export function upgradeConnectionConfig(raw: Record<string, unknown>): UserConnectionConfig {
   if (raw._version === CURRENT_CONFIG_VERSION) return UserConnectionConfigSchema.parse(raw);
-  if (raw._version === 18) return UserConnectionConfigSchema.parse({ ...raw, _version: CURRENT_CONFIG_VERSION });
-  if (raw._version === 16) {
-    const migrated = migrateConnectionProxyToModels(raw);
-    return UserConnectionConfigSchema.parse({ ...migrated, _version: CURRENT_CONFIG_VERSION });
-  }
-  if (raw._version === MISSTAMPED_SEED_SETTINGS_VERSION) {
-    const migrated = migrateConnectionProxyToModels(raw);
-    const corrected = UserConnectionConfigSchema.safeParse({ ...migrated, _version: CURRENT_CONFIG_VERSION });
-    if (corrected.success) return corrected.data;
+  if (raw._version === 16 || raw._version === MISSTAMPED_SEED_SETTINGS_VERSION || raw._version === 18 || raw._version === 19) {
+    const previous = raw._version < 18 ? migrateConnectionProxyToModels(raw) : raw;
+    try {
+      const entries = previous.llms;
+      const llms = entries && typeof entries === "object" && !Array.isArray(entries)
+        ? Object.fromEntries(Object.entries(entries).map(([id, value]) => [id, upgradeV19Connection(value)]))
+        : entries;
+      return UserConnectionConfigSchema.parse({ ...previous, llms, _version: CURRENT_CONFIG_VERSION });
+    } catch (error) {
+      if (raw._version !== MISSTAMPED_SEED_SETTINGS_VERSION) throw error;
+    }
   }
   if (!isLegacyConnectionSettings(raw)) throw new Error("Unsupported settings version");
   const settings = legacyConnectionSettings(raw);

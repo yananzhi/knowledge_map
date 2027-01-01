@@ -186,16 +186,13 @@ test.describe("E2 删除语义", () => {
     });
     await page.waitForTimeout(400);
 
-    let dialogText = "";
-    page.on("dialog", async (d) => {
-      dialogText = d.message();
-      await d.accept();
-    });
     // 工具栏"确认删除" → 打开二次确认弹窗 → 点弹窗里的"确认删除"（红色按钮在后）
     await page.getByRole("button", { name: /确认删除/ }).first().click();
     await page.getByRole("button", { name: "确认删除", exact: true }).last().click();
-    // confirm 弹窗文案含引用者
-    await expect.poll(() => dialogText, { timeout: 15000 }).toContain("前置");
+    // 站内确认弹窗文案含引用者
+    await expect(page.getByTestId("app-dialog")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("app-dialog-message")).toContainText("前置");
+    await page.getByTestId("app-dialog-confirm").click();
     // 连带删除后树上两者皆无（等 poller 同步）
     await expect
       .poll(async () => Object.keys((await fetchMap()).nodes ?? {}), { timeout: 30000 })

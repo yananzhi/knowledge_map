@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import type { PublicLlmConnection } from "../../services/api/llm-connections.js";
+import { AppDialogHost } from "../AppDialog/index.js";
 import { LlmConnectionManager } from "./LlmConnectionManager.js";
 
 const { connectionRequest, connectionProbe, modelMetadataRequest } = vi.hoisted(() => ({
@@ -49,7 +50,7 @@ async function renderManager(initial: PublicLlmConnection[]) {
     }
     return { ok: true };
   });
-  render(<LlmConnectionManager userId="u1" onChanged={vi.fn()} />);
+  render(<><AppDialogHost /><LlmConnectionManager userId="u1" onChanged={vi.fn()} /></>);
   fireEvent.click(await screen.findByRole("button", { name: "管理配置" }));
 }
 
@@ -113,7 +114,7 @@ describe("LlmConnectionManager 卡片模型列表与独立操作", () => {
   });
 
   it("删除非默认模型：确认后立即移除该模型", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const nativeConfirm = vi.spyOn(window, "confirm");
     await renderManager([connection("conn-1", "Config A", [
       { model: "model-a" },
       { model: "model-b" },
@@ -121,17 +122,20 @@ describe("LlmConnectionManager 卡片模型列表与独立操作", () => {
     ], "model-a")]);
 
     fireEvent.click(modelOption("model-c", "移除"));
+    expect(await screen.findByTestId("app-dialog")).toBeInTheDocument();
+    expect(screen.getByTestId("app-dialog-message")).toHaveTextContent("移除此模型");
+    fireEvent.click(screen.getByTestId("app-dialog-confirm"));
 
     await waitFor(() => expect(connectionRequest).toHaveBeenCalledWith("u1", "/conn-1", "PUT", expect.objectContaining({
       default_model: "model-a",
       models: [expect.objectContaining({ model: "model-a" }), expect.objectContaining({ model: "model-b" })],
     })));
     await waitFor(() => expect(within(card()).queryByText("model-c")).not.toBeInTheDocument());
-    expect(confirm).toHaveBeenCalled();
+    expect(nativeConfirm).not.toHaveBeenCalled();
   });
 
   it("删除默认模型：自动从剩余模型中选一个新的默认模型", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const nativeConfirm = vi.spyOn(window, "confirm");
     await renderManager([connection("conn-1", "Config A", [
       { model: "model-a" },
       { model: "model-b" },
@@ -139,11 +143,13 @@ describe("LlmConnectionManager 卡片模型列表与独立操作", () => {
     ], "model-b")]);
 
     fireEvent.click(modelOption("model-b", "移除"));
+    fireEvent.click(await screen.findByTestId("app-dialog-confirm"));
 
     await waitFor(() => expect(connectionRequest).toHaveBeenCalledWith("u1", "/conn-1", "PUT", expect.objectContaining({
       default_model: "model-a",
     })));
     await waitFor(() => expect(modelRow("model-a")).toHaveAttribute("data-default", "true"));
+    expect(nativeConfirm).not.toHaveBeenCalled();
   });
 
   it("只剩最后一个模型时禁止删除", async () => {

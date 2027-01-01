@@ -55,7 +55,9 @@ test("V18 settings upgrade with automatic compaction disabled and preserve the s
   const upgraded = await config.readConnections("local");
   assert.equal(upgraded.auto_compaction_enabled, false);
   assert.equal(upgraded.active_llm, current);
-  assert.deepEqual(upgraded, { ...v18, _version: CURRENT_CONFIG_VERSION, auto_compaction_enabled: false });
+  assert.deepEqual(upgraded, { ...v18, llms: { [current]: { ...v18.llms[current],
+    proxy: { enabled: true, url: gateway.models[0].proxy_url, for_list: true, for_models: false } } },
+    _version: CURRENT_CONFIG_VERSION, auto_compaction_enabled: false });
   await config.updateAutoCompactionEnabled("local", true);
   assert.equal((await config.readConnections("local")).auto_compaction_enabled, true);
   assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
@@ -89,7 +91,10 @@ test("settings reseeded with the map version retain their connection IDs and mod
   const file = join(dir, "local", "config.json");
   await writeFile(file, JSON.stringify({ ...original, _version: 17 }));
 
-  assert.deepEqual(await config.readConnections("local"), original);
+  const corrected = await config.readConnections("local");
+  assert.deepEqual(corrected.llms[id].models, original.llms[id].models);
+  assert.equal(corrected.llms[id].proxy?.url, gateway.models[0].proxy_url);
+  assert.equal(corrected.active_llm, original.active_llm);
   assert.equal((await config.getEffectiveLLMConfig("local")).api_key, gateway.api_key);
   assert.equal(original.active_llm, id);
   assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
@@ -112,10 +117,47 @@ test("initial legacy settings written with the map version can be edited", () =>
   assert.equal((await config.readConnections("local")).language, "en-US");
 }));
 
+test("V19 preserves the previous list route independently of future default model changes", () => fixture(async (config, dir) => {
+  const file = join(dir, "local", "config.json");
+  await mkdir(join(dir, "local"));
+  await writeFile(file, JSON.stringify({ _version: 19, llms: { gateway }, active_llm: "gateway" }));
+  const { llms } = await config.readConnections("local");
+  const proxy = { url: gateway.models[0].proxy_url, enabled: true, for_list: true, for_models: false };
+  assert.deepEqual(llms.gateway.proxy, proxy);
+  assert.deepEqual(llms.gateway.models, gateway.models);
+  assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
+  await config.updateConnection("local", "gateway", { ...llms.gateway, default_model: "large" });
+  assert.deepEqual((await config.readConnections("local")).llms.gateway.proxy, proxy);
+  assert.equal((await config.getEffectiveLLMConfig("local")).proxy_url, undefined);
+}));
+
+test("session model inherits live proxy changes, explicit direct and custom routes remain independent", () => fixture(async (config, dir) => {
+  const proxy = { url: "http://localhost:8001", enabled: true, for_list: false, for_models: true };
+  const models = [...gateway.models, { model: "direct", proxy_url: null }];
+  const id = await config.addConnection("local", { ...gateway, models, proxy });
+  const chat = new ChatService(dir);
+  const session = await chat.createSession("local");
+  const select = (model: string) => chat.setSessionModel("local", session.id, { selection: { config_id: id, model } });
+  const read = async () => (await resolveSessionEffectiveLlm(config, chat,
+    { configUserId: "local", chatUserId: "local", sessionId: session.id })).config.proxy_url;
+  await select("large");
+  assert.equal(await read(), proxy.url);
+  proxy.url = "https://localhost:8002";
+  await config.updateConnection("local", id, { ...gateway, models, proxy });
+  assert.equal(await read(), proxy.url);
+  await select("direct");
+  assert.equal(await read(), undefined);
+  await config.updateConnection("local", id, { ...gateway, models, proxy: { ...proxy, enabled: false } });
+  await select("large");
+  assert.equal(await read(), undefined);
+  await select("small");
+  assert.equal(await read(), gateway.models[0].proxy_url);
+}));
+
 test("unknown future settings versions are rejected without rewriting the file", () => fixture(async (config, dir) => {
   await config.addConnection("local", gateway);
   const file = join(dir, "local", "config.json");
-  const future = JSON.stringify({ ...await config.readConnections("local"), _version: 20 });
+  const future = JSON.stringify({ ...await config.readConnections("local"), _version: CURRENT_CONFIG_VERSION + 1 });
   await writeFile(file, future);
 
   await assert.rejects(config.readConnections("local"), /Unsupported settings version/);

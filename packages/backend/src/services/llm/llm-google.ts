@@ -11,7 +11,7 @@ import type {
   JSONObject,
 } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
-import { installGoogleFetchRouter } from "./proxy-fetch.js";
+import { withGoogleFetchRouter } from "./proxy-fetch.js";
 import { logWarn } from "../logger.js";
 
 /**
@@ -502,14 +502,18 @@ class GoogleLanguageModel implements LanguageModelV3 {
 }
 
 function createGoogleClient(opts: GoogleLanguageModelOptions): GoogleGenaiClientLike {
-  installGoogleFetchRouter({
+  const route = {
     proxyUrl: opts.proxyUrl,
     endpointHost: opts.baseUrl ? new URL(opts.baseUrl).host : undefined,
-  });
+  };
   const httpOptions: { baseUrl?: string; retryOptions?: { attempts: number } } = {};
   if (opts.baseUrl) httpOptions.baseUrl = opts.baseUrl;
   if (opts.retryMaxAttempts !== undefined) httpOptions.retryOptions = { attempts: Math.max(1, opts.retryMaxAttempts) };
-  return new GoogleGenAI({ apiKey: opts.apiKey, httpOptions }) as unknown as GoogleGenaiClientLike;
+  const { models } = new GoogleGenAI({ apiKey: opts.apiKey, httpOptions }) as unknown as GoogleGenaiClientLike;
+  return { models: {
+    generateContent: params => withGoogleFetchRouter(route, () => models.generateContent(params)),
+    generateContentStream: params => withGoogleFetchRouter(route, () => models.generateContentStream(params)),
+  } };
 }
 
 export function createGoogleLanguageModel(

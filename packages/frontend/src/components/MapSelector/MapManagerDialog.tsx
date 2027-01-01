@@ -11,6 +11,7 @@ import {
   apiRestoreMap,
 } from "../../services/api/maps.js";
 import { isDesktopMode } from "../../services/config.js";
+import { confirmDialog, promptDialog } from "../AppDialog/index.js";
 
 /**
  * 地图管理面板（F02 最小实现）：列出全部地图，支持新建、改名、归档、恢复。
@@ -36,24 +37,39 @@ export function MapManagerDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
-  function handleCreate(): void {
-    const name = window.prompt("新地图名称");
+  async function handleCreate(): Promise<void> {
+    const name = await promptDialog({
+      title: "新建地图",
+      message: "请输入新地图名称",
+      placeholder: "新地图名称",
+    });
     if (!name?.trim()) return;
-    void run("__create__", async () => {
+    await run("__create__", async () => {
       const created = await apiCreateMap(userId, name.trim());
       selectMap(created.map.id);
     });
   }
 
-  function handleRename(map: MapSummary): void {
-    const name = window.prompt("重命名地图", map.name);
+  async function handleRename(map: MapSummary): Promise<void> {
+    const name = await promptDialog({
+      title: "重命名地图",
+      message: "请输入新的地图名称",
+      defaultValue: map.name,
+      placeholder: "地图名称",
+    });
     if (!name?.trim() || name.trim() === map.name) return;
-    void run(map.id, () => apiRenameMap(userId, map.id, name.trim()));
+    await run(map.id, () => apiRenameMap(userId, map.id, name.trim()));
   }
 
-  function handleArchive(map: MapSummary): void {
-    if (!window.confirm(`归档「${map.name}」？归档后不能打开，可随时恢复。`)) return;
-    void run(map.id, () => apiArchiveMap(userId, map.id));
+  async function handleArchive(map: MapSummary): Promise<void> {
+    const ok = await confirmDialog({
+      title: "归档地图",
+      message: `归档「${map.name}」？归档后不能打开，可随时恢复。`,
+      confirmLabel: "归档",
+      tone: "warning",
+    });
+    if (!ok) return;
+    await run(map.id, () => apiArchiveMap(userId, map.id));
   }
 
   function handleRestore(map: MapSummary): void {
@@ -73,7 +89,11 @@ export function MapManagerDialog({ onClose }: { onClose: () => void }) {
     };
     const picked = isDesktopMode()
       ? ((await electronWindow.electronAPI?.pickDirectory?.()) ?? null)
-      : window.prompt("要接入的旧数据目录（绝对路径）");
+      : await promptDialog({
+          title: "接入已有数据目录",
+          message: "要接入的旧数据目录（绝对路径）",
+          placeholder: "/path/to/data/default",
+        });
     if (!picked?.trim()) return;
     const source = picked.trim();
     setBusyId("__import__");
@@ -97,7 +117,12 @@ export function MapManagerDialog({ onClose }: { onClose: () => void }) {
         `Git 历史：${preview.has_git ? "有" : "无"}`,
         "共享设置（模型/密钥）继续使用当前数据空间；源目录保持不变。",
       ];
-      if (!window.confirm(`接入为一张新地图？\n\n${lines.join("\n")}`)) return;
+      const ok = await confirmDialog({
+        title: "确认接入地图",
+        message: `接入为一张新地图？\n\n${lines.join("\n")}`,
+        confirmLabel: "确认接入",
+      });
+      if (!ok) return;
       const created = await apiImportLegacyMap(userId, preview.source_dir);
       await refresh();
       selectMap(created.map.id);
@@ -171,14 +196,14 @@ export function MapManagerDialog({ onClose }: { onClose: () => void }) {
               </span>
               {map.status === "active" ? (
                 <>
-                  <button type="button" disabled={busyId !== null} onClick={() => handleRename(map)} style={btnStyle}>
+                  <button type="button" disabled={busyId !== null} onClick={() => void handleRename(map)} style={btnStyle}>
                     改名
                   </button>
                   <button
                     type="button"
                     disabled={busyId !== null || map.is_compat}
                     title={map.is_compat ? "兼容图不能归档（旧入口需要落点）" : undefined}
-                    onClick={() => handleArchive(map)}
+                    onClick={() => void handleArchive(map)}
                     style={btnStyle}
                   >
                     归档
@@ -196,7 +221,7 @@ export function MapManagerDialog({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           disabled={busyId !== null}
-          onClick={handleCreate}
+          onClick={() => void handleCreate()}
           data-testid="map-manager-create"
           style={{ ...btnStyle, marginTop: 12, padding: "6px 10px", borderColor: "#4a90d9", color: "#4a90d9" }}
         >

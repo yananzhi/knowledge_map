@@ -11,6 +11,7 @@ import { getUserId } from "../../services/config.js";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
 import { PinButton } from "../Layout/PinButton.js";
 import { ExportPreviewDialog } from "../ExportPreviewDialog/ExportPreviewDialog.js";
+import { alertDialog } from "../AppDialog/index.js";
 import type {
   AdvanceAction,
   LearningConceptEntry,
@@ -248,12 +249,20 @@ export function LearningPlanPanel({ open, onClose, pinned, onPinnedChange, onNav
       a.click();
       URL.revokeObjectURL(url);
       if (result.note) {
-        alert(t("learningPlans.exportDegraded"));
+        void alertDialog({ title: t("appDialog.noticeTitle"), message: t("learningPlans.exportDegraded"), tone: "warning" });
       } else if (result.deadLinks > 0) {
-        alert(t("learningPlans.exportPartialDead", { count: result.deadLinks }));
+        void alertDialog({
+          title: t("appDialog.noticeTitle"),
+          message: t("learningPlans.exportPartialDead", { count: result.deadLinks }),
+          tone: "warning",
+        });
       }
     } catch (err) {
-      alert(t("layout.exportFailed", { error: err instanceof Error ? err.message : String(err) }));
+      void alertDialog({
+        title: t("appDialog.noticeTitle"),
+        message: t("layout.exportFailed", { error: err instanceof Error ? err.message : String(err) }),
+        tone: "danger",
+      });
     } finally {
       setExportingId(null);
       // 只关「正在导出的那张卡」的菜单：导出期间用户可能已打开别的卡菜单，不能顺手关掉
@@ -280,14 +289,22 @@ export function LearningPlanPanel({ open, onClose, pinned, onPinnedChange, onNav
         ?? (withPages ? `${safeFilenameSegment(planId)}-plan-with-pages.zip` : `${safeFilenameSegment(planId)}-plan.zip`);
       a.click();
       URL.revokeObjectURL(url);
-      if (result.note) {
-        alert(t("learningPlans.exportDegraded"));
-      } else if (result.deadLinks > 0) {
-        alert(t("learningPlans.exportPartialDead", { count: result.deadLinks }));
-      }
       setPlanExportPreview(null);
+      if (result.note) {
+        void alertDialog({ title: t("appDialog.noticeTitle"), message: t("learningPlans.exportDegraded"), tone: "warning" });
+      } else if (result.deadLinks > 0) {
+        void alertDialog({
+          title: t("appDialog.noticeTitle"),
+          message: t("learningPlans.exportPartialDead", { count: result.deadLinks }),
+          tone: "warning",
+        });
+      }
     } catch (err) {
-      alert(t("layout.exportFailed", { error: err instanceof Error ? err.message : String(err) }));
+      void alertDialog({
+        title: t("appDialog.noticeTitle"),
+        message: t("layout.exportFailed", { error: err instanceof Error ? err.message : String(err) }),
+        tone: "danger",
+      });
     } finally {
       setPlanPreviewExporting(false);
     }

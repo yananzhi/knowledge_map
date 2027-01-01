@@ -146,6 +146,7 @@ const nodeDataMigrators: Record<number, (raw: Record<string, unknown>) => Record
   17: raw => ({ ...raw, _version: 18 }),
   // V19 merges page:exercise into page:quiz.
   18: upgradeNodeV18toV19,
+  19: raw => ({ ...raw, _version: 20 }),
 };
 
 /**

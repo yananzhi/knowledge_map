@@ -11,6 +11,7 @@ import {
 import { getUserId } from "../../services/config.js";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
 import { detectPlatform, getGitDownloadUrl, getGitInstallInstructions, type Platform } from "../../utils/platform.js";
+import { alertDialog } from "../AppDialog/index.js";
 import { PinButton } from "../Layout/PinButton.js";
 
 const USER_ID = getUserId();
@@ -185,9 +186,13 @@ export function HistoryPanel({ open, onClose, onRevertComplete, onOpenPreviewTab
       onOpenPreviewTab(data, commit);
       onClose();
     } catch (err) {
-      alert(t("history.previewFailed", { error: err instanceof Error ? err.message : String(err) }));
+      void alertDialog({
+        title: t("appDialog.noticeTitle"),
+        message: t("history.previewFailed", { error: err instanceof Error ? err.message : String(err) }),
+        tone: "danger",
+      });
     }
-  }, [onOpenPreviewTab, onClose]);
+  }, [onOpenPreviewTab, onClose, t]);
 
   // --- Revert ---
 
@@ -205,7 +210,11 @@ export function HistoryPanel({ open, onClose, onRevertComplete, onOpenPreviewTab
         loadCommits(0);
       }
     } catch (err) {
-      alert(t("layout.revertFailed", { error: err instanceof Error ? err.message : String(err) }));
+      void alertDialog({
+        title: t("appDialog.noticeTitle"),
+        message: t("layout.revertFailed", { error: err instanceof Error ? err.message : String(err) }),
+        tone: "danger",
+      });
     } finally {
       setReverting(false);
     }

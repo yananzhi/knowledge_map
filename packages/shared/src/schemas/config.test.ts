@@ -332,21 +332,34 @@ describe("LlmConnectionFileSchema", () => {
     },
   };
 
-  it("v2 导出文件迁移为 v3：连接级代理下发到模型，已有模型级代理保留", () => {
-    assert.equal(LLM_CONNECTION_FILE_FORMAT_VERSION, 3);
+  it("v2 导出文件升级：列表沿用原代理，已有模型级代理保留", () => {
+    assert.equal(LLM_CONNECTION_FILE_FORMAT_VERSION, 4);
     const upgraded = upgradeLlmConnectionFile(v2File);
     const parsed = LlmConnectionFileSchema.parse(upgraded);
-    assert.equal(parsed._version, 3);
+    assert.equal(parsed._version, 4);
+    assert.equal(parsed.config.proxy?.url, "http://127.0.0.1:7890");
     assert.equal(parsed.config.models[0].proxy_url, "http://127.0.0.1:7890");
     assert.equal(parsed.config.models[1].proxy_url, "http://127.0.0.1:8888");
     assert.equal("proxy_url" in parsed.config, false);
   });
 
-  it("当前 v3 文件直接解析，模型级代理保留", () => {
-    const v3 = upgradeLlmConnectionFile(v2File);
-    const parsed = LlmConnectionFileSchema.parse(v3);
-    assert.equal(parsed._version, 3);
-    assert.equal(parsed.config.models[0].proxy_url, "http://127.0.0.1:7890");
+  it("v3 默认模型直连，其他模型的代理不会用于列表", () => {
+    const { proxy_url: _old, ...config } = v2File.config;
+    const parsed = LlmConnectionFileSchema.parse(upgradeLlmConnectionFile({ ...v2File, _version: 3, config }));
+    assert.equal(parsed.config.proxy, undefined);
+    assert.equal(parsed.config.models[1].proxy_url, "http://127.0.0.1:8888");
+  });
+
+  it("v4 round trip retains all three model routes and rejects unusable proxy settings", () => {
+    const proxy = { enabled: true, for_list: false, for_models: true, url: "https://localhost:1234" };
+    const config = { ...v2File.config, proxy, models: [...v2File.config.models, { model: "direct", proxy_url: null }] };
+    const file = JSON.parse(JSON.stringify({ ...v2File, config, _version: 4 }));
+    const parsed = LlmConnectionFileSchema.parse(upgradeLlmConnectionFile(file)).config;
+    assert.equal(connectionModel(parsed)?.proxy_url, proxy.url);
+    assert.equal(connectionModel(parsed, "direct")?.proxy_url, undefined);
+    assert.equal(connectionModel(parsed, "model-b")?.proxy_url, "http://127.0.0.1:8888");
+    assert.equal(LlmConnectionSchema.safeParse({ ...config, proxy: { ...proxy, for_models: false } }).success, false);
+    assert.equal(LlmConnectionSchema.safeParse({ ...config, proxy: { ...proxy, url: "http://localhost:99999" } }).success, false);
   });
 });
 

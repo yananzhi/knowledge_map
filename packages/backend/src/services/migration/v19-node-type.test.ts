@@ -23,7 +23,7 @@ describe("V18 → V19 migration: page:exercise → page:quiz", () => {
     await removeDirWithRetry(TEST_DIR);
   });
 
-  it("pure: upgradeNodeDataToCurrent(V18) maps page:exercise to page:quiz and stamps V19", () => {
+  it("pure: upgradeNodeDataToCurrent(V18) maps page:exercise to page:quiz and stamps the current version", () => {
     const migrated = upgradeNodeDataToCurrent({
       id: "math-exercise",
       label: "练习",
@@ -32,14 +32,19 @@ describe("V18 → V19 migration: page:exercise → page:quiz", () => {
     }, 18) as Record<string, unknown>;
     assert.equal(migrated.node_type, "page:quiz");
     assert.equal(migrated._version, CURRENT_DATA_VERSION);
-    assert.equal(CURRENT_DATA_VERSION, 19);
     assert.equal(KnowledgeNodeSchema.safeParse(migrated).success, true);
   });
 
-  it("pure: non-exercise node keeps node_type while stamping V19", () => {
+  it("pure: V20 changes only the version of a V19 node", () => {
+    const node = { id: "intro", label: "讲解", node_type: "page:intro", _version: 19 };
+    assert.deepEqual(upgradeNodeDataToCurrent(node, 19), { ...node, _version: CURRENT_DATA_VERSION });
+    assert.equal(resolveNodeSchema(19), resolveNodeSchema(20));
+  });
+
+  it("pure: non-exercise node keeps node_type while upgrading", () => {
     const intro = upgradeNodeDataToCurrent({ id: "intro", label: "讲解", node_type: "page:intro", _version: 18 }, 18) as Record<string, unknown>;
     assert.equal(intro.node_type, "page:intro");
-    assert.equal(intro._version, 19);
+    assert.equal(intro._version, CURRENT_DATA_VERSION);
     const knowledge = upgradeNodeDataToCurrent({ id: "k", label: "概念", _version: 18 }, 18) as Record<string, unknown>;
     assert.equal(knowledge.node_type, undefined);
   });
@@ -47,7 +52,7 @@ describe("V18 → V19 migration: page:exercise → page:quiz", () => {
   it("pure: V17 node chain reaches V19 and maps page:exercise", () => {
     const migrated = upgradeNodeDataToCurrent({ id: "x", label: "题", node_type: "page:exercise", _version: 17 }, 17) as Record<string, unknown>;
     assert.equal(migrated.node_type, "page:quiz");
-    assert.equal(migrated._version, 19);
+    assert.equal(migrated._version, CURRENT_DATA_VERSION);
   });
 
   it("lazy safety net: upgradeSingleNodeData maps page:exercise without touching _version", () => {
@@ -98,26 +103,26 @@ describe("V18 → V19 migration: page:exercise → page:quiz", () => {
     const result = await upgradeUserData(user, TEST_DIR, gitService);
     assert.equal(result.success, true, result.error);
     assert.equal(result.fromVersion, 18);
-    assert.equal(result.toVersion, 19);
+    assert.equal(result.toVersion, CURRENT_DATA_VERSION);
 
     const map = await fse.readJson(path.join(userDir, "map.json")) as Record<string, unknown>;
-    assert.equal(map._version, 19);
+    assert.equal(map._version, CURRENT_DATA_VERSION);
     const math = await fse.readJson(path.join(userDir, "nodes", "math", "node.json")) as Record<string, unknown>;
-    assert.equal(math._version, 19);
+    assert.equal(math._version, CURRENT_DATA_VERSION);
     assert.equal(math.node_type, "knowledge");
     const exercise = await fse.readJson(path.join(userDir, "nodes", "math-exercise", "node.json")) as Record<string, unknown>;
-    assert.equal(exercise._version, 19);
+    assert.equal(exercise._version, CURRENT_DATA_VERSION);
     assert.equal(exercise.node_type, "page:quiz");
     assert.equal(exercise.primary_html_file, "math-exercise.html");
     const intro = await fse.readJson(path.join(userDir, "nodes", "math-intro", "node.json")) as Record<string, unknown>;
     assert.equal(intro.node_type, "page:intro");
     const trash = await fse.readJson(path.join(userDir, "nodes", "_trash", "old-exercise", "node.json")) as Record<string, unknown>;
     assert.equal(trash.node_type, "page:quiz");
-    assert.equal(trash._version, 19);
+    assert.equal(trash._version, CURRENT_DATA_VERSION);
     assert.equal(await fse.readFile(path.join(userDir, "nodes", "math-exercise", "math-exercise.html"), "utf8"), htmlBefore);
 
     const second = await upgradeUserData(user, TEST_DIR, gitService);
     assert.equal(second.success, true);
-    assert.equal(second.fromVersion, 19);
+    assert.equal(second.fromVersion, CURRENT_DATA_VERSION);
   });
 });

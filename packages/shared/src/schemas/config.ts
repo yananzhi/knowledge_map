@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ThinkingEffortLevelSchema, isThinkingLevelAllowed } from "./thinking.js";
 
 /** Current config.json schema version. Independent from map/node data version. */
-export const CURRENT_CONFIG_VERSION = 19;
+export const CURRENT_CONFIG_VERSION = 20;
 
 export const LLMConfigSchema = z.object({
   protocol: z.enum(["openai", "openai-responses", "anthropic", "google"]).default("openai"),
@@ -31,9 +31,7 @@ export const LLMConfigSchema = z.object({
    *  - 与 thinking_mode/thinking_budget（anthropic/google）正交，互不干扰。
    */
   thinking_effort: ThinkingEffortLevelSchema.optional(),
-  /** Optional HTTP(S) proxy for the LLM endpoint (generic, any protocol).
-   *  Legacy config-level field: kept for old LLMConfig callers/tests; new
-   *  connection configs store proxy_url per model (LlmModelSchema). */
+  /** Resolved HTTP(S) proxy for this particular request. */
   proxy_url: z.string().optional(),
   /** OpenAI Responses API storage mode (consumed only by protocol="openai-responses").
    *  - absent / true (default): SDK sends item_reference for prior-turn function_calls,
@@ -64,7 +62,7 @@ export const LLMConfigSchema = z.object({
 
 export type LLMConfig = z.infer<typeof LLMConfigSchema>;
 
-export const LlmModelSchema = z.object({
+const LlmModelV19Schema = z.object({
   model: z.string().trim().min(1),
   context_window_tokens: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
   max_tokens: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
@@ -72,13 +70,29 @@ export const LlmModelSchema = z.object({
   thinking_budget: z.number().int().min(1).max(100000).optional(),
   thinking_effort: ThinkingEffortLevelSchema.optional(),
   vision: z.boolean().optional(),
-  /** Optional HTTP(S) proxy for this model. Empty/absent = direct connection.
-   *  One Base URL can host models with different proxy needs. */
   proxy_url: z.string().optional(),
+});
+export const LlmModelSchema = LlmModelV19Schema.extend({
+  /** Absent: inherit live settings. null: always direct. URL: independent override. */
+  proxy_url: z.string().min(1).nullish(),
 });
 export type LlmModel = z.infer<typeof LlmModelSchema>;
 
-export const LlmConnectionSchema = z.object({
+export function isHttpProxyUrl(value: string): boolean {
+  if (!/^https?:\/\//i.test(value) || !URL.canParse(value)) return false;
+  const url = new URL(value);
+  return !!url.hostname && url.port !== "0" && url.pathname === "/" && !url.search && !url.hash;
+}
+
+const ConnectionProxySchema = z.object({
+  url: z.string().trim().refine(isHttpProxyUrl, "Invalid HTTP(S) proxy address"),
+  enabled: z.boolean(),
+  for_list: z.boolean(),
+  for_models: z.boolean(),
+}).refine(proxy => proxy.for_list || proxy.for_models, "Choose at least one proxy use");
+export type ConnectionProxy = z.infer<typeof ConnectionProxySchema>;
+
+const LlmConnectionV19Schema = z.object({
   name: z.string().trim().min(1),
   protocol: z.enum(["openai", "openai-responses", "anthropic", "google"]),
   provider: z.string(),
@@ -86,6 +100,10 @@ export const LlmConnectionSchema = z.object({
   api_key: z.string().optional(),
   openai_store: z.boolean().optional(),
   default_model: z.string().trim().min(1),
+  models: z.array(LlmModelV19Schema).min(1),
+});
+export const LlmConnectionSchema = LlmConnectionV19Schema.extend({
+  proxy: ConnectionProxySchema.optional(),
   models: z.array(LlmModelSchema).min(1),
 }).superRefine((connection, ctx) => {
   const ids = new Set<string>();
@@ -110,14 +128,49 @@ export const LlmConnectionSchema = z.object({
 });
 export type LlmConnection = z.infer<typeof LlmConnectionSchema>;
 
+export function connectionProxyUrl(proxy: ConnectionProxy | undefined, use: "for_list" | "for_models"): string | undefined {
+  return proxy?.enabled && proxy[use] ? proxy.url : undefined;
+}
+
+export function modelProxyUrl(proxy: ConnectionProxy | undefined, row: LlmModel): string | undefined {
+  return row.proxy_url === undefined ? connectionProxyUrl(proxy, "for_models") : row.proxy_url?.trim() || undefined;
+}
+
+/** Before V20 the model picker borrowed the default model's proxy. Snapshot it only for listing. */
+function upgradeProxySettings(old: z.infer<typeof LlmConnectionV19Schema>): LlmConnection {
+  const url = old.models.find(row => row.model === old.default_model)?.proxy_url?.trim();
+  const models = old.models.map(row => {
+    if (row.proxy_url?.trim()) return row;
+    const { proxy_url: _empty, ...inherited } = row;
+    return inherited;
+  });
+  return {
+    ...old, models,
+    ...(url && isHttpProxyUrl(url) && { proxy: { url, enabled: true, for_list: true, for_models: false } }),
+  };
+}
+
+export function upgradeV19Connection(input: unknown): LlmConnection {
+  return upgradeProxySettings(LlmConnectionV19Schema.parse(input));
+}
+
+/** V15 read-only recovery must work even if another legacy model cannot pass the new write schema. */
+export function legacyConnection(name: string, config: LLMConfig): LlmConnection {
+  const { model, max_tokens, thinking_mode, thinking_budget, thinking_effort, vision, proxy_url, ...connection } = config;
+  return upgradeProxySettings({
+    ...connection, name, default_model: model,
+    models: [{ model, max_tokens, thinking_mode, thinking_budget, thinking_effort, vision, proxy_url }],
+  });
+}
+
 export const LlmSelectionSchema = z.object({ config_id: z.string().min(1), model: z.string().min(1) }).strict();
 export type LlmSelection = z.infer<typeof LlmSelectionSchema>;
 
 export function connectionModel(connection: LlmConnection, model = connection.default_model): (LLMConfig & LlmModel) | undefined {
   const row = connection.models.find(item => item.model === model);
   if (!row) return undefined;
-  const { name: _name, default_model: _default, models: _models, ...settings } = connection;
-  return { ...settings, ...row };
+  const { name: _name, default_model: _default, models: _models, proxy, ...settings } = connection;
+  return { ...settings, ...row, proxy_url: modelProxyUrl(proxy, row) };
 }
 
 /** LLM 配置文件格式版本（独立于 app 版本，配置格式很少变更） */
@@ -131,8 +184,8 @@ export const LLMConfigFileSchema = z.object({
   config: LLMConfigSchema,
 });
 
-/** 连接导出文件（.kw-llm.json）当前格式版本。v2 = 连接级 proxy_url，v3 = 模型级 proxy_url。 */
-export const LLM_CONNECTION_FILE_FORMAT_VERSION = 3 as const;
+/** v4: independent model listing, connection defaults and explicit direct overrides. */
+export const LLM_CONNECTION_FILE_FORMAT_VERSION = 4 as const;
 
 export const LlmConnectionFileSchema = z.object({
   _format: z.literal("kw-llm-config"),
@@ -141,13 +194,14 @@ export const LlmConnectionFileSchema = z.object({
   config: LlmConnectionSchema,
 });
 
-/** 兼容导入 v2 导出文件：把连接级 proxy_url 迁移到各模型（已有模型级值的保留）。 */
+/** v2 shared proxy → v3 per-model proxies → v4 separate listing and model defaults. */
 export function upgradeLlmConnectionFile(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const record = raw as Record<string, unknown>;
-  if (record._version !== 2) return raw;
+  if (record._version !== 2 && record._version !== 3) return raw;
   const config = record.config;
-  if (!config || typeof config !== "object" || Array.isArray(config)) return { ...record, _version: LLM_CONNECTION_FILE_FORMAT_VERSION };
+  if (!config || typeof config !== "object" || Array.isArray(config)) return raw;
+  if (record._version === 3) return { ...record, _version: 4, config: upgradeV19Connection(config) };
   const { proxy_url: connectionProxy, ...rest } = config as Record<string, unknown>;
   const models = Array.isArray(rest.models)
     ? rest.models.map(row => {
@@ -158,7 +212,7 @@ export function upgradeLlmConnectionFile(raw: unknown): unknown {
       return { ...model, proxy_url: connectionProxy };
     })
     : rest.models;
-  return { ...record, _version: LLM_CONNECTION_FILE_FORMAT_VERSION, config: { ...rest, models } };
+  return { ...record, _version: 4, config: upgradeV19Connection({ ...rest, models }) };
 }
 
 export type LLMConfigFile = z.infer<typeof LLMConfigFileSchema>;

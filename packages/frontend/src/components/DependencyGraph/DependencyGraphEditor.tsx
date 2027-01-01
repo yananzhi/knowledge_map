@@ -16,6 +16,7 @@ import {
   type DepNodeIndexEntry,
 } from "../../services/api/dependency-graph.js";
 import { getUserId } from "../../services/config.js";
+import { confirmDialog } from "../AppDialog/index.js";
 import { hasCycle } from "./graph-layout.js";
 import { duplicateNode as duplicateNodeInGraph, layoutColumnPositions } from "./edge-routing.js";
 import { DEP_NODE_ID_PATTERN } from "./types.js";
@@ -265,15 +266,20 @@ export function DependencyGraphEditor() {
 
   const dirty = graph ? JSON.stringify(graph) !== baseline : false;
 
-  const confirmDiscard = useCallback(() => {
+  const confirmDiscard = useCallback(async () => {
     if (!dirty) return true;
-    return window.confirm(t("dependencyGraph.discardUnsaved"));
+    return confirmDialog({
+      title: t("appDialog.unsavedTitle"),
+      message: t("dependencyGraph.discardUnsaved"),
+      confirmLabel: t("appDialog.discard"),
+      tone: "warning",
+    });
   }, [dirty, t]);
 
   /** 打开另一个文件（默认 graph.yaml 走 seed 回退，其它文件缺席则 404 报错）。 */
   const openFile = useCallback(async (rootId: DepGraphRootId, relPath: string, absRootPath: string) => {
     if (rootId === currentRoot && relPath === currentPath) { setPickerOpen(false); return; }
-    if (!confirmDiscard()) return;
+    if (!(await confirmDiscard())) return;
     setLoading(true); setLoadError(null);
     try {
       const data = rootId === "data" && relPath === DEFAULT_FILE
@@ -288,11 +294,11 @@ export function DependencyGraphEditor() {
   }, [currentRoot, currentPath, confirmDiscard, applyGraph, t]);
 
   /** 新建文件：本地空图 + 脏态，保存时才真正落盘（默认落在数据目录）。 */
-  const createNewFile = useCallback(() => {
+  const createNewFile = useCallback(async () => {
     let name = newFileName.trim().replace(/\\/g, "/").replace(/^\/+/, "");
     if (!name) return;
     if (!/\.(yaml|yml)$/i.test(name)) name += ".yaml";
-    if (!confirmDiscard()) return;
+    if (!(await confirmDiscard())) return;
     applyGraph({ version: 1, nodes: [], edges: [] }, name, currentRoot, rootPath);
     setNewFileName("");
   }, [newFileName, confirmDiscard, applyGraph, currentRoot, rootPath]);

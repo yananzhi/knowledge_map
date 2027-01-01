@@ -22,6 +22,7 @@ import { NoteHistoryPanel } from "./NoteHistoryPanel.js";
 import { createNoteImageApiQueue, type NoteImageQueue } from "./editor/note-images.js";
 import type { PastedNoteImage } from "./editor/note-clipboard-images.js";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
+import { confirmDialog } from "../AppDialog/index.js";
 import { getRangeAnchorRect } from "../SelectionMenu/selection-menu-position.js";
 import { extractDomSelection } from "../../services/selection/dom-selection.js";
 import { buildNoteSelectionContext } from "../../services/selection/context-builders.js";
@@ -1262,9 +1263,14 @@ export function NoteViewer({ scope, nodeId, noteUid, initialReadOnly = false, re
 
   const handleDeleteNote = useCallback(async () => {
     if (deleting) return;
-    const confirmed = typeof window === "undefined" || window.confirm(
-      t("note.deleteConfirm", "确定将该笔记移到回收站吗？"),
-    );
+    const confirmed =
+      typeof window === "undefined" ||
+      (await confirmDialog({
+        title: t("common.delete"),
+        message: t("note.deleteConfirm", "确定将该笔记移到回收站吗？"),
+        confirmLabel: t("common.delete"),
+        tone: "danger",
+      }));
     if (!confirmed) return;
     setDeleting(true);
     try {

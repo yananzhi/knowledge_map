@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { LlmConnectionSchema, type LlmConnection } from "@knowledge-world/shared";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
 import { connectionRequest, type LlmConnectionsResponse, type PublicLlmConnection } from "../../services/api/llm-connections.js";
+import { confirmDialog } from "../AppDialog/index.js";
 import { ModelAction } from "../ModelIcon.js";
 import { LlmConnectionCard } from "./LlmConnectionCard.js";
 import { LlmConnectionDialog } from "./LlmConnectionDialog.js";
@@ -63,8 +64,18 @@ export function LlmConnectionManager({ userId, onChanged, target, onReturn }: Ma
     setNotice("");
     setEditor(next);
   }
-  function cancel(dirty: boolean) {
-    if (!busy && (!dirty || window.confirm(t("settings.connections.discard")))) open();
+  async function cancel(dirty: boolean) {
+    if (busy) return;
+    if (dirty) {
+      const ok = await confirmDialog({
+        title: t("appDialog.unsavedTitle"),
+        message: t("settings.connections.discard"),
+        confirmLabel: t("appDialog.discard"),
+        tone: "warning",
+      });
+      if (!ok) return;
+    }
+    open();
   }
   function select(id: string) {
     setSelected(id);
@@ -192,17 +203,35 @@ export function LlmConnectionManager({ userId, onChanged, target, onReturn }: Ma
               return source.id;
             })}
             remove={() => {
-              if (window.confirm(t("settings.connections.deletePrompt"))) void change(async () => {
-                await connectionRequest(userId, path, "DELETE");
-                return undefined;
-              });
+              void (async () => {
+                const ok = await confirmDialog({
+                  title: t("settings.delete"),
+                  message: t("settings.connections.deletePrompt"),
+                  confirmLabel: t("common.delete"),
+                  tone: "danger",
+                });
+                if (!ok) return;
+                void change(async () => {
+                  await connectionRequest(userId, path, "DELETE");
+                  return undefined;
+                });
+              })();
             }}
             setDefaultModel={model => save({ ...editableConnection(source), default_model: model }, source.id)}
             removeModel={row => {
-              if (source.models.length < 2 || !window.confirm(t("settings.connections.removePrompt"))) return;
-              const models = source.models.filter(m => m !== row);
-              save({ ...editableConnection(source), models,
-                default_model: source.default_model === row.model ? models[0].model : source.default_model }, source.id);
+              if (source.models.length < 2) return;
+              void (async () => {
+                const ok = await confirmDialog({
+                  title: t("settings.connections.remove"),
+                  message: t("settings.connections.removePrompt"),
+                  confirmLabel: t("settings.connections.remove"),
+                  tone: "danger",
+                });
+                if (!ok) return;
+                const models = source.models.filter(m => m !== row);
+                save({ ...editableConnection(source), models,
+                  default_model: source.default_model === row.model ? models[0].model : source.default_model }, source.id);
+              })();
             }} />
         </div>}
         {notice && <div className="llm-notice" role="status">{notice}</div>}

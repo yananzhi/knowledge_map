@@ -69,14 +69,19 @@ test("V1 map migration keeps its single configuration readable through the V16 c
     assert.equal(JSON.parse(await readFile(file, "utf8"))._version, CURRENT_CONFIG_VERSION);
   }));
 
-test("an upgrade validation failure retains the V15 file and keeps its usable model available", () =>
+test("an upgrade validation failure retains the V15 file and keeps its usable model and proxy available", () =>
   fixture(async (dir, config) => {
+    const proxy = "http://127.0.0.1:7890";
     const { file, original } = await seedV15(dir, {
-      Original: legacyLlm,
+      Original: { ...legacyLlm, proxy_url: proxy },
       Incomplete: { ...legacyLlm, model: "" },
     }, "Original", "settings");
-    assert.equal((await config.getEffectiveLLMConfig("settings")).model, legacyLlm.model);
-    assert.equal((await config.readConnectionSettings("settings")).migration_error, "validation");
+    const effective = await config.getEffectiveLLMConfig("settings");
+    assert.equal(effective.model, legacyLlm.model);
+    assert.equal(effective.proxy_url, proxy);
+    const { state, migration_error } = await config.readConnectionSettings("settings");
+    assert.equal(migration_error, "validation");
+    assert.equal(state.llms[legacyConnectionId("Original")].proxy?.url, proxy);
     await assert.rejects(config.addConnection("settings", connection), { code: "migration-failed" });
     assert.equal(await readFile(file, "utf8"), original);
   }));

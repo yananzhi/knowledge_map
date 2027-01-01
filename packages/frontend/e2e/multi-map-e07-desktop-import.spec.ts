@@ -230,11 +230,9 @@ test("E07 桌面目录选择接入旧图为副本：源只读、副本含历史�
   // 管理面板 → 接入已有数据目录（Electron 分支）→ 预览确认。
   await page.getByTestId("map-manage").click();
   await expect(page.getByTestId("map-manager")).toBeVisible({ timeout: 15000 });
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("接入为一张新地图");
-    void dialog.accept();
-  });
   await page.getByTestId("map-manager-import").click();
+  await expect(page.getByTestId("app-dialog-message")).toContainText("接入为一张新地图", { timeout: 15000 });
+  await page.getByTestId("app-dialog-confirm").click();
   // 接入后自动切到副本（新 map id）。
   await page.waitForURL(
     (url) => {
@@ -286,8 +284,8 @@ test("E07 副本归档恢复后仍可用", async ({ page }) => {
   // 复用 UI 接入拿副本 id（接入链路上一条已覆盖）。
   await page.getByTestId("map-manage").click();
   await expect(page.getByTestId("map-manager")).toBeVisible({ timeout: 15000 });
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.getByTestId("map-manager-import").click();
+  await page.getByTestId("app-dialog-confirm").click();
   await page.waitForURL(
     (url) => {
       const m = url.searchParams.get("map");

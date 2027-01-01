@@ -132,11 +132,6 @@ test.afterAll(async () => {
 test("接入旧目录：预览 → 确认 → 新图可打开页面，源目录不变", async ({ page }) => {
   const sourceMapBefore = await fse.readFile(path.join(SOURCE, "map.json"));
 
-  // 浏览器版用 window.prompt 填路径、window.confirm 确认（桌面版走原生目录选择器）。
-  page.on("dialog", (dialog) => {
-    void dialog.accept(dialog.type() === "prompt" ? SOURCE : undefined);
-  });
-
   await page.goto(`/?user=${USER}`);
   const selector = page.getByTestId("map-selector");
   await expect(selector).toBeVisible({ timeout: 20000 });
@@ -144,6 +139,11 @@ test("接入旧目录：预览 → 确认 → 新图可打开页面，源目录�
   await page.getByTestId("map-manage").click();
   await expect(page.getByTestId("map-manager")).toBeVisible();
   await page.getByTestId("map-manager-import").click();
+  // 浏览器版用站内输入弹窗填路径、确认弹窗确认预览（桌面版走原生目录选择器）。
+  await page.getByTestId("app-dialog-input").fill(SOURCE);
+  await page.getByTestId("app-dialog-confirm").click();
+  await expect(page.locator('[data-testid="app-dialog"][data-dialog-kind="confirm"]')).toBeVisible({ timeout: 15000 });
+  await page.getByTestId("app-dialog-confirm").click();
 
   // 导入成功后 selectMap 切到新图（整页 reload + ?map=<newId>）。
   await page.waitForURL(/[?&]map=map-[a-z0-9-]+/, { timeout: 30000 });

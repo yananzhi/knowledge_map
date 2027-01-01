@@ -12,6 +12,7 @@ import { render, screen, fireEvent, waitFor, cleanup, act } from "@testing-libra
 import "@testing-library/jest-dom";
 import React from "react";
 import { LearningPlanPanel } from "./LearningPlanPanel.js";
+import { AppDialogHost } from "../AppDialog/index.js";
 import type { LearningPlan, LearningPlanSummary } from "@knowledge-world/shared";
 import type { ExportPlanResult } from "../../services/api/learning-plan.js";
 
@@ -51,7 +52,7 @@ vi.mock("../../services/config.js", () => ({
 const createObjectURLMock = vi.fn(() => "blob:mock-url");
 const revokeObjectURLMock = vi.fn();
 let anchorClickMock: ReturnType<typeof vi.fn>;
-let alertMock: ReturnType<typeof vi.fn>;
+let alertSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   isMobile = false;
@@ -66,8 +67,7 @@ beforeEach(() => {
   URL.revokeObjectURL = revokeObjectURLMock;
   anchorClickMock = vi.fn();
   HTMLAnchorElement.prototype.click = anchorClickMock;
-  alertMock = vi.fn();
-  vi.spyOn(window, "alert").mockImplementation(alertMock);
+  alertSpy = vi.spyOn(window, "alert");
 });
 
 afterEach(() => {
@@ -107,7 +107,10 @@ function makeDetail(id: string): LearningPlan {
 
 function renderPanel(): void {
   render(
-    <LearningPlanPanel open onClose={() => {}} mapVersion={0} />,
+    <>
+      <AppDialogHost />
+      <LearningPlanPanel open onClose={() => {}} mapVersion={0} />
+    </>,
   );
 }
 
@@ -306,8 +309,9 @@ describe("失败与竞态（F14、F15）", () => {
 
     fireEvent.click(screen.getByTestId("plan-export-p1"));
 
-    await waitFor(() => expect(alertMock).toHaveBeenCalledTimes(1));
-    expect(String(alertMock.mock.calls[0]![0])).toContain("导出失败");
+    const msg = await screen.findByTestId("app-dialog-message");
+    expect(msg.textContent ?? "").toContain("导出失败");
+    expect(alertSpy).not.toHaveBeenCalled();
     expect(createObjectURLMock).not.toHaveBeenCalled();
     expect(anchorClickMock).not.toHaveBeenCalled();
   });
@@ -438,9 +442,11 @@ describe("评审补强：菜单状态复位与文件名安全（F19–F21）", (
     fireEvent.click(screen.getByTestId("plan-menu-p1"));
     fireEvent.click(screen.getByTestId("plan-export-p1"));
 
-    await waitFor(() => expect(alertMock).toHaveBeenCalledTimes(1));
-    expect(String(alertMock.mock.calls[0]![0])).toContain("blob unsupported");
+    const msg = await screen.findByTestId("app-dialog-message");
+    expect(msg.textContent ?? "").toContain("blob unsupported");
+    expect(alertSpy).not.toHaveBeenCalled();
     expect(anchorClickMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("app-dialog-confirm"));
 
     // 导出态已复位：重新打开菜单，菜单项可再次点击
     fireEvent.click(screen.getByTestId("plan-menu-p1"));
@@ -455,8 +461,8 @@ describe("评审补强：菜单状态复位与文件名安全（F19–F21）", (
     fireEvent.click(screen.getByTestId("plan-menu-p1"));
     fireEvent.click(screen.getByTestId("plan-export-p1"));
 
-    await waitFor(() => expect(alertMock).toHaveBeenCalledTimes(1));
-    expect(String(alertMock.mock.calls[0]![0])).toContain("plain-string-reason");
+    const msg = await screen.findByTestId("app-dialog-message");
+    expect(msg.textContent ?? "").toContain("plain-string-reason");
     expect(createObjectURLMock).not.toHaveBeenCalled();
   });
 
@@ -473,8 +479,8 @@ describe("评审补强：菜单状态复位与文件名安全（F19–F21）", (
 
     await waitFor(() => expect(anchorClickMock).toHaveBeenCalled());
     expect(downloadNameOfLastAnchor()).toBe("p1-plan.zip");
-    await waitFor(() => expect(alertMock).toHaveBeenCalledTimes(1));
-    expect(String(alertMock.mock.calls[0]![0])).toContain("降级");
+    const msg = await screen.findByTestId("app-dialog-message");
+    expect(msg.textContent ?? "").toContain("降级");
   });
 
   it("F25 部分死链未降级 → 文件名不变且弹缺失提示（含数量）", async () => {
@@ -489,8 +495,8 @@ describe("评审补强：菜单状态复位与文件名安全（F19–F21）", (
 
     await waitFor(() => expect(anchorClickMock).toHaveBeenCalled());
     expect(downloadNameOfLastAnchor()).toBe("p1-plan-with-pages.zip");
-    await waitFor(() => expect(alertMock).toHaveBeenCalledTimes(1));
-    expect(String(alertMock.mock.calls[0]![0])).toContain("1");
+    const msg = await screen.findByTestId("app-dialog-message");
+    expect(msg.textContent ?? "").toContain("1");
   });
 });
 

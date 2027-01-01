@@ -9,6 +9,7 @@ import "./index.css";
 import { DeploymentModeContext, type DeploymentMode } from "./contexts/DeploymentModeContext.js";
 import { DeviceProvider } from "./contexts/DeviceContext.js";
 import { ColorSchemeProvider } from "./contexts/ColorSchemeContext.js";
+import { AppDialogHost } from "./components/AppDialog/index.js";
 import { setDefaultTransport } from "./services/api/index.js";
 import { HttpTransport } from "./services/http-transport.js";
 
@@ -80,6 +81,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           </ColorSchemeProvider>
         </DeviceProvider>
       )}
+      <AppDialogHost />
     </DeploymentModeContext.Provider>
   </React.StrictMode>
 );

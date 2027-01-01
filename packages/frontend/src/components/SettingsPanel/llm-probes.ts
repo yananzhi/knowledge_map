@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { connectionModel, type LlmConnection, type LlmModel } from "@knowledge-world/shared";
+import { connectionModel, connectionProxyUrl, type LlmConnection, type LlmModel } from "@knowledge-world/shared";
 import { connectionProbe, modelMetadataRequest } from "../../services/api/llm-connections.js";
 
 export function errorText(error: unknown): string {
@@ -14,18 +14,19 @@ export async function testModel(userId: string, connection: LlmConnection, confi
   if (!result.ok) throw new Error(result.error);
 }
 
-export function useModelList(userId: string, connection: LlmConnection, proxy: string, configId?: string) {
+export function useModelList(userId: string, connection: LlmConnection, configId?: string) {
   const [list, setList] = useState<string[]>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const epoch = useRef(0);
   const { base_url, protocol, provider, api_key } = connection;
+  const proxy = connectionProxyUrl(connection.proxy, "for_list");
   useEffect(() => {
     setList(undefined);
     setError("");
     setLoading(false);
     return () => { epoch.current++; };
-  }, [base_url, protocol, provider, api_key, userId, configId]);
+  }, [base_url, protocol, provider, api_key, userId, configId, proxy]);
 
   async function refresh() {
     const request = ++epoch.current;
@@ -34,7 +35,7 @@ export function useModelList(userId: string, connection: LlmConnection, proxy: s
     try {
       const result = await connectionProbe<{ ok: boolean; models?: string[]; error?: string }>(userId, "list-models", {
         base_url, protocol, provider, api_key: api_key || undefined, use_config_id: configId,
-        proxy_url: proxy.trim() || undefined,
+        proxy_url: proxy,
       });
       if (!result.ok) throw new Error(result.error);
       if (request === epoch.current) setList([...new Set(result.models?.map(id => id.trim()).filter(Boolean))]);

@@ -1,7 +1,9 @@
 import { describe, it, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import {
+  confirmMapSwitch,
   getCurrentMapId,
+  registerMapSwitchGuard,
   rewriteLegacyApiUrlForMap,
   setCurrentMapId,
 } from "./map-scope.js";
@@ -61,5 +63,28 @@ describe("map-scope（前端旧地址 → 显式地图地址）", () => {
     assert.equal(getCurrentMapId(), "map-a");
     setCurrentMapId(null);
     assert.equal(getCurrentMapId(), null);
+  });
+
+  it("confirmMapSwitch 支持异步守卫并短路拒绝", async () => {
+    let secondCalled = false;
+    const off1 = registerMapSwitchGuard(async () => false);
+    const off2 = registerMapSwitchGuard(() => {
+      secondCalled = true;
+      return true;
+    });
+    try {
+      assert.equal(await confirmMapSwitch(), false);
+      assert.equal(secondCalled, false);
+    } finally {
+      off1();
+      off2();
+    }
+
+    const offOk = registerMapSwitchGuard(async () => true);
+    try {
+      assert.equal(await confirmMapSwitch(), true);
+    } finally {
+      offOk();
+    }
   });
 });

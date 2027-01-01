@@ -3,6 +3,7 @@ import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { DebugPage } from "./DebugPage.js";
+import { AppDialogHost } from "../components/AppDialog/index.js";
 import * as api from "../services/api/index.js";
 
 vi.mock("../services/api/index.js", () => ({
@@ -134,7 +135,7 @@ function orphanResult(tool: "adopt_page" | "archive_page") {
 
 describe("DebugPage - 自检修复按钮（认领 / 归档）", () => {
   it("认领按钮 ⇒ 确认框含①②③ ⇒ 按 toolHint 参数调 repair ⇒ 显示回执并重跑自检", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirmSpy = vi.spyOn(window, "confirm");
     vi.mocked(api.apiRunSelfcheck).mockResolvedValue(orphanResult("adopt_page"));
     vi.mocked(api.apiRepairSelfcheck).mockResolvedValue({
       ok: true,
@@ -142,19 +143,20 @@ describe("DebugPage - 自检修复按钮（认领 / 归档）", () => {
       updatedNodes: ["demo"],
       data: { recheck_passed: true },
     });
-    render(<DebugPage />);
+    render(<><AppDialogHost /><DebugPage /></>);
     await act(async () => {});
 
     await userEvent.click(screen.getByRole("button", { name: "运行自检" }));
     await userEvent.click(await screen.findByRole("button", { name: "认领（登记为页面）" }));
 
-    // 零容忍确认：确认框必须同时给出错在哪 / 方案 / 修复后效果
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
-    const dialog = confirmSpy.mock.calls[0][0] as string;
-    expect(dialog).toContain("① 错在哪");
-    expect(dialog).toContain("② 修复方案");
-    expect(dialog).toContain("③ 修复后效果");
-    expect(dialog).toContain("可回退");
+    // 零容忍确认：确认框必须同时给出错在哪 / 方案 / 修复后效果，且不触发原生 confirm
+    expect(confirmSpy).not.toHaveBeenCalled();
+    const dialogMessage = (await screen.findByTestId("app-dialog-message")).textContent ?? "";
+    expect(dialogMessage).toContain("① 错在哪");
+    expect(dialogMessage).toContain("② 修复方案");
+    expect(dialogMessage).toContain("③ 修复后效果");
+    expect(dialogMessage).toContain("可回退");
+    await userEvent.click(screen.getByTestId("app-dialog-confirm"));
 
     expect(api.apiRepairSelfcheck).toHaveBeenCalledWith("testtok", "default", {
       action: "adopt",
@@ -168,51 +170,48 @@ describe("DebugPage - 自检修复按钮（认领 / 归档）", () => {
   });
 
   it("归档按钮 ⇒ action=archive 且不带 setPrimary", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.mocked(api.apiRunSelfcheck).mockResolvedValue(orphanResult("archive_page"));
     vi.mocked(api.apiRepairSelfcheck).mockResolvedValue({ ok: true, display: "归档 1 个", updatedNodes: [], data: {} });
-    render(<DebugPage />);
+    render(<><AppDialogHost /><DebugPage /></>);
     await act(async () => {});
 
     await userEvent.click(screen.getByRole("button", { name: "运行自检" }));
     await userEvent.click(await screen.findByRole("button", { name: "归档（移入 archive/）" }));
+    await userEvent.click(await screen.findByTestId("app-dialog-confirm"));
 
     expect(api.apiRepairSelfcheck).toHaveBeenCalledWith("testtok", "default", {
       action: "archive",
       nodeId: "demo",
       filenames: ["demo-bak.html"],
     });
-    confirmSpy.mockRestore();
   });
 
   it("确认框取消 ⇒ 一个字节都不动（不调 repair）", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     vi.mocked(api.apiRunSelfcheck).mockResolvedValue(orphanResult("adopt_page"));
-    render(<DebugPage />);
+    render(<><AppDialogHost /><DebugPage /></>);
     await act(async () => {});
 
     await userEvent.click(screen.getByRole("button", { name: "运行自检" }));
     await userEvent.click(await screen.findByRole("button", { name: "认领（登记为页面）" }));
+    await userEvent.click(await screen.findByTestId("app-dialog-cancel"));
 
     expect(api.apiRepairSelfcheck).not.toHaveBeenCalled();
     expect(api.apiRunSelfcheck).toHaveBeenCalledTimes(1);
-    confirmSpy.mockRestore();
   });
 
   it("后端拒绝（非孤儿 / 展示页）⇒ 显示可读理由，页面不崩", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.mocked(api.apiRunSelfcheck).mockResolvedValue(orphanResult("archive_page"));
     vi.mocked(api.apiRepairSelfcheck).mockRejectedValue(
       new Error("拒绝归档当前展示页 \"demo.html\"（归档的意义是清理不是换页）"),
     );
-    render(<DebugPage />);
+    render(<><AppDialogHost /><DebugPage /></>);
     await act(async () => {});
 
     await userEvent.click(screen.getByRole("button", { name: "运行自检" }));
     await userEvent.click(await screen.findByRole("button", { name: "归档（移入 archive/）" }));
+    await userEvent.click(await screen.findByTestId("app-dialog-confirm"));
 
     expect(await screen.findByText(/修复失败：拒绝归档当前展示页/)).toBeInTheDocument();
-    confirmSpy.mockRestore();
   });
 
   it("无 toolHint 的 finding ⇒ 只显示 manualGuide，不给按钮", async () => {

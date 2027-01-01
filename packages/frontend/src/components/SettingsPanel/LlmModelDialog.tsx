@@ -7,6 +7,7 @@ import { editableConnection, modelForId, replaceModel } from "./llm-drafts.js";
 import { useModelList, useModelSuggestions, withSuggestions } from "./llm-probes.js";
 import { LlmDialog } from "./LlmDialog.js";
 import { LlmModelFields } from "./LlmModelFields.js";
+import { ModelProxyFields } from "./LlmProxyFields.js";
 import { ProviderMark } from "./ProviderMark.js";
 
 export interface ModelTask {
@@ -28,13 +29,17 @@ export function LlmModelDialog({ userId, source, task, busy, issue, onClose, onS
   const { t } = useTranslation();
   const editing = task.kind === "edit";
   const template = task.row ?? source.models.find(m => m.model === source.default_model) ?? source.models[0];
-  const [draft, setDraft] = useState<LlmModel>(() => ({ ...template, model: editing ? template.model : "" }));
+  const [draft, setDraft] = useState<LlmModel>(() => {
+    const next = { ...template, model: editing ? template.model : "" };
+    if (task.kind === "add") delete next.proxy_url;
+    return next;
+  });
   const [manual, setManual] = useState(task.kind !== "add");
   const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [makeDefault, setMakeDefault] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const { list, error, loading, refresh } = useModelList(userId, source, draft.proxy_url ?? "", source.id);
+  const { list, error, loading, refresh } = useModelList(userId, source, source.id);
   useEffect(() => {
     if (task.kind !== "add") return;
     const timer = setTimeout(() => void refresh(), 0);
@@ -63,11 +68,13 @@ export function LlmModelDialog({ userId, source, task, busy, issue, onClose, onS
     ? t("settings.connections.addCount", { count: selected.length }) : t("settings.connections.addSelected");
   const fields = <LlmModelFields protocol={source.protocol} model={manual ? row : draft}
     onPatch={patch => { setDirty(true); setDraft({ ...draft, ...patch }); }} />;
+  const proxyFields = <ModelProxyFields proxy={source.proxy} value={draft.proxy_url}
+    onChange={proxy_url => { setDirty(true); setDraft({ ...draft, proxy_url }); }} />;
 
   return <LlmDialog title={title} icon="chip" busy={busy} issue={issue}
     onClose={() => onClose(dirty || selected.length > 0)} onSubmit={submit}
     submitLabel={editing ? t("common.save") : label}
-    disabled={manual ? !id || duplicate : !selected.length}>
+    disabled={draft.proxy_url === "" || (manual ? !id || duplicate : !selected.length)}>
     <div className="llm-row">
       <ProviderMark provider={source.provider} />
       <div className="llm-fill"><strong>{source.name}</strong><small>{source.base_url}</small></div>
@@ -84,6 +91,7 @@ export function LlmModelDialog({ userId, source, task, busy, issue, onClose, onS
           onChange={e => { setDirty(true); setDraft({ ...draft, model: e.target.value }); }} />
       </label>
       {duplicate && <small role="alert">{t("settings.connections.duplicateModel")}</small>}
+      {proxyFields}
       {task.kind === "add" ? <details><summary>{t("settings.modelParams")}</summary>
         <div className="llm-fields">{fields}</div></details> : <div className="llm-fields">{fields}</div>}
       {(!editing || template.model !== source.default_model) &&
@@ -109,6 +117,7 @@ export function LlmModelDialog({ userId, source, task, busy, issue, onClose, onS
       {found?.length === 0 && (query.trim() ? <button type="button" className="llm-flat" onClick={() => {
         setDraft({ ...draft, model: query.trim() }); setManual(true); setDirty(true);
       }}>{t("settings.connections.useId", { id: query.trim() })}</button> : <small>{t("settings.fetchModelsEmpty")}</small>)}
+      {proxyFields}
       <details><summary>{t("settings.modelParams")}</summary>
         <div className="llm-fields">{fields}</div>
       </details>

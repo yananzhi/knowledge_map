@@ -6,6 +6,7 @@ import { HtmlImportDialog } from "./HtmlImportDialog.js";
 import { LinkCreateDialog } from "./LinkCreateDialog.js";
 import { MarkStatusMenu, type NodeStatusAction } from "./MarkStatusMenu.js";
 import { NoteCreateDialog } from "../NoteViewer/NoteCreateDialog.js";
+import { confirmDialog } from "../AppDialog/index.js";
 import { beginInlineEdit, type InlineEditHandle } from "./inline-edit.js";
 import { getUserId } from "../../services/config.js";
 import { getCurrentMapId } from "../../services/map-scope.js";
@@ -481,7 +482,10 @@ export const KnowledgeMap = forwardRef<KnowledgeMapHandle, KnowledgeMapProps>(
                   targetStatus: getStatusLabel(t, targetNode.status),
                   newStatus: getStatusLabel(t, sourceNode.status),
                 });
-              const upgradeParent = window.confirm(message);
+              const upgradeParent = await confirmDialog({
+                title: t("appDialog.confirmTitle"),
+                message,
+              });
 
               // Execute move
               await apiMoveNode(effectiveUserId, sourceNodeId, targetNodeId);

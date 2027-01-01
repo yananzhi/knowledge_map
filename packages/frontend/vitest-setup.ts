@@ -1,7 +1,12 @@
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
 import { configure } from "@testing-library/dom";
 import i18n from "./src/i18n/index.js";
 import zhCN from "./src/i18n/zh-CN.json";
+import { resetAppDialogQueue } from "./src/components/AppDialog/app-dialog.js";
+
+afterEach(() => {
+  resetAppDialogQueue();
+});
 
 // Ensure i18n is initialized for tests (use synchronous init with resources inline)
 i18n.init({

@@ -83,7 +83,6 @@ beforeEach(() => {
   URL.revokeObjectURL = vi.fn();
   anchorClick = vi.fn();
   HTMLAnchorElement.prototype.click = anchorClick;
-  vi.spyOn(window, "alert").mockImplementation(() => {});
 });
 
 afterEach(() => {

@@ -51,7 +51,66 @@ beforeEach(() => {
 });
 
 describe("LlmConnectionManager 模型级代理", () => {
-  it("连接级高级设置不再有代理；模型参数里的代理编辑后保存到该模型", async () => {
+  it("配置级代理可以只用于模型调用，关闭后保留地址，强制直连和单独代理不受影响", async () => {
+    const proxy = { enabled: true, url: "https://localhost:443", for_list: true, for_models: true };
+    await renderManager({ ...connection([{ model: "a" }, { model: "b", proxy_url: null },
+      { model: "c", proxy_url: "http://localhost:7891" }]), proxy });
+    expect(screen.getByText("跟随配置 · 443")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "编辑连接" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "获取模型列表" }));
+    expect(screen.getByRole("checkbox", { name: /模型调用/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    await screen.findByText("模型列表 · 直连");
+    expect(screen.getByText("跟随配置 · 443")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "编辑连接" }));
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    await screen.findByText("跟随配置 · 直连");
+    expect(screen.getByText("强制直连")).toBeVisible();
+    expect(screen.getByText("自定义代理 · 7891")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "编辑连接" }));
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByLabelText("端口")).toHaveValue("443");
+    expect(screen.getByLabelText("代理协议")).toHaveValue("https");
+    expect(screen.getByRole("checkbox", { name: "获取模型列表" })).not.toBeChecked();
+  });
+
+  it("创建前即可走代理获取列表，首个模型可强制直连，切换后保留端口", async () => {
+    connectionProbe.mockResolvedValue({ ok: true, models: ["first"] });
+    await renderManager(connection([{ model: "existing" }]));
+    fireEvent.click(screen.getByRole("button", { name: "添加 LLM 配置" }));
+    fireEvent.click(screen.getByRole("button", { name: "自定义网关" }));
+    const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill("配置名称", "New");
+    fill("API地址", "https://new.example/v1");
+    fill("API密钥", "test-only");
+    const toggle = screen.getByRole("switch", { name: "使用代理" });
+    const list = screen.getByRole("button", { name: "获取模型列表" });
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText("端口")).toHaveFocus();
+    expect(list).toBeDisabled();
+    fill("端口", "65536");
+    expect(list).toBeDisabled();
+    fill("端口", "7890");
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText("端口")).toHaveValue("7890");
+    fireEvent.click(list);
+    await waitFor(() => expect(connectionProbe).toHaveBeenCalledWith("u1", "list-models",
+      expect.objectContaining({ proxy_url: "http://127.0.0.1:7890" })));
+    fill("首个模型 ID", "first");
+    fill("模型代理", "direct");
+    fireEvent.click(screen.getByRole("button", { name: "测试连通性" }));
+    await screen.findByText("测试通过");
+    expect(connectionProbe).toHaveBeenLastCalledWith("u1", "test-llm", expect.objectContaining({ proxy_url: undefined }));
+    fireEvent.click(screen.getByRole("button", { name: "创建配置" }));
+    await waitFor(() => expect(connectionRequest).toHaveBeenCalledWith("u1", "", "POST", expect.objectContaining({
+      proxy: { url: "http://127.0.0.1:7890", enabled: true, for_list: true, for_models: true },
+      models: [expect.objectContaining({ model: "first", proxy_url: null })],
+    })));
+  });
+
+  it("关闭配置级代理时，也能单独为模型设置代理", async () => {
     await renderManager(connection([
       { model: "model-a", proxy_url: "http://127.0.0.1:7890" },
       { model: "model-b" },
@@ -61,9 +120,9 @@ describe("LlmConnectionManager 模型级代理", () => {
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
 
     fireEvent.click(screen.getAllByRole("button", { name: "参数" })[1]);
-    const proxy = screen.getByLabelText("代理地址");
-    expect(proxy).toHaveValue("");
-    fireEvent.change(proxy, { target: { value: "http://127.0.0.1:8888" } });
+    fireEvent.change(screen.getByLabelText("模型代理"), { target: { value: "custom" } });
+    expect(screen.getByLabelText("代理地址")).toHaveValue("127.0.0.1");
+    fireEvent.change(screen.getByLabelText("端口"), { target: { value: "8888" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
     await waitFor(() => expect(connectionRequest).toHaveBeenCalledWith("u1", "/conn-1", "PUT", expect.objectContaining({
@@ -76,18 +135,19 @@ describe("LlmConnectionManager 模型级代理", () => {
     expect("proxy_url" in body).toBe(false);
   });
 
-  it("批量添加模型：拉取列表使用 picker 代理，代理同时写入新添加的模型", async () => {
+  it("批量添加模型：自定义调用代理不会改变获取列表的线路", async () => {
     connectionProbe.mockResolvedValue({ ok: true, models: ["model-new"] });
-    await renderManager(connection([{ model: "model-a" }]));
+    await renderManager({ ...connection([{ model: "model-a" }]),
+      proxy: { enabled: true, for_list: true, for_models: false, url: "http://localhost:8080" } });
 
     fireEvent.click(screen.getByRole("button", { name: "添加模型" }));
     await screen.findByRole("checkbox", { name: "model-new" });
-    fireEvent.click(screen.getByText("模型参数"));
-    fireEvent.change(screen.getByLabelText("代理地址"), { target: { value: "http://127.0.0.1:7890" } });
+    fireEvent.change(screen.getByLabelText("模型代理"), { target: { value: "custom" } });
+    fireEvent.change(screen.getByLabelText("端口"), { target: { value: "7890" } });
     fireEvent.click(screen.getByRole("button", { name: "获取模型列表" }));
 
-    await waitFor(() => expect(connectionProbe).toHaveBeenCalledWith("u1", "list-models", expect.objectContaining({
-      proxy_url: "http://127.0.0.1:7890",
+    await waitFor(() => expect(connectionProbe).toHaveBeenLastCalledWith("u1", "list-models", expect.objectContaining({
+      proxy_url: "http://localhost:8080",
       base_url: "https://gateway.example/v1",
     })));
 
@@ -124,7 +184,7 @@ describe("LlmConnectionManager 模型级代理", () => {
     fireEvent.change(fileInput);
 
     await screen.findByRole("button", { name: "创建配置" });
-    fireEvent.click(screen.getByText("模型参数"));
-    expect(screen.getByLabelText("代理地址")).toHaveValue("http://127.0.0.1:7890");
+    expect(screen.getByLabelText("模型代理")).toHaveValue("custom");
+    expect(screen.getAllByLabelText("端口").map(input => input.getAttribute("value"))).toEqual(["7890", "7890"]);
   });
 });

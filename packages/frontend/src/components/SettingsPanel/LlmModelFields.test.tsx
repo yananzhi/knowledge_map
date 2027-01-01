@@ -70,16 +70,6 @@ describe("LlmModelFields token 简写输入", () => {
     expect(output).toHaveValue("");
   });
 
-  it("模型级代理地址：读取已有值、可编辑、留空即直连", () => {
-    render(<Harness initial={{ model: "m", proxy_url: "http://127.0.0.1:7890" }} />);
-    const proxy = screen.getByLabelText("代理地址");
-    expect(proxy).toHaveValue("http://127.0.0.1:7890");
-    fireEvent.change(proxy, { target: { value: "http://127.0.0.1:8888" } });
-    expect(latest.proxy_url).toBe("http://127.0.0.1:8888");
-    fireEvent.change(proxy, { target: { value: "" } });
-    expect(latest.proxy_url).toBeUndefined();
-  });
-
   it("thinking_budget 同样支持简写", () => {
     render(<Harness protocol="anthropic" initial={{ model: "m", thinking_mode: "enabled", thinking_budget: 10000 }} />);
     const budget = screen.getByLabelText(/思考预算/);

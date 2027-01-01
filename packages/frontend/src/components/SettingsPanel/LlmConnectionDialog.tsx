@@ -5,6 +5,8 @@ import { LLM_PRESETS, type LLMPreset } from "../../data/llm-presets.js";
 import { ModelAction } from "../ModelIcon.js";
 import { LlmDialog } from "./LlmDialog.js";
 import { LlmModelFields } from "./LlmModelFields.js";
+import { ConnectionProxyFields, ModelProxyFields } from "./LlmProxyFields.js";
+import { ModelIdCombobox } from "./ModelIdCombobox.js";
 import { ProviderMark } from "./ProviderMark.js";
 import { modelForId, presetConnection, replaceModel } from "./llm-drafts.js";
 import { errorText, testModel, useModelList, useModelSuggestions, withSuggestions } from "./llm-probes.js";
@@ -34,7 +36,7 @@ export function LlmConnectionDialog({ userId, initial, id, first, busy, issue, n
   const index = draft?.models.findIndex(row => row.model === draft.default_model) ?? 0;
   const model = draft?.models[index];
   const source = draft ?? presetConnection();
-  const { list, loading, error, refresh } = useModelList(userId, source, model?.proxy_url ?? "", id);
+  const { list, loading, error, refresh } = useModelList(userId, source, id);
   const suggestions = useModelSuggestions(userId, source, initial ? "" : model?.model.trim() ?? "");
   const title = id ? t("settings.editLlmConfig") : t("settings.addLlmConfig");
   const close = () => onClose(dirty);
@@ -104,13 +106,18 @@ export function LlmConnectionDialog({ userId, initial, id, first, busy, issue, n
   const connection = { ...draft, base_url: draft.base_url.trim(), api_key: draft.api_key?.trim() || undefined,
     default_model: draft.default_model.trim(), models: draft.models.map((row, i) =>
       modelForId(i === index ? suggested : row, row.model, draft.protocol)) };
+  if (!connection.proxy?.enabled && !connection.proxy?.url) delete connection.proxy;
+  const incomplete = draft.proxy?.enabled && !draft.proxy.url;
+  const invalidModel = model.proxy_url === "";
   const probeReady = !!connection.base_url && (!!id || !!connection.api_key);
 
   return <LlmDialog key="form" title={title} icon={id ? "edit" : "server"} onClose={close} busy={busy} issue={issue}
     submitLabel={id ? t("common.save") : t("settings.connections.create")}
+    disabled={incomplete || invalidModel}
     onSubmit={() => onSave(connection, activate)}
     footer={<ModelAction className="llm-flat" label={testing ? t("settings.connections.testing") : t("settings.testConnectivity")}
-      icon="pulse" disabled={testing || !probeReady || !connection.default_model || busy} onClick={() => void test(connection)} />}>
+      icon="pulse" disabled={testing || !probeReady || !connection.default_model || busy || invalidModel ||
+        (incomplete && draft.proxy?.for_models && model.proxy_url === undefined)} onClick={() => void test(connection)} />}>
     <div className="llm-row">
       <ProviderMark provider={draft.provider} />
       <div className="llm-fill"><strong>{initial ? initial.name : isPreset
@@ -136,22 +143,26 @@ export function LlmConnectionDialog({ userId, initial, id, first, busy, issue, n
       </span>
     </label>
     {isPreset && !initial ? <details><summary>{t("settings.connections.advanced")} · {draft.protocol}</summary>{details}</details> : details}
+    <ConnectionProxyFields proxy={draft.proxy} onChange={proxy => update({ ...draft, proxy })} />
     {!id && <>
       {draft.models.length > 1 && <label>{t("settings.connections.defaultModel")}
         <select value={draft.default_model} onChange={e => {
           update({ ...draft, default_model: e.target.value });
         }}>{draft.models.map((m, i) => <option key={i}>{m.model}</option>)}</select></label>}
       <div className="llm-row">
-        <label className="llm-fill">{t("settings.connections.firstModel")}
-          <input list="kw-first-model" spellCheck={false} value={model.model}
-            onChange={e => update(replaceModel(draft, index, { ...model, model: e.target.value }))} />
-        </label>
-        <button type="button" className="llm-align-end" disabled={loading || !probeReady} onClick={() => void refresh()}>
+        <ModelIdCombobox
+          label={t("settings.connections.firstModel")}
+          value={model.model}
+          options={list ?? []}
+          onChange={(nextModel) => update(replaceModel(draft, index, { ...model, model: nextModel }))}
+        />
+        <button type="button" className="llm-align-end" disabled={loading || !probeReady || (incomplete && draft.proxy?.for_list)} onClick={() => void refresh()}>
           {loading ? t("settings.connections.loading") : t("settings.connections.list")}</button>
       </div>
-      <datalist id="kw-first-model">{list?.map(name => <option key={name} value={name} />)}</datalist>
       {error && <small>{error}</small>}
       {list && <small>{list.length ? t("settings.fetchModelsSuccess", { count: list.length }) : t("settings.fetchModelsEmpty")}</small>}
+      <ModelProxyFields key={index} proxy={draft.proxy} value={model.proxy_url}
+        onChange={proxy_url => update(replaceModel(draft, index, { ...model, proxy_url }))} />
       <details><summary>{t("settings.modelParams")}</summary>
         <div className="llm-fields"><LlmModelFields model={suggested} protocol={draft.protocol}
           onPatch={patch => update(replaceModel(draft, index, { ...model, ...patch }))} /></div>

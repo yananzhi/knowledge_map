@@ -27,6 +27,7 @@ import {
 } from "../../services/api/index.js";
 import { getUserId } from "../../services/config.js";
 import { getCurrentMapId, registerMapSwitchGuard, confirmMapSwitch } from "../../services/map-scope.js";
+import { alertDialog, confirmDialog } from "../AppDialog/index.js";
 import { resolveLastSessionId } from "../../services/chat-local-keys.js";
 import { saveClipboard } from "../KnowledgeMap/tree-utils.js";
 import { shouldApplyRemoteSession } from "../../services/session-hint.js";
@@ -175,9 +176,13 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   // F02：编辑未保存时切图先确认（避免整页重载丢改动）。
   useEffect(() => {
     return registerMapSwitchGuard(
-      () => !editModeRef.current || window.confirm("当前有未保存的编辑，切换地图会放弃这些修改。继续？"),
+      () => !editModeRef.current || confirmDialog({
+        title: t("appDialog.unsavedTitle"),
+        message: "当前有未保存的编辑，切换地图会放弃这些修改。继续？",
+        tone: "warning",
+      }),
     );
-  }, []);
+  }, [t]);
   const [selectedNodeIds, setSelectedNodeIds] = useState<Set<string>>(new Set());
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -352,7 +357,12 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
         const info = parseHasReferrersError(err);
         if (!info) throw err;
         const list = info.referrers.map((r) => `「${r.linkLabel}」（在「${r.parentLabel}」之下）`).join("、");
-        const ok = window.confirm(t("map.deleteBlockedByReferrers", { count: info.referrers.length, list }));
+        const ok = await confirmDialog({
+          title: t("layout.confirmDelete"),
+          message: t("map.deleteBlockedByReferrers", { count: info.referrers.length, list }),
+          confirmLabel: t("layout.confirmDelete"),
+          tone: "danger",
+        });
         if (!ok) {
           setDeleting(false);
           return;
@@ -373,7 +383,11 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
       setEditMode(false);
       setConfirmDeleteOpen(false);
     } catch (err) {
-      alert(t("layout.batchDeleteFailed", { error: err instanceof Error ? err.message : String(err) }));
+      void alertDialog({
+        title: t("appDialog.noticeTitle"),
+        message: t("layout.batchDeleteFailed", { error: err instanceof Error ? err.message : String(err) }),
+        tone: "danger",
+      });
     } finally {
       setDeleting(false);
     }
@@ -384,7 +398,11 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
       const preview = await apiPreviewExportSubtree(USER_ID, nodeId);
       setExportPreview({ kind: nodeId === "root" ? "full-map" : "subtree", nodeId, preview });
     } catch (err) {
-      alert(t("layout.exportFailed", { error: err instanceof Error ? err.message : String(err) }));
+      void alertDialog({
+        title: t("appDialog.noticeTitle"),
+        message: t("layout.exportFailed", { error: err instanceof Error ? err.message : String(err) }),
+        tone: "danger",
+      });
     }
   }, [t]);
 
@@ -393,7 +411,11 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
       const preview = await apiPreviewExportFullMap(USER_ID);
       setExportPreview({ kind: "full-map", preview });
     } catch (err) {
-      alert(t("layout.exportFailed", { error: err instanceof Error ? err.message : String(err) }));
+      void alertDialog({
+        title: t("appDialog.noticeTitle"),
+        message: t("layout.exportFailed", { error: err instanceof Error ? err.message : String(err) }),
+        tone: "danger",
+      });
     }
   }, [t]);
 
@@ -424,7 +446,11 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
       URL.revokeObjectURL(url);
       setExportPreview(null);
     } catch (err) {
-      alert(t("layout.exportFailed", { error: err instanceof Error ? err.message : String(err) }));
+      void alertDialog({
+        title: t("appDialog.noticeTitle"),
+        message: t("layout.exportFailed", { error: err instanceof Error ? err.message : String(err) }),
+        tone: "danger",
+      });
     } finally {
       setExportingPreview(false);
     }
@@ -492,7 +518,10 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     });
     // 父节点在预览与确认之间消失 ⇒ 服务端回退到根。必须告知，否则用户以为挂到了自己选的地方
     const fallbackNote = result?.parent_fallback ? `\n${t("import.parentFallback")}` : "";
-    alert(`${summary}${fallbackNote}`);
+    void alertDialog({
+      title: t("appDialog.noticeTitle"),
+      message: `${summary}${fallbackNote}`,
+    });
   }, [t]);
 
   // Tab state (declared early — used by handlePreviewRevert below)
@@ -567,7 +596,11 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
         }
       }
     } catch (err) {
-      alert(t("layout.revertFailed", { error: err instanceof Error ? err.message : String(err) }));
+      void alertDialog({
+        title: t("appDialog.noticeTitle"),
+        message: t("layout.revertFailed", { error: err instanceof Error ? err.message : String(err) }),
+        tone: "danger",
+      });
     } finally {
       setPreviewReverting(false);
     }
@@ -762,18 +795,20 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
    */
   const handleOpenMovedTarget = useCallback(
     (target: { targetMapId: string; targetNodeId: string; targetFile: string | null }) => {
-      if (!confirmMapSwitch()) return;
-      const file = target.targetFile ?? "intro.html";
-      const url = `/api/users/${encodeURIComponent(USER_ID)}/maps/${encodeURIComponent(target.targetMapId)}/pages/${encodeURIComponent(target.targetNodeId)}/${encodeURIComponent(file)}`;
-      try {
-        sessionStorage.setItem(
-          pendingTabKey(USER_ID),
-          JSON.stringify({ mapId: target.targetMapId, url, title: target.targetNodeId }),
-        );
-      } catch {
-        return;
-      }
-      window.location.href = `/?user=${encodeURIComponent(USER_ID)}&map=${encodeURIComponent(target.targetMapId)}`;
+      void (async () => {
+        if (!(await confirmMapSwitch())) return;
+        const file = target.targetFile ?? "intro.html";
+        const url = `/api/users/${encodeURIComponent(USER_ID)}/maps/${encodeURIComponent(target.targetMapId)}/pages/${encodeURIComponent(target.targetNodeId)}/${encodeURIComponent(file)}`;
+        try {
+          sessionStorage.setItem(
+            pendingTabKey(USER_ID),
+            JSON.stringify({ mapId: target.targetMapId, url, title: target.targetNodeId }),
+          );
+        } catch {
+          return;
+        }
+        window.location.href = `/?user=${encodeURIComponent(USER_ID)}&map=${encodeURIComponent(target.targetMapId)}`;
+      })();
     },
     [],
   );
@@ -881,8 +916,11 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   // Settings "关于" triple-click — never bypasses the DEBUG_TOKEN gate.
   const handleOpenDebug = useCallback(async () => {
     const result = await openDebugDashboard();
-    if (result === "disabled") alert(t("layout.openDebugDisabled"));
-    else if (result === "failed") alert(t("layout.openDebugFailed"));
+    if (result === "disabled") {
+      void alertDialog({ title: t("appDialog.noticeTitle"), message: t("layout.openDebugDisabled") });
+    } else if (result === "failed") {
+      void alertDialog({ title: t("appDialog.noticeTitle"), message: t("layout.openDebugFailed"), tone: "danger" });
+    }
   }, [t]);
 
   // 用系统浏览器打开网页版：探测后端端口（含端口漂移）+ window.open。
@@ -890,7 +928,9 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   // 所以这里一行就能落到系统默认浏览器，不需要额外的 IPC。
   const handleOpenInBrowser = useCallback(async () => {
     const result = await openAppInBrowser();
-    if (result === "failed") alert(t("sidebar.openInBrowserFailed"));
+    if (result === "failed") {
+      void alertDialog({ title: t("appDialog.noticeTitle"), message: t("sidebar.openInBrowserFailed"), tone: "danger" });
+    }
   }, [t]);
 
   const closeAllTabs = useCallback(() => {

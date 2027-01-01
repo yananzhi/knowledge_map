@@ -37,6 +37,7 @@ import { useActiveNoteChatProvider } from "../../hooks/useActiveNoteChatProvider
 import { NoteProposalCard } from "../NoteProposalCard/NoteProposalCard.js";
 import { getUserId } from "../../services/config.js";
 import { getCurrentMapId, registerMapSwitchGuard } from "../../services/map-scope.js";
+import { confirmDialog } from "../AppDialog/index.js";
 import { useMapsOptional } from "../../contexts/MapContext.js";
 import {
   resolveLastSessionId,
@@ -335,9 +336,13 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   streamingRef.current = streaming;
   useEffect(() => {
     return registerMapSwitchGuard(
-      () => !streamingRef.current || window.confirm("对话仍在进行，切换地图会中断当前对话显示。继续？"),
+      () => !streamingRef.current || confirmDialog({
+        title: t("appDialog.confirmTitle"),
+        message: "对话仍在进行，切换地图会中断当前对话显示。继续？",
+        tone: "warning",
+      }),
     );
-  }, []);
+  }, [t]);
   /** 待发送图片（2026-09-28 chat images）：本地 FileReader 结果，发送时随文本上传，发送后清空。 */
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
   const pendingImagesRef = useRef<PendingImage[]>([]);

@@ -1,17 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ProxyAgent, fetch as undiciFetch } from "undici";
-
-/**
- * 按 URL 主机名拦截的代理 fetch 包装。
- *
- * @google/genai SDK 内部直接调全局 fetch（无 per-client fetch 注入孔），而本项目
- * OpenAI/Anthropic 走注入 fetch。为了让 google 主机（或用户配置的 base_url 主机）能走
- * 代理，把全局 fetch 包一层：命中目标主机时改用 undici + ProxyAgent，其余 URL 原样透传。
- * 这样对项目内其他 fetch 调用零副作用（设计文档 §2.5）。
- *
- * 注意（已知限制）：走此路由的 google 请求不经 createLoggingFetch / createRetryingFetch /
- * 并发信号量链路（那些包装硬编码调用 globalThis.fetch，套进来会无限递归）。代理路由只管
- * 传输层；429 配额错误由上层 agent 可见。
- */
 
 const DEFAULT_GOOGLE_HOST = "generativelanguage.googleapis.com";
 
@@ -21,9 +9,10 @@ export type FetchFn = (input: unknown, init?: unknown) => Promise<unknown>;
 export interface GoogleFetchRouterOptions {
   proxyUrl?: string;
   endpointHost?: string;
+  proxyFetch?: FetchFn;
 }
 
-export interface BuildGoogleFetchRouterOptions {
+export interface HostProxyFetchOptions {
   baseFetch: FetchFn;
   proxyFetch?: FetchFn;
   proxyUrl: string;
@@ -31,55 +20,56 @@ export interface BuildGoogleFetchRouterOptions {
 }
 
 /** 纯函数：返回一个 fetch，命中 host 走 proxyFetch(+dispatcher)，否则 baseFetch 透传。 */
-export function buildGoogleFetchRouter(opts: BuildGoogleFetchRouterOptions): FetchFn {
+export function buildHostProxyFetch(opts: HostProxyFetchOptions): FetchFn {
   const { baseFetch, host, proxyUrl } = opts;
   const proxyFetch: FetchFn = (opts.proxyFetch ?? undiciFetch) as FetchFn;
   const proxyAgent = new ProxyAgent(proxyUrl);
 
   return async (input, init) => {
-    let hostname: string | null = null;
+    let target: string | null = null;
     try {
       const raw = typeof input === "string" ? input : input instanceof URL ? input.toString() : (input as { url?: string }).url;
-      if (raw !== undefined) hostname = new URL(raw).hostname;
+      if (raw !== undefined) target = new URL(raw).host;
     } catch {
-      hostname = null;
+      target = null;
     }
-    if (hostname !== null && hostname === host) {
+    if (target === host) {
       return proxyFetch(input, { ...((init ?? {}) as Record<string, unknown>), dispatcher: proxyAgent });
     }
     return baseFetch(input, init);
   };
 }
 
-let nativeFetch: FetchFn | null = null;
-let installedProxyUrl: string | null = null;
-let installedHost: string | null = null;
+// Google SDK uses global fetch. Keep routes local to each asynchronous SDK call;
+// other clients and the model picker must never inherit a Google proxy.
+const routes = new AsyncLocalStorage<FetchFn>();
+let active: { base: typeof fetch; wrapper: typeof fetch; count: number } | undefined;
 
-/**
- * 幂等安装全局 fetch 路由：只对目标主机走代理，其余主机透传原生 fetch。
- * 同一 (proxyUrl, host) 重复调用不重建；proxy_url 清除时恢复原生 fetch。
- */
-export function installGoogleFetchRouter(opts: GoogleFetchRouterOptions): void {
-  const proxyUrl = opts.proxyUrl?.trim();
-  const host = opts.endpointHost?.trim() || DEFAULT_GOOGLE_HOST;
-
-  if (!proxyUrl) {
-    if (installedProxyUrl !== null && nativeFetch !== null) {
-      globalThis.fetch = nativeFetch as typeof globalThis.fetch;
-      installedProxyUrl = null;
-      installedHost = null;
+export async function withGoogleFetchRouter<T>(
+  options: GoogleFetchRouterOptions, call: () => Promise<T>,
+): Promise<T> {
+  const proxyUrl = options.proxyUrl?.trim();
+  if (!proxyUrl) return call();
+  const base = active?.base ?? globalThis.fetch;
+  const route = buildHostProxyFetch({
+    baseFetch: base as FetchFn, proxyUrl, host: options.endpointHost || DEFAULT_GOOGLE_HOST,
+    proxyFetch: options.proxyFetch,
+  });
+  if (!active) {
+    const wrapper: typeof fetch = (input, init) => {
+      const current = routes.getStore();
+      return current ? current(input, init) as Promise<Response> : base(input, init);
+    };
+    active = { base, wrapper, count: 0 };
+    globalThis.fetch = wrapper;
+  }
+  active.count++;
+  try {
+    return await routes.run(route, call);
+  } finally {
+    if (--active.count === 0) {
+      if (globalThis.fetch === active.wrapper) globalThis.fetch = active.base;
+      active = undefined;
     }
-    return;
   }
-
-  if (nativeFetch === null) {
-    nativeFetch = globalThis.fetch as FetchFn;
-  }
-
-  if (installedProxyUrl === proxyUrl && installedHost === host) return;
-
-  const router = buildGoogleFetchRouter({ baseFetch: nativeFetch, proxyUrl, host });
-  installedProxyUrl = proxyUrl;
-  installedHost = host;
-  globalThis.fetch = router as typeof globalThis.fetch;
 }

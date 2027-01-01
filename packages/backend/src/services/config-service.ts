@@ -93,7 +93,7 @@ export class ConfigService {
       try {
         await this.writeFile(file, upgraded);
       } catch {
-        return { state: legacyConnectionSettings(latest), migration_error: "write" };
+        return { state: upgraded, migration_error: "write" };
       }
       return { state: upgraded };
     });

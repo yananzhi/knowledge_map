@@ -5,9 +5,10 @@
  * 用 confirm 列出引用者，用户确认后带 force 重试。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook, act, cleanup } from "@testing-library/react";
+import { renderHook, act, cleanup, screen, fireEvent } from "@testing-library/react";
 import React from "react";
 import { useLayoutState } from "./useLayoutState.js";
+import { AppDialogHost } from "../AppDialog/index.js";
 import { DeviceContext } from "../../contexts/DeviceContext.js";
 import { DeploymentModeContext } from "../../contexts/DeploymentModeContext.js";
 import { apiBatchDeleteNodes, apiGetMap } from "../../services/api/index.js";
@@ -51,28 +52,26 @@ vi.mock("../../services/api/index.js", () => ({
 function wrapper({ children }: { children: React.ReactNode }): React.ReactElement {
   return (
     <DeviceContext.Provider value="desktop">
-      <DeploymentModeContext.Provider value="server">{children}</DeploymentModeContext.Provider>
+      <DeploymentModeContext.Provider value="server">
+        <AppDialogHost />
+        {children}
+      </DeploymentModeContext.Provider>
     </DeviceContext.Provider>
   );
 }
 
 describe("handleBatchDelete 409 Referrers 确认", () => {
-  let confirmSpy: ReturnType<typeof vi.spyOn>;
-
   beforeEach(() => {
     vi.mocked(apiBatchDeleteNodes).mockReset();
     vi.mocked(deleteNoteDraftsForNote).mockClear();
-    confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
   });
 
   afterEach(() => {
     cleanup();
-    // 只还原 confirm spy：vi.restoreAllMocks() 会把 vi.mock 工厂里的实现一并抹掉，
-    // 导致下一个用例挂载时 api 返回 undefined（见 plan-import 同文件注释）。
-    confirmSpy.mockRestore();
   });
 
-  it("409 附引用清单+revision → confirm 列出引用者 → 确认后带名单+基线 force 重试", async () => {
+  it("409 附引用清单+revision → 弹窗列出引用者 → 确认后带名单+基线 force 重试", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm");
     const referrers = [{ linkId: "l1", parentId: "p", parentLabel: "固体压强", linkLabel: "前置：密度" }];
     vi.mocked(apiBatchDeleteNodes)
       .mockRejectedValueOnce(new Error(`Request failed: 409 ${JSON.stringify({ error: "HAS_REFERRERS", code: "HAS_REFERRERS", referrers, revision: 7 })}`))
@@ -82,20 +81,27 @@ describe("handleBatchDelete 409 Referrers 确认", () => {
     act(() => {
       result.current.setSelectedNodeIds(new Set(["math-density"]));
     });
-    await act(async () => {
-      await result.current.handleBatchDelete();
+    let pending: Promise<void> | undefined;
+    act(() => {
+      pending = result.current.handleBatchDelete();
     });
 
-    expect(confirmSpy).toHaveBeenCalledOnce();
-    expect(confirmSpy.mock.calls[0]![0]).toContain("前置：密度");
+    const msg = await screen.findByTestId("app-dialog-message");
+    expect(msg.textContent).toContain("前置：密度");
+    fireEvent.click(screen.getByTestId("app-dialog-confirm"));
+    await act(async () => {
+      await pending;
+    });
+
+    expect(confirmSpy).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
     expect(apiBatchDeleteNodes).toHaveBeenCalledTimes(2);
     expect(vi.mocked(apiBatchDeleteNodes).mock.calls[1]).toEqual(["default", ["math-density"], undefined, 7, ["l1"]]);
   });
 
   it("force 重试撞上 revision_conflict → 刷新地图并告警（名单已过期，不硬来）", async () => {
+    const alertSpy = vi.spyOn(window, "alert");
     const referrers = [{ linkId: "l1", parentId: "p", parentLabel: "固体压强", linkLabel: "前置：密度" }];
-    const alertMock = vi.fn();
-    const alertSpy = vi.spyOn(window, "alert").mockImplementation(alertMock);
     try {
       vi.mocked(apiBatchDeleteNodes)
         .mockRejectedValueOnce(new Error(`Request failed: 409 ${JSON.stringify({ error: "HAS_REFERRERS", code: "HAS_REFERRERS", referrers, revision: 7 })}`))
@@ -105,20 +111,27 @@ describe("handleBatchDelete 409 Referrers 确认", () => {
       act(() => {
         result.current.setSelectedNodeIds(new Set(["math-density"]));
       });
+      let pending: Promise<void> | undefined;
+      act(() => {
+        pending = result.current.handleBatchDelete();
+      });
+
+      await screen.findByTestId("app-dialog-confirm");
+      fireEvent.click(screen.getByTestId("app-dialog-confirm"));
       await act(async () => {
-        await result.current.handleBatchDelete();
+        await pending;
       });
 
       expect(apiBatchDeleteNodes).toHaveBeenCalledTimes(2);
-      expect(alertMock).toHaveBeenCalledOnce();
-      expect(String(alertMock.mock.calls[0]![0])).toContain("revision_conflict");
+      const alertMessage = await screen.findByTestId("app-dialog-message");
+      expect(alertMessage.textContent).toContain("revision_conflict");
+      expect(alertSpy).not.toHaveBeenCalled();
     } finally {
       alertSpy.mockRestore();
     }
   });
 
   it("confirm 取消 → 不重试", async () => {
-    confirmSpy.mockReturnValue(false);
     const referrers = [{ linkId: "l1", parentId: "p", parentLabel: "固体压强", linkLabel: "前置：密度" }];
     vi.mocked(apiBatchDeleteNodes).mockRejectedValueOnce(
       new Error(`Request failed: 409 ${JSON.stringify({ error: "HAS_REFERRERS", code: "HAS_REFERRERS", referrers })}`),
@@ -128,8 +141,15 @@ describe("handleBatchDelete 409 Referrers 确认", () => {
     act(() => {
       result.current.setSelectedNodeIds(new Set(["math-density"]));
     });
+    let pending: Promise<void> | undefined;
+    act(() => {
+      pending = result.current.handleBatchDelete();
+    });
+
+    await screen.findByTestId("app-dialog-cancel");
+    fireEvent.click(screen.getByTestId("app-dialog-cancel"));
     await act(async () => {
-      await result.current.handleBatchDelete();
+      await pending;
     });
 
     expect(apiBatchDeleteNodes).toHaveBeenCalledTimes(1);

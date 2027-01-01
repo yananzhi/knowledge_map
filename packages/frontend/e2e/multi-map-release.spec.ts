@@ -342,12 +342,12 @@ test("发布组合旅程：升级→建图→切图→复制→ZIP→移入→�
   await openMap(page, aId);
   await page.getByTestId("map-manage").click();
   await expect(page.getByTestId("map-manager")).toBeVisible({ timeout: 15000 });
-  // 两连对话框：prompt 填路径 → confirm 确认预览（f05 同款持久处理器，避免竞态）。
-  const onDialog = (dialog: import("@playwright/test").Dialog): void => {
-    void dialog.accept(dialog.type() === "prompt" ? EXTERNAL_MAP_DIR : undefined);
-  };
-  page.on("dialog", onDialog);
+  // 两连站内弹窗：prompt 填路径 → confirm 确认预览。
   await page.getByTestId("map-manager-import").click();
+  await page.getByTestId("app-dialog-input").fill(EXTERNAL_MAP_DIR);
+  await page.getByTestId("app-dialog-confirm").click();
+  await expect(page.locator('[data-testid="app-dialog"][data-dialog-kind="confirm"]')).toBeVisible({ timeout: 15000 });
+  await page.getByTestId("app-dialog-confirm").click();
   await page.waitForURL(
     (url) => {
       const m = url.searchParams.get("map");
@@ -355,7 +355,6 @@ test("发布组合旅程：升级→建图→切图→复制→ZIP→移入→�
     },
     { timeout: 60000 },
   );
-  page.off("dialog", onDialog);
   const replicaId = new URL(page.url()).searchParams.get("map") as string;
   await expect(page.locator('svg g[data-node-id="topic"]')).toBeVisible({ timeout: 20000 });
   await page.locator('svg g[data-node-id="topic"] .page-indicator-hit').dispatchEvent("click");

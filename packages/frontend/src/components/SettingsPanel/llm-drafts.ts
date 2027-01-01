@@ -1,5 +1,5 @@
 import {
-  isThinkingLevelAllowed, LLMConfigFileSchema, LlmConnectionFileSchema, upgradeLlmConnectionFile,
+  isThinkingLevelAllowed, legacyConnection, LLMConfigFileSchema, LlmConnectionFileSchema, upgradeLlmConnectionFile,
   type LlmConnection, type LlmModel,
 } from "@knowledge-world/shared";
 import type { PublicLlmConnection } from "../../services/api/llm-connections.js";
@@ -26,11 +26,7 @@ export function importConnection(json: string): LlmConnection {
   const current = LlmConnectionFileSchema.safeParse(upgradeLlmConnectionFile(payload));
   if (current.success) return { ...current.data.config, name: current.data.name, api_key: undefined };
   const { name, config } = LLMConfigFileSchema.parse(payload);
-  const { model, max_tokens, thinking_mode, thinking_budget, thinking_effort, vision, proxy_url, ...connection } = config;
-  return {
-    ...connection, name, api_key: undefined, default_model: model,
-    models: [{ model, max_tokens, thinking_mode, thinking_budget, thinking_effort, vision, proxy_url }],
-  };
+  return legacyConnection(name, { ...config, api_key: undefined });
 }
 
 // Copy the model fields only. Keep the template intact while the user types a partial ID.
