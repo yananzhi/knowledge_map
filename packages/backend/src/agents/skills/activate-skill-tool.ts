@@ -15,6 +15,10 @@ import type { SkillRegistry } from "./loader.js";
 
 export const ACTIVATE_SKILL_TOOL_NAME = "activate_skill";
 
+export function formatSkillActivation(name: string, alreadyActive: boolean): string {
+  return alreadyActive ? `Skill「${name}」已处于激活态` : `Skill「${name}」已激活`;
+}
+
 const activateSkillInputSchema = jsonSchema({
   type: "object" as const,
   properties: {
@@ -133,7 +137,7 @@ export function makeActivateSkillTool(
         return {
           success: true,
           result: "success",
-          display: alreadyActive ? `Skill「${canonical}」已处于激活态` : `Skill「${canonical}」已激活`,
+          display: formatSkillActivation(canonical, alreadyActive),
           data: { skill: canonical, already_active: alreadyActive },
         };
       },

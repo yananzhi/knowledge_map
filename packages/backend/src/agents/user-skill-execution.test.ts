@@ -24,13 +24,12 @@ import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import fse from "fs-extra";
-import { executeAgentFlow, type AgentFlowInput } from "./agent-flow.js";
+import { executeAgentFlow, type AgentFlowInput, type SSEEvent, type ToolCallEndResult } from "./agent-flow.js";
 import { createMockModel } from "./mock-llm.js";
 import { TestContext } from "./test-context.js";
 import { ChatService } from "../services/chat-service.js";
 import { readTraceLog } from "./trace.js";
 import { removeDirWithRetry } from "../_test-utils.js";
-import type { SSEEvent } from "@knowledge-world/shared";
 
 const TEST_DIR = path.join(process.cwd(), `data-test-user-skill-exec-${process.pid}-${Date.now()}`);
 const USER = "u1";
@@ -41,10 +40,11 @@ const ANCHOR = "USER_SKILL_BODY_ANCHOR_9F3A";
 const SKILL_BODY = `## 复盘错题\n先问学生是没读懂、概念不清，还是有思路但做错了（${ANCHOR}），再一步一步带他做对。`;
 
 /** 文件源 Skill 的落盘形态（生产路径：<dataDir>/<userId>/skills/<name>/SKILL.md）。 */
-async function writeUserSkill(name: string, description: string, body: string): Promise<void> {
+async function writeUserSkill(name: string, description: string, body: string, title?: string): Promise<void> {
+  const titleLine = title ? `title: "${title}"\n` : "";
   await fse.outputFile(
     path.join(TEST_DIR, USER, "skills", name, "SKILL.md"),
-    `---\nname: ${name}\ndescription: "${description}"\nversion: 1\n---\n${body}\n`,
+    `---\nname: ${name}\n${titleLine}description: "${description}"\nversion: 1\n---\n${body}\n`,
     "utf8",
   );
 }
@@ -61,6 +61,7 @@ function llmConfig() {
 
 interface Captured {
   readonly system: string;
+  readonly prompt: unknown;
   readonly toolNames: readonly string[];
 }
 
@@ -116,6 +117,7 @@ async function runTurn(userMessage: string, script: Parameters<typeof createMock
   return {
     captured: captured.map((o) => ({
       system: systemOf(o),
+      prompt: o.prompt,
       // mock 收到的 tools 有数组/字典两种形状（AI SDK 路径差异），双形状提取；
       // 旧版只认字典，数组形下全是否定断言空真（worker 语义改写时发现）。
       toolNames: toolNamesOf(o),
@@ -136,6 +138,28 @@ describe("用户（文件源）Skill 执行轮", () => {
 
   after(async () => {
     await removeDirWithRetry(TEST_DIR);
+  });
+
+  it("聊天和历史卡片显示 Skill 标题，模型仍用 ID，无标题时回落 ID", async () => {
+    await writeUserSkill("skill-2", "练习分数时使用。", "先问分母。", "分数练习");
+    const { captured, events, history } = await runTurn("帮我复盘并练习分数", {
+      multiRound: [
+        { toolCalls: [
+          { toolName: "activate_skill", args: { skill: "skill-2", reason: "练习分数" } },
+          { toolName: "activate_skill", args: { skill: "skill-2", reason: "再次请求" } },
+          { toolName: "activate_skill", args: { skill: SKILL_NAME, reason: "复盘" } },
+        ] },
+        { text: "已接单，转交执行轮。" },
+        { text: "先看看分母是多少。" },
+      ],
+    });
+    const expected = ["Skill「分数练习」已激活", "Skill「分数练习」已处于激活态", `Skill「${SKILL_NAME}」已激活`];
+    const live = events.filter((e) => e.type === "tool_call_end").map((e) => e.result as ToolCallEndResult);
+    assert.deepEqual(live.map((r) => r.display), expected);
+    assert.deepEqual(history.flatMap((m) => m.tool_results.map((r) => r.display)), expected);
+    const prompts = JSON.stringify(captured.map((c) => c.prompt));
+    assert.ok(prompts.includes("Skill「skill-2」已激活"));
+    assert.ok(!prompts.includes("分数练习"));
   });
 
   it("激活后起执行轮：instructions 全文进 system，用户消息不重复，写工具被拦", async () => {

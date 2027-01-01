@@ -48,7 +48,8 @@ import {
   USER_FILE_RANK,
 } from "./skills/file-source.js";
 import { tryPollSkillWatchers } from "./skills/watcher.js";
-import { makeActivateSkillTool } from "./skills/activate-skill-tool.js";
+import { ACTIVATE_SKILL_TOOL_NAME, formatSkillActivation, makeActivateSkillTool } from "./skills/activate-skill-tool.js";
+import { skillDisplayName } from "./skills/skill-id.js";
 // M9：装配表取代三条"按 Skill 名硬编码"的装配分支（注册/loader/协议/写白名单/run 判定）。
 // 主循环不再 import 任何 Skill 定义或工具工厂名；只读表。
 import { SKILL_ASSEMBLY, runNVariantsFor, type SkillAssemblyEntry, type SkillAssemblyTable } from "./skills/assembly-table.js";
@@ -1727,6 +1728,14 @@ export async function* executeAgentFlow(input: AgentFlowInput): AsyncGenerator<S
                 token_usage: toolOutput?.token_usage,
                 ...(Object.keys(sseData).length > 0 ? { data: sseData } : {}),
               };
+              // 只改聊天卡片（实时和落盘共用），回传模型的工具结果仍用 Skill ID。
+              if (part.toolName === ACTIVATE_SKILL_TOOL_NAME && endResult.result === "success") {
+                const skillId = toolOutput.data?.skill;
+                const def = typeof skillId === "string" ? skillShared?.registry.get(skillId) : undefined;
+                if (def) {
+                  endResult.display = formatSkillActivation(skillDisplayName(def.manifest), toolOutput.data.already_active === true);
+                }
+              }
               yield {
                 type: "tool_call_end",
                 call_id: part.toolCallId,
