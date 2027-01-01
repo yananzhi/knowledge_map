@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import {
   apiGetDependencyGraph,
-  apiSaveDependencyGraph,
   apiGetDependencyGraphFile,
-  apiSaveDependencyGraphFile,
   apiListDependencyGraphRoots,
   apiListDependencyGraphFiles,
   apiGetDependencyGraphNodeIndex,
@@ -16,14 +14,11 @@ import {
   type DepNodeIndexEntry,
 } from "../../services/api/dependency-graph.js";
 import { getUserId } from "../../services/config.js";
-import { confirmDialog } from "../AppDialog/index.js";
+import { DEFAULT_FILE, useGraphDraft } from "./useGraphDraft.js";
 import { hasCycle } from "./graph-layout.js";
 import { duplicateNode as duplicateNodeInGraph, layoutColumnPositions } from "./edge-routing.js";
-import { DEP_NODE_ID_PATTERN } from "./types.js";
 import {
   buildCrossSubjectLayer,
-  isCrossSubjectEdge,
-  isSubjectNodeId,
   type ExternalNode,
   type SubjectGroup,
 } from "./cross-subject.js";
@@ -34,7 +29,14 @@ import { FilePicker } from "./FilePicker.js";
 import { NodeSearch } from "./NodeSearch.js";
 import { joinDisplayPath } from "./file-path.js";
 
-const DEFAULT_FILE = "graph.yaml";
+export interface DependencyGraphEditorHandle {
+  requestClose(): Promise<boolean>;
+}
+
+export interface DependencyGraphEditorProps {
+  readonly ref?: Ref<DependencyGraphEditorHandle>;
+  readonly active?: boolean;
+}
 
 /** 打开内置依赖树时优先展示的学科目录前缀（对齐 knowledge/<subject>/<file>.yaml）。 */
 const PREFERRED_SEED_SUBJECT = "physics/";
@@ -73,15 +75,11 @@ function readFileText(file: File): Promise<string> {
   });
 }
 
-export function DependencyGraphEditor() {
+export function DependencyGraphEditor({ ref, active = true }: DependencyGraphEditorProps) {
   const { t } = useTranslation();
   const [graph, setGraph] = useState<DependencyGraph | null>(null);
-  const [baseline, setBaseline] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [savedInfo, setSavedInfo] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [currentPath, setCurrentPath] = useState<string>(DEFAULT_FILE);
   const [currentRoot, setCurrentRoot] = useState<DepGraphRootId>("data");
@@ -104,6 +102,11 @@ export function DependencyGraphEditor() {
    * 拉取失败不影响主流程（跨学科边就不显示，退化为原行为）。
    */
   const [nodeIndex, setNodeIndex] = useState<Map<string, ExternalNode>>(() => new Map());
+  const switching = loading || uploading;
+  const { resetDraft, errors, dirty, saving, saveError, savedInfo, handleSave, requestClose } = useGraphDraft({
+    graph, active, switching, nodeIndex, root: currentRoot, path: currentPath,
+  });
+  useImperativeHandle(ref, () => ({ requestClose }), [requestClose]);
   /** 展开查看明细的虚拟节点 id（null = 都没展开）。 */
   const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -146,12 +149,13 @@ export function DependencyGraphEditor() {
   }, []);
 
   /** 把一份图应用为当前编辑对象（含位置读取与清理）。 */
-  const applyGraph = useCallback((data: DependencyGraph, relPath: string, rootId: DepGraphRootId, absRootPath: string) => {
+  const applyGraph = useCallback((data: DependencyGraph, relPath: string, rootId: DepGraphRootId, absRootPath: string, isNew = false) => {
     pastRef.current = [];
     futureRef.current = [];
     setGraph(data);
-    setBaseline(JSON.stringify(data));
-    setSavedInfo(null);
+    resetDraft(isNew ? null : data);
+    setLoadError(null);
+    setUploadError(null);
     setSelectedId(null);
     setCurrentPath(relPath);
     setCurrentRoot(rootId);
@@ -166,7 +170,7 @@ export function DependencyGraphEditor() {
       if (ids.has(id)) next[id] = p;
     }
     setOverrides(next);
-  }, []);
+  }, [resetDraft]);
 
   const load = useCallback(async () => {
     setLoading(true); setLoadError(null);
@@ -241,67 +245,33 @@ export function DependencyGraphEditor() {
     [crossSubject.groups, expandedSubject],
   );
 
-  const errors = useMemo(() => {
-    if (!graph) return [];
-    const out: string[] = [];
-    const seen = new Set<string>();
-    for (const n of graph.nodes) {
-      if (!DEP_NODE_ID_PATTERN.test(n.id)) out.push(t("dependencyGraph.errBadId", { id: n.id }));
-      if (seen.has(n.id)) out.push(t("dependencyGraph.errDuplicateId", { id: n.id }));
-      seen.add(n.id);
-      if (!n.name.trim()) out.push(t("dependencyGraph.errEmptyName", { id: n.id }));
-    }
-    for (const e of graph.edges) {
-      // 跨学科边的一端在**别的文件**里（如物理引用数学）⇒ 不算悬空。
-      // 没有这一条，物理图的每一条跨学科边都会被误报"指向不存在节点"，
-      // 进而让保存按钮**永久禁用**（实测踩过）。
-      const fromKnown = seen.has(e.from) || nodeIndex.has(e.from);
-      const toKnown = seen.has(e.to) || nodeIndex.has(e.to);
-      if (!fromKnown || !toKnown) out.push(t("dependencyGraph.errDangling", { from: e.from, to: e.to }));
-      if (e.from === e.to) out.push(t("dependencyGraph.errSelfLoop", { id: e.from }));
-    }
-    if (hasCycle(graph.nodes, graph.edges)) out.push(t("dependencyGraph.errCycle"));
-    return out;
-  }, [graph, nodeIndex, t]);
-
-  const dirty = graph ? JSON.stringify(graph) !== baseline : false;
-
-  const confirmDiscard = useCallback(async () => {
-    if (!dirty) return true;
-    return confirmDialog({
-      title: t("appDialog.unsavedTitle"),
-      message: t("dependencyGraph.discardUnsaved"),
-      confirmLabel: t("appDialog.discard"),
-      tone: "warning",
-    });
-  }, [dirty, t]);
-
   /** 打开另一个文件（默认 graph.yaml 走 seed 回退，其它文件缺席则 404 报错）。 */
   const openFile = useCallback(async (rootId: DepGraphRootId, relPath: string, absRootPath: string) => {
-    if (rootId === currentRoot && relPath === currentPath) { setPickerOpen(false); return; }
-    if (!(await confirmDiscard())) return;
+    setPickerOpen(false);
+    if (rootId === currentRoot && relPath === currentPath) return;
+    if (!(await requestClose())) return;
     setLoading(true); setLoadError(null);
     try {
       const data = rootId === "data" && relPath === DEFAULT_FILE
         ? await apiGetDependencyGraph(getUserId())
         : await apiGetDependencyGraphFile(getUserId(), relPath, rootId);
-      applyGraph(data, relPath, rootId, absRootPath);
+      if (graphRef.current === graph) applyGraph(data, relPath, rootId, absRootPath);
     } catch (err) {
       setLoadError(t("dependencyGraph.openFailed", { error: err instanceof Error ? err.message : String(err) }));
     } finally {
       setLoading(false);
     }
-  }, [currentRoot, currentPath, confirmDiscard, applyGraph, t]);
+  }, [graph, currentRoot, currentPath, requestClose, applyGraph, t]);
 
   /** 新建文件：本地空图 + 脏态，保存时才真正落盘（默认落在数据目录）。 */
   const createNewFile = useCallback(async () => {
     let name = newFileName.trim().replace(/\\/g, "/").replace(/^\/+/, "");
     if (!name) return;
     if (!/\.(yaml|yml)$/i.test(name)) name += ".yaml";
-    if (!(await confirmDiscard())) return;
-    applyGraph({ version: 1, nodes: [], edges: [] }, name, currentRoot, rootPath);
+    if (!(await requestClose())) return;
+    applyGraph({ version: 1, nodes: [], edges: [] }, name, currentRoot, rootPath, true);
     setNewFileName("");
-  }, [newFileName, confirmDiscard, applyGraph, currentRoot, rootPath]);
+  }, [newFileName, requestClose, applyGraph, currentRoot, rootPath]);
 
   /**
    * 上传一个做好的依赖文件：读文本 → 后端校验并落盘（重名自动加学科前缀）
@@ -312,7 +282,7 @@ export function DependencyGraphEditor() {
     const file = e.target.files?.[0];
     // 允许连续上传同一个文件（input 不清空就不会再触发 change）
     e.target.value = "";
-    if (!file) return;
+    if (!file || !(await requestClose())) return;
     setUploading(true); setUploadError(null);
     try {
       const content = await readFileText(file);
@@ -321,44 +291,13 @@ export function DependencyGraphEditor() {
         apiGetDependencyGraphFile(getUserId(), res.path, "data"),
         apiListDependencyGraphRoots(getUserId()).catch(() => []),
       ]);
-      applyGraph(data, res.path, "data", roots.find((r) => r.id === "data")?.path ?? "");
+      if (graphRef.current === graph) applyGraph(data, res.path, "data", roots.find((r) => r.id === "data")?.path ?? "");
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : String(err));
     } finally {
       setUploading(false);
     }
-  }, [applyGraph]);
-
-  const handleSave = useCallback(async () => {
-    if (!graph || saving) return;
-    setSaving(true); setSaveError(null);
-    try {
-      // 保存前剔除跨学科边：它们借用虚拟节点渲染，真实边在各学科自己的文件里。
-      // 若把 `__subject__...` 写回当前文件，会产生指向不存在节点的悬空边
-      // （后端加载器对悬空边是**静默忽略**的，不报错——所以必须在客户端拦住）。
-      const localIds = new Set(graph.nodes.map((n) => n.id));
-      const external = new Map<string, ExternalNode>();
-      for (const [id, n] of nodeIndex) if (!localIds.has(id)) external.set(id, n);
-      const cleanEdges = graph.edges.filter((e) => !isCrossSubjectEdge(e, localIds, external));
-      // 防御：任何以虚拟前缀开头的端点都不该进文件
-      const sanitized: DependencyGraph = {
-        ...graph,
-        edges: cleanEdges.filter((e) => !isSubjectNodeId(e.from) && !isSubjectNodeId(e.to)),
-      };
-      const res = currentRoot === "data" && currentPath === DEFAULT_FILE
-        ? await apiSaveDependencyGraph(getUserId(), sanitized)
-        : await apiSaveDependencyGraphFile(getUserId(), currentPath, sanitized, currentRoot);
-      setBaseline(JSON.stringify(graph));
-      const time = new Date().toLocaleString();
-      setSavedInfo(res.commit_hash
-        ? t("dependencyGraph.savedWithHash", { hash: res.commit_hash.slice(0, 8) })
-        : t("dependencyGraph.savedAt", { time }));
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSaving(false);
-    }
-  }, [graph, saving, currentPath, currentRoot, t]);
+  }, [graph, requestClose, applyGraph]);
 
   const mutate = useCallback((fn: (g: DependencyGraph) => DependencyGraph) => {
     pushHistory();
@@ -520,6 +459,7 @@ export function DependencyGraphEditor() {
   }, [mutate]);
 
   useEffect(() => {
+    if (!active || switching) return;
     const handler = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       const tag = el?.tagName;
@@ -555,10 +495,10 @@ export function DependencyGraphEditor() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [insertNode, copySelected, pasteClipboard, selectedId, deleteNode, undo, redo]);
+  }, [active, switching, insertNode, copySelected, pasteClipboard, selectedId, deleteNode, undo, redo]);
 
   if (loading) return <div style={{ padding: 24 }}>{t("dependencyGraph.loading")}</div>;
-  if (loadError || !graph) {
+  if (!graph) {
     return (
       <div style={{ padding: 24 }}>
         <div style={{ color: "#d32f2f" }}>{t("dependencyGraph.loadFailed", { error: loadError ?? "" })}</div>
@@ -568,11 +508,11 @@ export function DependencyGraphEditor() {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
+    <div inert={!active || uploading} style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 16px", borderBottom: "1px solid #e0e0e0", flexShrink: 0 }}>
         <strong style={{ fontSize: 14 }}>{t("dependencyGraph.title")}</strong>
         <div style={{ position: "relative" }}>
-          <button data-testid="dep-open-files" onClick={() => setPickerOpen((v) => !v)} title={joinDisplayPath(rootPath, currentPath)} style={{ padding: "6px 12px", fontSize: 13 }}>
+          <button data-testid="dep-open-files" disabled={saving} onClick={() => setPickerOpen((v) => !v)} title={joinDisplayPath(rootPath, currentPath)} style={{ padding: "6px 12px", fontSize: 13 }}>
             {t("dependencyGraph.open")} ▾
           </button>
           {pickerOpen && (
@@ -592,7 +532,7 @@ export function DependencyGraphEditor() {
         <button
           data-testid="dep-upload"
           onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
+          disabled={uploading || saving}
           title={t("dependencyGraph.uploadHint")}
           style={{ padding: "6px 12px", fontSize: 13 }}
         >
@@ -618,13 +558,13 @@ export function DependencyGraphEditor() {
               placeholder={t("dependencyGraph.newFileName")}
               style={{ width: 200, padding: "2px 6px", fontSize: 12, border: "1px solid #ccc", borderRadius: 4 }}
             />
-            <button data-testid="dep-new-file-create" onClick={createNewFile} disabled={!newFileName.trim()} style={{ padding: "2px 8px", fontSize: 12 }}>
+            <button data-testid="dep-new-file-create" onClick={createNewFile} disabled={saving || !newFileName.trim()} style={{ padding: "2px 8px", fontSize: 12 }}>
               {t("dependencyGraph.createAndOpen")}
             </button>
           </span>
         </div>
         <span style={{ fontSize: 12, color: dirty ? "#e65100" : "#2e7d32" }}>{dirty ? t("dependencyGraph.dirty") : t("dependencyGraph.clean")}</span>
-        {savedInfo && <span style={{ fontSize: 12, color: "#2e7d32" }}>{savedInfo}</span>}
+        {!dirty && savedInfo && <span style={{ fontSize: 12, color: "#2e7d32" }}>{savedInfo}</span>}
         <NodeSearch nodes={graph.nodes} onPick={pickFromSearch} />
         <span style={{ flex: 1 }} />
         <span style={{ fontSize: 12, color: "#999" }}>{t("dependencyGraph.insertHint")} · {t("dependencyGraph.copyPasteHint")} · {t("dependencyGraph.delHint")} · {t("dependencyGraph.undoHint")} · {t("dependencyGraph.dragHint")}</span>
@@ -637,10 +577,13 @@ export function DependencyGraphEditor() {
           {errors.map((e, i) => <div key={i}>⚠ {e}</div>)}
         </div>
       )}
+      {loadError && <div style={{ padding: "4px 16px", color: "#d32f2f", fontSize: 12 }}>{loadError}</div>}
       {saveError && <div style={{ padding: "4px 16px", color: "#d32f2f", fontSize: 12 }}>{t("dependencyGraph.saveFailed", { error: saveError })}</div>}
       {uploadError && <div data-testid="dep-upload-error" style={{ padding: "4px 16px", color: "#d32f2f", fontSize: 12 }}>{t("dependencyGraph.uploadFailed", { error: uploadError })}</div>}
       <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         <DepCanvas
+          key={posKey}
+          active={active && !switching}
           graph={graph ? { ...graph, nodes: canvasNodes, edges: canvasEdges } : graph}
           selectedId={selectedId}
           onSelect={setSelectedId}

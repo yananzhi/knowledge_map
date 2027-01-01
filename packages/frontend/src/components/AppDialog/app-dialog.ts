@@ -1,4 +1,5 @@
 export type AppDialogTone = "default" | "warning" | "danger";
+export type UnsavedDialogResult = "save" | "discard" | "cancel";
 
 export interface AlertDialogOptions {
   readonly title?: string;
@@ -39,6 +40,12 @@ export type AppDialogRequest =
     }
   | {
       readonly id: number;
+      readonly kind: "unsaved";
+      readonly options: ConfirmDialogOptions;
+      readonly resolve: (result: UnsavedDialogResult) => void;
+    }
+  | {
+      readonly id: number;
       readonly kind: "prompt";
       readonly options: PromptDialogOptions;
       readonly resolve: (value: string | null) => void;
@@ -51,7 +58,7 @@ export interface AppDialogSnapshot {
 
 type SettleInput =
   | { readonly accepted: true; readonly value?: string }
-  | { readonly accepted: false };
+  | { readonly accepted: false; readonly discard?: true };
 
 let nextDialogId = 1;
 const queue: AppDialogRequest[] = [];
@@ -114,6 +121,14 @@ export function confirmDialog(input: string | ConfirmDialogOptions): Promise<boo
   });
 }
 
+export function unsavedDialog(options: ConfirmDialogOptions): Promise<UnsavedDialogResult> {
+  if (typeof window === "undefined") return Promise.resolve("cancel");
+  return new Promise<UnsavedDialogResult>((resolve) => {
+    queue.push({ id: nextDialogId++, kind: "unsaved", options, resolve });
+    notify();
+  });
+}
+
 export function promptDialog(
   input: string | PromptDialogOptions,
   defaultValue?: string,
@@ -135,6 +150,8 @@ export function settleActiveAppDialog(result: SettleInput): void {
     current.resolve();
   } else if (current.kind === "confirm") {
     current.resolve(result.accepted);
+  } else if (current.kind === "unsaved") {
+    current.resolve(result.accepted ? "save" : result.discard ? "discard" : "cancel");
   } else {
     current.resolve(result.accepted ? (result.value ?? "") : null);
   }
@@ -148,6 +165,7 @@ export function resetAppDialogQueue(): void {
   for (const item of pending) {
     if (item.kind === "alert") item.resolve();
     else if (item.kind === "confirm") item.resolve(false);
+    else if (item.kind === "unsaved") item.resolve("cancel");
     else item.resolve(null);
   }
 }

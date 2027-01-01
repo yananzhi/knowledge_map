@@ -8,7 +8,6 @@ import { PageViewer } from "../PageViewer/PageViewer.js";
 import { NoteViewer } from "../NoteViewer/NoteViewer.js";
 import { LinkBanner } from "../LinkBanner/LinkBanner.js";
 import { WrongbookViewer } from "../WrongbookViewer/WrongbookViewer.js";
-import { DependencyGraphEditor } from "../DependencyGraph/DependencyGraphEditor.js";
 import { buildHistoryFileUrl } from "../../services/api/index.js";
 import type { LayoutViewProps } from "./types.js";
 import { USER_ID } from "./useLayoutState.js";
@@ -120,6 +119,7 @@ export function DesktopLayout(props: LayoutViewProps) {
         onSettingsClick={() => openLeftPanel("settings")}
         onHistoryClick={() => openLeftPanel("history")}
         onProfileClick={() => openLeftPanel("profile")}
+        profileDirty={props.profileDirty}
         onLearningPlansClick={() => openLeftPanel("learningPlans")}
         onSkillsClick={() => openLeftPanel("skills")}
         onDependencyGraphClick={openDependencyGraph}
@@ -214,6 +214,11 @@ export function DesktopLayout(props: LayoutViewProps) {
           {tabs.map((tab) => {
             if (!keepAliveTabIds.has(tab.id)) return null;
             const isActive = tab.id === activeTabId;
+            if (tab.type === "dependency-graph") {
+              return (
+                <div key={tab.id} ref={props.graphSlotRef} hidden={!isActive} style={{ position: "absolute", inset: 0 }} />
+              );
+            }
             if (isNoteTab(tab)) {
               return (
                 <div
@@ -287,11 +292,6 @@ export function DesktopLayout(props: LayoutViewProps) {
               </div>
             );
           })}
-          {activeTab?.type === "dependency-graph" && (
-            <div style={{ position: "absolute", inset: 0 }}>
-              <DependencyGraphEditor />
-            </div>
-          )}
           {activeTab?.type === "wrongbook" && activeTab.wrongbookNodeId && (
             <div style={{ position: "absolute", inset: 0 }}>
               <WrongbookViewer

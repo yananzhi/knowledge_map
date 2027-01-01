@@ -124,6 +124,7 @@ interface MoreActionSheetProps {
   onHistoryClick: () => void;
   onSettingsClick: () => void;
   onProfileClick: () => void;
+  profileDirty?: boolean;
   onLearningPlansClick: () => void;
   onSkillsClick: () => void;
   onDependencyGraphClick?: () => void;
@@ -135,7 +136,7 @@ interface MoreActionSheetProps {
 }
 
 export function MoreActionSheet({
-  open, onClose, onImportClick, onEditModeToggle,
+  open, onClose, onImportClick, onEditModeToggle, profileDirty,
   onHistoryClick, onSettingsClick, onProfileClick, onLearningPlansClick, onSkillsClick, onDependencyGraphClick, onLogout, onHelpClick, onRefreshClick, onDebugClick, editMode,
 }: MoreActionSheetProps) {
   const { t } = useTranslation();
@@ -149,7 +150,7 @@ export function MoreActionSheet({
     { label: editMode ? t("sidebar.exitEditMode") : t("mobileNav.editMode"), icon: "✂️", action: onEditModeToggle, highlight: editMode },
     ...(onRefreshClick ? [{ label: t("sidebar.refreshMap"), icon: "🔄", action: onRefreshClick as () => void }] : []),
     { label: t("sidebar.history"), icon: "🕐", action: onHistoryClick },
-    { label: t("sidebar.profile"), icon: "👤", action: onProfileClick },
+    { label: t(profileDirty ? "profile.unsavedLabel" : "sidebar.profile"), icon: "👤", action: onProfileClick },
     { label: t("sidebar.learningPlans"), icon: "📋", action: onLearningPlansClick },
     { label: t("sidebar.skills"), icon: "🧩", action: onSkillsClick },
     ...(onDependencyGraphClick ? [{ label: t("sidebar.dependencyGraph"), icon: "🌲", action: onDependencyGraphClick as () => void }] : []),

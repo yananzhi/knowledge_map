@@ -6,9 +6,11 @@
  * fetch 不会被已缓存实例看到——曾导致"上传失败"用例请求根本没发出。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { DependencyGraphEditor } from "./DependencyGraphEditor.js";
+import { stubGraphGeometry } from "./graphGeometry.fixture.js";
+import { AppDialogHost, resetAppDialogQueue } from "../AppDialog/index.js";
 import { setDefaultTransport } from "../../services/api/transport.js";
 import type { Transport } from "../../services/transport.js";
 
@@ -33,7 +35,7 @@ const SEED = {
 let lastUpload: { filename?: unknown; content?: unknown } | null = null;
 
 /** 安装假 transport；`uploadFails` 时 upload 抛后端中文错误。 */
-function installTransport(opts: { uploadFails?: boolean } = {}) {
+function installTransport(opts: { uploadFails?: boolean; savePending?: Promise<void> } = {}) {
   lastUpload = null;
   const transport = {
     request: vi.fn(async (channel: string, params: Record<string, unknown>) => {
@@ -61,13 +63,14 @@ function installTransport(opts: { uploadFails?: boolean } = {}) {
       if (channel === "dependency-graph:browse") {
         return {
           dirs: [],
-          files: ["graph.yaml"],
+          files: ["graph.yaml", "other.yaml"],
           dir: "",
           root: { id: "data", label: "内置依赖树", path: "D:/w/data/default/dependency-graph" },
         };
       }
       if (channel === "dependency-graph:list") return { files: ["graph.yaml"] };
       if (channel === "dependency-graph:save" || channel === "dependency-graph:saveFile") {
+        await opts.savePending;
         return { ok: true, commit_hash: null };
       }
       return SEED;
@@ -77,26 +80,7 @@ function installTransport(opts: { uploadFails?: boolean } = {}) {
   return transport;
 }
 
-// jsdom 缺 SVG 几何实现（KnowledgeMap / DepCanvas 测试同款垫片）。
-// 画布换图后会自动 fit 一次（requestAnimationFrame → d3.zoom.transform），
-// 没有这些垫片会在 rAF 里抛 baseVal TypeError（unhandled error）。
-beforeEach(() => {
-  Element.prototype.getBoundingClientRect = vi.fn().mockReturnValue({
-    x: 0, y: 0, width: 1200, height: 800, top: 0, right: 1200, bottom: 800, left: 0,
-  });
-  Object.defineProperty(SVGSVGElement.prototype, "viewBox", {
-    get: () => ({ baseVal: { x: 0, y: 0, width: 1200, height: 800 } }),
-    configurable: true,
-  });
-  Object.defineProperty(SVGElement.prototype, "width", {
-    get: () => ({ baseVal: { value: 1200 } }),
-    configurable: true,
-  });
-  Object.defineProperty(SVGElement.prototype, "height", {
-    get: () => ({ baseVal: { value: 800 } }),
-    configurable: true,
-  });
-});
+beforeEach(() => stubGraphGeometry(1200, 800));
 
 function keyDown(key: string, ctrlKey: boolean) {
   act(() => {
@@ -351,6 +335,75 @@ describe("DependencyGraphEditor 上传", () => {
   });
 });
 
+describe("DependencyGraphEditor 切换文件前保留草稿", () => {
+  afterEach(() => resetAppDialogQueue());
+
+  async function editGraph(name = "草稿") {
+    render(<><DependencyGraphEditor /><AppDialogHost /></>);
+    fireEvent.click(await screen.findByTestId("dep-node-a"));
+    fireEvent.change(screen.getByTestId("dep-edit-name"), { target: { value: name } });
+  }
+
+  function createFile() {
+    fireEvent.change(screen.getByTestId("dep-new-file-name"), { target: { value: "new.yaml" } });
+    fireEvent.click(screen.getByTestId("dep-new-file-create"));
+  }
+
+  it("打开另一份文件时先保存当前图", async () => {
+    const transport = installTransport();
+    await editGraph();
+    fireEvent.click(screen.getByTestId("dep-open-files"));
+    fireEvent.click((await screen.findAllByTestId("dep-file"))[1]!);
+    fireEvent.click(screen.getByTestId("app-dialog-confirm"));
+    expect(await screen.findByTestId("dep-node-uploaded.node")).toBeVisible();
+    expect(transport.request).toHaveBeenCalledWith("dependency-graph:save", expect.objectContaining({
+      nodes: [expect.objectContaining({ name: "草稿" })],
+    }));
+  });
+
+  it("新建前校验失败不丢旧图，明确放弃后新图也待保存", async () => {
+    const transport = installTransport();
+    await editGraph("");
+    createFile();
+    await act(async () => { fireEvent.click(screen.getByTestId("app-dialog-confirm")); });
+    expect(screen.getByTestId("dep-edit-name")).toHaveValue("");
+    expect(transport.request).not.toHaveBeenCalledWith("dependency-graph:save", expect.anything());
+    createFile();
+    await act(async () => { fireEvent.click(screen.getByTestId("app-dialog-discard")); });
+    expect(screen.queryByTestId("dep-node-a")).toBeNull();
+    expect(screen.getByTestId("dep-save")).toBeEnabled();
+  });
+
+  it("上传前可取消且没有写入，选择放弃后才上传并打开", async () => {
+    installTransport();
+    await editGraph();
+    const file = new File(["version: 1"], "other.yaml");
+    const upload = () => fireEvent.change(screen.getByTestId("dep-upload-input"), { target: { files: [file] } });
+    upload();
+    await act(async () => { fireEvent.click(screen.getByTestId("app-dialog-cancel")); });
+    expect(screen.getByTestId("dep-edit-name")).toHaveValue("草稿");
+    expect(lastUpload).toBeNull();
+    upload();
+    fireEvent.click(screen.getByTestId("app-dialog-discard"));
+    expect(await screen.findByTestId("dep-node-uploaded.node")).toBeVisible();
+    expect(lastUpload?.filename).toBe("other.yaml");
+  });
+
+  it("同意保存后继续编辑，旧请求的成功响应不会丢掉新输入", async () => {
+    let finishSave!: () => void;
+    const savePending = new Promise<void>((resolve) => { finishSave = resolve; });
+    const transport = installTransport({ savePending });
+    await editGraph();
+    createFile();
+    fireEvent.click(screen.getByTestId("app-dialog-confirm"));
+    await waitFor(() => expect(transport.request).toHaveBeenCalledWith("dependency-graph:save", expect.anything()));
+    fireEvent.change(screen.getByTestId("dep-edit-name"), { target: { value: "进一步修改" } });
+    await act(async () => finishSave());
+    expect(screen.getByTestId("dep-edit-name")).toHaveValue("进一步修改");
+    expect(screen.getByTestId("dep-save")).toBeEnabled();
+  });
+});
+
 describe("DependencyGraphEditor Ctrl+C/V", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -518,7 +571,7 @@ describe("DependencyGraphEditor 跨学科引用（方案B）", () => {
     await screen.findByTestId("dep-node-new-node-2");
     const saveBtn = screen.getByTestId("dep-save");
     await vi.waitFor(() => expect(saveBtn).not.toBeDisabled());
-    fireEvent.click(saveBtn);
+    await act(async () => { fireEvent.click(saveBtn); });
     await vi.waitFor(() => expect(saves.length).toBeGreaterThan(0));
     const saved = saves[0] as { edges: Array<{ from: string; to: string }> };
     // 关键断言：落盘内容里不得出现虚拟节点 id（否则后端会静默忽略成悬空边）

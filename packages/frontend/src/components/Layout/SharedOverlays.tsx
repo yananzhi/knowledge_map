@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { HistoryPanel } from "../HistoryPanel/HistoryPanel.js";
-import { ProfilePanel } from "../ProfilePanel/ProfilePanel.js";
 import { LearningPlanPanel } from "../LearningPlanPanel/LearningPlanPanel.js";
 import { SkillsPanel } from "../SkillsPanel/SkillsPanel.js";
 import { ImportModal } from "../ImportModal/ImportModal.js";
@@ -36,12 +35,11 @@ export function SharedOverlays({
   previewRevertWarnings,
   setPreviewRevertWarnings,
   handlePreviewRevert,
-  profileOpen,
-  setProfileOpen,
   learningPlansOpen,
   setLearningPlansOpen,
   skillsOpen,
   setSkillsOpen,
+  setCollapsed,
   setMobileView,
   chatPanelRef,
   policyModalType,
@@ -251,7 +249,6 @@ export function SharedOverlays({
       )}
 
       <HistoryPanel open={historyOpen} onClose={() => setHistoryOpen(false)} onRevertComplete={() => refreshMap()} onOpenPreviewTab={handleOpenPreviewTab} gitAvailable={gitAvailable} pinned={sidebarPinned} onPinnedChange={setSidebarPinned} />
-      <ProfilePanel open={profileOpen} onClose={() => setProfileOpen(false)} pinned={sidebarPinned} onPinnedChange={setSidebarPinned} />
       <LearningPlanPanel open={learningPlansOpen} onClose={() => setLearningPlansOpen(false)} pinned={sidebarPinned} onPinnedChange={setSidebarPinned} onNavigateToNode={handlePlanGotoNode} mapVersion={mapRefreshKey} />
       <SkillsPanel
         open={skillsOpen}
@@ -261,8 +258,9 @@ export function SharedOverlays({
         onCreateByChat={() => {
           // ① 关面板（移动端是全屏的，不关就看不到输入框）
           setSkillsOpen(false);
-          // ② 移动端把视图切回 chat —— 否则用户停在 pages/map 上，预填了也看不见
+          // ② 让输入框可见（桌面端折叠时同样保留着 ChatPanel）
           if (isMobile) setMobileView("chat");
+          else setCollapsed(false);
           // ③ 只预填不发送：用户要先能改这句话（真正发送走 ChatPanelHandle.sendMessage）
           chatPanelRef.current?.prefillInput(t("settings.skills.createByChatPrompt"));
         }}

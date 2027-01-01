@@ -22,7 +22,9 @@ import "@testing-library/jest-dom";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { DeviceContext, type DeviceType } from "../../contexts/DeviceContext.js";
+import { _resetSessionHandoff } from "../../services/session-hint.js";
 import { ChatPanel, type ChatPanelHandle, _clearRemountCache } from "./ChatPanel.js";
+import { AppDialogHost } from "../AppDialog/index.js";
 import type { StreamCallbacks } from "../../services/transport.js";
 import type { ToolResultItem } from "../../services/api/index.js";
 
@@ -148,6 +150,18 @@ async function waitForLoad({ waitForSession = true }: { waitForSession?: boolean
       expect(screen.queryByText(/加载会话中/)).not.toBeInTheDocument();
     }
   }, { timeout: 3000 });
+}
+
+/** 挂起下一次会话恢复，调用返回的函数放行。 */
+async function pauseSessionRestore() {
+  const { apiGetSession } = await import("../../services/api/index.js");
+  let releaseSession!: () => void;
+  const sessionGate = new Promise<void>((resolve) => { releaseSession = resolve; });
+  vi.mocked(apiGetSession).mockImplementationOnce(async (_userId, sessionId) => {
+    await sessionGate;
+    return { session: { id: sessionId, created_at: "2026-01-02T00:00:00Z", messages: [] } };
+  });
+  return releaseSession;
 }
 
 /** Type text into the chat input and press Enter to send.
@@ -669,10 +683,151 @@ describe("ChatPanel", () => {
       await waitFor(() => {
         expect((screen.getByPlaceholderText(/输入消息/) as HTMLTextAreaElement).value).toBe(PROMPT);
       });
+      expect(textarea).toHaveFocus();
       expect(
         vi.mocked(apiSendMessage).mock.calls.length,
         "预填不等于发送：不得产生任何 sendMessage 请求",
       ).toBe(before);
+    });
+
+    it("Skill 用对话创建不能覆盖当前输入和已持久化的草稿", async () => {
+      const { apiSendMessage } = await import("../../services/api/index.js");
+      localStorage.setItem("study_ai_last_session_localhost", "session-b");
+      const ref = React.createRef<ChatPanelHandle>();
+      render(<AppDialogHost />);
+      renderChatPanel(ref);
+      await waitForLoad();
+
+      const draft = "还没写完的问题\n第二行";
+      const textarea = screen.getByPlaceholderText(/输入消息/);
+      fireEvent.change(textarea, { target: { value: draft } });
+      await act(async () => { vi.advanceTimersByTime(350); });
+      const draftKey = "knowledge-world:chat:test-user:_:draft:session-b";
+      expect(localStorage.getItem(draftKey)).toBe(draft);
+
+      await act(async () => { ref.current?.prefillInput("帮我创建一个 Skill"); });
+      await act(async () => { vi.advanceTimersByTime(350); });
+      expect(textarea).toHaveValue(draft);
+      expect(localStorage.getItem(draftKey)).toBe(draft);
+      fireEvent.click(screen.getByTestId("app-dialog-cancel"));
+      await act(async () => { vi.advanceTimersByTime(350); });
+      expect(textarea).toHaveValue(draft);
+      expect(localStorage.getItem(draftKey)).toBe(draft);
+      expect(apiSendMessage).not.toHaveBeenCalled();
+    });
+
+    it("草稿尚未落盘时，明确插入才把 Skill 模板追加到原文后", async () => {
+      const { apiSendMessage } = await import("../../services/api/index.js");
+      localStorage.setItem("study_ai_last_session_localhost", "session-b");
+      const ref = React.createRef<ChatPanelHandle>();
+      render(<AppDialogHost />);
+      renderChatPanel(ref);
+      await waitForLoad();
+
+      const textarea = screen.getByPlaceholderText(/输入消息/);
+      fireEvent.change(textarea, { target: { value: "原文  " } });
+      await act(async () => { ref.current?.prefillInput("创建 Skill"); });
+      expect(textarea).toHaveValue("原文  ");
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "插入模板" })); });
+      expect(textarea).toHaveValue("原文  \n\n创建 Skill");
+      expect(textarea).toHaveFocus();
+      expect(apiSendMessage).not.toHaveBeenCalled();
+    });
+
+    it("确认插入 Skill 模板前切换会话，不改动任一会话的草稿", async () => {
+      localStorage.setItem("study_ai_last_session_localhost", "session-a");
+      localStorage.setItem("knowledge-world:chat:test-user:_:draft:session-b", "草稿 B");
+      const ref = React.createRef<ChatPanelHandle>();
+      render(<AppDialogHost />);
+      renderChatPanel(ref);
+      await waitForLoad();
+
+      const textarea = screen.getByPlaceholderText(/输入消息/);
+      fireEvent.change(textarea, { target: { value: "草稿 A" } });
+      await act(async () => { ref.current?.prefillInput("创建 Skill"); });
+      await switchToSessionB();
+      await act(async () => { fireEvent.click(screen.getByTestId("app-dialog-confirm")); });
+      await act(async () => { vi.advanceTimersByTime(350); });
+      expect(textarea).toHaveValue("草稿 B");
+      expect(localStorage.getItem("knowledge-world:chat:test-user:_:draft:session-a")).toBe("草稿 A");
+      expect(localStorage.getItem("knowledge-world:chat:test-user:_:draft:session-b")).toBe("草稿 B");
+    });
+
+    it("首次恢复未完成时确认 Skill 插入，远端切换后两份草稿仍各自保留", async () => {
+      const releaseSession = await pauseSessionRestore();
+      const key = "knowledge-world:chat:test-user:_:draft:";
+      localStorage.setItem("study_ai_last_session_localhost", "session-a");
+      localStorage.setItem(key + "session-a", "草稿 A");
+      localStorage.setItem(key + "session-b", "草稿 B");
+      localStorage.setItem(key + "_new_", "新会话草稿");
+      const ref = React.createRef<ChatPanelHandle>();
+      render(<AppDialogHost />);
+      renderChatPanel(ref);
+      await waitForLoad({ waitForSession: false });
+      const input = screen.getByPlaceholderText(/输入消息/);
+      expect(input).toHaveValue("草稿 A");
+      fireEvent.change(input, { target: { value: "草稿 A 续写" } });
+      await act(async () => { ref.current?.prefillInput("创建 Skill"); });
+      await act(async () => { await ref.current?.loadSessionById("session-b"); });
+      await act(async () => { releaseSession(); });
+      await act(async () => { fireEvent.click(screen.getByTestId("app-dialog-confirm")); });
+      await act(async () => { vi.advanceTimersByTime(350); });
+      expect(input).toHaveValue("草稿 B");
+      expect(localStorage.getItem(key + "session-a")).toBe("草稿 A 续写");
+      expect(localStorage.getItem(key + "session-b")).toBe("草稿 B");
+      expect(localStorage.getItem(key + "_new_")).toBe("新会话草稿");
+    });
+
+    it("确认插入期间完成同一会话的恢复，仍应追加 Skill 模板并保留原草稿", async () => {
+      const { apiSendMessage } = await import("../../services/api/index.js");
+      const releaseSession = await pauseSessionRestore();
+      localStorage.setItem("study_ai_last_session_localhost", "session-b");
+      const draftKey = "knowledge-world:chat:test-user:_:draft:session-b";
+      localStorage.setItem(draftKey, "原有草稿");
+      const ref = React.createRef<ChatPanelHandle>();
+      render(<AppDialogHost />);
+      renderChatPanel(ref);
+      await waitForLoad({ waitForSession: false });
+      await act(async () => { ref.current?.prefillInput("创建 Skill"); });
+      await act(async () => { releaseSession(); });
+      await waitForLoad();
+      await act(async () => { fireEvent.click(screen.getByTestId("app-dialog-confirm")); });
+      await act(async () => { vi.advanceTimersByTime(350); });
+      expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("原有草稿\n\n创建 Skill");
+      expect(localStorage.getItem(draftKey)).toBe("原有草稿\n\n创建 Skill");
+      expect(apiSendMessage).not.toHaveBeenCalled();
+    });
+
+    it("URL 指定会话恢复期间，Skill 预填应保护目标草稿，确认后才追加", async () => {
+      const { apiSendMessage } = await import("../../services/api/index.js");
+      const originalUrl = window.location.href;
+      const releaseSession = await pauseSessionRestore();
+      try {
+        window.history.replaceState(null, "", "?session=session-b");
+        _resetSessionHandoff();
+        localStorage.setItem("study_ai_last_session_localhost", "session-a");
+        const draftKey = "knowledge-world:chat:test-user:_:draft:session-b";
+        localStorage.setItem(draftKey, "草稿 B");
+        const ref = React.createRef<ChatPanelHandle>();
+        render(<AppDialogHost />);
+        renderChatPanel(ref);
+        await waitForLoad({ waitForSession: false });
+        await act(async () => { ref.current?.prefillInput("创建 Skill"); });
+        await act(async () => { releaseSession(); });
+        await waitForLoad();
+        await act(async () => { vi.advanceTimersByTime(350); });
+        expect(localStorage.getItem(draftKey)).toBe("草稿 B");
+        expect(screen.getByPlaceholderText(/输入消息/)).toHaveValue("草稿 B");
+
+        await act(async () => { fireEvent.click(screen.getByTestId("app-dialog-confirm")); });
+        await act(async () => { vi.advanceTimersByTime(350); });
+        expect(localStorage.getItem(draftKey)).toBe("草稿 B\n\n创建 Skill");
+        expect(localStorage.getItem("knowledge-world:chat:test-user:_:draft:session-a")).toBeNull();
+        expect(apiSendMessage).not.toHaveBeenCalled();
+      } finally {
+        window.history.replaceState(null, "", originalUrl);
+        _resetSessionHandoff();
+      }
     });
 
     it("当前上下文是独立卡片，位于输入消息框上方（不与输入框同框）", async () => {
@@ -727,13 +882,7 @@ describe("ChatPanel", () => {
     // -----------------------------------------------------------------------
 
     it("会话恢复迟到时，不得吞掉用户已输入的文字", async () => {
-      const { apiGetSession } = await import("../../services/api/index.js");
-      let releaseSession!: () => void;
-      const sessionGate = new Promise<void>((resolve) => { releaseSession = resolve; });
-      vi.mocked(apiGetSession).mockImplementationOnce(async (_userId: string, sessionId: string) => {
-        await sessionGate; // 卡住恢复：让 activeSessionId 在用户打字之后才落值
-        return { session: { id: sessionId, created_at: "2026-01-02T00:00:00Z", messages: [] } };
-      });
+      const releaseSession = await pauseSessionRestore();
 
       localStorage.setItem("study_ai_last_session_localhost", "session-b");
       renderChatPanel();

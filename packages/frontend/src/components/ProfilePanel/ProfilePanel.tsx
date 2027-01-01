@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiGetProfile, apiPatchStudent } from "../../services/api/index.js";
 import { getUserId } from "../../services/config.js";
+import { getCurrentMapId, registerMapSwitchGuard } from "../../services/map-scope.js";
 import { useIsMobile } from "../../contexts/DeviceContext.js";
+import { confirmDialog } from "../AppDialog/index.js";
 import { PinButton } from "../Layout/PinButton.js";
 import type { KnowledgePointNode, UserProfile } from "@knowledge-world/shared";
 
@@ -11,6 +13,14 @@ interface ProfilePanelProps {
   onClose: () => void;
   pinned?: boolean;
   onPinnedChange?: (v: boolean) => void;
+  onDirtyChange?: (dirty: boolean) => void;
+}
+
+export function ProfilePanel(props: ProfilePanelProps) {
+  // 画像按用户、地图隔离，旧作用域的在途请求也不能更新新面板。
+  const userId = getUserId();
+  const scopeKey = JSON.stringify([userId, getCurrentMapId()]);
+  return <UserProfilePanel key={scopeKey} {...props} userId={userId} />;
 }
 
 /**
@@ -20,7 +30,9 @@ interface ProfilePanelProps {
  * 编辑：学生信息区“编辑”→ 表单（学段/年级/偏好难度/自我描述 500 字）→ PATCH /api/profile/:userId/student。
  * 展示：student 字段优先，缺的用 inferred_student 补位并打 AI推断 徽章。
  */
-export function ProfilePanel({ open, onClose, pinned, onPinnedChange }: ProfilePanelProps) {
+function UserProfilePanel({
+  open, onClose, pinned, onPinnedChange, onDirtyChange, userId,
+}: ProfilePanelProps & { userId: string }) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [profile, setProfile] = useState<Partial<UserProfile> | null>(null);
@@ -35,15 +47,36 @@ export function ProfilePanel({ open, onClose, pinned, onPinnedChange }: ProfileP
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  const student = profile?.student;
+  const dirty = editing && (
+    formLevel !== (student?.level ?? "") ||
+    formGrade !== (student?.grade ?? "") ||
+    formDiff !== (student?.preferred_difficulty ?? "") ||
+    formDesc !== (student?.self_description ?? "")
+  );
+
   useEffect(() => {
-    if (!open) return;
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    // 切图会重载整个页面；隐藏侧面板时草稿也需要保护。
+    return registerMapSwitchGuard(() => confirmDialog({
+      title: t("appDialog.unsavedTitle"),
+      message: t("profile.discardOnMapSwitch"),
+      tone: "danger",
+    }));
+  }, [dirty, t]);
+
+  useEffect(() => {
+    // 只在重新打开时读取；恢复编辑时保留原始值、草稿及保存失败提示。
+    if (!open || editing) return;
     let cancelled = false;
     setLoading(true);
     setError(false);
     setProfile(null);
-    setEditing(false);
-    setSaveError(null);
-    apiGetProfile(getUserId(), { depth: 2 })
+    apiGetProfile(userId, { depth: 2 })
       .then((p) => {
         if (cancelled) return;
         setProfile(p);
@@ -57,14 +90,15 @@ export function ProfilePanel({ open, onClose, pinned, onPinnedChange }: ProfileP
     return () => {
       cancelled = true;
     };
-  }, [open]);
+    // 退出编辑已持有最新的保存结果或取消前的原值，无需再次请求。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, userId]);
 
   const startEdit = (): void => {
-    const s = profile?.student;
-    setFormLevel(s?.level ?? "");
-    setFormGrade(s?.grade ?? "");
-    setFormDiff(s?.preferred_difficulty ?? "");
-    setFormDesc(s?.self_description ?? "");
+    setFormLevel(student?.level ?? "");
+    setFormGrade(student?.grade ?? "");
+    setFormDiff(student?.preferred_difficulty ?? "");
+    setFormDesc(student?.self_description ?? "");
     setSaveError(null);
     setEditing(true);
   };
@@ -86,7 +120,7 @@ export function ProfilePanel({ open, onClose, pinned, onPinnedChange }: ProfileP
       return;
     }
     try {
-      const updated = await apiPatchStudent(getUserId(), patch as never);
+      const updated = await apiPatchStudent(userId, patch);
       setProfile(updated);
       setEditing(false);
     } catch (e) {
@@ -130,7 +164,6 @@ export function ProfilePanel({ open, onClose, pinned, onPinnedChange }: ProfileP
   };
 
   const inferred = (profile as UserProfile | null)?.inferred_student as UserProfile["inferred_student"] | undefined;
-  const student = profile?.student;
   const displayLevel = student?.level ?? inferred?.level;
   const displayGrade = student?.grade ?? inferred?.grade;
   const displayDiff = student?.preferred_difficulty ?? inferred?.preferred_difficulty;
@@ -169,6 +202,8 @@ export function ProfilePanel({ open, onClose, pinned, onPinnedChange }: ProfileP
       )}
 
       <div
+        inert={!open}
+        aria-hidden={!open}
         style={{
           position: "fixed",
           top: isMobile ? undefined : pinned ? 0 : 32,
@@ -253,7 +288,7 @@ export function ProfilePanel({ open, onClose, pinned, onPinnedChange }: ProfileP
                     {displayDesc && <div style={{ marginTop: 6, whiteSpace: "pre-wrap", background: "#f5f5f5", padding: 8, borderRadius: 4 }}>{displayDesc}{isInferred("desc") && <span style={{ marginLeft: 6, fontSize: 11, color: "#e65100" }}>({t("profile.inferredBadge")})</span>}</div>}
                   </div>
                 ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <fieldset disabled={saving} style={{ display: "flex", flexDirection: "column", gap: 8, border: 0, margin: 0, padding: 0, minWidth: 0 }}>
                     <label style={{ fontSize: 12, color: "#555" }}>{t("profile.level")}
                       <select value={formLevel} onChange={(e) => setFormLevel(e.target.value)} style={{ width: "100%", marginTop: 4, padding: 6, border: "1px solid #ccc", borderRadius: 4 }}>
                         <option value="">{t("profile.notSet")}</option>
@@ -285,7 +320,7 @@ export function ProfilePanel({ open, onClose, pinned, onPinnedChange }: ProfileP
                       <button onClick={() => setEditing(false)} disabled={saving} style={{ flex: 1, padding: 6, border: "1px solid #ccc", background: "#fff", borderRadius: 4, cursor: "pointer" }}>{t("common.cancel")}</button>
                       <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: 6, border: "none", background: "#1976d2", color: "#fff", borderRadius: 4, cursor: "pointer" }}>{saving ? t("profile.saving") : t("common.save")}</button>
                     </div>
-                  </div>
+                  </fieldset>
                 )}
               </div>
               <div style={{ fontSize: 14, color: "#666" }}>{t("profile.empty")}</div>
@@ -319,7 +354,7 @@ export function ProfilePanel({ open, onClose, pinned, onPinnedChange }: ProfileP
                     {student?.common_mistakes && student.common_mistakes.length > 0 && <div>{t("profile.commonMistakes")}: {student.common_mistakes.join("、")}</div>}
                   </div>
                 ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <fieldset disabled={saving} style={{ display: "flex", flexDirection: "column", gap: 8, border: 0, margin: 0, padding: 0, minWidth: 0 }}>
                     <label style={{ fontSize: 12, color: "#555" }}>{t("profile.level")}
                       <select value={formLevel} onChange={(e) => setFormLevel(e.target.value)} style={{ width: "100%", marginTop: 4, padding: 6, border: "1px solid #ccc", borderRadius: 4 }}>
                         <option value="">{t("profile.notSet")}</option>
@@ -351,7 +386,7 @@ export function ProfilePanel({ open, onClose, pinned, onPinnedChange }: ProfileP
                       <button onClick={() => setEditing(false)} disabled={saving} style={{ flex: 1, padding: 6, border: "1px solid #ccc", background: "#fff", borderRadius: 4, cursor: "pointer" }}>{t("common.cancel")}</button>
                       <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: 6, border: "none", background: "#1976d2", color: "#fff", borderRadius: 4, cursor: "pointer" }}>{saving ? t("profile.saving") : t("common.save")}</button>
                     </div>
-                  </div>
+                  </fieldset>
                 )}
               </div>
               {(profile.subjects ?? []).map((s) => (

@@ -1,5 +1,6 @@
-import type { MutableRefObject, RefObject } from "react";
+import type { MutableRefObject, RefCallback, RefObject } from "react";
 import type { ChatPanelHandle } from "../ChatPanel/ChatPanel.js";
+import type { DependencyGraphEditorHandle } from "../DependencyGraph/DependencyGraphEditor.js";
 import type { KnowledgeMapHandle } from "../KnowledgeMap/KnowledgeMap.js";
 import type { MobileView } from "../MobileBottomNav/MobileBottomNav.js";
 import type { PolicyType } from "../PrivacyPolicy/PrivacyPolicy.js";
@@ -23,6 +24,7 @@ export interface LayoutProps {
  */
 export type LayoutViewProps = LayoutState & {
   isMobile: boolean;
+  graphSlotRef?: RefCallback<HTMLDivElement>;
   onLogout: () => void;
 };
 
@@ -66,6 +68,8 @@ export interface LayoutState {
   setHistoryOpen: (v: boolean) => void;
   profileOpen: boolean;
   setProfileOpen: (v: boolean) => void;
+  profileDirty: boolean;
+  setProfileDirty: (v: boolean) => void;
   learningPlansOpen: boolean;
   setLearningPlansOpen: (v: boolean) => void;
   skillsOpen: boolean;
@@ -175,6 +179,7 @@ export interface LayoutState {
   containerRef: RefObject<HTMLDivElement | null>;
   panelRef: RefObject<HTMLDivElement | null>;
   chatPanelRef: MutableRefObject<ChatPanelHandle | null>;
+  dependencyGraphRef: RefObject<DependencyGraphEditorHandle | null>;
   draggingRef: MutableRefObject<boolean>;
   chatWidthRef: MutableRefObject<number>;
   knowledgeMapRef: MutableRefObject<KnowledgeMapHandle | null>;

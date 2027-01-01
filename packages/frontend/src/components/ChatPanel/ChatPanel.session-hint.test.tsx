@@ -120,6 +120,20 @@ afterEach(() => {
 });
 
 describe("ChatPanel session handoff (?session=)", () => {
+  it("URL 交接时从第一帧起只编辑目标会话的草稿", async () => {
+    const key = "knowledge-world:chat:test-user:_:draft:";
+    localStorage.setItem(LS_KEY, "session-a");
+    localStorage.setItem(key + "session-a", "草稿 A");
+    localStorage.setItem(key + "session-b", "草稿 B");
+    window.history.replaceState({}, "", "/?session=session-b");
+    renderChatPanel();
+    const input = screen.getByPlaceholderText(/输入消息/);
+    expect(input).toHaveValue("草稿 B");
+    await screen.findByText("selfcheck report body");
+    expect(input).toHaveValue("草稿 B");
+    expect(localStorage.getItem(key + "session-a")).toBe("草稿 A");
+  });
+
   it("opens the URL-hinted session instead of the localStorage memory", async () => {
     localStorage.setItem(LS_KEY, "session-a");
     window.history.replaceState({}, "", "/?session=session-b");

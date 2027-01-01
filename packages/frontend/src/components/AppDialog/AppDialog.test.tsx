@@ -6,6 +6,8 @@ import {
   alertDialog,
   confirmDialog,
   promptDialog,
+  resetAppDialogQueue,
+  unsavedDialog,
 } from "./index.js";
 
 afterEach(() => {
@@ -67,6 +69,40 @@ describe("AppDialogHost", () => {
     expect(await screen.findByTestId("app-dialog")).toHaveAttribute("data-tone", "warning");
     fireEvent.click(screen.getByTestId("app-dialog-cancel"));
     expect(await cancelPromise).toBe(false);
+  });
+
+  it.each([
+    ["confirm", "save"],
+    ["discard", "discard"],
+    ["cancel", "cancel"],
+  ] as const)("unsavedDialog 的 %s 按钮返回 %s", async (button, result) => {
+    render(<AppDialogHost />);
+    let choice!: ReturnType<typeof unsavedDialog>;
+    act(() => {
+      choice = unsavedDialog({ message: "是否保存依赖树？" });
+    });
+    expect(screen.getByRole("alertdialog", { name: "未保存的修改" })).toBeInTheDocument();
+    expect(screen.getByTestId("app-dialog-confirm")).toHaveTextContent("保存");
+    expect(screen.getByTestId("app-dialog-discard")).toHaveTextContent("放弃");
+    expect(screen.getByTestId("app-dialog-cancel")).toHaveTextContent("取消");
+    fireEvent.click(screen.getByTestId(`app-dialog-${button}`));
+    expect(await choice).toBe(result);
+    expect(screen.queryByTestId("app-dialog")).not.toBeInTheDocument();
+  });
+
+  it.each(["Esc", "遮罩", "关闭", "重置队列"])("unsavedDialog 通过 %s 退出只取消，不保存也不放弃", async (action) => {
+    render(<AppDialogHost />);
+    let choice!: ReturnType<typeof unsavedDialog>;
+    act(() => {
+      choice = unsavedDialog({ message: "是否保存依赖树？" });
+    });
+    const dialog = screen.getByTestId("app-dialog");
+    if (action === "Esc") fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    else if (action === "遮罩") fireEvent.click(dialog);
+    else if (action === "关闭") fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    else act(() => resetAppDialogQueue());
+    expect(await choice).toBe("cancel");
+    expect(screen.queryByTestId("app-dialog")).not.toBeInTheDocument();
   });
 
   it("promptDialog 支持默认值、修改提交与取消返回 null", async () => {

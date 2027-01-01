@@ -43,6 +43,7 @@ import { useMapsOptional } from "../../contexts/MapContext.js";
 import { nextMobileSelectedPageId } from "./mobile-view-selection.js";
 import { markNoteTabsForReload } from "./reload-note-tabs.js";
 import type { ChatPanelHandle } from "../ChatPanel/ChatPanel.js";
+import type { DependencyGraphEditorHandle } from "../DependencyGraph/DependencyGraphEditor.js";
 import type { KnowledgeMapHandle } from "../KnowledgeMap/KnowledgeMap.js";
 import type { MobileView } from "../MobileBottomNav/MobileBottomNav.js";
 import type { PolicyType } from "../PrivacyPolicy/PrivacyPolicy.js";
@@ -135,6 +136,7 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   }, []);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileDirty, setProfileDirty] = useState(false);
   const [learningPlansOpen, setLearningPlansOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
   /** Whether git is available on the system. null = not yet checked. */
@@ -166,6 +168,7 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   const containerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const chatPanelRef = useRef<ChatPanelHandle>(null);
+  const dependencyGraphRef = useRef<DependencyGraphEditorHandle>(null);
   const draggingRef = useRef(false);
   const chatWidthRef = useRef(chatWidth);
 
@@ -183,6 +186,8 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
       }),
     );
   }, [t]);
+  // 切换地图会重载整个窗口，即使依赖树此刻在后台也会被卸载。
+  useEffect(() => registerMapSwitchGuard(() => dependencyGraphRef.current?.requestClose() ?? true), []);
   const [selectedNodeIds, setSelectedNodeIds] = useState<Set<string>>(new Set());
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -547,18 +552,29 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     });
   }, []);
 
-  const closeTab = useCallback((tabId: string) => {
-    if (tabId === "map") return;
-    setTabs((prev) => {
-      const next = prev.filter((t) => t.id !== tabId);
-      return next;
-    });
-    setActiveTabId((prev) => {
-      if (prev === tabId) return "map";
-      return prev;
-    });
+  // 按操作发生时的标签 ID 一次性关闭。确认或保存期间新开的标签不在这批里。
+  const closeTabs = useCallback(async (targets: Tab[], fallback = "map") => {
+    const removed = new Set(targets.map(tab => tab.id));
+    removed.delete("map");
+    if (removed.size === 0) return;
+    const editor = dependencyGraphRef.current;
+    if (editor && targets.some(tab => tab.type === "dependency-graph")) {
+      try {
+        if (!(await editor.requestClose())) return;
+      } catch (err) {
+        void alertDialog({ message: t("dependencyGraph.saveFailed", { error: err instanceof Error ? err.message : String(err) }), tone: "danger" });
+        return;
+      }
+    }
+    setTabs(prev => prev.filter(tab => !removed.has(tab.id)));
+    setActiveTabId(prev => removed.has(prev) ? fallback : prev);
+    setMobileSelectedPageId(prev => prev && removed.has(prev) ? null : prev);
     viewSyncPokeRef.current();
-  }, []);
+  }, [setTabs, setActiveTabId, t]);
+
+  const closeTab = useCallback((tabId: string) => {
+    void closeTabs(tabsRef.current.filter(tab => tab.id === tabId));
+  }, [closeTabs]);
 
   /** 用户点 Tab（手势）：切换激活 + 标记视图同步。远端应用走 setActiveTabId 直写。 */
   const handleTabClick = useCallback((tabId: string) => {
@@ -934,35 +950,22 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
   }, [t]);
 
   const closeAllTabs = useCallback(() => {
-    setTabs([{ id: "map", title: t("layout.knowledgeMap") }]);
-    setActiveTabId("map");
-    viewSyncPokeRef.current();
-  }, [t]);
+    void closeTabs(tabsRef.current);
+  }, [closeTabs]);
 
   const closeRightTabs = useCallback((tabId: string) => {
-    const idx = tabs.findIndex((t) => t.id === tabId);
-    if (idx < 0) return;
-    const removedIds = tabs.filter((t, i) => i > idx && t.id !== "map").map((t) => t.id);
-    setTabs((prev) => prev.filter((t, i) => i <= idx || t.id === "map"));
-    setActiveTabId((prev) => (removedIds.includes(prev) ? "map" : prev));
-    viewSyncPokeRef.current();
-  }, [tabs, t]);
+    const idx = tabsRef.current.findIndex(tab => tab.id === tabId);
+    if (idx >= 0) void closeTabs(tabsRef.current.slice(idx + 1));
+  }, [closeTabs]);
 
   const closeLeftTabs = useCallback((tabId: string) => {
-    const idx = tabs.findIndex((t) => t.id === tabId);
-    if (idx < 0) return;
-    const removedIds = tabs.filter((t, i) => i < idx && t.id !== "map").map((t) => t.id);
-    setTabs((prev) => prev.filter((t, i) => i >= idx || t.id === "map"));
-    setActiveTabId((prev) => (removedIds.includes(prev) ? "map" : prev));
-    viewSyncPokeRef.current();
-  }, [tabs, t]);
+    const idx = tabsRef.current.findIndex(tab => tab.id === tabId);
+    if (idx >= 0) void closeTabs(tabsRef.current.slice(0, idx));
+  }, [closeTabs]);
 
   const closeOtherTabs = useCallback((tabId: string) => {
-    const removedIds = tabs.filter((t) => t.id !== tabId && t.id !== "map").map((t) => t.id);
-    setTabs((prev) => prev.filter((t) => t.id === tabId || t.id === "map"));
-    setActiveTabId((prev) => (removedIds.includes(prev) ? tabId : prev));
-    viewSyncPokeRef.current();
-  }, [tabs, t]);
+    void closeTabs(tabsRef.current.filter(tab => tab.id !== tabId), tabId);
+  }, [closeTabs]);
 
   const openNoteTab = useCallback((nodeId: string, label: string, noteUid: string, readOnly: boolean, scope: NoteScope): string => {
     const existing = tabsRef.current.find((t) => (
@@ -1434,6 +1437,8 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     setHistoryOpen,
     profileOpen,
     setProfileOpen,
+    profileDirty,
+    setProfileDirty,
     learningPlansOpen,
     setLearningPlansOpen,
     skillsOpen,
@@ -1501,6 +1506,7 @@ export function useLayoutState({ onLogout: _onLogout }: { onLogout: () => void }
     containerRef,
     panelRef,
     chatPanelRef,
+    dependencyGraphRef,
     draggingRef,
     chatWidthRef,
     knowledgeMapRef,

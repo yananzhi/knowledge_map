@@ -61,18 +61,19 @@ function ActiveAppDialog({ request }: { readonly request: AppDialogRequest }) {
   );
 
   const tone: AppDialogTone = request.kind === "prompt" ? "default" : (request.options.tone ?? "default");
-  const defaultTitle =
-    request.kind === "alert"
-      ? t("appDialog.noticeTitle", { defaultValue: "提示" })
-      : request.kind === "confirm"
-        ? t("appDialog.confirmTitle", { defaultValue: "请确认" })
-        : t("appDialog.inputTitle", { defaultValue: "请输入" });
-  const title = request.options.title || defaultTitle;
+  const title = request.options.title || {
+    alert: t("appDialog.noticeTitle", { defaultValue: "提示" }),
+    confirm: t("appDialog.confirmTitle", { defaultValue: "请确认" }),
+    prompt: t("appDialog.inputTitle", { defaultValue: "请输入" }),
+    unsaved: t("appDialog.unsavedTitle", { defaultValue: "未保存的修改" }),
+  }[request.kind];
   const confirmLabel =
     request.options.confirmLabel ??
     (request.kind === "alert"
       ? t("appDialog.ok", { defaultValue: "知道了" })
-      : t("common.confirm", { defaultValue: "确认" }));
+      : request.kind === "unsaved"
+        ? t("common.save", { defaultValue: "保存" })
+        : t("common.confirm", { defaultValue: "确认" }));
   const cancelLabel =
     request.kind === "alert"
       ? undefined
@@ -181,6 +182,16 @@ function ActiveAppDialog({ request }: { readonly request: AppDialogRequest }) {
           )}
         </div>
         <footer className="kw-app-dialog-footer">
+          {request.kind === "unsaved" && (
+            <button
+              type="button"
+              className="kw-app-dialog-btn"
+              data-testid="app-dialog-discard"
+              onClick={() => settleActiveAppDialog({ accepted: false, discard: true })}
+            >
+              {t("appDialog.discard", { defaultValue: "放弃" })}
+            </button>
+          )}
           {cancelLabel !== undefined && (
             <button
               ref={cancelRef}

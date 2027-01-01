@@ -4,7 +4,6 @@ import { PageViewer } from "../PageViewer/PageViewer.js";
 import { NoteViewer } from "../NoteViewer/NoteViewer.js";
 import { LinkBanner } from "../LinkBanner/LinkBanner.js";
 import { WrongbookViewer } from "../WrongbookViewer/WrongbookViewer.js";
-import { DependencyGraphEditor } from "../DependencyGraph/DependencyGraphEditor.js";
 import { MobileBottomNav, MoreActionSheet } from "../MobileBottomNav/MobileBottomNav.js";
 import { MobileHeader } from "../MobileHeader/MobileHeader.js";
 import { TabBar } from "../TabBar/TabBar.js";
@@ -201,11 +200,9 @@ export function MobileLayout(props: LayoutViewProps) {
           visibility: mobileView === "pages" ? "visible" : "hidden",
           pointerEvents: mobileView === "pages" ? undefined : "none",
         }}>
-          {/* 非页面型 active tab（依赖树 / 错题本 / 无 url 的内置页）：沿用单实例分支；笔记走保活遍历 */}
-          {mobileActivePage && !mobileActivePage.url && mobileActivePage.type !== "note" && (
-            mobileActivePage.type === "dependency-graph" ? (
-              <DependencyGraphEditor />
-            ) : mobileActivePage.type === "wrongbook" && mobileActivePage.wrongbookNodeId ? (
+          {/* 错题本等无 URL 的内置页；笔记、依赖树走下方保活遍历 */}
+          {mobileActivePage && !mobileActivePage.url && mobileActivePage.type !== "note" && mobileActivePage.type !== "dependency-graph" && (
+            mobileActivePage.type === "wrongbook" && mobileActivePage.wrongbookNodeId ? (
               <WrongbookViewer
                 nodeId={mobileActivePage.wrongbookNodeId}
                 onNavigateBack={handleMobilePageBack}
@@ -237,6 +234,12 @@ export function MobileLayout(props: LayoutViewProps) {
           {/* 页面/笔记标签保活：切走只隐藏，iframe/滚动位置与编辑器实例不丢 */}
           {tabs.map((tab) => {
             if (!keepAliveTabIds.has(tab.id)) return null;
+            if (tab.type === "dependency-graph") {
+              const isActive = mobileView === "pages" && mobileActivePage?.id === tab.id;
+              return (
+                <div key={tab.id} ref={props.graphSlotRef} hidden={!isActive} style={{ position: "absolute", inset: 0 }} />
+              );
+            }
             if (isNoteTab(tab)) {
               const isActive = mobileView === "pages" && mobileActivePage?.id === tab.id;
               return (
@@ -336,6 +339,7 @@ export function MobileLayout(props: LayoutViewProps) {
         onHistoryClick={() => setHistoryOpen(true)}
         onSettingsClick={() => setSettingsOpen(true)}
         onProfileClick={() => setProfileOpen(true)}
+        profileDirty={props.profileDirty}
         onLearningPlansClick={() => setLearningPlansOpen(true)}
         onSkillsClick={() => setSkillsOpen(true)}
         onDependencyGraphClick={() => { setMoreSheetOpen(false); openDependencyGraph(); }}

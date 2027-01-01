@@ -3,11 +3,13 @@ import { useTranslation } from "react-i18next";
 import { useDeploymentMode } from "../../contexts/DeploymentModeContext.js";
 import { useColorScheme, COLOR_SCHEME_LABEL_KEYS, COLOR_SCHEME_ORDER, COLOR_SCHEMES, type ColorSchemeName } from "../../contexts/ColorSchemeContext.js";
 import { GITHUB_ISSUES_URL, GITHUB_RELEASES_URL } from "../../utils/release-links.js";
+import { SidebarIcon } from "./SidebarIcon.js";
 
 interface LeftSidebarProps {
   onSettingsClick: () => void;
   onHistoryClick: () => void;
   onProfileClick?: () => void;
+  profileDirty?: boolean;
   onLearningPlansClick?: () => void;
   onSkillsClick?: () => void;
   onDependencyGraphClick?: () => void;
@@ -22,8 +24,9 @@ interface LeftSidebarProps {
   onOpenInBrowser?: () => void;
 }
 
-export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, onLearningPlansClick, onSkillsClick, onDependencyGraphClick, editMode, onEditModeToggle, onImportClick, onSearchClick, onHelpClick, onRefreshClick, onDebugClick, onOpenInBrowser }: LeftSidebarProps) {
+export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, profileDirty, onLearningPlansClick, onSkillsClick, onDependencyGraphClick, editMode, onEditModeToggle, onImportClick, onSearchClick, onHelpClick, onRefreshClick, onDebugClick, onOpenInBrowser }: LeftSidebarProps) {
   const { t } = useTranslation();
+  const profileLabel = t(profileDirty ? "profile.unsavedLabel" : "sidebar.profile");
   const [hover, setHover] = useState<string | null>(null);
   const [colorMenuOpen, setColorMenuOpen] = useState(false);
   const deploymentMode = useDeploymentMode();
@@ -84,10 +87,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
         title={t("sidebar.searchNodes")}
         aria-label={t("sidebar.searchNodes")}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
+        <SidebarIcon name="search" />
       </button>
       {/* Help / Manual icon */}
       <button
@@ -110,10 +110,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
         title={t("sidebar.userManual")}
         aria-label={t("sidebar.userManual")}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-        </svg>
+        <SidebarIcon name="manual" />
       </button>
       {/* Open web version in system browser — desktop only (probing the backend port) */}
       {deploymentMode === "desktop" && onOpenInBrowser && (
@@ -137,11 +134,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
           title={t("sidebar.openInBrowser")}
           aria-label={t("sidebar.openInBrowser")}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 3a13 13 0 0 0 0 18 13 13 0 0 0 0-18" />
-            <path d="M3 12h18" />
-          </svg>
+          <SidebarIcon name="browser" />
         </button>
       )}
       {/* Dependency graph icon (top group, after search/manual) */}
@@ -166,13 +159,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
           title={t("sidebar.dependencyGraph")}
           aria-label={t("sidebar.dependencyGraph")}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="2" y="3" width="7" height="5" rx="1" />
-            <rect x="15" y="3" width="7" height="5" rx="1" />
-            <rect x="8.5" y="16" width="7" height="5" rx="1" />
-            <line x1="5.5" y1="8" x2="10" y2="16" />
-            <line x1="18.5" y1="8" x2="14" y2="16" />
-          </svg>
+          <SidebarIcon name="dependencyTree" />
         </button>
       )}
       {/* Debug icon (opens /debug dashboard via token flow) */}
@@ -197,10 +184,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
           title={t("sidebar.debug")}
           aria-label={t("sidebar.debug")}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="4 17 10 11 4 5" />
-            <line x1="12" y1="19" x2="20" y2="19" />
-          </svg>
+          <SidebarIcon name="debug" />
         </button>
       )}
       {/* Refresh map icon */}
@@ -225,12 +209,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
           title={t("sidebar.refreshMap")}
           aria-label={t("sidebar.refreshMap")}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 2v6h-6" />
-            <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
-            <path d="M3 22v-6h6" />
-            <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
-          </svg>
+          <SidebarIcon name="refresh" />
         </button>
       )}
       {/* Spacer pushes remaining icons to bottom */}
@@ -256,11 +235,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
         title={t("sidebar.importNodes")}
         aria-label={t("sidebar.importNodes")}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-          <polyline points="7 10 12 15 17 10" />
-          <line x1="12" y1="15" x2="12" y2="3" />
-        </svg>
+        <SidebarIcon name="importNodes" />
       </button>
       <button
         onClick={onEditModeToggle}
@@ -283,12 +258,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
         title={editMode ? t("sidebar.exitEditMode") : t("sidebar.editMode")}
         aria-label={editMode ? t("sidebar.exitEditMode") : t("sidebar.editMode")}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={editMode ? "#d32f2f" : "#666"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="6" cy="6" r="3" />
-          <line x1="6" y1="9" x2="6" y2="21" />
-          <path d="M6 18c3-2 6 0 6-3V9" />
-          <path d="M14 4l5 5-5 5" />
-        </svg>
+        <SidebarIcon name="edit" active={editMode} />
       </button>
       <button
         onClick={onHistoryClick}
@@ -309,9 +279,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
         title={t("sidebar.history")}
         aria-label={t("sidebar.history")}
       >
-        <svg width="20" height="20" viewBox="0 0 15 15" fill="#666" xmlns="http://www.w3.org/2000/svg">
-          <path fillRule="evenodd" clipRule="evenodd" d="M0 7.5C0 3.35786 3.35786 0 7.5 0C11.6421 0 15 3.35786 15 7.5C15 11.6421 11.6421 15 7.5 15C7.32013 15 7.14166 14.9937 6.9648 14.9812L7.01757 13.9827L7.50862 14C11.0945 13.9953 14 11.087 14 7.5C14 3.91015 11.0899 1 7.5 1C3.91015 1 1 3.91015 1 7.5C1 9.27124 1.7078 10.8762 2.85712 12.049L2.13613 12.742C0.815047 11.3904 0 9.5399 0 7.5ZM7 7.5V3H8V7.29289L10.8536 10.1464L10.1464 10.8536L7.14645 7.85355C7.05268 7.75979 7 7.63261 7 7.5Z" />
-        </svg>
+        <SidebarIcon name="history" />
       </button>
       {onProfileClick && (
         <button
@@ -324,19 +292,21 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
             borderRadius: 6,
             border: "none",
             background: hover === "profile" ? "#e0e0e0" : "transparent",
+            position: "relative",
             cursor: "pointer",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             transition: "background-color 0.15s",
           }}
-          title={t("sidebar.profile")}
-          aria-label={t("sidebar.profile")}
+          title={profileLabel}
+          aria-label={profileLabel}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
-          </svg>
+          <SidebarIcon name="profile" />
+          {profileDirty && <span aria-hidden style={{
+            position: "absolute", right: 4, top: 4, width: 7, height: 7,
+            borderRadius: "50%", background: "#e57712", border: "1px solid #fff",
+          }} />}
         </button>
       )}
       {onLearningPlansClick && (
@@ -359,10 +329,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
           title={t("sidebar.learningPlans")}
           aria-label={t("sidebar.learningPlans")}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 11l3 3L22 4" />
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-          </svg>
+          <SidebarIcon name="plans" />
         </button>
       )}
       {onSkillsClick && (
@@ -385,9 +352,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
           title={t("sidebar.skills")}
           aria-label={t("sidebar.skills")}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" />
-          </svg>
+          <SidebarIcon name="skills" />
         </button>
       )}
       <button
@@ -409,10 +374,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
         title={t("sidebar.settings")}
         aria-label={t("sidebar.settings")}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
-          <circle cx="12" cy="12" r="3" />
-        </svg>
+        <SidebarIcon name="settings" />
       </button>
       {/* Color scheme switcher */}
       <div ref={colorMenuRef} style={{ position: "relative" }}>
@@ -435,13 +397,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
           title={t("sidebar.colorScheme")}
           aria-label={t("sidebar.colorScheme")}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="13.5" cy="6.5" r="1.5" />
-            <circle cx="17.5" cy="10.5" r="1.5" />
-            <circle cx="8.5" cy="7.5" r="1.5" />
-            <circle cx="6.5" cy="12.5" r="1.5" />
-            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.7 1.5-1.5 0-.4-.15-.75-.4-1 .25-.4.4-.75.4-1 0-.8-.7-1.5-1.5-1.5H14c-3.3 0-6-2.7-6-6 0-1.1.3-2.1.8-3 .5-.4 1-.5 1.5-.5.8 0 1.5.7 1.5 1.5 0 .4-.15.75-.4 1 .25.4.4.75.4 1 0 .8.7 1.5 1.5 1.5h2.5c.8 0 1.5-.7 1.5-1.5 0-.4-.15-.75-.4-1 .25-.4.4-.75.4-1 0-.8-.7-1.5-1.5-1.5h-1c-.5 0-1-.1-1.5-.5-.5-.9-.8-1.9-.8-3 0-1.5.5-3 1.3-4.2.2-.3.5-.5.8-.5C17 2 12 2 12 2z" />
-          </svg>
+          <SidebarIcon name="palette" />
         </button>
         {colorMenuOpen && (
           <div
@@ -515,10 +471,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
           title={t("sidebar.checkUpdate")}
           aria-label={t("sidebar.checkUpdate")}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="23 4 23 10 17 10" />
-            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-          </svg>
+          <SidebarIcon name="update" />
         </a>
       )}
       {/* Feedback — opens the repository's GitHub Issues page */}
@@ -544,10 +497,7 @@ export function LeftSidebar({ onSettingsClick, onHistoryClick, onProfileClick, o
         title={t("sidebar.feedback")}
         aria-label={t("sidebar.feedback")}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-          <polyline points="22,6 12,13 2,6" />
-        </svg>
+        <SidebarIcon name="feedback" />
       </a>
       </div>
     </div>

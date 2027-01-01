@@ -88,7 +88,10 @@ vi.mock("../ImportModal/ImportModal.js", () => ({
 }));
 
 vi.mock("../TabBar/TabBar.js", () => ({
-  TabBar: createStub("TabBar"),
+  TabBar: (props: Record<string, unknown> & { rightSlot?: React.ReactNode }) => {
+    mockProps.TabBar = props;
+    return <div data-testid="TabBar">{props.rightSlot}</div>;
+  },
 }));
 
 vi.mock("../PageViewer/PageViewer.js", () => ({
@@ -434,9 +437,22 @@ describe("Layout: mobile vs desktop structural branching", () => {
     expect(sheetProps!.open).toBe(true);
   });
 
-  // ---- V8: ProfilePanel mounted via SharedOverlays ----
+  // ---- V8: ProfilePanel ----
 
-  it("V8: ProfilePanel is mounted by SharedOverlays (mobile)", () => {
+  it("画像未保存时在两端入口提示，切换布局保留同一个表单", () => {
+    const { rerender } = render(<TestWrapper device="desktop"><Layout onLogout={vi.fn()} /></TestWrapper>);
+    const panel = screen.getByTestId("ProfilePanel");
+    const dirtyChanged = mockProps.ProfilePanel!.onDirtyChange as (dirty: boolean) => void;
+    act(() => dirtyChanged(true));
+    expect(mockProps.LeftSidebar!.profileDirty).toBe(true);
+    rerender(<TestWrapper device="mobile"><Layout onLogout={vi.fn()} /></TestWrapper>);
+    expect(screen.getByTestId("ProfilePanel")).toBe(panel);
+    expect(mockProps.MoreActionSheet!.profileDirty).toBe(true);
+    act(() => dirtyChanged(false));
+    expect(mockProps.MoreActionSheet!.profileDirty).toBe(false);
+  });
+
+  it("V8: ProfilePanel is mounted (mobile)", () => {
     render(
       React.createElement(TestWrapper, { device: "mobile" },
         React.createElement(Layout, { onLogout: vi.fn() }),
@@ -446,7 +462,7 @@ describe("Layout: mobile vs desktop structural branching", () => {
     expect(profilePanel).not.toBeNull();
   });
 
-  it("V8: ProfilePanel is mounted by SharedOverlays (desktop)", () => {
+  it("V8: ProfilePanel is mounted (desktop)", () => {
     render(
       React.createElement(TestWrapper, { device: "desktop" },
         React.createElement(Layout, { onLogout: vi.fn() }),
@@ -558,7 +574,7 @@ describe("Layout: mobile vs desktop structural branching", () => {
     expect(screen.getByTestId("MobileHeader")).toBeInTheDocument();
   });
 
-  // ---- BUG: mobile KnowledgeMap missing onImportNode prop ----
+  // ---- mobile KnowledgeMap missing onImportNode prop ----
   // Bug: long-pressing a node on mobile showed "导入子树" in the bottom-sheet
   // context menu, but clicking it did nothing because the mobile <KnowledgeMap>
   // instance was missing the `onImportNode` prop. The desktop instance at
@@ -788,7 +804,23 @@ describe("Layout: mobile vs desktop structural branching", () => {
   // Mobile: Skill 管理「用对话创建」→ 预填聊天输入框（不自动发送）
   // =========================================================================
 
-  describe("mobile skills panel create-by-chat entry", () => {
+  describe("skills panel create-by-chat entry", () => {
+    it("桌面聊天面板收起时，用对话创建应展开并预填", async () => {
+      chatPanelPrefillInput.mockClear();
+      render(
+        <TestWrapper device="desktop">
+          <Layout onLogout={vi.fn()} />
+        </TestWrapper>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "收起聊天面板" }));
+      expect(screen.getByTestId("ChatPanel")).not.toBeVisible();
+      const onCreateByChat = mockProps.SkillsPanel.onCreateByChat;
+      if (typeof onCreateByChat !== "function") throw new Error("SkillsPanel 缺少创建入口");
+      await act(async () => { onCreateByChat(); });
+      expect(screen.getByTestId("ChatPanel")).toBeVisible();
+      expect(chatPanelPrefillInput).toHaveBeenCalledTimes(1);
+    });
+
     // 锁 SharedOverlays 的三步接线：① 关面板 ② 移动端切回 chat 视图 ③ prefillInput（不发送）。
     // 只预填不发送是刻意的：用户要先能改那句话。
     it("onCreateByChat：预填聊天输入框 + 切到 chat 视图 + 不发送", async () => {

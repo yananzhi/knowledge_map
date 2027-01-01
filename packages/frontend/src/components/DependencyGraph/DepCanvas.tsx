@@ -16,6 +16,7 @@ function truncate(text: string, max: number): string {
 }
 
 export interface DepCanvasProps {
+  active?: boolean;
   graph: DependencyGraph;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -50,7 +51,7 @@ export interface DepCanvasProps {
 interface CtxMenu { id: string; x: number; y: number; }
 interface DragState { from: string; x: number; y: number; }
 
-export function DepCanvas({ graph, selectedId, onSelect, onCreateEdge, onSetType, onDuplicateNode, onRenameNode, onDeleteEdge, overrides, onMoveNode, onMoveStart, focusRequest, onClickSubjectNode, expandedSubjectId }: DepCanvasProps) {
+export function DepCanvas({ active = true, graph, selectedId, onSelect, onCreateEdge, onSetType, onDuplicateNode, onRenameNode, onDeleteEdge, overrides, onMoveNode, onMoveStart, focusRequest, onClickSubjectNode, expandedSubjectId }: DepCanvasProps) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -234,12 +235,14 @@ export function DepCanvas({ graph, selectedId, onSelect, onCreateEdge, onSetType
   const nodeIdsKey = useMemo(() => graph.nodes.map((n) => n.id).join("\n"), [graph.nodes]);
   const fittedKeyRef = useRef<string>("");
   useEffect(() => {
-    if (nodeIdsKey === fittedKeyRef.current) return;
-    fittedKeyRef.current = nodeIdsKey;
-    // 等 DOM 量到尺寸后再 fit（首帧容器还是 0）
-    const raf = window.requestAnimationFrame(() => fitAll());
+    if (!active || nodeIdsKey === fittedKeyRef.current) return;
+    // 后台加载完成时容器尺寸为 0，切回后再按实际尺寸定位。
+    const raf = window.requestAnimationFrame(() => {
+      fitAll();
+      fittedKeyRef.current = nodeIdsKey;
+    });
     return () => window.cancelAnimationFrame(raf);
-  }, [nodeIdsKey, fitAll]);
+  }, [active, nodeIdsKey, fitAll]);
 
   // 拖拽中途在空白处松开则取消（节点上的 mouseup 会 stopPropagation 先处理）。
   useEffect(() => {
@@ -348,8 +351,10 @@ export function DepCanvas({ graph, selectedId, onSelect, onCreateEdge, onSetType
 
   // Del/Backspace 删除选中的依赖边（节点删除由编辑器层处理，两者互不抢）。
   useEffect(() => {
+    if (!active) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key !== "Delete" && e.key !== "Backspace") return;
+      if (e.target instanceof Element && e.target.closest("dialog")) return;
       const el = e.target as HTMLElement | null;
       const tag = el?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable) return;
@@ -362,7 +367,7 @@ export function DepCanvas({ graph, selectedId, onSelect, onCreateEdge, onSetType
     // 捕获阶段：抢在编辑器的 Del 处理之前，避免同时删掉选中节点。
     window.addEventListener("keydown", handler, true);
     return () => window.removeEventListener("keydown", handler, true);
-  }, [selectedEdge, onDeleteEdge]);
+  }, [active, selectedEdge, onDeleteEdge]);
 
   const menuNode = menu ? nodeById.get(menu.id) : undefined;
   const dragFromPos = drag ? layout.pos.get(drag.from) : undefined;

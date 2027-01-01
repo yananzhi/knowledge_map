@@ -10,6 +10,7 @@ import { render, screen, act, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { useState } from "react";
 import { DepCanvas } from "./DepCanvas.js";
+import { stubGraphGeometry } from "./graphGeometry.fixture.js";
 import { layoutColumnPositions } from "./edge-routing.js";
 import type { DependencyGraph } from "../../services/api/dependency-graph.js";
 
@@ -20,24 +21,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-// jsdom 缺 SVG 几何实现（KnowledgeMap.test.tsx 同款垫片），d3-zoom 需要它们。
-beforeEach(() => {
-  Element.prototype.getBoundingClientRect = vi.fn().mockReturnValue({
-    x: 0, y: 0, width: 800, height: 600, top: 0, right: 800, bottom: 600, left: 0,
-  });
-  Object.defineProperty(SVGSVGElement.prototype, "viewBox", {
-    get: () => ({ baseVal: { x: 0, y: 0, width: 800, height: 600 } }),
-    configurable: true,
-  });
-  Object.defineProperty(SVGElement.prototype, "width", {
-    get: () => ({ baseVal: { value: 800 } }),
-    configurable: true,
-  });
-  Object.defineProperty(SVGElement.prototype, "height", {
-    get: () => ({ baseVal: { value: 600 } }),
-    configurable: true,
-  });
-});
+beforeEach(() => stubGraphGeometry(800, 600));
 
 const GRAPH: DependencyGraph = {
   version: 1,

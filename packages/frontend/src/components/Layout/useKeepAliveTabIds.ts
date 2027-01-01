@@ -15,7 +15,7 @@ export function isNoteTab(tab: Tab): boolean {
 }
 
 export function isKeepAliveTab(tab: Tab): boolean {
-  return isPageTab(tab) || isNoteTab(tab);
+  return isPageTab(tab) || isNoteTab(tab) || tab.type === "dependency-graph";
 }
 
 /**

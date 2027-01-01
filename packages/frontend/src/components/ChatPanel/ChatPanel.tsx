@@ -91,10 +91,8 @@ export interface ChatPanelHandle {
   /** 划选菜单「填入到会话」：只把选区卡片与可选要求填入输入区，不发送；可多次累积。 */
   addSelectionToInput: (prompt: string, selectionContext: SelectionContext) => void;
   /** Cross-device view-state restore: load a session by id (same path as clicking it). */
-  loadSessionById: (sessionId: string) => Promise<void>;  /**
-   * 外部**预填**输入框（不发送）：如 Skill 管理面板的「用对话创建」——
-   * 用户要能先改一改那句话再发，所以这里只填不发（发由用户按发送键 / 或调用方改调 sendMessage）。
-   */
+  loadSessionById: (sessionId: string) => Promise<void>;
+  /** Skill 管理的「用对话创建」：空输入框直接预填，有草稿则确认后追加；都不发送。 */
   prefillInput: (text: string) => void;
   /** Re-fetch LLM config and update llmConfigured state (e.g. after SettingsPanel saves) */
   refreshConfig: (openModelPicker?: boolean) => Promise<void>;
@@ -214,6 +212,11 @@ function getDraftKey(sessionId: string | null): string {
   return `knowledge-world:chat:${USER_ID}:${scope}:draft:${sessionId ?? "_new_"}`;
 }
 
+function readDraft(sessionId: string | null): string {
+  try { return localStorage.getItem(getDraftKey(sessionId)) ?? ""; }
+  catch { return ""; }
+}
+
 // ---------------------------------------------------------------------------
 // Remount cache — module-level variable that survives component unmount/remount
 // within the same page load (but not page refresh). Used when the Layout
@@ -222,6 +225,7 @@ function getDraftKey(sessionId: string | null): string {
 
 interface RemountCache {
   activeSessionId: string | null;
+  draftSessionId: string | null;
   allMessages: ChatMessage[];
   streaming: boolean;
   input: string;
@@ -320,14 +324,13 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   );
   const [visibleCount, setVisibleCount] = useState(VISIBLE_MESSAGE_COUNT);
   const [loadingSession, setLoadingSession] = useState(false);
-  const [input, setInput] = useState<string>(
-    () => _remountCache?.input ?? (() => {
-      // Fallback: read draft from localStorage for the last active session
-      const lastSessionId = resolveLastSessionId(lsMapId);
-      try { return localStorage.getItem(getDraftKey(lastSessionId)) ?? ""; }
-      catch { return ""; }
-    })()
-  );
+  // 首次加载完成前 activeSessionId 为 null，但输入框已属于要恢复的会话。
+  // URL 交接、草稿、会话加载必须使用同一次选择，不能在确认时重读其他窗口的指针。
+  const [draftSessionId, setDraftSessionId] = useState(() => _remountCache
+    ? _remountCache.draftSessionId
+    : resolveInitialSession({ urlHint: sessionHandoffId(), localStorageHint: resolveLastSessionId(lsMapId) }));
+  const draftSessionRef = useRef(draftSessionId);
+  const [input, setInput] = useState(() => _remountCache?.input ?? readDraft(draftSessionId));
   const [streaming, setStreaming] = useState(
     () => _remountCache?.streaming ?? false
   );
@@ -667,6 +670,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   }, []);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const focusAfterPrefill = useRef(false);
   const loadIdRef = useRef(0);
   const alignIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -682,8 +686,17 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   // Ref that mirrors activeSessionId so streaming callbacks can read the
   // current value without stale closures. Updated via useEffect whenever
   // activeSessionId changes.
-  const activeSessionIdRef = useRef<string | null>(null);
-  useEffect(() => { activeSessionIdRef.current = activeSessionId; }, [activeSessionId]);
+  const activeSessionIdRef = useRef(activeSessionId);
+  const activateSession = useCallback((id: string | null, source: "switch" | "first-send" = "switch") => {
+    activeSessionIdRef.current = id;
+    setActiveSessionId(id);
+    // 同一会话恢复只更新消息，不覆盖等待期间输入的文字。真正切换时一起换掉键和值。
+    if (id === draftSessionRef.current) return;
+    draftSessionRef.current = id;
+    setDraftSessionId(id);
+    // 首次发送仅给当前对话分配 ID；若笔记校验拦截发送，用户仍能继续编辑。
+    if (source !== "first-send") setInput(readDraft(id));
+  }, []);
 
   // M7-T15：会话打开 GET 一次会话缓存视图（失败静默 → null → 状态栏不渲染）。
   useEffect(() => {
@@ -776,50 +789,20 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   // Draft persistence: sync input to localStorage (debounced 300ms)
   // ---------------------------------------------------------------------------
 
-  const draftWriteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   useEffect(() => {
-    if (draftWriteTimerRef.current) clearTimeout(draftWriteTimerRef.current);
-    draftWriteTimerRef.current = setTimeout(() => {
+    const key = getDraftKey(draftSessionId);
+    const flush = () => {
       try {
-        const key = getDraftKey(activeSessionId);
-        if (input) {
-          localStorage.setItem(key, input);
-        } else {
-          localStorage.removeItem(key);
-        }
+        if (input) localStorage.setItem(key, input);
+        else localStorage.removeItem(key);
       } catch { /* ignore storage errors */ }
-    }, 300);
-    return () => {
-      if (draftWriteTimerRef.current) {
-        clearTimeout(draftWriteTimerRef.current);
-        // Flush on unmount
-        try {
-          const key = getDraftKey(activeSessionId);
-          if (input) localStorage.setItem(key, input);
-          else localStorage.removeItem(key);
-        } catch { /* ignore */ }
-      }
     };
-  }, [input, activeSessionId]);
-
-  // When session changes, load the draft for the new session
-  const prevActiveSessionRef = useRef<string | null>(_remountCache?.activeSessionId ?? null);
-  useEffect(() => {
-    if (prevActiveSessionRef.current !== activeSessionId) {
-      const prev = prevActiveSessionRef.current;
-      prevActiveSessionRef.current = activeSessionId;
-      const newDraft = (() => {
-        try { return localStorage.getItem(getDraftKey(activeSessionId)) ?? ""; }
-        catch { return ""; }
-      })();
-      // 首次激活（会话尚未落定 → 异步恢复出的会话）**不得吞掉用户已经输入的内容**：
-      // 挂载时 activeSessionId 为 null，恢复会话是异步的，落地时用户可能已经在输入框里
-      // 打了字、或被「用对话创建」预填了句子——那是用户当前的输入意图，草稿加载无权清掉。
-      // 显式切换会话（prev 非空）仍照常加载目标会话的草稿，行为不变。
-      setInput((current) => (prev === null && current !== "" ? current : newDraft));
-    }
-  }, [activeSessionId]);
+    const timer = setTimeout(flush, 300);
+    return () => {
+      clearTimeout(timer);
+      flush();
+    };
+  }, [input, draftSessionId]);
 
   // Re-fetch LLM config and update llmConfigured state
   const refreshConfig = useCallback(async (openModelPicker = false) => {
@@ -872,10 +855,19 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       textareaRef.current?.focus();
     },
     loadSessionById: (sessionId: string) => loadSession(sessionId, { baseline: true }),
-    prefillInput: (text: string) => {
-      setInput(text);
-      // 聚焦输入框：用户点完「用对话创建」立刻能接着改这句话
-      textareaRef.current?.focus();
+    prefillInput: async (text: string) => {
+      if (!text) return;
+      if (input) {
+        const insert = await confirmDialog({
+          title: t("settings.skills.createByChat"),
+          message: t("settings.skills.appendPromptQuestion"),
+          confirmLabel: t("settings.skills.appendPrompt"),
+        });
+        // 弹窗期间可能已切换会话或卸载，不能把模板带到另一个草稿。
+        if (!insert || !textareaRef.current || draftSessionRef.current !== draftSessionId) return;
+      }
+      focusAfterPrefill.current = true;
+      setInput(current => current ? `${current}\n\n${text}` : text);
     },
     refreshConfig,
   }));
@@ -998,6 +990,11 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
 
   useEffect(() => {
     autoResize();
+    // 同一次点击还会展开聊天栏 / 切回移动端聊天视图，待输入框可见再聚焦。
+    if (focusAfterPrefill.current) {
+      focusAfterPrefill.current = false;
+      textareaRef.current?.focus();
+    }
   }, [input, autoResize]);
 
   const displayedMessages = allMessages.slice(Math.max(0, allMessages.length - visibleCount));
@@ -1333,8 +1330,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         const messages = verifiedSession.messages.map(toLocalMessage);
         setAllMessages(messages);
         setVisibleCount(VISIBLE_MESSAGE_COUNT);
-        setActiveSessionId(sessionId);
-        activeSessionIdRef.current = sessionId;
+        activateSession(sessionId);
         // 切换会话时清空上一会话的 batch 状态（map + 派生 popover + 轮询）。
         // 新 session 的批次按 parentSessionId 全量恢复（在跑续轮询 / 终态展示），
         // 旧 session 的条与徽章不应残留。
@@ -1394,8 +1390,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
           }
         }
       } else {
-        setActiveSessionId(null);
-        activeSessionIdRef.current = null;
+        activateSession(null);
         setAllMessages([]);
         clearBatchMap();
         setPendingAsk(null);
@@ -1412,7 +1407,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         setLoadingSession(false);
       }
     }
-  }, [restoreSessionBatches, clearBatchMap, cancelPolling, lsMapId]);
+  }, [restoreSessionBatches, clearBatchMap, cancelPolling, lsMapId, activateSession]);
 
   // ---------------------------------------------------------------------------
   // Multi-page consistency: align with server truth (revision polling)
@@ -1506,11 +1501,9 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       // Normal mount: an explicit URL handoff (?session=…) wins over the
       // browser's last-session memory — pages that push content into a new
       // session (Debug self-check) hand off the id that way.
-      const urlHint = sessionHandoffId();
-      const lastId = resolveInitialSession({ urlHint, localStorageHint: resolveLastSessionId(lsMapId) });
-      console.info("[view-state] chat mount", { lsHint: lastId, urlHint });
-      if (lastId) {
-        loadSession(lastId, { baseline: true });
+      console.info("[view-state] chat mount", { lsHint: draftSessionId, urlHint: sessionHandoffId() });
+      if (draftSessionId) {
+        loadSession(draftSessionId, { baseline: true });
       }
       refreshSessionList();
     }
@@ -1534,8 +1527,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       });
       // 会话隔离：停止旧会话恢复轮询 + 清空旧 ask 卡片（同 loadSession）。
       cancelPolling();
-      setActiveSessionId(session.id);
-      activeSessionIdRef.current = session.id;
+      activateSession(session.id);
       setAllMessages([]);
       setVisibleCount(VISIBLE_MESSAGE_COUNT);
       // 新会话清空上一会话 batch 状态（同 loadSession）
@@ -1549,7 +1541,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       // error creating
       console.warn("[ChatPanel] handleNewSession createSession failed:", err instanceof Error ? err.message : String(err));
     }
-  }, [selectedNodeId, refreshSessionList, clearBatchMap, cancelPolling, lsMapId]);
+  }, [selectedNodeId, refreshSessionList, clearBatchMap, cancelPolling, lsMapId, activateSession]);
 
   const handleDeleteSession = useCallback(async (sessionId: string) => {
     try {
@@ -1563,8 +1555,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
         } else {
           // 删光会话：同新建，停轮询 + 清 ask 卡片（loadSession 分支由其内部处理）。
           cancelPolling();
-          setActiveSessionId(null);
-          activeSessionIdRef.current = null;
+          activateSession(null);
           setAllMessages([]);
           clearBatchMap();
           setPendingAsk(null);
@@ -1577,7 +1568,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
       // error deleting
       console.warn("[ChatPanel] handleDeleteSession failed:", err instanceof Error ? err.message : String(err));
     }
-  }, [activeSessionId, sessions, loadSession, refreshSessionList, cancelPolling, lsMapId]);
+  }, [activeSessionId, sessions, loadSession, refreshSessionList, clearBatchMap, cancelPolling, lsMapId, activateSession]);
 
   const handleSessionTitleUpdate = useCallback(async (sessionId: string, title: string) => {
     if (!title) return;
@@ -1714,11 +1705,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
           node_id: selectedNodeId ?? undefined,
         });
         sid = session.id;
-        setActiveSessionId(sid);
-        // 同步更新 ref，避免 isStillStreamingSession 在 useEffect 提交前读到陈旧值
-        // （fake timer / 快速事件下 useEffect 可能滞后，导致 onBatchProgress 等回调
-        // 被 isStillStreamingSession() 误判为跨 session 而丢弃）。
-        activeSessionIdRef.current = sid;
+        activateSession(sid, "first-send");
         writeLastSessionId(lsMapId, sid!);
         await refreshSessionList();
       } catch {
@@ -2224,6 +2211,7 @@ export const ChatPanel = React.forwardRef<ChatPanelHandle, ChatPanelProps>(funct
   // Update remount cache on every render so it's always current at unmount time
   remountCacheRef.current = {
     activeSessionId,
+    draftSessionId,
     allMessages,
     streaming,
     input,
