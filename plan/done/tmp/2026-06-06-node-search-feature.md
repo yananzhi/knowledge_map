@@ -10,7 +10,7 @@
 
 ### 1. 扩展 `KnowledgeMapHandle` — 暴露节点数据供搜索
 
-**文件**: [KnowledgeMap.tsx](packages/frontend/src/components/KnowledgeMap/KnowledgeMap.tsx)
+**文件**: [KnowledgeMap.tsx](../../../packages/frontend/src/components/KnowledgeMap/KnowledgeMap.tsx)
 
 - 新增 `fullMapDataRef = useRef<FullMapData | null>(null)`
 - 在 `loadData` 中设置 `fullMapDataRef.current = data`
@@ -63,7 +63,7 @@ interface NodeSearchProps {
 
 ### 3. 改动 `Layout.tsx` — 接入搜索状态和键盘快捷键
 
-**文件**: [Layout.tsx](packages/frontend/src/components/Layout/Layout.tsx)
+**文件**: [Layout.tsx](../../../packages/frontend/src/components/Layout/Layout.tsx)
 
 新增状态和引用:
 ```ts
@@ -108,7 +108,7 @@ const handleSearchSelect = useCallback((nodeId: string) => {
 
 ### 4. 改动 `LeftSidebar.tsx` — 添加搜索图标按钮
 
-**文件**: [LeftSidebar.tsx](packages/frontend/src/components/LeftSidebar/LeftSidebar.tsx)
+**文件**: [LeftSidebar.tsx](../../../packages/frontend/src/components/LeftSidebar/LeftSidebar.tsx)
 
 - Props 新增 `onSearchClick?: () => void`
 - 侧边栏布局改为：顶部放搜索图标（放大镜 SVG），中间用 `flex: 1` 占位，底部放原有按钮（导入/编辑/历史/设置/登出）
@@ -116,7 +116,7 @@ const handleSearchSelect = useCallback((nodeId: string) => {
 
 ### 5. 改动 `MobileHeader.tsx` — 添加搜索图标按钮
 
-**文件**: [MobileHeader.tsx](packages/frontend/src/components/MobileHeader/MobileHeader.tsx)
+**文件**: [MobileHeader.tsx](../../../packages/frontend/src/components/MobileHeader/MobileHeader.tsx)
 
 - Props 新增 `onSearchClick?: () => void`
 - 在 `case "map"` 分支中，标题右侧添加搜索图标按钮（位于重置焦点按钮之前）

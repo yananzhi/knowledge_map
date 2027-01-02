@@ -1,7 +1,9 @@
 # 知识节点移动与剪切/复制/粘贴 实现计划
 
+> 实施复核（当前 dev）：单图 move/clone API、后端 `MapService.moveNode/cloneSubtree` 与地图 UI 剪切板及桌面/移动入口均已落地；之后又扩展了跨图复制/移入、撤销与事务保护。本文件归档的是最初单图实现计划，后续扩展见多地图设计和交叉功能测试文档。核心证据：`packages/backend/src/services/map-service-move-clone.test.ts`、`packages/backend/src/routes/map-revision-cc4.test.ts`、`packages/frontend/src/components/KnowledgeMap/KnowledgeMap.edit-state-machine.test.tsx`、`KnowledgeMap.cross-func-m4-mobile-desktop-paste-parity.test.tsx`。
+
 > 创建日期：2026-06-09
-> 对应设计文档：[知识节点移动与剪切复制粘贴设计.md](../../docs/UI功能设计/知识节点移动与剪切复制粘贴设计.md)
+> 对应设计文档：[知识节点移动与剪切复制粘贴设计.md](../../../docs/UI功能设计/知识节点移动与剪切复制粘贴设计.md)
 
 ## 1. 实现步骤总览
 

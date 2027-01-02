@@ -1,7 +1,7 @@
 # 知识节点展开/收缩交互改造计划
 
 > 日期：2026-06-07
-> 设计文档：[docs/UI功能设计/知识节点展开收缩交互设计.md](../docs/UI功能设计/知识节点展开收缩交互设计.md)
+> 设计文档：[docs/UI功能设计/知识节点展开收缩交互设计.md](../../../docs/UI功能设计/知识节点展开收缩交互设计.md)
 
 ## Context
 
@@ -101,9 +101,9 @@ const tx = (d.target.y ?? 0) - tgt.width / 2 - btnProtrusion;
 
 | 文件 | 改动 |
 |---|---|
-| [KnowledgeMap.tsx](../packages/frontend/src/components/KnowledgeMap/KnowledgeMap.tsx) | 主要改动：常量、按钮创建、定位、点击handler、连接线端点 |
-| [KnowledgeMap.test.tsx](../packages/frontend/src/components/KnowledgeMap/KnowledgeMap.test.tsx) | 选择器更新 + 新测试 |
-| [知识节点展开收缩交互设计.md](../docs/UI功能设计/知识节点展开收缩交互设计.md) | 已完成 |
+| [KnowledgeMap.tsx](../../../packages/frontend/src/components/KnowledgeMap/KnowledgeMap.tsx) | 主要改动：常量、按钮创建、定位、点击handler、连接线端点 |
+| [KnowledgeMap.test.tsx](../../../packages/frontend/src/components/KnowledgeMap/KnowledgeMap.test.tsx) | 选择器更新 + 新测试 |
+| [知识节点展开收缩交互设计.md](../../../docs/UI功能设计/知识节点展开收缩交互设计.md) | 已完成 |
 
 ## 关键技术细节
 

@@ -46,7 +46,7 @@ export const WrongRecordSchema = z.object({
 
 `aggregateWrongbook` 函数在构建 `wrongRecord` 时，从已提取的 `ExtractedQuestion` 中获取原题数据：
 
-当前流程（[quiz-evaluate.ts:302-307](packages/backend/src/agents/quiz-evaluate.ts#L302-L307)）已经在 `executeQuizEvaluation` 中调用了 `extractQuizQuestions(quizHtml)` 做 answer-key 交叉验证。需要将提取的 `ExtractedQuestion[]` 传递到 `aggregateWrongbook` 中。
+当前流程（[quiz-evaluate.ts:302-307](../../../packages/backend/src/agents/quiz-evaluate.ts#L302-L307)）已经在 `executeQuizEvaluation` 中调用了 `extractQuizQuestions(quizHtml)` 做 answer-key 交叉验证。需要将提取的 `ExtractedQuestion[]` 传递到 `aggregateWrongbook` 中。
 
 具体改动：
 1. `aggregateWrongbook` 新增参数 `extractedQuestions: ExtractedQuestion[]`
@@ -120,7 +120,7 @@ wrong_records: Array<{
 
 `EntryCard` 组件展开内容中，每条 wrong_record 改动：
 
-**现状**（[WrongbookViewer.tsx:266-277](packages/frontend/src/components/WrongbookViewer/WrongbookViewer.tsx#L266-L277)）：
+**现状**（[WrongbookViewer.tsx:266-277](../../../packages/frontend/src/components/WrongbookViewer/WrongbookViewer.tsx#L266-L277)）：
 - 显示 `question_ref`（题号）
 - 显示 `user_answer` / `correct_answer`
 - 显示 `analysis`

@@ -1,7 +1,7 @@
 # explore_html 子代理实现计划（任务拆分版）
 
 > 创建日期：2026-06-12
-> 关联设计文档：[docs/大文件处理设计.md](../../docs/大文件处理设计.md)
+> 关联设计文档：[docs/大文件处理设计.md](../../../docs/大文件处理设计.md)
 > 本文件位置：`plan/tmp/2026-06-12-explore-html-agent.md`
 
 ## Context

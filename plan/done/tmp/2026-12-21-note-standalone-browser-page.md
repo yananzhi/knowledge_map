@@ -2,6 +2,7 @@
 
 - 日期：2026-12-21
 - 状态：已实现（执行结果见文末）
+- 后续实现变化：本计划验收时独立页为只读快照；后续 `252aa8f5` 改为复用可编辑 `NoteViewer`。本计划只记录独立页入口、URL 路由和最初只读实现已完成；当前编辑能力以 `docs/UI功能设计/笔记编辑器设计.md` 与 `docs/用户手册/05-页面与笔记.md` 为准。
 - 关联：TabBar「在浏览器中打开」对 note tab 置灰（`TabBar.browserUrlFor` 只认 `dependency-graph` 或 `tab.url`）
 
 ## 1. Context（为什么改）

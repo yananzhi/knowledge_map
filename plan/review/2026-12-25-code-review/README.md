@@ -7,7 +7,8 @@
 ## 范围
 
 - 基线：`966150f5 release: KnowledgeWorld 2.2.0`（初始导入，4562 文件）——**excluded: initial import**，不做逐文件 Review。
-- 纳入：`966150f5..e3e33dec` 共 **41** 个提交（含基线快照 `5dee9a03`、文档提交 `e3e33dec`）。
+- 第一阶段纳入：`966150f5..e3e33dec` 共 **41** 个提交（含基线快照 `5dee9a03`、文档提交 `e3e33dec`）。截至 dev `091a01f7`，总历史已有 55 个后续提交；其中继续跟进 6 个 Review 修复提交、2 个聊天功能提交和 1 个 release 提交；4 个 docs-only 提交与 1 个纯同步 merge 记账但不冒充代码深审。
+- 当前最新代码 Review 只读来源：主工作树 dev HEAD `091a01f7`，不在主工作树改文件。doc 分支仍停在 `2b67f339`；未对分支做同步/合并，因而对 `7f0c6503` / `c1322b3b` 的测试证据是在 dev 当前树读取并运行定向测试取得的。
 - 重点风险域：Agent 流程/工具、聊天上下文与会话压缩、数据迁移与向后兼容、文件 I/O 与导入导出、并发协调、鉴权/安全、前端状态与持久化。
 - 已知限制：巨型提交的 fixtures / recordings / snapshots / 批量 sidecar 只抽查，不逐行读；triage 不等于逐行审完，表中状态已如实区分。
 
@@ -22,7 +23,7 @@
 
 `pending` 未审 / `triaged` 仅读提交说明、stat、文件清单或少量抽查 / `deep-reviewed` 已读第一方源码与测试 / `fixed` 发现并修复（记录在 candidates） / `not-bug` 写测试或代码证据证伪 / `unconfirmed` 有疑点但无法稳定判定 / `excluded` 不纳入（初始导入）/ `docs-only` 仅文档。
 
-## 41 个提交进度表
+## 提交进度表（原始 41 项 + 后续跟进）
 
 | # | 提交 | 日期 | 主题 | 文件/增删 | 风险 | 状态 |
 |---|---|---|---|---|---|---|
@@ -67,6 +68,20 @@
 | 39 | 5f0b83bd | 12-25 | feat(chat): add manual session compaction | 14 / +724 -5 | 会话压缩/持久化（高） | fixed（C-001，`d130abae`） |
 | 40 | 5dee9a03 | 12-25 | chore: snapshot current work as dev baseline | 29 / +2377 -93 | 配置迁移/设置（高） | deep-reviewed（部分） |
 | 41 | e3e33dec | 12-25 | docs(compaction): add usage and auto compaction design | 2 / +293 | docs-only | triaged |
+| 42 | d130abae | 12-25 | fix(chat): allow replacing a stale compaction checkpoint | 2 / +42 -1 | Compact 并发 | fixed（C-001） |
+| 43 | b07a6491 | 12-25 | fix(chat): cap pending selection cards at SELECTION_CONTEXTS_MAX | 6 / +54 -2 | 前端/边界 | fixed（C-002） |
+| 44 | 26380764 | 12-25 | test(debug): derive browser reason whitelist from BROWSER_HINTS | 1 / +2 -1 | 测试过期 | fixed（C-007） |
+| 45 | 91b451ee | 12-25 | fix(tools): let tests drain fire-and-forget profile reconciles | 2 / +30 -6 | 测试隔离/事务 | fixed（C-006） |
+| 46 | 67ff9ec4 | 12-25 | docs: sync design docs with reviewed implementation | 23 / docs | docs-only | docs-only |
+| 47 | b0e9a201 | 12-25 | docs: add end-user manual | 10 / +2007 | docs-only | docs-only |
+| 48 | 0b7aa1b8 | 12-25 | docs(review): record first two review rounds | 4 / +340 | Review 记录 | docs-only |
+| 49 | 8d457127 | 12-25 | fix(chat): serialize lazy session backfill with mutations | 2 / +123 -28 | session 并发 | fixed（C-009） |
+| 50 | fce2f738 | 12-25 | fix(wrongbook): lock cumulative graduation semantics | 2 / +89 -2 | 错题本累计毕业 | fixed（C-008，产品拍板） |
+| 51 | 2b67f339 | 12-25 | docs(review): record round 3 review findings and decisions | 4 / +94 -24 | Review 记录 | docs-only |
+| 52 | 7f0c6503 | 12-25 | feat(chat): add context budget diagnostics | 4 / +125 | 上下文预算 | deep-reviewed（当前 dev 只读核心 + 定向测试） |
+| 53 | c1322b3b | 12-25 | feat(chat): add automatic session compaction | 45 / +2280 -413 | 会话压缩/预算（高） | deep-reviewed（当前 dev 核心路径 + 定向测试） |
+| 54 | 2a9bb8b4 | 12-25 | merge: sync doc worktree into dev | integration merge | 同步 | excluded (integration merge) |
+| 55 | 091a01f7 | 12-25 | release: bump version to 3.0.0 | 6 / +11 -11 | release/version | triaged（只改包版本） |
 | — | 966150f5 | — | release: KnowledgeWorld 2.2.0（初始导入） | 4562 files | — | excluded: initial import |
 
 > `deep-reviewed（部分）` = 已读该提交的核心第一方代码与新增测试，但尚未覆盖全部边缘调用方；后续轮次继续。
@@ -76,6 +91,7 @@
 ## 当前 cursor 与下一步
 
 - cursor（第 3 轮结束）：`1863b7cb` 已完成核心 + 边界复查（C-010 结论 not-bug；`retireLegacyNormalizationIsolation` 由既有 legacy-upgrade 测试覆盖）；`1e147b71` 已深读 `journal.ts` / `lock-manager.ts` / `process-ownership.ts` / `recovery.ts` / `session-turn-registry.ts` 与 `chat-service.ts` 锁/事务改造，发现并修复 C-009；`map-service.ts` 只读了 `withWriteLock/withWriteLockTimed/withRevisionedWrite/withStableRead/getLockHolder` 等入口与部分调用方，**尚未**逐条覆盖所有写方法/调用方。
+- 第 4 轮（本轮由 lead 接续，Reviewer 子代理因额度错误退出）：只读复核 dev 新提交 `7f0c6503` / `c1322b3b` 的上下文估算、自动 Compact 协调、失败/取消/硬预算和 config/UI 设置；未确认新的代码 bug。dev 当前树定向测试 `chat-context-budget.test.ts`、`chat-auto-compaction.test.ts`、`chat-compaction-summary.test.ts`、`chat-session-compaction.test.ts`、`config-auto-compaction.test.ts` 共 **52/52 PASS**，完整日志 `data/logs/review/2026-12-26-auto-compaction-focused.log`。N-008/N-009 的边界与证据见 `not-bugs.md`。
 - 下一步建议（按风险/新提交优先）：
   1. `1e147b71` 剩余：`map-service.ts` 的写方法/事务调用方、`journal-model.ts` 的 `applyJournalStep` 指纹语义、`map/domains.ts`、`map/observation-tokens.ts`、`git-pending-snapshots.ts`；
   2. `2099c315`（答案逐项解析 V3）、`d423ef29`（笔记 direct tool edits / summarize）；

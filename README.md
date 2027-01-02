@@ -1,40 +1,114 @@
-# Knowledge World
+# KnowledgeWorld
 
-面向**小学生**的KnowledgeWorld。以**知识地图**（d3.js树状可视化）为核心界面，通过**AI对话**驱动学习、复习和知识管理。不是一个聊天机器人，而是一个能操作知识地图、生成学习内容的Agent。
+面向学生的 AI 学习工具：以**知识地图**为核心，通过 **AI 对话**驱动学习、复习和知识管理。它不只是一个聊天机器人，而是一个能直接操作知识地图、生成学习页面、编辑笔记、出题评估的 Agent。
 
-## 产品形态
+## 功能
 
-Web应用 / 桌面应用（Electron），布局根据设备自动切换：
+### 知识地图
 
-### 桌面端（PC / Electron）
+- **树状可视化**：学科 → 知识节点 → 学习页面 / 笔记 / 错题本逐层展开；支持拖拽平移、缩放、展开/折叠子节点、双击聚焦子树和「回到全景」。
+- **学习状态**：未访问 / 需复习 / 已掌握，用节点颜色区分，可在节点菜单中手动标记。
+- **节点类型**：学科/知识节点、学习页面（介绍页、复习页、测验页、参考页等）、笔记（📝）、错题本（📕）、前置引用（🔗 只读软链接）。
+- **节点操作**（右键 / 手机长按）：打开页面、笔记或错题本，插入子节点（`Insert`）、双击改名、添加前置引用、新建笔记、导入 HTML、导出子树或全部、导入子树、跨图复制/移入、在浏览器中打开等。
+- **编辑模式**：单击、`Ctrl`/`Shift` 或框选多选节点；剪切、复制、粘贴移动子树；批量删除；撤销。
+- **搜索**：`Ctrl+K`（macOS `⌘K`）同时搜索节点标题和页面/笔记正文；支持「同时包含 / 任一 / 整句」匹配。标题命中会定位并高亮节点，正文命中直接打开对应页面或笔记。
+- **多地图**：新建、切换、重命名、归档、恢复地图；支持跨图复制/移入（可预览、可撤销）和操作记录；可接入已有数据目录。
+- **导入导出**：导出子树或整张地图为 ZIP（导出前预览）；导入 ZIP（挂载位置、ID 前缀、冲突处理）；给还没有页面的节点导入本地 HTML。
+- **回收站**：恢复被删除的节点。
+- **浏览状态**：展开/折叠、选中节点、缩放视图按地图保存在本机，刷新后恢复。
 
-```
-+------------------------------------------+------------------+
-|           知识地图 (d3.js)                |   AI 对话框      |
-|           占 2/3 宽度                    |   占 1/3 宽度    |
-|   - 节点颜色 = 学习状态                  |   - 聊天输入     |
-|   - 点击展开/折叠子节点                  |   - SSE流式回复   |
-|   - 拖拽/缩放                            |   - Markdown渲染  |
-|   - 搜索定位节点                          |   - LaTeX公式    |
-+------------------------------------------+------------------+
-```
+### AI 对话
 
-### 移动端（手机浏览器）
+- **对话即操作**：多轮工具调用 Agent，可在对话中创建/更新/移动节点、生成和修改学习页面、读写笔记、出题与评估、规划学习路线等。
+- **会话管理**：多会话新建、切换、重命名、删除；会话按地图分开保存；长会话可「加载更早的消息」。
+- **模型切换**：全局默认模型与会话级模型，支持思考档位；对话区显示上下文用量及 token、缓存命中统计。
+- **当前上下文**：输入框上方可折叠的上下文卡片，记录「当前选中节点 / 当前笔记 / 当前学习页面 / 当前考试」；打开对象时自动跟随，也可从最近列表手动切换或清空。
+- **划选「问问 AI」**：在学习页面、笔记、错题本中选中文字，右键（手机端为「问问 AI」气泡）即可调用预设提示词、补充要求、发送到会话，或填入引用卡片。单条消息最多 20 张引用卡片，每张可带独立要求；预设提示词可在面板中管理并跨设备同步。
+- **图片附件**：支持 PNG / JPEG / WebP / GIF，单张不超过 20 MB，单次最多 8 张（需模型支持图片输入）。
+- **提问卡片**：AI 需要确认时弹出选项卡片，可点选或补充说明；超时自动按默认选项继续。
+- **总结至笔记**：把 AI 回答（或选中的一段）按「详细 / 经典 / 方便记忆」三种方式总结，追加到当前笔记。
+- **节点引导词**：选中节点后，若已有引导词，点 💡 可查看 AI 推荐的引导话题。
+- **会话压缩**：输入 `/compact` 手动将较早的会话整理为摘要（不删除原始聊天记录）；设置中可开启「自动压缩较长的聊天会话」（默认关闭）。
+- **长程任务**：批量建页等大任务自动转到后台运行，消息流内嵌进度面板与状态条，可取消，完成后有终态摘要与提示音。
+- **其他**：工具调用卡片开关、提示音开关、停止生成、自动生成会话标题。
 
-```
-+------------------------------------------+
-|  MobileHeader（标题、返回、重置焦点）     |
-+------------------------------------------+
-|                                          |
-|  内容区（知识地图 / 页面 / 聊天）        |
-|  根据底部导航切换视图                    |
-|                                          |
-+------------------------------------------+
-|  MobileBottomNav（地图 / 页面 / 聊天）   |
-+------------------------------------------+
-```
+### 学习页面
 
-节点颜色：灰色=未访问，蓝色=学习中，绿色=已掌握，橙色=待复习
+- **AI 生成 HTML 页面**：根据对话生成介绍页、复习页、测验页、参考页等；页面支持公式（LaTeX）、示意图、互动动画。
+- **标签页**：页面在标签页中打开，支持切换、关闭、在浏览器中打开；页面被 AI 更新后显示刷新提示，手动刷新，避免冲掉正在填写的作答。
+- **归档**：被替换的旧页面自动归档，旧链接仍可打开预览。
+- **页面审核**：可设为「关闭 / 智能 / 始终」；视觉审核（截图检查）可设为「不检查 / 按需 / 每次」，并可选审核模型；审核失败可自动修复并复验。
+- **内容生成设置**：介绍页生成方式（单步 / 单文件）、页面风格（示意图为主 / 动图为主）。
+- **导入 HTML**：没有页面的节点可手动导入本地 `.html` 文件（≤ 20 MB）。
+
+### 笔记
+
+- **块编辑器**：内容以 Markdown 保存，支持 GFM：标题（H1–H6）、折叠标题、折叠列表、引用、无序 / 有序 / 待办列表、表格、代码块、分割线、链接、图片、加粗 / 斜体 / 删除线 / 行内代码等。
+- **数学公式**：行内 `$...$`、独立 `$$...$$`；公式弹窗实时预览、LaTeX 命令自动补全、`$$`+Enter 快捷插入、`Ctrl+Shift+M` 将文本转为公式。
+- **编辑辅助**：工具栏、`/` 斜杠命令与快捷键（`?` 查看命令与快捷键）；大纲面板按标题层级导航，可收起/展开并点击定位；查找与替换；撤销 / 重做；表格增删行列；代码块一键复制；安全链接（http/https/mailto）；图片上传与粘贴。
+- **保存与同步**：自动保存；保存失败或有未保存改动时保留本机草稿并可恢复；多窗口/多端版本同步，冲突时提供只读「解决冲突」对比视图。
+- **本篇历史**：查看该笔记的历史版本（Markdown 与配图），恢复到任意版本（恢复本身也生成新版本）。
+- **只读与引用**：支持只读打开与引用只读；桌面端可在浏览器中打开独立笔记页（与主窗口同步）。
+- **导出与删除**：下载 Markdown（含本地图片时打包 ZIP）；移到回收站。
+- **AI 编辑笔记**：在对话中直接新建或修改笔记（局部替换、追加、整篇重写），每次修改生成历史版本。
+
+### 测验与错题本
+
+- **测验 / 练习页**：统一为 `page:quiz`，由 AI 生成；支持单选、多选、填空、计算 / 问答等题型；作答自动保存在本机，可清除答题记录重做。
+- **本地即时批改**：点击「提交答案」当场核对对错并显示解析与百分制得分；没有标准答案的题标记「待 AI 评估」。
+- **AI 评估**：点击「评估并录入错题本」，AI 评估作答、更新概念掌握度与薄弱点，并把答错题按知识点归入错题本。
+- **错题本（📕）**：展示薄弱概念、已掌握（毕业）与总错题统计，支持按知识分类筛选；展开可看题干、选项、你的答案、正确答案与解析。
+- **毕业规则**：同一概念累计答对 3 次即毕业（答错不清零累计答对次数）。
+- **错题本划选**：可选中文字直接「问问 AI」。
+
+### 学习计划
+
+- **自动规划**：成体系的学习目标会自动进入学习计划流程：目标细化 → 摸底卷 → 建计划 → 批量建页 → 推进与回顾。
+- **计划面板**：以卡片展示目标、阶段与进度，可手动开始、暂停、恢复、推进、放弃（两步确认）。
+- **地图联动**：计划条目可跳转地图节点；节点改名、合并、删除后引用自动跟随或解绑。
+- **导入导出**：计划可导出为 ZIP，导入时按冲突弹窗处理（可选是否包含页面）。
+
+### 学习画像
+
+- **我的画像**：展示学生信息（学段、自我描述及 AI 推断特征）与各学科掌握情况（已掌握 / 学习中 / 薄弱 / 未评估）。
+- **自动更新**：测验评估后自动回写掌握度与薄弱点；画像信息充足时，新学习计划自动跳过摸底卷。
+
+### Skill 管理
+
+- **Skill**：教 AI 办事的技能包，在合适场景由 AI 自动激活，不用每次重复交代。
+- **管理面板**：查看内置与自建 Skill，启用 / 停用、修改展示名、删除；「用对话创建」可在聊天中描述规则创建新 Skill，下一轮生效。
+- **内置 Skill**：覆盖学习、测验、复习回顾、页面编写、物理精讲、批量任务、Skill 编写等场景。
+
+### 内置依赖树
+
+- **前置知识库**：数学、物理、化学、生物四学科的前置知识关系数据，AI 在规划学习计划、补前置、摸底时查询。
+- **画布编辑器**：缩放、适应窗口、搜索定位；新增 / 编辑节点与依赖边、拖拽走向、撤销重做、聚焦前置闭包。
+- **数据管理**：保存为 YAML 并自动创建 Git 快照；支持导入他人 YAML、多文件目录管理。
+
+### 历史与版本
+
+- **历史管理**：查看版本列表（操作描述 + 时间），只读预览历史版本，一键回退（回退也会生成新版本，不删除历史）。
+- **自动快照**：AI 对话前后、移动 / 批量删除 / 克隆节点前、导入前、依赖图保存时自动创建 Git 快照。
+- **前提**：历史与快照依赖本机安装 Git；未安装 Git 不影响其他功能。
+
+### 模型与设置
+
+- **LLM 配置**：连接 → 模型两层管理，一个连接可包含多个模型；内置 DeepSeek、火山方舟、OpenCode Go、Command Go、Google Gemini 预设，也支持自定义网关。
+- **协议**：OpenAI、OpenAI Responses、Anthropic、Google；支持代理地址与无状态 Responses（兼容中转端点）。
+- **模型参数**：上下文窗口、最大输出、思考档位 / 思考模式与预算、图片输入声明；支持测试连接、获取模型列表、按模型 ID 自动补全参数、复制配置。
+- **默认与切换**：连接默认模型、全局默认连接、会话级模型；导出的 `.kw-llm.json` 配置不含 API Key。
+- **界面**：简体中文 / 繁體中文 / English；配色方案：默认 / 护眼 / 高对比度。
+- **内容生成**：介绍页生成方式、页面风格、页面审核与视觉审核。
+- **自动压缩**：自动压缩较长聊天会话的开关（默认关闭）。
+- **数据**：桌面端可查看并切换数据存储目录；API Key 不回显，也不随配置导出。
+- **帮助**：内置使用说明书（桌面端左侧栏书本图标或 `F1`，手机端「更多 → 使用说明书」）；关于页显示版本与构建信息；检查更新打开 Releases 页面。
+- **登录认证（可选）**：浏览器部署时设置 `AUTH_USERNAME` / `AUTH_PASSWORD` 启用登录；桌面端免登录。
+
+### 多端使用
+
+- **桌面端（Electron）**：Windows 安装包 / macOS DMG；本地数据、无需手动启动服务；可切换数据目录；「在浏览器中打开（网页版）」可打开本地网页版，局域网内手机可直接访问。
+- **浏览器端**：管理员部署的 Web 服务；宽屏为三栏布局，窄屏自动切为单栏。
+- **手机端**：手机浏览器访问，底部导航（地图 / 对话 / 页面 / 更多），长按节点打开菜单。
 
 ## 下载安装
 
@@ -43,492 +117,68 @@ Web应用 / 桌面应用（Electron），布局根据设备自动切换：
 - Windows：`KnowledgeWorld-<version>-setup.exe`（NSIS 安装程序）
 - macOS：`KnowledgeWorld-<version>.dmg`（Universal，当前未签名）
 
-本应用已移除自动增量更新，不会连接任何自动更新服务器。桌面端左侧栏的“检查更新”按钮会直接打开上述 Releases 页面，由用户手动下载新版本。macOS 未签名包首次打开时需右键 → 打开（或在“系统设置 → 隐私与安全性”中选择“仍要打开”）。
-
-## 技术栈
-
-| 层 | 技术 | 说明 |
-|----|------|------|
-| 语言 | TypeScript（strict, ESM） | 全项目统一 ESM，目标 ES2022 |
-| 前端 | React 19 + Vite 6 + d3.js | SPA + KaTeX数学公式 + Markdown渲染 |
-| 后端 | Node.js + Fastify 5 + TypeScript | SSE流式推送（fastify-sse-v2） |
-| 桌面端 | Electron 34 + electron-builder | IPC传输层，Windows NSIS 安装包 / macOS DMG |
-| AI/Agent | Vercel AI SDK v6 (`ai` + `@ai-sdk/openai` + `@ai-sdk/anthropic`) | streamText流式对话，generateText结构化输出 |
-| 数据校验 | Zod | 前后端共享Schema，运行时校验+TS类型推导 |
-| 存储 | 文件系统（fs-extra） | 无数据库，每用户一个目录 |
-| 版本管理 | simple-git | 用户目录git自动commit |
-| 测试 | Vitest + node --test + Playwright | mock测试 + 真实LLM录制回放 + E2E |
-| 包管理 | npm workspaces | Monorepo `packages/*` |
-
-## Monorepo结构
-
-npm workspace monorepo，根目录 `package.json` 的 `workspaces: ["packages/*"]`。
-
-```
-packages/
-  shared/     # 前后端共享：Zod Schema + TS类型（MapRoot, KnowledgeNode, Intent, LLMConfig, Quiz, WrongBook, Replay, Share, VersionHistory）
-  backend/    # Fastify后端：routes/ services/ agents/ test-cases/ test-real/
-  frontend/   # React前端：components/ services/ contexts/
-  electron/   # Electron桌面端：main.ts + preload.js + IPC handlers
-```
-
-依赖关系：`backend` → `shared`，`frontend` → `shared`，`electron` → `backend` + `shared`。前后端不直接依赖。
-
-## AI Agent架构
-
-### Tool Calling 多轮循环
-
-```
-用户输入 + selected_node_id
-  → 组装AgentContext → streamText(带tools, maxToolRoundtrips:5)
-  → [多轮循环: LLM调用 → tool执行 → 刷新AgentContext → LLM再调用...]
-  → SSE(text/tool_call_start/tool_call_end/done)
-```
-
-核心设计：
-- **无显式意图分类器**：LLM 选择调用哪个 tool 本身就是意图识别
-- **多轮自主循环取代 Task 调度**：复杂请求通过 maxToolRoundtrips 自然展开
-- **每轮刷新 AgentContext**：tool 执行后刷新 map_summary/selected_node
-- **Guard 分层**：外层 wrapTool（Loop Breaker + 确定性校验） + 内层 execute（教育策略 Guard）
-
-### 16个Tools
-
-| # | Tool | 用途 |
-|---|------|------|
-| 1 | `create_node` | 创建知识节点（可选HTML页面） |
-| 2 | `update_mastery` | 更新节点掌握度 |
-| 3 | `get_node` | 获取节点详情（可选HTML正文） |
-| 4 | `update_status` | 更改节点状态（未访问/已掌握/待复习） |
-| 5 | `search_nodes` | 按标签/状态/层级/类型搜索节点 |
-| 6 | `record_progress` | 记录学习行为（开始学习/完成页面/测验结果/复习） |
-| 7 | `move_node` | 移动节点到新父节点 |
-| 8 | `add_relation` | 添加节点间关联边 |
-| 9 | `delete_node` | 删除叶子节点 |
-| 10 | `edit_html` | 编辑已有HTML（主页面或viz文件） |
-| 11 | `update_node` | 更新节点元数据（标签/层级/年级/tags）或HTML |
-| 11b | `merge_nodes` | 合并多个同级节点 |
-| 12 | `add_intermediate_node` | 在父节点和子节点间插入分组节点 |
-| 13 | `plan_intro_page` | 规划介绍页结构（多步模式） |
-| 14 | `generate_viz` | 生成可视化HTML（多步模式） |
-| 15 | `create_intro_page` | 组装介绍页（多步模式） |
-| 16 | `evaluate_quiz_answers` | LLM评估测验答案（两步提交：checkAnswers + evaluateAnswers） |
-
-详细设计见 `docs/核心agent设计/` 目录。
-
----
+本应用已移除自动更新，不会连接任何自动更新服务器。桌面端左侧栏的「检查更新」按钮会直接打开上述 Releases 页面，由用户手动下载新版本。macOS 未签名包首次打开时需右键 → 打开（或在「系统设置 → 隐私与安全性」中选择「仍要打开」）。
 
 ## 运行项目
 
-### 前置条件
+### 环境要求
 
-- Node.js ≥ 18
-- npm ≥ 9
-- LLM API Key（DeepSeek / OpenAI / Anthropic 等）
+- Node.js **20.19.1**（与 Electron 内置 Node 版本一致）
+- npm 10.x
 
 ### 配置
 
 ```bash
 cp .env.example .env
-# 编辑 .env，至少填入 LLM_API_KEY
 ```
+
+模型 API Key 在首次启动后于应用内「设置 → LLM 配置」填写，无需写入 `.env`。
 
 主要环境变量：
 
 | 变量 | 默认值 | 说明 |
 |------|--------|------|
-| `LLM_API_KEY` | — | LLM API密钥（必填） |
-| `LLM_BASE_URL` | `https://api.deepseek.com` | LLM API地址 |
-| `LLM_MODEL` | `deepseek-v4-flash` | 默认模型 |
-| `LLM_PROVIDER` | `deepseek` | 提供商 |
-| `LLM_PROTOCOL` | `openai` | 协议（openai / anthropic） |
 | `BACKEND_PORT` | `3001` | 后端端口 |
 | `FRONTEND_PORT` | `5173` | 前端端口 |
 | `DATA_DIR` | `./data` | 数据目录 |
 | `AUTH_USERNAME` / `AUTH_PASSWORD` | 空（跳过认证） | 可选登录认证 |
+| `DEBUG_TOKEN` | 空（关闭） | 调试页访问令牌 |
 
-### 开发模式（Web）
+### 开发模式
 
 ```bash
-# 安装依赖
 npm install
 
-# 启动后端
-cd packages/backend && npm run dev        # 默认端口 3001
+# Windows
+scripts\start.bat
 
-# 启动前端
-cd packages/frontend && npm run dev       # 默认端口 5173
-
-# 打开浏览器
-# http://localhost:5173
+# macOS / Linux
+bash scripts/start.sh
 ```
 
-也可用一键脚本：
+也可以分别启动：
 
 ```bash
-scripts/start.sh       # Linux
-scripts\start.bat      # Windows
+npm run dev -w packages/backend    # http://localhost:3001
+npm run dev -w packages/frontend   # http://localhost:5173
 ```
 
-### 开发模式（Electron桌面端）
+### 桌面端
 
 ```bash
-cd packages/electron && npm run dev
+npm run dev -w packages/electron   # 开发模式运行 Electron
+scripts\build_exe.bat              # Windows 打包 NSIS 安装包
 ```
 
-### 生产构建
+### 测试
 
 ```bash
-npm run build                          # shared → backend → frontend
-cd packages/backend && npm start       # 运行编译后端
-# 前端静态文件在 packages/frontend/dist
+node scripts/test.mjs smoke        # 提交前快速回归
+node scripts/test.mjs pre-commit   # 全量 mock 测试
+node scripts/test.mjs full         # 全量（含浏览器 / E2E / 真 LLM）
 ```
 
-### 构建桌面安装包
+## 文档
 
-```bash
-cd packages/electron && npm run pack   # 生成 Windows NSIS 安装包
-```
-
----
-
-## 测试
-
-所有测试命令需在 `packages/backend/` 目录下执行，或用 `-w @knowledge-world/backend` 指定 workspace。
-
-### 录制/回放原理
-
-真实 LLM 测试**不是每次都调用 LLM**。首次运行时会调用真实 LLM 并录制其响应到 `recorded-responses.json`；后续运行默认回放录制结果，0 token 消耗。只有当录制不存在、或 system prompt/tool 定义变化导致 hash 不匹配时，才会调用真实 LLM 并更新录制。录制仅在测试通过时写入磁盘，失败不保存。
-
-### npm 测试命令
-
-| 命令 | 说明 | 预期耗时 |
-|------|------|---------|
-| `npm test` | 日常开发：跑全部 mock 测试，**不含真实 LLM** | ~11s |
-| `npm run test:cases` | 只跑 `src/test-cases/` 目录的用例 | — |
-| `npm run test:real` | 真实 LLM 测试（mixed-cache-test 模式：有录制回放，无录制调真实 LLM） | — |
-| `npm run test:real:record` | 真实 LLM 测试 + 录制（force-real-and-record 模式） | 取决于LLM响应 |
-| `npm run test:real:force` | 真实 LLM 测试，不录制（force-real 模式） | 取决于LLM响应 |
-| `npm run test:real:only-cached` | 只跑有录制的用例，无录制则跳过（only-cached 模式） | — |
-| `npm run test:all` | 全量：mock + real（mixed-cache-test 模式） | ~55s |
-
-```bash
-cd packages/backend
-
-# 日常开发，快速验证
-npm test
-
-# 只看测试用例
-npm run test:cases
-
-# 跑真实 LLM（默认 mixed-cache-test：优先回放录制，无录制则调真实 LLM）
-npm run test:real
-
-# 强制调真实 LLM 并录制
-npm run test:real:record
-
-# 强制调真实 LLM，不录制
-npm run test:real:force
-
-# 只跑有缓存的用例（0 token）
-npm run test:real:only-cached
-
-# 全量跑
-npm run test:all
-```
-
-从 monorepo 根目录也可用 `-w` 指定：
-
-```bash
-npm test -w @knowledge-world/backend
-npm run test:all -w @knowledge-world/backend
-```
-
-### 真实 LLM 测试模式（realMode）
-
-每个真实 LLM 用例可选以下模式（以单个用例为粒度，通过 `TEST_REAL_MODE` 环境变量控制，默认 `mixed-cache-test`）：
-
-| realMode | 该用例有录制 | 该用例无录制 | 录制 hash 不匹配 | 写盘？ |
-|---|---|---|---|---|
-| `force-real` | 真实LLM | 真实LLM | 真实LLM | 否 |
-| `force-real-and-record` | 真实LLM | 真实LLM | 真实LLM | 是（已迁移用例：断言全过后覆盖；未迁移旧用例：跑完即写；默认串行） |
-| `mixed-cache-test`（默认） | 回放录制(0 token) | 真实LLM | 真实LLM | **否**（只验行为，不再隐式自愈） |
-| `only-cached` | 回放录制(0 token) | skip | skip | 否 |
-| `refresh` | 回放录制(0 token) | skip | **回放录制(0 token)** | 已迁移用例：断言全过后只刷新 `prompt_hash`；未迁移旧用例：只回放不写 |
-
-**录制文件**：`test-cases/{caseId}/recorded-responses.json`（**进 git**；`data-test/` 输出目录才 gitignore）
-
-**录制写入条件**：`runCase` 无抛错 **且** 断言全通过时才写入。fail/error 时不保存。
-
-**prompt hash 失效**：当 system prompt 或 tool 定义变化时，已有录制的 hash 会不匹配，视为无录制。
-
-### CLI 测试命令
-
-```bash
-cd packages/backend
-
-# 列出所有测试用例及运行状态（含录制状态）
-node --import tsx src/test-cases/_runner/cli.ts list
-
-# 运行指定用例（mock 模式）
-node --import tsx src/test-cases/_runner/cli.ts run 02-create-fraction-node --mode mock
-
-# 运行指定用例（真实 LLM 模式，默认 mixed-cache-test）
-node --import tsx src/test-cases/_runner/cli.ts run 02-create-fraction-node --mode real
-
-# 运行指定用例并录制
-node --import tsx src/test-cases/_runner/cli.ts record 02-create-fraction-node
-
-# 查看用例运行结果
-node --import tsx src/test-cases/_runner/cli.ts show 02-create-fraction-node
-
-# 启动服务器并在浏览器中查看用例数据
-node --import tsx src/test-cases/_runner/cli.ts view 02-create-fraction-node
-```
-
-### 真实 LLM 配置
-
-真实 LLM 测试需要 API Key 配置，二选一：
-
-**方式一：test-config.json（推荐）**
-
-```bash
-cd packages/backend/src/test-cases
-cp test-config.example.json test-config.json
-# 编辑 test-config.json，填入真实 LLM 配置
-```
-
-**方式二：环境变量**
-
-在 `.env` 或环境中设置：
-
-```bash
-LLM_API_KEY=sk-xxx
-LLM_BASE_URL=https://api.deepseek.com
-LLM_MODEL=deepseek-v4-flash
-LLM_PROVIDER=deepseek
-LLM_PROTOCOL=openai
-```
-
-### 查看测试数据
-
-启动后端和前端后，打开浏览器访问：
-
-```
-http://localhost:5173/?page=test
-```
-
-测试页面功能：
-- 左侧：用例列表 + mock/real 运行按钮
-- 右上：SSE 事件时间线 + 工具调用卡片 + AI 回复文本
-- 右下：知识地图（自动加载测试用例数据）
-
----
-
-## 数据存储
-
-**不用数据库**，所有数据以文件形式存储在 `packages/backend/data/{user_id}/` 下：
-
-```
-data/default/              # MVP单用户
-  config.json              # 用户配置（LLM设置、内容生成模式等）
-  map.json                 # 顶层知识树
-  nodes/{nodeId}/          # 各知识节点详情
-    node.json              # 结构字段（id/label/parent/status/children/level/tags/relations/type）
-    mastery.json           # 掌握度字段（mastery/first_learn/last_review/grade/last_topic）
-    {nodeId}.html          # AI生成的学习页面（Page=Node模型）
-    quiz-evaluation.json   # 测验评估结果（quiz/exercise类型节点）
-    viz/                   # 可视化文件目录
-  chat-history.json        # 对话历史（多会话）
-  actions.jsonl            # 学习记录流
-  nodes/_trash.json        # 回收站
-  nodes/_inbox.json        # 收件箱
-  nodes/_orphan.json       # 孤立节点
-  wrongbook.json           # 错题本（聚合）
-```
-
-设计理由：MVP阶段追求简单，文件即数据，用户间完全隔离。架构预留数据库迁移空间。数据格式版本化（V1→V2→V3），启动时自动迁移。
-
-初始知识框架为中国小学5学科：数学(math)、语文(chinese)、英语(english)、科学(science)、通识(general)。
-
-## API设计
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/health` | 健康检查 |
-| **知识地图** | | |
-| GET | `/api/map/{userId}` | 获取完整知识地图 |
-| POST | `/api/map/{userId}/nodes` | 创建节点 |
-| PUT | `/api/map/{userId}/nodes/{nodeId}` | 更新节点 |
-| POST | `/api/map/{userId}/nodes/batch-delete` | 批量删除节点 |
-| **AI对话** | | |
-| POST | `/api/chat/{userId}` | 发送消息，SSE流式返回 |
-| GET | `/api/chat/{userId}/history` | 获取对话历史 |
-| GET | `/api/chat/{userId}/sessions` | 获取会话列表 |
-| POST | `/api/chat/{userId}/sessions` | 创建新会话 |
-| PUT | `/api/chat/{userId}/sessions/{sessionId}/activate` | 激活会话 |
-| POST | `/api/chat/{userId}/sessions/{sessionId}/archive` | 归档会话 |
-| DELETE | `/api/chat/{userId}/sessions/{sessionId}` | 删除会话 |
-| PUT | `/api/chat/{userId}/sessions/{sessionId}/title` | 更新会话标题 |
-| GET | `/api/chat/{userId}/guidance` | 获取引导词 |
-| **用户配置** | | |
-| GET | `/api/config/{userId}` | 获取用户配置 |
-| PUT | `/api/config/{userId}` | 更新用户配置 |
-| GET | `/api/config/{userId}/llms` | 获取LLM配置列表 |
-| POST | `/api/config/{userId}/llms` | 添加LLM配置 |
-| PUT | `/api/config/{userId}/llms/{name}` | 更新指定LLM配置 |
-| DELETE | `/api/config/{userId}/llms/{name}` | 删除LLM配置 |
-| PUT | `/api/config/{userId}/active-llm` | 切换活跃LLM |
-| PUT | `/api/config/{userId}/content-gen` | 更新内容生成模式 |
-| **页面** | | |
-| GET | `/api/pages/{userId}/{nodeId}/{fileName}` | 提供节点HTML页面 |
-| GET | `/api/pages/{userId}/{nodeId}/viz/{fileName}` | 提供viz可视化文件 |
-| **测验** | | |
-| POST | `/api/quiz/{userId}/record` | 记录测验结果 |
-| GET | `/api/quiz/{userId}/{nodeId}/evaluation` | 获取测验评估 |
-| **错题本** | | |
-| GET | `/api/wrongbook/{userId}/{nodeId}` | 获取节点错题 |
-| GET | `/api/wrongbook/{userId}/knowledge/{knowledgeNodeId}` | 获取知识点错题 |
-| **知识分享** | | |
-| GET | `/api/share/{userId}/export/{nodeId}` | 导出知识子树 |
-| GET | `/api/share/{userId}/export-full` | 导出完整知识树 |
-| POST | `/api/share/{userId}/preview` | 预览导入子树 |
-| **版本历史** | | |
-| GET | `/api/history/{userId}/commits` | 获取git提交历史 |
-| POST | `/api/history/{userId}/revert-to` | 回滚到指定版本 |
-| GET | `/api/history/{userId}/preview/{commitHash}` | 预览版本差异 |
-| GET | `/api/history/{userId}/file/{commitHash}/*` | 获取历史文件 |
-| **认证** | | |
-| POST | `/api/auth/login` | 登录 |
-| POST | `/api/auth/logout` | 登出 |
-| GET | `/api/auth/status` | 登录状态 |
-| **回放（调试）** | | |
-| GET | `/api/replay/{userId}/steps` | 获取回放步骤（需ENABLE_REPLAY_API） |
-
-前端通过Vite dev server的proxy转发请求到后端。Electron桌面端通过IPC通信。
-
-## 关键文件索引
-
-### 后端
-
-| 文件 | 作用 |
-|------|------|
-| `packages/backend/src/index.ts` | Fastify入口，注册路由和CORS |
-| `packages/backend/src/config.ts` | 全局配置（dotenv读取环境变量） |
-| `packages/backend/src/routes/chat.ts` | AI对话API，SSE流式返回，多会话管理 |
-| `packages/backend/src/routes/map.ts` | 知识地图API，节点CRUD |
-| `packages/backend/src/routes/config.ts` | 用户配置API，LLM配置管理 |
-| `packages/backend/src/routes/pages.ts` | 页面/viz文件静态服务 |
-| `packages/backend/src/routes/share.ts` | 知识子树导出/预览/导入 |
-| `packages/backend/src/routes/quiz.ts` | 测验评估API |
-| `packages/backend/src/routes/wrongbook.ts` | 错题本API |
-| `packages/backend/src/routes/history-routes.ts` | 版本历史/回滚API |
-| `packages/backend/src/routes/auth-routes.ts` | 认证API（登录/登出） |
-| `packages/backend/src/routes/replay-routes.ts` | 回放API（需ENABLE_REPLAY_API） |
-| `packages/backend/src/agents/agent-flow.ts` | Agent核心流程：streamText多轮循环，SSE事件发射 |
-| `packages/backend/src/agents/tools.ts` | 16个Agent Tools定义与实现 |
-| `packages/backend/src/agents/guard.ts` | Guard分层：LoopBreaker + 确定性校验 + 教育策略 |
-| `packages/backend/src/agents/context.ts` | AgentContext构建与刷新 |
-| `packages/backend/src/agents/wrapTool.ts` | Tool包装：guard + loopBreaker + SSE事件 |
-| `packages/backend/src/agents/quiz-evaluate.ts` | 测验评估：LLM判分 + 错因诊断 |
-| `packages/backend/src/agents/quiz-extract.ts` | 测验题目提取 |
-| `packages/backend/src/agents/mock-llm.ts` | Mock LLM实现（支持multiRound） |
-| `packages/backend/src/services/map-service.ts` | 知识地图CRUD（fs-extra读写JSON） |
-| `packages/backend/src/services/chat-service.ts` | 对话服务，多会话管理+streamText调用 |
-| `packages/backend/src/services/config-service.ts` | 用户配置服务，合并用户配置和环境变量 |
-| `packages/backend/src/services/share-service.ts` | 知识子树导出/导入 |
-| `packages/backend/src/services/auth-service.ts` | Cookie-based认证 |
-| `packages/backend/src/services/llm.ts` | LLM抽象层，createModel支持openai/anthropic两种协议 |
-| `packages/backend/src/services/git-state-service.ts` | 用户目录git版本管理 |
-| `packages/backend/src/services/data-migrators.ts` | 数据格式版本迁移（V1→V2→V3） |
-| `packages/backend/src/services/replay-log-service.ts` | 回放/调试步骤日志 |
-| `packages/backend/src/services/logger.ts` | 结构化日志（logWarn/logError） |
-| `packages/backend/src/test-cases/_runner/` | 测试框架：run-case.ts + matchers.ts + cli.ts |
-
-### 前端
-
-| 文件 | 作用 |
-|------|------|
-| `packages/frontend/src/App.tsx` | 根组件，ErrorBoundary + Layout |
-| `packages/frontend/src/components/Layout/Layout.tsx` | 主布局：桌面端三栏 / 移动端纵向，DeviceContext驱动切换 |
-| `packages/frontend/src/components/KnowledgeMap/KnowledgeMap.tsx` | d3.js知识地图渲染 |
-| `packages/frontend/src/components/ChatPanel/ChatPanel.tsx` | AI对话面板，SSE流式接收，Markdown + LaTeX渲染 |
-| `packages/frontend/src/components/PageViewer/PageViewer.tsx` | HTML学习页面查看器 |
-| `packages/frontend/src/components/TabBar/TabBar.tsx` | 浏览器式标签栏（桌面/移动端共用） |
-| `packages/frontend/src/components/LeftSidebar/LeftSidebar.tsx` | 桌面端侧边栏（设置/历史/导入/编辑） |
-| `packages/frontend/src/components/MobileHeader/MobileHeader.tsx` | 移动端顶栏 |
-| `packages/frontend/src/components/MobileBottomNav/MobileBottomNav.tsx` | 移动端底部导航 |
-| `packages/frontend/src/components/NodeSearch/NodeSearch.tsx` | 节点搜索（自动补全 + 聚焦定位） |
-| `packages/frontend/src/components/SettingsPanel/SettingsPanel.tsx` | 用户LLM配置面板 |
-| `packages/frontend/src/components/SessionList/SessionList.tsx` | 会话管理列表 |
-| `packages/frontend/src/components/HistoryPanel/HistoryPanel.tsx` | 版本历史面板 |
-| `packages/frontend/src/components/ImportModal/ImportModal.tsx` | 知识子树导入弹窗 |
-| `packages/frontend/src/components/LoginPage/LoginPage.tsx` | 登录页 |
-| `packages/frontend/src/components/ToolResultCard/ToolResultCard.tsx` | Tool调用结果卡片 |
-| `packages/frontend/src/services/api.ts` | API调用封装 |
-| `packages/frontend/src/services/transport.ts` | 传输层抽象（HTTP / IPC） |
-| `packages/frontend/src/services/http-transport.ts` | HTTP传输实现（浏览器模式） |
-| `packages/frontend/src/services/ipc-transport.ts` | IPC传输实现（Electron桌面模式） |
-| `packages/frontend/src/contexts/DeviceContext.tsx` | 设备检测（桌面/移动端） |
-| `packages/frontend/src/contexts/DeploymentModeContext.tsx` | 部署模式（Web / Electron） |
-
-### 共享
-
-| 文件 | 作用 |
-|------|------|
-| `packages/shared/src/schemas/map.ts` | KnowledgeNode + MapRoot + NodeStatus + NodeType Schema |
-| `packages/shared/src/schemas/chat.ts` | ChatMessage + Intent + ChatRequest Schema |
-| `packages/shared/src/schemas/config.ts` | LLMConfig + ContentGenConfig + UserConfig Schema |
-| `packages/shared/src/schemas/quiz-evaluation.ts` | 测验评估结果 + 错因诊断 Schema |
-| `packages/shared/src/schemas/wrongbook.ts` | 错题记录 + 错题本 Schema |
-| `packages/shared/src/schemas/share.ts` | ShareManifest + ImportPreview Schema |
-| `packages/shared/src/schemas/replay.ts` | 回放步骤 Schema |
-| `packages/shared/src/schemas/version-history.ts` | 版本历史 Schema |
-
-### 文档
-
-| 文件 | 作用 |
-|------|------|
-| `docs/产品构想文档.md` | 产品WHAT：做什么、不做什么 |
-| `docs/详细设计文档.md` | 技术HOW：数据模型、API、交互设计 |
-| `docs/实现计划.md` | 进度WHEN：阶段划分和完成状态 |
-| `docs/核心agent设计/` | Agent架构设计（总览、上下文、输出Schema、工具、流程、前端、护栏、可观测性、测试、实现计划） |
-| `docs/UI功能设计/` | 考试功能、HTML页面生成、UI状态持久化 |
-| `docs/内容设计/` | ShareManifest格式、考试系统、动画/示意图、引导词系统 |
-| `docs/安全设计/` | 文件操作安全、iframe安全、已知安全问题 |
-| `docs/跨平台设计/` | 双模式部署设计（Electron IPC / HTTP Fastify） |
-| `docs/数据schema设计/` | 数据模型与Schema、格式兼容升级、介绍页架构 |
-| `docs/DFX设计/` | Cached LLM测试、可回放测试性设计 |
-| `docs/架构/` | 多端访问（Relay Server架构） |
-
-## 当前进度
-
-**MVP阶段1-8已完成。Agent架构已重构为Tool Calling多轮循环。V3数据格式已上线。**
-
-| 阶段 | 状态 | 说明 |
-|------|------|------|
-| 1. 项目脚手架 | ✅ 完成 | Monorepo + Fastify + React + Vite |
-| 2. 知识地图数据层 | ✅ 完成 | Zod Schema + map-service + d3.js渲染 |
-| 3. AI对话 | ✅ 完成 | Vercel AI SDK + streamText + SSE + Markdown渲染 |
-| 4. 对话-地图更新 | ✅ 完成 | Tool Calling多轮循环 + 16个Agent Tools |
-| 5. 集成测试与完善 | ✅ 完成 | 用户LLM配置 / 配置API / 设置面板 / E2E测试 / 录制回放测试框架 / 会话管理 |
-| 6. 介绍页生成 | ✅ 完成 | 三步法：plan_intro_page → generate_viz → create_intro_page |
-| 7. 知识分享 | ✅ 完成 | 子树导出/预览/导入（share-service + ImportModal） |
-| 8. 版本管理 | ✅ 完成 | git-state-service + simple-git 自动 commit + 版本历史面板 |
-| 9. 测验系统 | ✅ 完成 | 两步提交（checkAnswers + evaluateAnswers）+ LLM评估 + 错因诊断 + 错题本聚合 |
-| 10. 双端适配 | ✅ 完成 | 桌面端三栏布局 / 移动端纵向布局（DeviceContext驱动） |
-| 11. 桌面端打包 | ✅ 完成 | Electron + IPC传输层 + NSIS安装包 |
-| 12. 数据迁移 | ✅ 完成 | 版本化Schema（V1→V2→V3）+ 自动迁移器 |
-| 13. 认证 | ✅ 完成 | 可选Cookie-based登录（AUTH_USERNAME/AUTH_PASSWORD） |
-| 14. 节点搜索 | ✅ 完成 | 自动补全搜索 + 聚焦定位节点 |
-
-## 设计约束和决策
-
-- **不用数据库**：坚持文件存储，架构预留迁移空间。数据格式版本化（CURRENT_DATA_VERSION=3），启动时自动迁移
-- **单语言全栈**：TypeScript前后端统一，共享Schema减少联调错误
-- **Vercel AI SDK v6**：统一接口调多家LLM，通过OpenAI兼容接口支持DeepSeek等国内模型
-- **LLM配置双层**：用户可自带API Key，也可用系统默认配置
-- **知识地图动态生成**：初始只有5个学科节点，具体知识由AI根据对话动态扩展
-- **双部署模式**：Transport抽象层隔离HTTP（Fastify）和IPC（Electron），共享业务逻辑不依赖传输层
-- **双端UI**：桌面端三栏 / 移动端纵向，由DeviceContext的JS条件渲染切换，不是CSS响应式
-- **推理模型适配**：maxOutputTokens下限4096，简单任务禁用思考（`experimental_thinking: {type: "disabled"}`）
-- **测试体系**：mock测试确定性断言 + 真实LLM录制回放 + Playwright E2E，三层覆盖
+- [用户手册](docs/用户手册/README.md)
+- 其余设计、开发与测试文档见 `docs/` 与 `AGENTS.md`。

@@ -1,5 +1,7 @@
 # 实现计划：去掉系统默认 LLM 配置 + 移除多步生成
 
+> 实施复核（当前 dev）：runtime LLM 请求已统一解析用户连接，设置不再提供“系统默认 LLM”；新配置只允许 `simple` / `single-file`，旧 `multi-step` 经 pure migration 映射为 `single-file`。未配置模型时聊天发送被前端截获并显示配置引导；与原计划中“发送按钮 disabled”的细节不同，按钮仍可点以显示这条引导回应。相关代码/测试见 `packages/backend/src/services/config-service.ts`、`packages/backend/src/services/migration/pure.ts`、`packages/frontend/src/components/ChatPanel/ChatPanel.tsx` 和 `ChatPanel.test.tsx`。
+
 ## Context
 
 当前代码有两套 LLM 配置路径：

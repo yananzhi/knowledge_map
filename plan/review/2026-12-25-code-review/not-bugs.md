@@ -48,3 +48,17 @@
 
 - 第 3 轮深读 `1e147b71` 核心实现：`journal.ts` 的 prepare/staging/DECIDED/apply/retry/DONE/清理与 abort 窗口，`lock-manager.ts` 的全局键序、共享/排他、FIFO、超时与 abort、重入上下文，`process-ownership.ts` 的 mkdir+owner.json+死进程回收，`recovery.ts` 的前滚/回滚/隔离/清理。未发现可稳定复现的缺陷；仅登记两处死分支代码异味（C-011，未改）。`chat-service.ts` 的锁/事务改造相关缺陷已作为 C-009 单独证实并修复（提交 `8d457127`）。
 - 备注：`map-service.ts` 的 3000+ 行并发改造本轮只读了 `withWriteLock/withWriteLockTimed/withRevisionedWrite/withStableRead/getLockHolder` 与相关入口，未逐条覆盖所有写方法与调用方；`journal.ts` 之外的事务调用方亦未全量核对。留作下一轮 cursor。
+
+## N-008 上下文预算按 UTF-8 字节估算而不是 provider tokenizer
+
+- 怀疑：`chat-context-budget.ts` 字段命名为 `estimated*Tokens`，实际 `estimatedTextTokens` / 工具 schema 大小按 UTF-8 字节计量，是否把本地估计误当作精确 token 数，从而导致错误触发。
+- 验证：`packages/backend/src/services/chat-context-budget.test.ts` 的 `counts UTF-8 bytes conservatively instead of dividing character count` 直接断言中文和 emoji 的估算至少覆盖 UTF-8 字节数；预算结果固定 `confidence: "low"`，并由 `complete` 区分已计入的成本范围与 tokenizer 精确度。设计文档/用户手册都明确这只是保守压力估计，供应商 usage 可明显更低。
+- 结论：这是明示的本地启发式压力模型，不声称 tokenizer 精确度；触发阈值以此低置信估计作为保守提示，诊断也记录前后估算。未发现代码把该值当 provider usage 或向用户宣称精确。**not-bug（已知估计边界）**。
+- 证据运行：dev HEAD `091a01f7` 上聚焦 budget/auto-compaction/summary/route/config 五个测试文件，52/52 通过；完整日志 `data/logs/review/2026-12-26-auto-compaction-focused.log`。
+
+## N-009 图片、未知窗口和不可计价工具会跳过自动压缩
+
+- 怀疑：预算无法完整估算时自动压缩不触发；历史长会话可能仍按旧策略发送并由 provider 拒绝。
+- 验证：`chat-context-budget.test.ts` 明确把图片成本标记为 `unpriced-image-input` 并判为 `incomplete-estimate`，未知 context window 与 provider-defined/不可转换的工具 schema 也判不完整；`chat-auto-compaction.test.ts` 的 `makes no summary request for unknown-window/image` 断言零摘要调用，`retains the old truncation fallback...` 验证安全回退。阶段 B 设计和说明书明确“跳过不保证请求不被 provider 拒绝”，硬线错误只在完整估算已知时 fail closed。
+- 结论：当前行为与保守设计一致，不猜测图片/token 或 provider 工具成本，也不静默删除图片。**not-bug（明确安全/兼容边界）**。
+- 证据运行：同 N-008 的 52/52 定向测试日志。

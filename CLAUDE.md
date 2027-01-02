@@ -399,13 +399,14 @@ bash -n path/to/script.sh
 | `scripts/` | 控制脚本。Windows `.bat`（`start.bat`、`stop.bat`、`build_exe.bat`、`StartGUI.bat`）和 Linux `.sh`（`start.sh`、`stop.sh`、`restart.sh`、`build.sh`、`test.sh` 等）。所有脚本通过 `cd /d "%~dp0\.."`（bat）或 `cd "$(dirname "$0")/.."`（sh）切到项目根目录后执行。 |
 | `docs/` | 设计文档。任何需要被长期引用的设计决策、架构说明、数据流描述。子目录按主题拆分（如 `docs/安全设计/`、`docs/核心agent设计/`）。内容应该是最终的、经过评审的。 |
 | `plan/` | 规划文档。尚未解决的问题、待办事项、已知缺陷、需要讨论的方案。与 `docs/` 相反，这里放的是**正在进行或待处理的**内容，内容可能过时或被废弃。子目录按主题拆分。 |
-| `plan/tmp/` | Claude Code 计划模式的执行计划暂存。每次进入 plan mode 时，将实现计划写入此目录下的 `.md` 文件，防止 session 中途 max tokens 耗尽导致计划丢失。文件命名格式：`{YYYY-MM-DD}-{简短主题kebab-case}.md`（如 `2026-06-06-quiz-two-step-submit.md`）。计划完成后（ExitPlanMode）可删除，也可保留供后续参考。此目录内容进 git，作为跨 session 的持久化凭证与历史记录。 |
+| `plan/tmp/` | Claude Code 计划模式的执行计划暂存。每次进入 plan mode 时，将实现计划写入此目录下的 `.md` 文件，防止 session 中途 max tokens 耗尽导致计划丢失。文件命名格式为 `{YYYY-MM-DD}-{简短主题kebab-case}.md`。计划完成后应核对实现与测试，再移至 `plan/done/`；本目录保留进行中、待决及临时材料。 |
+| `plan/done/` | 已完成计划归档。只归档经当前代码、测试或提交记录核实为完整完成的计划；保留原相对目录结构，并修复移动后受影响的链接。 |
 | 项目根目录 `CLAUDE.md` | 项目级约定，Claude Code 会自动加载。放目录规范、代码风格、技术栈等跨会话的持久化信息。 |
 
 ## 原则
 
 - `docs/` 是存档：写完了就不怎么改了
-- `plan/` 是工作台：随时可以删
+- `plan/` 是工作台：进行中事项留在原目录，完成后经核验移至 `plan/done/`
 - 不要把 `plan/` 的东西直接搬到 `docs/` — 先经过实现和评审
 
 ## 数据目录（调试必读）
@@ -443,7 +444,7 @@ bash -n path/to/script.sh
 - 进入 plan mode 后，探索完成后立即将计划写入 `plan/tmp/{YYYY-MM-DD}-{主题kebab-case}.md`
 - 计划文件必须包含：Context（为什么改）、改动清单、关键文件、验证步骤
 - ExitPlanMode 前确认 `plan/tmp/` 文件已写入
-- 实现完成后可删除对应文件，也可保留供参考
+- 实现完成后核对代码与测试；完整完成的计划移入 `plan/done/`，未完成/待决计划留在原处
 - `plan/tmp/` 进版本控制，作为跨 session 持久化凭证与历史记录
 
 ## Agent 调试

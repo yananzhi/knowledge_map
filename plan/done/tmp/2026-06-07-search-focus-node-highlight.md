@@ -14,7 +14,7 @@
 2. 若在子树外：展开搜索节点折叠祖先 → 清除焦点 → 等 update() 用完整树重渲染 → zoom + highlight
 3. 用 `pendingHighlightRef` 保存待处理节点，在 update effect 中消费
 
-### 文件：[KnowledgeMap.tsx](packages/frontend/src/components/KnowledgeMap/KnowledgeMap.tsx)
+### 文件：[KnowledgeMap.tsx](../../../packages/frontend/src/components/KnowledgeMap/KnowledgeMap.tsx)
 
 #### 改动1：新增 ref（line ~200 附近）
 

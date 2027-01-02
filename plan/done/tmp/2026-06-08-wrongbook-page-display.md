@@ -240,7 +240,7 @@ interface WrongbookViewerState {
 2. 对每个 entry，读取子孙考试节点的 `quiz-evaluation.json`，统计 `question_results` 中 `concepts[]` 包含该 entry.concept 的题目的 `correct_count` 总和
 3. 将 `correct_count` 追加到响应体中的每个 entry 上
 
-**复用已有逻辑**：`determineGraduation` 函数（[quiz-evaluate.ts:663](packages/backend/src/agents/quiz-evaluate.ts#L663)）已经实现了遍历子孙考试节点统计 correct_count 的逻辑。可以抽取为公共函数 `computeConceptCorrectCount`，供路由和聚合逻辑共同使用。
+**复用已有逻辑**：`determineGraduation` 函数（[quiz-evaluate.ts:663](../../../packages/backend/src/agents/quiz-evaluate.ts#L663)）已经实现了遍历子孙考试节点统计 correct_count 的逻辑。可以抽取为公共函数 `computeConceptCorrectCount`，供路由和聚合逻辑共同使用。
 
 **响应体扩展**：
 ```typescript

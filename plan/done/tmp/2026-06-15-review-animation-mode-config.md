@@ -1,7 +1,7 @@
 # Phase 2: review_animation_mode 配置项实现
 
 > 日期：2026-06-15
-> 基于：[设计文档 Phase 2](plan/tmp/2026-06-15-review-sub-agent-impl.md#L761-L1052)
+> 基于：[设计文档 Phase 2](../../../plan/tmp/2026-06-15-review-sub-agent-impl.md#L761-L1052)
 
 ## Context
 
